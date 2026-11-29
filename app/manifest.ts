@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Tri Thức Việt | Quản lý Nghỉ phép",
+    name: "Tri Thức Việt | Quản lý nghỉ phép và đơn ra ngoài",
     short_name: "Tri Thức Việt",
-    description: "Cổng quản lý nghỉ phép và đơn ra ngoài.",
+    description: "Quản lý nghỉ phép và đơn ra ngoài.",
     start_url: "/",
     display: "standalone",
     background_color: "#f1f5f9",

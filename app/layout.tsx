@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "TRI THỨC VIỆT | Quản lý Nghỉ phép & Đơn ra ngoài",
+    default: "Tri Thức Việt | Quản lý nghỉ phép và đơn ra ngoài",
     template: "%s | Tri Thức Việt",
   },
   description:
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     follow: false,
   },
   openGraph: {
-    title: "TRI THỨC VIỆT | Quản lý Nghỉ phép & Đơn ra ngoài",
+    title: "Tri Thức Việt | Quản lý nghỉ phép và đơn ra ngoài",
     description:
       "Hệ thống nội bộ quản lý nghỉ phép và đơn xin ra ngoài công ty Tri Thức Việt.",
     locale: "vi_VN",
@@ -37,6 +37,9 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
+    icon: [
+      { url: "/logo.png", type: "image/png" },
+    ],
     apple: "/logo.png",
   },
 };

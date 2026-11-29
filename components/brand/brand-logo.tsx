@@ -23,7 +23,6 @@ export default function BrandLogo({
 
   const content = (
     <div className={`flex items-center gap-2.5 sm:gap-3 ${className}`}>
-      {/* Logo square box with rounded corners and subtle shadow/border */}
       <div
         className={`relative bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-center shrink-0 overflow-hidden ${
           isSm
@@ -43,37 +42,12 @@ export default function BrandLogo({
         />
       </div>
 
-      {/* Brand Name & Subtitle */}
       {!logoOnly && <div className="flex min-w-0 flex-col">
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <span
-            className={`font-black tracking-tight leading-none text-[#005a3c] ${
-              isSm
-                ? "text-sm"
-                : isLg
-                  ? "text-xl sm:text-2xl"
-                  : "text-base sm:text-lg"
-            }`}
-          >
-            TRI THỨC
+        {showBadge && (
+          <span className="mb-1 inline-flex w-fit items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#e0f2fe] text-[#0284c7] border border-[#bae6fd] tracking-wide leading-none">
+            NỘI BỘ
           </span>
-          <span
-            className={`font-black tracking-tight leading-none text-[#991b1b] ${
-              isSm
-                ? "text-sm"
-                : isLg
-                  ? "text-xl sm:text-2xl"
-                  : "text-base sm:text-lg"
-            }`}
-          >
-            VIỆT
-          </span>
-          {showBadge && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#e0f2fe] text-[#0284c7] border border-[#bae6fd] tracking-wide leading-none">
-              NỘI BỘ
-            </span>
-          )}
-        </div>
+        )}
         {subtitle && (
           <p
             className={`text-slate-500 font-normal leading-normal truncate mt-0.5 sm:mt-1 ${

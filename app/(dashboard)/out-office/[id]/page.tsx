@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 export const metadata = {
-  title: "Chi tiết đơn ra ngoài | Leave & Gate Pass",
+  title: "Chi tiết đơn ra ngoài",
 };
 
 export default async function OutOfficeDetailPage({

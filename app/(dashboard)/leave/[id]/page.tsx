@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 
 export const metadata = {
-  title: "Chi tiết đơn nghỉ phép | Leave & Gate Pass",
+  title: "Chi tiết đơn nghỉ phép",
 };
 
 export default async function LeaveDetailPage({
