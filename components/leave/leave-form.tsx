@@ -78,6 +78,7 @@ export default function LeaveForm() {
     startDate: "",
     endDate: "",
     dayPart: "FULL_DAY",
+    contactPhone: "",
     reason: "",
     handoverNote: "",
   });
@@ -101,6 +102,7 @@ export default function LeaveForm() {
       startDate: String(data.get("startDate") || ""),
       endDate: String(data.get("endDate") || ""),
       dayPart: String(data.get("dayPart") || "FULL_DAY"),
+      contactPhone: String(data.get("contactPhone") || "").trim(),
       reason: String(data.get("reason") || "").trim(),
       handoverNote: String(data.get("handoverNote") || "").trim(),
     });
@@ -168,6 +170,26 @@ export default function LeaveForm() {
               />
             </div>
           </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="contactPhone"
+            className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            Số điện thoại liên hệ
+          </label>
+          <input
+            id="contactPhone"
+            name="contactPhone"
+            type="tel"
+            required
+            minLength={9}
+            maxLength={20}
+            inputMode="tel"
+            placeholder="Ví dụ: 0912 345 678"
+            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+          />
         </div>
 
         <div>
@@ -293,6 +315,7 @@ export default function LeaveForm() {
             value: `${reviewData.dayPart === "FULL_DAY" ? calculateDaysClient(reviewData.startDate, reviewData.endDate) : 0.5} ngày`,
             emphasis: true,
           },
+          { label: "Số điện thoại liên hệ", value: reviewData.contactPhone },
           { label: "Lý do nghỉ phép", value: reviewData.reason },
           { label: "Bàn giao", value: reviewData.handoverNote || "Không có" },
         ]}

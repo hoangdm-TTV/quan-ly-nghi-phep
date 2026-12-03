@@ -27,6 +27,7 @@ export default function PendingLeaveEditor({
     id: string;
     start_date: string;
     end_date: string;
+    contact_phone: string | null;
     reason: string | null;
   };
 }) {
@@ -74,6 +75,19 @@ export default function PendingLeaveEditor({
             type="date"
             name="endDate"
             defaultValue={request.end_date}
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+          />
+        </label>
+        <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
+          Số điện thoại liên hệ
+          <input
+            required
+            type="tel"
+            name="contactPhone"
+            minLength={9}
+            maxLength={20}
+            inputMode="tel"
+            defaultValue={request.contact_phone || ""}
             className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
           />
         </label>

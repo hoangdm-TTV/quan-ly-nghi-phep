@@ -113,6 +113,7 @@ CREATE TABLE public.leave_requests (
     day_part character varying(20) DEFAULT 'FULL_DAY'::character varying NOT NULL,
     replacement_user_id uuid,
     handover_note text,
+    contact_phone character varying(20),
     CONSTRAINT chk_leave_dates CHECK ((end_date >= start_date)),
     CONSTRAINT chk_leave_duration CHECK ((duration_days > (0)::numeric)),
     CONSTRAINT leave_requests_day_part_check CHECK (((day_part)::text = ANY ((ARRAY['FULL_DAY'::character varying, 'MORNING'::character varying, 'AFTERNOON'::character varying])::text[]))),

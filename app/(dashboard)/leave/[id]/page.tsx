@@ -280,6 +280,15 @@ export default async function LeaveDetailPage({
             {request.reason || "Không có lý do cụ thể."}
           </div>
         </div>
+
+        <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Số điện thoại liên hệ
+          </span>
+          <span className="text-sm font-bold text-slate-800">
+            {request.contact_phone || "Chưa cung cấp"}
+          </span>
+        </div>
       </div>
 
       {isOwner && request.status === "PENDING" && (
@@ -288,6 +297,7 @@ export default async function LeaveDetailPage({
             id: request.id,
             start_date: request.start_date,
             end_date: request.end_date,
+            contact_phone: request.contact_phone,
             reason: request.reason,
           }}
         />

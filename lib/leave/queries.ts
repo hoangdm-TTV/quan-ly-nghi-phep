@@ -17,6 +17,7 @@ export interface LeaveRequestDetail {
   start_date: string;
   end_date: string;
   duration_days: number;
+  contact_phone: string | null;
   reason: string | null;
   status: LeaveStatus;
   document_url: string | null;
@@ -61,6 +62,7 @@ export async function getVisibleLeaveRequests(
       TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
       TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
       lr.duration_days::float AS duration_days,
+      lr.contact_phone,
       lr.reason,
       lr.status,
       lr.document_url,
@@ -117,6 +119,7 @@ export async function getLeaveRequestById(
       TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
       TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
       lr.duration_days::float AS duration_days,
+      lr.contact_phone,
       lr.reason,
       lr.status,
       lr.document_url,
@@ -231,6 +234,7 @@ export async function getPendingLeaveRequestsForApprover(
       TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
       TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
       lr.duration_days::float AS duration_days,
+      lr.contact_phone,
       lr.reason,
       lr.status,
       lr.document_url,
@@ -382,6 +386,7 @@ export async function getScopedLeaveRequests(
       TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
       TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
       lr.duration_days::float AS duration_days,
+      lr.contact_phone,
       lr.reason,
       lr.status,
       lr.document_url,

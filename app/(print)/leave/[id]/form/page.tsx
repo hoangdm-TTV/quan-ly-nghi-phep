@@ -95,7 +95,10 @@ export default async function LeaveFormPage({
           <strong>{formatDay(request.start_date)}</strong> đến ngày{" "}
           <strong>{formatDay(request.end_date)}</strong>)
         </p>
-        <DocumentLine label="Điện thoại liên hệ khi cần:" />
+        <DocumentLine
+          label="Điện thoại liên hệ khi cần:"
+          value={request.contact_phone || "—"}
+        />
         <p className="mt-3">Rất mong Ban Giám Đốc xem xét và chấp thuận.</p>
         <p className="mt-3">Xin trân trọng cảm ơn!</p>
       </section>

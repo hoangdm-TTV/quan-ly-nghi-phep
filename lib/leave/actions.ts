@@ -46,6 +46,20 @@ const createLeaveSchema = z.object({
     .trim()
     .max(2000, "Ghi chú bàn giao không được vượt quá 2000 ký tự.")
     .optional(),
+  contactPhone: z
+    .string()
+    .trim()
+    .min(9, "Số điện thoại liên hệ phải có ít nhất 9 chữ số.")
+    .max(20, "Số điện thoại liên hệ quá dài.")
+    .refine(
+      (value) => {
+        const digits = value.replace(/\D/g, "");
+        return /^\+?[0-9][0-9\s().-]*$/.test(value) &&
+          digits.length >= 9 &&
+          digits.length <= 15;
+      },
+      "Số điện thoại liên hệ không hợp lệ.",
+    ),
   reason: z
     .string()
     .trim()
@@ -76,6 +90,20 @@ const editLeaveSchema = z.object({
   endDate: z
     .string()
     .refine(isRealDate, "Ngày kết thúc không hợp lệ (YYYY-MM-DD)"),
+  contactPhone: z
+    .string()
+    .trim()
+    .min(9, "Số điện thoại liên hệ phải có ít nhất 9 chữ số.")
+    .max(20, "Số điện thoại liên hệ quá dài.")
+    .refine(
+      (value) => {
+        const digits = value.replace(/\D/g, "");
+        return /^\+?[0-9][0-9\s().-]*$/.test(value) &&
+          digits.length >= 9 &&
+          digits.length <= 15;
+      },
+      "Số điện thoại liên hệ không hợp lệ.",
+    ),
   reason: z
     .string()
     .trim()
@@ -290,6 +318,7 @@ export async function createLeaveRequestAction(
   const rawDayPart = formData.get("dayPart") || "FULL_DAY";
   const rawReplacementUserId = formData.get("replacementUserId") || "";
   const rawHandoverNote = formData.get("handoverNote") || "";
+  const rawContactPhone = formData.get("contactPhone");
   const rawReason = formData.get("reason");
 
   const validated = createLeaveSchema.safeParse({
@@ -298,6 +327,7 @@ export async function createLeaveRequestAction(
     dayPart: rawDayPart,
     replacementUserId: rawReplacementUserId,
     handoverNote: rawHandoverNote,
+    contactPhone: rawContactPhone,
     reason: rawReason,
   });
 
@@ -313,6 +343,7 @@ export async function createLeaveRequestAction(
     dayPart,
     replacementUserId,
     handoverNote,
+    contactPhone,
     reason,
   } = validated.data;
   if (endDate < startDate)
@@ -414,8 +445,8 @@ export async function createLeaveRequestAction(
 
     const insertResult = await client.query<{ id: string }>(
       `INSERT INTO leave_requests
-        (employee_id, start_date, end_date, duration_days, day_part, replacement_user_id, handover_note, reason, status)
-       VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::uuid, NULLIF($7, ''), $8, 'PENDING') RETURNING id`,
+        (employee_id, start_date, end_date, duration_days, day_part, replacement_user_id, handover_note, contact_phone, reason, status)
+       VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::uuid, NULLIF($7, ''), $8, $9, 'PENDING') RETURNING id`,
       [
         currentUser.id,
         startDate,
@@ -424,6 +455,7 @@ export async function createLeaveRequestAction(
         dayPart,
         replacementUserId || "",
         handoverNote?.trim() || "",
+        contactPhone,
         reason.trim(),
       ],
     );
@@ -442,6 +474,7 @@ export async function createLeaveRequestAction(
           day_part: dayPart,
           replacement_user_id: replacementUserId || null,
           handover_note: handoverNote?.trim() || null,
+          contact_phone: contactPhone,
           reason: reason.trim(),
           status: "PENDING",
         }),
@@ -737,13 +770,14 @@ export async function updatePendingLeaveRequestAction(
     requestId: formData.get("requestId"),
     startDate: formData.get("startDate"),
     endDate: formData.get("endDate"),
+    contactPhone: formData.get("contactPhone"),
     reason: formData.get("reason"),
   });
   if (!parsed.success)
     return {
       error: parsed.error.errors[0]?.message || "Thông tin đơn không hợp lệ.",
     };
-  const { requestId, startDate, endDate, reason } = parsed.data;
+  const { requestId, startDate, endDate, contactPhone, reason } = parsed.data;
   if (endDate < startDate)
     return { error: "Ngày kết thúc không được trước ngày bắt đầu." };
   let durationDays: number;
@@ -761,7 +795,7 @@ export async function updatePendingLeaveRequestAction(
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [user.id]);
     const currentResult = await client.query(
       `SELECT id, employee_id, status, start_date::text AS start_date, end_date::text AS end_date,
-              duration_days::float AS duration_days, reason
+              duration_days::float AS duration_days, contact_phone, reason
          FROM leave_requests WHERE id = $1 FOR UPDATE`,
       [requestId],
     );
@@ -807,8 +841,8 @@ export async function updatePendingLeaveRequestAction(
       };
     }
     await client.query(
-      `UPDATE leave_requests SET start_date = $1, end_date = $2, duration_days = $3, reason = $4, updated_at = NOW() WHERE id = $5`,
-      [startDate, endDate, durationDays, reason, requestId],
+      `UPDATE leave_requests SET start_date = $1, end_date = $2, duration_days = $3, contact_phone = $4, reason = $5, updated_at = NOW() WHERE id = $6`,
+      [startDate, endDate, durationDays, contactPhone, reason, requestId],
     );
     await refreshApplicantSignature(client, "LEAVE", requestId, user.id);
     await client.query(
@@ -822,6 +856,7 @@ export async function updatePendingLeaveRequestAction(
           start_date: startDate,
           end_date: endDate,
           duration_days: durationDays,
+          contact_phone: contactPhone,
           reason,
         }),
       ],
