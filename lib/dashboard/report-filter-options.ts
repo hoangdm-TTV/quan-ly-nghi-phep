@@ -3,7 +3,13 @@ import type {
   DashboardOutOfficeStatus,
 } from "@/lib/dashboard/queries";
 
-export type DashboardDateView = "day" | "week" | "month" | "year" | "range";
+export type DashboardDateView =
+  | "day"
+  | "week"
+  | "month"
+  | "year"
+  | "range"
+  | "all";
 
 export interface DashboardDateFilterSelection {
   view: DashboardDateView;
@@ -24,6 +30,7 @@ export const dashboardDateViewOptions: {
   { value: "month", label: "Tháng" },
   { value: "year", label: "Năm" },
   { value: "range", label: "Từ ngày – đến ngày" },
+  { value: "all", label: "Tất cả" },
 ];
 
 export const leaveReportStatusOptions: {

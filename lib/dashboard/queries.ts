@@ -360,13 +360,36 @@ export interface AbsenceTrendItem {
 
 export async function getAbsenceTrend(
   user: SafeUser,
-  fromDate: string,
-  toDate: string,
+  fromDate: string | undefined,
+  toDate: string | undefined,
   grouping: AbsenceTrendGrouping,
   statusFilters: DashboardStatusFilters = defaultStatusFilters,
 ): Promise<AbsenceTrendItem[]> {
   const scope = buildReportDataScope(user, "u");
-  const params = [...scope.params, fromDate, toDate];
+  let trendFromDate = fromDate;
+  let trendToDate = toDate;
+  if (!trendFromDate || !trendToDate) {
+    const bounds = await query<{
+      from_date: string | null;
+      to_date: string | null;
+    }>(
+      `SELECT
+         LEAST(
+           (SELECT MIN(lr.start_date) FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE ${scope.whereSql}),
+           (SELECT MIN(oo.request_date) FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id WHERE ${scope.whereSql})
+         )::text AS from_date,
+         GREATEST(
+           (SELECT MAX(lr.end_date) FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE ${scope.whereSql}),
+           (SELECT MAX(oo.request_date) FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id WHERE ${scope.whereSql})
+         )::text AS to_date`,
+      scope.params,
+    );
+    trendFromDate = trendFromDate || bounds.rows[0]?.from_date || undefined;
+    trendToDate = trendToDate || bounds.rows[0]?.to_date || undefined;
+  }
+  if (!trendFromDate || !trendToDate) return [];
+
+  const params = [...scope.params, trendFromDate, trendToDate];
   const fromParam = `$${scope.params.length + 1}`;
   const toParam = `$${scope.params.length + 2}`;
   const leaveStatusCondition =
@@ -384,8 +407,8 @@ export async function getAbsenceTrend(
           return `oo.status = $${params.length}`;
         })();
   const dateSpanDays =
-    (Date.parse(`${toDate}T00:00:00Z`) -
-      Date.parse(`${fromDate}T00:00:00Z`)) /
+    (Date.parse(`${trendToDate}T00:00:00Z`) -
+      Date.parse(`${trendFromDate}T00:00:00Z`)) /
     (24 * 60 * 60 * 1000);
 
   const bucketSql = {
