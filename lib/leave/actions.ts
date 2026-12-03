@@ -18,6 +18,7 @@ import {
   LeaveStatus,
 } from "./workflow";
 import {
+  notifyDirectorsOfNewLeave,
   notifyLeaveApprovers,
   notifyLeaveRequester,
 } from "@/lib/notifications/push";
@@ -447,6 +448,9 @@ export async function createLeaveRequestAction(
   if (requestId) {
     await notifyLeaveApprovers(requestId).catch((error) => {
       console.error("[Leave Push Notification Error]", error);
+    });
+    await notifyDirectorsOfNewLeave(requestId).catch((error) => {
+      console.error("[Leave Director Notification Error]", error);
     });
   }
   revalidatePath("/leave");

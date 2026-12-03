@@ -1,0 +1,293 @@
+# Hướng dẫn sử dụng ứng dụng Quản lý nghỉ phép & ra ngoài
+
+Tài liệu này hướng dẫn cách dùng ứng dụng theo từng vai trò. Cách đọc:
+
+1. Mọi người đọc **Phần A**.
+2. Ai được tạo đơn (tất cả, trừ Admin) đọc thêm **Phần B**.
+3. Tìm đúng vai trò của mình ở **Phần C** để xem phần việc riêng.
+4. Gặp vướng mắc thì xem **Phần D**.
+
+Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải màn hình.
+
+## Bảng tóm tắt: ai làm được gì
+
+| Chức năng | Nhân viên | Trưởng nhóm | Quản lý | Kế toán | Giám đốc | Admin |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tổng quan, Danh bạ nhân sự, chuông thông báo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Hồ sơ tài khoản (đổi mật khẩu, ảnh đại diện) | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| Tạo đơn nghỉ phép, đơn ra ngoài | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Xem đơn của người khác | – | Trong team | Trong phòng ban | Toàn công ty | Toàn công ty | – |
+| Duyệt đơn nghỉ phép, đơn ra ngoài | – | – | ✓ | – | ✓ | – |
+| Quản lý ngày lễ | – | – | – | – | – | ✓ |
+| Quản trị nhân sự | – | – | – | – | – | Chỉ Admin chính |
+
+---
+
+## Phần A – Dùng chung cho mọi người
+
+### A1. Đăng nhập và đăng xuất
+
+1. Mở địa chỉ ứng dụng do công ty cung cấp.
+2. Nhập **Tên đăng nhập** (ví dụ `hoangdm`) hoặc email đầy đủ, và **Mật khẩu**.
+3. Bấm **Đăng nhập hệ thống**.
+
+Lưu ý:
+
+- Nhập sai nhiều lần liên tiếp, tài khoản sẽ bị tạm chặn đăng nhập. Hãy chờ một lúc rồi thử lại, hoặc liên hệ Admin.
+- Một lần đăng nhập có hiệu lực 7 ngày trên thiết bị đó.
+- Để thoát, bấm vào tên của bạn ở góc trên bên phải rồi chọn **Đăng xuất**. Nên đăng xuất khi dùng máy chung.
+
+### A2. Làm quen giao diện
+
+Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạn chỉ thấy những mục vai trò mình được dùng.
+
+| Mục | Dùng để |
+| --- | --- |
+| **Tổng quan** | Xem nhanh các con số và lịch vắng mặt trong phạm vi bạn được xem. Bấm vào một con số để mở danh sách chi tiết. |
+| **Nghỉ phép** | Đơn nghỉ phép của bạn; đơn của người khác và mục duyệt đơn nếu vai trò của bạn có quyền. |
+| **Ra ngoài** | Đơn xin ra ngoài trong giờ làm, cấu trúc giống mục Nghỉ phép. |
+| **Danh bạ nhân sự** | Tra cứu đồng nghiệp trong phạm vi bạn được xem; có ô tìm kiếm và bộ lọc phòng ban, team. |
+| **Hồ sơ tài khoản** | Đổi mật khẩu, đổi ảnh đại diện. |
+
+### A3. Thông báo
+
+Ứng dụng báo cho bạn theo hai cách:
+
+- **Chuông ở góc trên bên phải:** luôn có. Bấm vào chuông để xem danh sách, bấm vào một thông báo để mở đúng đơn liên quan.
+- **Thông báo đẩy** (hiện trên điện thoại/máy tính kể cả khi không mở ứng dụng): phải bật một lần trên từng thiết bị.
+
+Cách bật thông báo đẩy:
+
+1. Bấm nút **Bật thông báo** trên thanh đầu trang.
+2. Khi trình duyệt hỏi, chọn **Cho phép**.
+3. Nút đổi thành **Đã bật thông báo** là xong. Ứng dụng sẽ gửi thử một thông báo.
+
+Trường hợp riêng:
+
+- **iPhone/iPad:** mở ứng dụng bằng Safari, bấm nút **Chia sẻ (↑)** → **Thêm vào MH chính**, rồi mở ứng dụng từ biểu tượng trên màn hình chính và bật thông báo ở đó.
+- **Nút báo "Thông báo bị chặn":** bấm biểu tượng ổ khoá bên trái thanh địa chỉ → **Quyền** → chuyển **Thông báo** sang **Cho phép**, rồi tải lại trang. Trên iPhone: vào **Cài đặt** → tìm ứng dụng → **Thông báo** → bật **Cho phép thông báo**.
+- **Nút báo "Bật tiếng chuông":** thông báo đã bật, bấm thêm một lần để có âm thanh trong lần mở này.
+
+### A4. Hồ sơ tài khoản
+
+Vào **Hồ sơ tài khoản** (hoặc bấm vào tên của bạn ở góc trên bên phải).
+
+- **Đổi mật khẩu:** nhập mật khẩu hiện tại, mật khẩu mới (ít nhất 6 ký tự, khác mật khẩu cũ) và nhập lại mật khẩu mới.
+- **Đổi ảnh đại diện:** bấm **Chọn ảnh**, chọn tệp JPEG, PNG hoặc WEBP, tối đa 5 MB.
+
+Tài khoản Kế toán không có mục này; cần đổi mật khẩu thì liên hệ Admin.
+
+---
+
+## Phần B – Dùng chung cho người được tạo đơn
+
+Áp dụng cho Nhân viên, Trưởng nhóm, Quản lý, Kế toán và Giám đốc. Admin không tạo đơn.
+
+Điều kiện: tài khoản của bạn phải được gán **quản lý trực tiếp**. Nếu ứng dụng báo "Bạn chưa được gán người duyệt hợp lệ", hãy liên hệ Admin.
+
+### B1. Tạo đơn nghỉ phép
+
+1. Bấm nút tạo đơn nghỉ phép trên thanh đầu trang.
+2. Chọn **Từ ngày** và **Đến ngày**.
+3. Chọn **Thời lượng nghỉ**: Cả ngày, Buổi sáng (0,5 ngày) hoặc Buổi chiều (0,5 ngày). Nghỉ theo buổi chỉ áp dụng khi nghỉ trong một ngày.
+4. Nhập **Lý do xin nghỉ phép** (ít nhất 5 ký tự).
+5. Nếu cần, chọn người thay thế (phải là người khác bạn) và ghi chú bàn giao công việc.
+6. Bấm **Gửi đơn nghỉ phép**, xem lại thông tin trong bảng kiểm tra rồi xác nhận gửi.
+
+Cách tính số ngày nghỉ:
+
+- Thứ Hai đến thứ Bảy được tính là ngày làm việc.
+- Chủ Nhật và ngày lễ không bị trừ vào ngày phép.
+- Đơn đang chờ duyệt cũng được tính vào số ngày phép đã giữ chỗ của bạn.
+
+### B2. Đơn nghỉ phép đi qua những ai
+
+| Trường hợp | Người duyệt |
+| --- | --- |
+| Nghỉ dưới 2 ngày | Quản lý trực tiếp duyệt một lần. |
+| Nghỉ từ 2 ngày trở lên | Quản lý trực tiếp duyệt trước, sau đó Giám đốc duyệt lần cuối. Giám đốc cũng có thể duyệt thẳng mà không cần chờ Quản lý. |
+| Đơn của Giám đốc | Người được gán làm quản lý trực tiếp của Giám đốc duyệt một lần. |
+
+Ý nghĩa trạng thái đơn nghỉ phép:
+
+| Trạng thái | Nghĩa là | Bạn cần làm gì |
+| --- | --- | --- |
+| Chờ duyệt | Đơn đã gửi, chưa ai xử lý | Chờ; vẫn có thể sửa hoặc huỷ |
+| Chờ Giám đốc duyệt | Quản lý đã đồng ý, chờ Giám đốc | Chờ |
+| Chờ nộp giấy đã ký | Đơn đã được duyệt | Nộp giấy xin nghỉ đã ký (mục B3) |
+| Đã hoàn tất | Đã nộp giấy, xong thủ tục | Không cần làm gì |
+| Đã từ chối | Người duyệt không đồng ý | Mở đơn để xem lý do |
+| Đã hủy | Bạn đã tự huỷ đơn | Không cần làm gì |
+
+### B3. Theo dõi, sửa, huỷ đơn và nộp giấy đã ký
+
+- **Xem đơn:** vào **Nghỉ phép → Đơn của tôi**, bấm vào một dòng để mở chi tiết. Cuối trang chi tiết có lịch sử: ai tạo, sửa, duyệt, từ chối và lúc nào.
+- **Sửa đơn:** chỉ khi đơn còn **Chờ duyệt**. Trong trang chi tiết, ở phần **Chỉnh sửa hoặc hủy đơn**, sửa ngày hoặc lý do rồi bấm **Lưu thay đổi**.
+- **Huỷ đơn:** chỉ khi đơn còn **Chờ duyệt**. Bấm **Hủy đơn nghỉ phép** trong cùng phần đó.
+- **Nộp giấy đã ký:** khi đơn ở trạng thái **Chờ nộp giấy đã ký**, mở chi tiết đơn, chọn ảnh hoặc PDF giấy xin nghỉ đã ký rồi bấm **Nộp giấy đã ký**.
+  - Ảnh PNG/JPEG: ứng dụng tự thu nhỏ, tối đa 5 MB sau khi nén.
+  - PDF: tối đa 50 MB.
+  - Chỉ người tạo đơn mới nộp được giấy.
+
+### B4. Tạo đơn ra ngoài
+
+Dùng khi bạn cần rời công ty trong giờ làm việc.
+
+1. Bấm nút tạo đơn ra ngoài trên thanh đầu trang.
+2. Chọn **Ngày xin ra ngoài**, **Giờ bắt đầu đi** và **Giờ kết thúc dự kiến**. Giờ kết thúc phải sau giờ bắt đầu.
+3. Chọn **Mục đích ra ngoài**: Việc công hoặc Việc riêng.
+4. Nhập **Nội dung lý do cụ thể**.
+5. Bấm **Gửi đơn xin ra ngoài**, xem lại rồi xác nhận gửi.
+
+Ứng dụng không cho tạo đơn có khung giờ trùng với một đơn ra ngoài khác của bạn.
+
+Quy trình gồm hai bước:
+
+1. **Trước khi đi:** quản lý trực tiếp duyệt một lần. Chỉ đi khi đơn đã chuyển sang **Đã duyệt - Chờ giấy xác nhận về**.
+2. **Sau khi về:** mở chi tiết đơn, chọn ảnh hoặc PDF giấy xác nhận rồi bấm **Nộp giấy xác nhận đã về** (PDF tối đa 50 MB, ảnh PNG/JPEG tối đa 5 MB). Chỉ nộp được một lần.
+
+Lưu ý quan trọng: **thời điểm bạn tải giấy lên được ghi nhận là giờ về thực tế**, và được so với giờ kết thúc dự kiến để xếp loại đúng giờ hay muộn. Vì vậy hãy nộp giấy ngay khi về.
+
+Ý nghĩa trạng thái đơn ra ngoài:
+
+| Trạng thái | Nghĩa là | Bạn cần làm gì |
+| --- | --- | --- |
+| Chờ duyệt | Đơn đã gửi, chưa được duyệt | Chờ; vẫn có thể sửa hoặc huỷ |
+| Đã duyệt - Chờ giấy xác nhận về | Được phép ra ngoài | Khi về, nộp giấy xác nhận |
+| Đã nộp giấy xác nhận về | Xong thủ tục | Không cần làm gì |
+| Đã từ chối | Quản lý không đồng ý | Mở đơn để xem lý do |
+| Đã hủy | Bạn đã tự huỷ đơn | Không cần làm gì |
+
+Xem, sửa, huỷ đơn ra ngoài làm tương tự đơn nghỉ phép, tại **Ra ngoài → Đơn của tôi**.
+
+### B5. Thông báo bạn sẽ nhận về đơn của mình
+
+- Đơn nghỉ phép: khi đơn qua cấp Quản lý, khi được duyệt (kèm nhắc nộp giấy), khi bị từ chối.
+- Đơn ra ngoài: khi được duyệt, khi bị từ chối, khi nộp giấy xác nhận thành công.
+
+---
+
+## Phần C – Riêng từng vai trò
+
+### C1. Nhân viên
+
+Không có chức năng riêng. Bạn dùng toàn bộ Phần A và Phần B.
+
+- Chỉ xem được đơn của chính mình.
+
+### C2. Trưởng nhóm
+
+Dùng Phần A và Phần B, cộng thêm:
+
+- **Xem đơn trong team:** vào **Nghỉ phép → Đơn trong team** hoặc **Ra ngoài → Đơn trong team** để theo dõi ai nghỉ, ai ra ngoài. Có bộ lọc để thu hẹp danh sách.
+- Trưởng nhóm chỉ xem, không duyệt đơn.
+- Nếu không thấy đơn của thành viên, có thể tài khoản của bạn chưa được gán team; liên hệ Admin.
+
+### C3. Quản lý
+
+Dùng Phần A và Phần B, cộng thêm:
+
+**Xem đơn trong phòng ban:** vào **Nghỉ phép → Đơn phòng ban** hoặc **Ra ngoài → Đơn phòng ban**.
+
+**Duyệt đơn nghỉ phép:**
+
+1. Khi có đơn mới, bạn nhận thông báo; số đơn đang chờ hiện cạnh mục **Duyệt đơn nghỉ phép** trong menu.
+2. Vào **Nghỉ phép → Duyệt đơn nghỉ phép**, mở đơn cần xử lý.
+3. Bấm **Phê duyệt** (có thể ghi chú) rồi **Đồng ý phê duyệt**; hoặc bấm **Từ chối**, nhập lý do (ít nhất 5 ký tự) rồi **Xác nhận từ chối**.
+
+Kết quả sau khi bạn duyệt:
+
+- Đơn dưới 2 ngày: chuyển sang **Chờ nộp giấy đã ký**, bạn là người duyệt duy nhất.
+- Đơn từ 2 ngày: chuyển sang **Chờ Giám đốc duyệt**. Nếu Giám đốc đã duyệt thẳng trước bạn, đơn sẽ không còn trong danh sách chờ của bạn.
+
+**Duyệt đơn ra ngoài:**
+
+1. Vào **Ra ngoài → Duyệt đơn ra ngoài**, mở đơn.
+2. Bấm **Duyệt cho đi** rồi **Duyệt cho ra ngoài**; hoặc **Từ chối**, nhập lý do rồi **Xác nhận từ chối**.
+3. Sau khi nhân viên về và nộp giấy, bạn không cần xác nhận lại.
+
+Lưu ý: bạn chỉ nhận đơn của những người được gán bạn làm **quản lý trực tiếp**. Danh sách "Đơn phòng ban" có thể có người trong phòng nhưng do người khác duyệt.
+
+### C4. Kế toán
+
+Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
+
+- **Xem toàn bộ đơn công ty:** vào **Nghỉ phép → Toàn bộ đơn công ty** hoặc **Ra ngoài → Toàn bộ đơn công ty** để đối soát ngày nghỉ, giờ ra ngoài.
+- Với đơn ra ngoài đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với giờ về thực tế (đúng giờ, về trước, hay muộn).
+- Kế toán chỉ xem đơn của người khác, không duyệt.
+- Danh bạ nhân sự hiển thị toàn công ty.
+
+### C5. Giám đốc
+
+Dùng Phần A và Phần B, cộng thêm:
+
+**Xem toàn công ty:** **Nghỉ phép → Toàn bộ đơn công ty**, **Ra ngoài → Toàn bộ đơn công ty**; trang Tổng quan và Danh bạ nhân sự cũng hiển thị toàn công ty.
+
+**Nhận thông báo khi có đơn mới:** mỗi khi có người tạo đơn nghỉ phép hoặc đơn ra ngoài, Giám đốc nhận thông báo ngay, kèm tên người tạo và thời gian. Ví dụ: "Nguyễn Văn A vừa tạo đơn nghỉ phép – 1 ngày, 05/12/2026". Có hai loại:
+
+- Thông báo **để biết**: đơn nghỉ dưới 2 ngày và đơn ra ngoài. Không cần thao tác gì.
+- Thông báo **cần duyệt**: đơn nghỉ từ 2 ngày trở lên, và đơn của những người được gán Giám đốc làm quản lý trực tiếp.
+
+Để nhận được trên điện thoại, hãy bật thông báo đẩy theo mục A3.
+
+**Duyệt đơn nghỉ phép:** vào **Nghỉ phép → Duyệt đơn nghỉ phép**. Thao tác giống Quản lý (mục C3). Với đơn từ 2 ngày, Giám đốc có hai cách:
+
+- Chờ Quản lý duyệt trước, rồi duyệt lần cuối khi đơn ở trạng thái **Chờ Giám đốc duyệt**.
+- Duyệt thẳng khi đơn còn **Chờ duyệt**; đơn sẽ bỏ qua bước Quản lý.
+
+**Duyệt đơn ra ngoài:** Giám đốc chỉ duyệt đơn ra ngoài của những người được gán mình làm quản lý trực tiếp, tại **Ra ngoài → Duyệt đơn ra ngoài**.
+
+**Đơn của chính Giám đốc:** Giám đốc vẫn tạo đơn như Phần B. Đơn do người được gán làm quản lý trực tiếp của Giám đốc duyệt một lần; Giám đốc không tự duyệt đơn của mình.
+
+### C6. Admin
+
+Dùng Phần A. Admin **không** tạo đơn, không xem và không duyệt đơn nghỉ phép hay ra ngoài.
+
+**Quản lý ngày lễ** (mục **Quản lý ngày lễ**):
+
+- Thêm ngày lễ: nhập **Tên ngày lễ**, **Từ ngày**, **Đến ngày** rồi lưu.
+- Sửa hoặc xoá ngày lễ đã có trong danh sách.
+- Ngày lễ đang hoạt động sẽ không bị trừ vào ngày phép khi nhân viên tạo đơn.
+
+**Quản trị nhân sự** (mục **Quản trị nhân sự**; chỉ tài khoản Admin chính mới thấy), gồm ba phần:
+
+| Phần | Làm được gì |
+| --- | --- |
+| **Nhân viên** | Tạo hồ sơ kèm tài khoản đăng nhập (mật khẩu khởi tạo ít nhất 6 ký tự); sửa họ tên, email, mã nhân viên, vai trò, chức vụ, phòng ban, team, **quản lý trực tiếp**, trạng thái nhân sự; đặt lại mật khẩu; khoá tài khoản; xoá nhân viên chưa phát sinh dữ liệu. Có ô tìm theo tên, email, mã nhân viên và bộ lọc. |
+| **Phòng ban & team** | Thêm, đổi tên phòng ban và team. Chỉ xoá được khi không còn nhân sự hay team bên trong. |
+| **Hạn mức nghỉ phép** | Đặt số ngày phép theo từng nhân viên, từng năm. Hạn mức được kiểm tra khi nhân viên tạo hoặc sửa đơn. |
+
+Những điều cần nhớ khi quản trị nhân sự:
+
+- **Quản lý trực tiếp** quyết định ai duyệt đơn của một người. Nhân viên chưa được gán quản lý trực tiếp sẽ không tạo được đơn.
+- Một người không thể là quản lý trực tiếp của chính mình.
+- Không cấp hoặc đổi vai trò Giám đốc từ trang này.
+- Không tự khoá, tự xoá, tự đổi vai trò tài khoản đang đăng nhập. Đổi mật khẩu của chính mình thì vào **Hồ sơ tài khoản**.
+
+---
+
+## Phần D – Câu hỏi thường gặp
+
+**Tôi quên mật khẩu.**
+Ứng dụng không có chức năng tự lấy lại mật khẩu. Liên hệ Admin để được đặt mật khẩu mới, sau đó vào Hồ sơ tài khoản để đổi lại.
+
+**Tôi không tạo được đơn, ứng dụng báo "chưa được gán người duyệt hợp lệ".**
+Tài khoản của bạn chưa có quản lý trực tiếp, hoặc người đó đã bị khoá. Liên hệ Admin.
+
+**Tôi không nhận được thông báo trên điện thoại.**
+Kiểm tra lần lượt: đã bấm **Bật thông báo** trên chính thiết bị đó chưa; trình duyệt có đang chặn thông báo không; trên iPhone đã thêm ứng dụng ra màn hình chính chưa (xem mục A3). Thông báo trong chuông thì luôn có, kể cả khi chưa bật thông báo đẩy.
+
+**Tôi muốn sửa đơn nhưng không thấy phần chỉnh sửa.**
+Chỉ sửa hoặc huỷ được khi đơn còn **Chờ duyệt**. Nếu đơn đã được duyệt hoặc đã qua cấp Quản lý, hãy trao đổi trực tiếp với người duyệt.
+
+**Đơn nghỉ phép đã được duyệt nhưng chưa "Đã hoàn tất".**
+Bạn cần nộp giấy xin nghỉ đã ký (mục B3). Đơn chỉ hoàn tất sau khi nộp giấy.
+
+**Tôi là Quản lý nhưng không thấy đơn của nhân viên trong danh sách duyệt.**
+Đơn chỉ đến bạn khi nhân viên đó được gán bạn làm quản lý trực tiếp. Với đơn từ 2 ngày, có thể Giám đốc đã duyệt thẳng. Kiểm tra trong **Đơn phòng ban**, nếu vẫn thiếu thì liên hệ Admin.
+
+**Số ngày nghỉ ứng dụng tính khác với tôi tự đếm.**
+Ứng dụng không tính Chủ Nhật và ngày lễ, nhưng có tính thứ Bảy.
+
+**Tôi nộp nhầm giấy xác nhận khi về.**
+Giấy xác nhận về chỉ nộp được một lần. Liên hệ quản lý trực tiếp hoặc Admin để được hỗ trợ.

@@ -17,6 +17,7 @@ import {
   OutOfficeStatus,
 } from "./workflow";
 import {
+  notifyDirectorsOfNewOutOffice,
   notifyOutOfficeApprovers,
   notifyOutOfficeRequester,
 } from "@/lib/notifications/push";
@@ -199,6 +200,9 @@ export async function createOutOfficeRequestAction(
   if (requestId) {
     await notifyOutOfficeApprovers(requestId).catch((error) => {
       console.error("[Out Office Push Notification Error]", error);
+    });
+    await notifyDirectorsOfNewOutOffice(requestId).catch((error) => {
+      console.error("[Out Office Director Notification Error]", error);
     });
   }
   revalidatePath("/out-office");

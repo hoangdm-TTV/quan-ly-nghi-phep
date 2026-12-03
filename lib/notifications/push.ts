@@ -334,3 +334,129 @@ export async function notifyOutOfficeRequester(
     }).catch((error) => console.error("[In-App Notification Error]", error)),
   ]);
 }
+
+/** Giám đốc đang hoạt động, trừ các id đã nhận thông báo khác hoặc là chủ đơn. */
+async function getActiveDirectorIds(
+  excludeIds: Array<string | null>,
+): Promise<string[]> {
+  const directors = await query<{ id: string }>(
+    `SELECT id FROM users
+      WHERE role = 'DIRECTOR' AND is_active = TRUE
+        AND employment_status = 'ACTIVE'`,
+  );
+  return directors.rows
+    .map(({ id }) => id)
+    .filter((id) => !excludeIds.includes(id));
+}
+
+/**
+ * Báo để Giám đốc biết khi có đơn nghỉ phép mới. Chỉ gọi lúc tạo đơn.
+ * Bỏ qua trường hợp Giám đốc đã nhận thông báo "cần duyệt" từ notifyLeaveApprovers.
+ */
+export async function notifyDirectorsOfNewLeave(
+  requestId: string,
+): Promise<void> {
+  const result = await query<{
+    employee_id: string;
+    full_name: string;
+    employee_role: string;
+    manager_id: string | null;
+    status: string;
+    duration_days: number;
+    day_part: string;
+    start_date: string;
+    end_date: string;
+  }>(
+    `SELECT lr.employee_id, u.full_name, u.role AS employee_role, u.manager_id,
+            lr.status, lr.duration_days::float AS duration_days, lr.day_part,
+            to_char(lr.start_date, 'DD/MM/YYYY') AS start_date,
+            to_char(lr.end_date, 'DD/MM/YYYY') AS end_date
+       FROM leave_requests lr JOIN users u ON u.id = lr.employee_id
+      WHERE lr.id = $1`,
+    [requestId],
+  );
+  const request = result.rows[0];
+  if (!request) return;
+
+  // Đơn từ 2 ngày của nhân viên: Giám đốc đã nhận thông báo cần duyệt.
+  if (
+    request.status === "PENDING" &&
+    request.duration_days >= 2 &&
+    request.employee_role !== "DIRECTOR"
+  ) {
+    return;
+  }
+
+  const recipientIds = await getActiveDirectorIds([
+    request.employee_id,
+    request.manager_id,
+  ]);
+  if (!recipientIds.length) return;
+
+  const duration = String(request.duration_days).replace(".", ",");
+  const dayPart =
+    request.day_part === "MORNING"
+      ? " (buổi sáng)"
+      : request.day_part === "AFTERNOON"
+        ? " (buổi chiều)"
+        : "";
+  const period =
+    request.start_date === request.end_date
+      ? request.start_date
+      : `${request.start_date} – ${request.end_date}`;
+  const notification = {
+    title: `${request.full_name} vừa tạo đơn nghỉ phép`,
+    body: `${duration} ngày${dayPart}, ${period}`,
+    url: `/leave/${requestId}`,
+  };
+  await Promise.all([
+    sendPushToUsers(recipientIds, notification),
+    createInAppNotifications(recipientIds, {
+      ...notification,
+      type: "LEAVE_CREATED",
+    }).catch((error) => console.error("[In-App Notification Error]", error)),
+  ]);
+}
+
+/** Báo để Giám đốc biết khi có đơn ra ngoài mới. Chỉ gọi lúc tạo đơn. */
+export async function notifyDirectorsOfNewOutOffice(
+  requestId: string,
+): Promise<void> {
+  const result = await query<{
+    employee_id: string;
+    full_name: string;
+    manager_id: string | null;
+    request_date: string;
+    start_time: string;
+    end_time: string;
+  }>(
+    `SELECT oo.employee_id, u.full_name, u.manager_id,
+            to_char(oo.request_date, 'DD/MM/YYYY') AS request_date,
+            to_char(oo.start_time, 'HH24:MI') AS start_time,
+            to_char(oo.end_time, 'HH24:MI') AS end_time
+       FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id
+      WHERE oo.id = $1`,
+    [requestId],
+  );
+  const request = result.rows[0];
+  if (!request) return;
+
+  const recipientIds = await getActiveDirectorIds([
+    request.employee_id,
+    request.manager_id,
+  ]);
+  if (!recipientIds.length) return;
+
+  const notification = {
+    title: `${request.full_name} vừa tạo đơn ra ngoài`,
+    body: `${request.start_time}–${request.end_time}, ${request.request_date}`,
+    url: `/out-office/${requestId}`,
+  };
+  await Promise.all([
+    sendPushToUsers(recipientIds, notification),
+    createInAppNotifications(recipientIds, {
+      ...notification,
+      type: "OUT_OFFICE_CREATED",
+    }).catch((error) => console.error("[In-App Notification Error]", error)),
+  ]);
+}
