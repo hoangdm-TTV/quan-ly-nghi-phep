@@ -50,7 +50,8 @@ export function buildReportDataScope(
 export function getUserDataScopeLabel(user: SafeUser): string {
   if (user.role === "ADMIN") return "Toàn công ty (quản trị nhân sự)";
   if (user.role === "DIRECTOR") return "Toàn công ty";
-  if (user.role === "ACCOUNTANT") return "Toàn công ty (chỉ đọc)";
+  if (user.role === "ACCOUNTANT")
+    return "Toàn công ty (đối soát và xác nhận đơn ra ngoài)";
   if (user.role === "MANAGER" && user.department_id)
     return `Phòng ban: ${user.department_name || "Chưa đặt tên"}`;
   if (user.role === "TEAM_LEAD" && user.team_id)

@@ -18,6 +18,7 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | Tạo đơn nghỉ phép, đơn ra ngoài | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | Xem đơn của người khác | – | Trong team | Trong phòng ban | Toàn công ty | Toàn công ty | – |
 | Duyệt đơn nghỉ phép, đơn ra ngoài | – | – | ✓ | – | ✓ | – |
+| Xác nhận nhân viên đã về (đơn ra ngoài) | – | – | Chỉ khi là người duyệt thay cho Kế toán duy nhất | ✓, trừ đơn của mình | Chỉ khi là người duyệt thay cho Kế toán duy nhất | – |
 | Quản lý ngày lễ | – | – | – | – | – | ✓ |
 | Quản trị nhân sự | – | – | – | – | – | Chỉ Admin chính |
 
@@ -45,7 +46,7 @@ Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạ
 | --- | --- |
 | **Tổng quan** | Xem nhanh các con số và lịch vắng mặt trong phạm vi bạn được xem. Bấm vào một con số để mở danh sách chi tiết. |
 | **Nghỉ phép** | Đơn nghỉ phép của bạn; đơn của người khác và mục duyệt đơn nếu vai trò của bạn có quyền. |
-| **Ra ngoài** | Đơn xin ra ngoài trong giờ làm, cấu trúc giống mục Nghỉ phép. |
+| **Ra ngoài** | Đơn xin ra ngoài trong giờ làm; Kế toán có thêm **Xác nhận đã về**. |
 | **Danh bạ nhân sự** | Tra cứu đồng nghiệp trong phạm vi bạn được xem; có ô tìm kiếm và bộ lọc phòng ban, team. |
 | **Hồ sơ tài khoản** | Đổi mật khẩu, đổi ảnh đại diện. |
 
@@ -92,7 +93,8 @@ Tài khoản Kế toán không có mục này; cần đổi mật khẩu thì li
 3. Chọn **Thời lượng nghỉ**: Cả ngày, Buổi sáng (0,5 ngày) hoặc Buổi chiều (0,5 ngày). Nghỉ theo buổi chỉ áp dụng khi nghỉ trong một ngày.
 4. Nhập **Lý do xin nghỉ phép** (ít nhất 5 ký tự).
 5. Nếu cần, chọn người thay thế (phải là người khác bạn) và ghi chú bàn giao công việc.
-6. Bấm **Gửi đơn nghỉ phép**, xem lại thông tin trong bảng kiểm tra rồi xác nhận gửi.
+6. Ký vào ô **Chữ ký người làm đơn** (có thể dùng chữ ký mẫu đã lưu).
+7. Bấm **Ký và gửi đơn nghỉ phép**, xem lại thông tin trong bảng kiểm tra rồi xác nhận gửi.
 
 Cách tính số ngày nghỉ:
 
@@ -104,9 +106,11 @@ Cách tính số ngày nghỉ:
 
 | Trường hợp | Người duyệt |
 | --- | --- |
-| Nghỉ dưới 2 ngày | Quản lý trực tiếp duyệt một lần. |
+| Nghỉ dưới 2 ngày | Quản lý trực tiếp duyệt một lần; trong nhánh dự phòng được hệ thống cho phép, Giám đốc có thể duyệt trực tiếp. |
 | Nghỉ từ 2 ngày trở lên | Quản lý trực tiếp duyệt trước, sau đó Giám đốc duyệt lần cuối. Giám đốc cũng có thể duyệt thẳng mà không cần chờ Quản lý. |
 | Đơn của Giám đốc | Người được gán làm quản lý trực tiếp của Giám đốc duyệt một lần. |
+
+Đơn mới cần có chữ ký điện tử của người làm đơn. Sau khi cấp duyệt cuối cùng duyệt, đơn có chữ ký sẽ tự chuyển sang **Đã hoàn tất**; không cần nộp thêm giấy. Đơn cũ chưa có chữ ký điện tử có thể vẫn cần nộp giấy.
 
 Ý nghĩa trạng thái đơn nghỉ phép:
 
@@ -114,16 +118,16 @@ Cách tính số ngày nghỉ:
 | --- | --- | --- |
 | Chờ duyệt | Đơn đã gửi, chưa ai xử lý | Chờ; vẫn có thể sửa hoặc huỷ |
 | Chờ Giám đốc duyệt | Quản lý đã đồng ý, chờ Giám đốc | Chờ |
-| Chờ nộp giấy đã ký | Đơn đã được duyệt | Nộp giấy xin nghỉ đã ký (mục B3) |
-| Đã hoàn tất | Đã nộp giấy, xong thủ tục | Không cần làm gì |
+| Chờ nộp giấy đã ký | Đơn đã được duyệt nhưng là hồ sơ chưa có chữ ký điện tử | Chủ đơn nộp giấy (mục B3) |
+| Đã hoàn tất | Đã được ký điện tử và duyệt đầy đủ, hoặc đã nộp giấy theo quy trình cũ | Không cần làm gì |
 | Đã từ chối | Người duyệt không đồng ý | Mở đơn để xem lý do |
 
-### B3. Theo dõi, sửa, huỷ đơn và nộp giấy đã ký
+### B3. Theo dõi, sửa, huỷ đơn và nộp giấy cho hồ sơ cũ
 
 - **Xem đơn:** vào **Nghỉ phép → Đơn của tôi**, bấm vào một dòng để mở chi tiết. Cuối trang chi tiết có lịch sử: ai tạo, sửa, duyệt, từ chối và lúc nào.
 - **Sửa đơn:** chỉ khi đơn còn **Chờ duyệt**. Trong trang chi tiết, ở phần **Chỉnh sửa hoặc hủy đơn**, sửa ngày hoặc lý do rồi bấm **Lưu thay đổi**.
 - **Huỷ đơn:** chỉ khi đơn còn **Chờ duyệt**. Bấm **Hủy đơn nghỉ phép** trong cùng phần đó rồi xác nhận. Đơn đã huỷ bị **xoá vĩnh viễn**, không còn trong danh sách và không khôi phục được; cần thì tạo đơn mới. Số ngày phép đã giữ chỗ được trả lại.
-- **Nộp giấy đã ký:** khi đơn ở trạng thái **Chờ nộp giấy đã ký**, mở chi tiết đơn, chọn ảnh hoặc PDF giấy xin nghỉ đã ký rồi bấm **Nộp giấy đã ký**.
+- **Nộp giấy đã ký:** chỉ cần với đơn cũ chưa có chữ ký điện tử, đang ở trạng thái **Chờ nộp giấy đã ký**. Mở chi tiết đơn, chọn ảnh hoặc PDF giấy xin nghỉ đã ký rồi bấm **Nộp giấy đã ký**.
   - Ảnh PNG/JPEG: ứng dụng tự thu nhỏ, tối đa 5 MB sau khi nén.
   - PDF: tối đa 50 MB.
   - Chỉ người tạo đơn mới nộp được giấy.
@@ -136,15 +140,16 @@ Dùng khi bạn cần rời công ty trong giờ làm việc.
 2. Chọn **Ngày xin ra ngoài**, **Giờ bắt đầu đi** và **Giờ kết thúc dự kiến**. Giờ kết thúc phải sau giờ bắt đầu.
 3. Chọn **Mục đích ra ngoài**: Việc công hoặc Việc riêng.
 4. Nhập **Nội dung lý do cụ thể**.
-5. Bấm **Gửi đơn xin ra ngoài**, xem lại rồi xác nhận gửi.
+5. Ký vào ô **Chữ ký người làm đơn**; có thể dùng chữ ký mẫu đã lưu hoặc ký chữ ký khác.
+6. Bấm **Ký và gửi đơn xin ra ngoài**, xem lại thông tin rồi xác nhận gửi.
 
 Ứng dụng không cho tạo đơn có khung giờ trùng với một đơn ra ngoài khác của bạn.
 
 Quy trình gồm ba bước:
 
-1. **Trước khi đi:** quản lý trực tiếp duyệt một lần. Chỉ đi khi đơn đã được duyệt.
+1. **Trước khi đi:** Quản lý hoặc Giám đốc được gán duyệt một lần. Chỉ đi khi đơn đã được duyệt.
 2. **Sau khi về:** bạn quay lại làm việc; không cần tải ảnh hoặc PDF giấy xác nhận lên hệ thống.
-3. **Kế toán xác nhận:** Kế toán mở **Ra ngoài → Xác nhận đã về**, kiểm tra danh sách toàn công ty rồi xác nhận nhân viên đã quay lại. Kế toán có thể ghi chú (ví dụ: về trễ 15 phút).
+3. **Xác nhận đã về:** thông thường, Kế toán mở **Ra ngoài → Xác nhận đã về**, kiểm tra danh sách toàn công ty rồi xác nhận nhân viên đã quay lại. Kế toán có thể ghi chú (ví dụ: về trễ 15 phút). Nếu người xin là Kế toán duy nhất đang hoạt động, người Quản lý/Giám đốc đã duyệt đơn sẽ nhận thông báo và xác nhận thay từ trang chi tiết.
 
 Thời điểm Kế toán xác nhận được dùng để đối soát với giờ kết thúc dự kiến. Kế toán ghi chú nếu cần làm rõ giờ về thực tế.
 
@@ -161,7 +166,7 @@ Xem, sửa, huỷ đơn ra ngoài làm tương tự đơn nghỉ phép, tại **
 
 ### B5. Thông báo bạn sẽ nhận về đơn của mình
 
-- Đơn nghỉ phép: khi đơn qua cấp Quản lý, khi được duyệt (kèm nhắc nộp giấy), khi bị từ chối.
+- Đơn nghỉ phép: khi đơn qua cấp Quản lý, khi được duyệt đầy đủ hoặc bị từ chối. Đơn cũ cần nộp giấy sẽ có thông báo riêng.
 - Đơn ra ngoài: khi được duyệt, khi bị từ chối, khi Kế toán xác nhận nhân viên đã quay lại.
 
 ---
@@ -196,14 +201,14 @@ Dùng Phần A và Phần B, cộng thêm:
 
 Kết quả sau khi bạn duyệt:
 
-- Đơn dưới 2 ngày: chuyển sang **Chờ nộp giấy đã ký**, bạn là người duyệt duy nhất.
-- Đơn từ 2 ngày: chuyển sang **Chờ Giám đốc duyệt**. Nếu Giám đốc đã duyệt thẳng trước bạn, đơn sẽ không còn trong danh sách chờ của bạn.
+- Đơn dưới 2 ngày: nếu là đơn mới có chữ ký điện tử, đơn tự chuyển sang **Đã hoàn tất**; hồ sơ cũ chưa có chữ ký chuyển sang **Chờ nộp giấy đã ký** để chủ đơn bổ sung giấy.
+- Đơn từ 2 ngày: chuyển sang **Chờ Giám đốc duyệt**. Sau khi Giám đốc duyệt, đơn mới có chữ ký điện tử tự hoàn tất; đơn cũ chưa có chữ ký sẽ chờ chủ đơn nộp giấy. Nếu Giám đốc đã duyệt thẳng trước bạn, đơn sẽ không còn trong danh sách chờ của bạn.
 
 **Duyệt đơn ra ngoài:**
 
 1. Vào **Ra ngoài → Duyệt đơn ra ngoài**, mở đơn.
 2. Bấm **Duyệt cho đi** rồi **Duyệt cho ra ngoài**; hoặc **Từ chối**, nhập lý do rồi **Xác nhận từ chối**.
-3. Sau khi duyệt, Kế toán nhận thông báo và xác nhận nhân viên đã quay lại; người duyệt không cần xử lý thêm.
+3. Sau khi duyệt, Kế toán nhận thông báo và xác nhận nhân viên đã quay lại; người duyệt không cần xử lý thêm. Ngoại lệ: nếu người xin là Kế toán duy nhất đang hoạt động, chính người duyệt nhận thông báo và xác nhận thay.
 
 Lưu ý: bạn chỉ nhận đơn của những người được gán bạn làm **quản lý trực tiếp**. Danh sách "Đơn phòng ban" có thể có người trong phòng nhưng do người khác duyệt.
 
@@ -213,8 +218,9 @@ Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
 
 - **Xem toàn bộ đơn công ty:** vào **Nghỉ phép → Toàn bộ đơn công ty** hoặc **Ra ngoài → Toàn bộ đơn công ty** để đối soát ngày nghỉ, giờ ra ngoài.
 - Vào **Ra ngoài → Xác nhận đã về** để xem và xác nhận các đơn đã duyệt của toàn công ty. Có thể thêm ghi chú tùy chọn.
+- Khi có đơn mới được duyệt, Kế toán nhận thông báo; đơn chờ xác nhận quá 24 giờ được nhắc lại theo lịch hệ thống.
 - Với đơn đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với thời điểm xác nhận (hoặc giờ nộp giấy của hồ sơ cũ).
-- Không thể tự xác nhận đơn ra ngoài của chính mình. Nếu công ty chỉ có một Kế toán, người đã duyệt đơn đó xác nhận thay.
+- Không thể tự xác nhận đơn ra ngoài của chính mình. Nếu công ty chỉ có một Kế toán đang hoạt động, người đã duyệt đơn đó xác nhận thay.
 - Danh bạ nhân sự hiển thị toàn công ty.
 
 ### C5. Giám đốc
@@ -280,8 +286,8 @@ Kiểm tra lần lượt: đã bấm **Bật thông báo** trên chính thiết 
 **Tôi muốn sửa đơn nhưng không thấy phần chỉnh sửa.**
 Chỉ sửa hoặc huỷ được khi đơn còn **Chờ duyệt**. Nếu đơn đã được duyệt hoặc đã qua cấp Quản lý, hãy trao đổi trực tiếp với người duyệt.
 
-**Đơn nghỉ phép đã được duyệt nhưng chưa "Đã hoàn tất".**
-Bạn cần nộp giấy xin nghỉ đã ký (mục B3). Đơn chỉ hoàn tất sau khi nộp giấy.
+**Đơn nghỉ phép đã được duyệt nhưng đang "Chờ nộp giấy đã ký".**
+Đây thường là hồ sơ cũ chưa có chữ ký điện tử. Chủ đơn cần nộp ảnh hoặc PDF giấy xin nghỉ đã ký (mục B3); đơn mới có chữ ký điện tử sẽ tự hoàn tất sau khi được duyệt đầy đủ.
 
 **Tôi là Quản lý nhưng không thấy đơn của nhân viên trong danh sách duyệt.**
 Đơn chỉ đến bạn khi nhân viên đó được gán bạn làm quản lý trực tiếp. Với đơn từ 2 ngày, có thể Giám đốc đã duyệt thẳng. Kiểm tra trong **Đơn phòng ban**, nếu vẫn thiếu thì liên hệ Admin.

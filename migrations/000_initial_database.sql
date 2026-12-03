@@ -116,7 +116,7 @@ CREATE TABLE public.leave_requests (
     CONSTRAINT chk_leave_dates CHECK ((end_date >= start_date)),
     CONSTRAINT chk_leave_duration CHECK ((duration_days > (0)::numeric)),
     CONSTRAINT leave_requests_day_part_check CHECK (((day_part)::text = ANY ((ARRAY['FULL_DAY'::character varying, 'MORNING'::character varying, 'AFTERNOON'::character varying])::text[]))),
-    CONSTRAINT leave_requests_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'WAITING_FOR_DOC'::character varying, 'COMPLETED'::character varying, 'REJECTED'::character varying, 'CANCELLED'::character varying])::text[])))
+    CONSTRAINT leave_requests_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED_BY_LEAD'::character varying, 'WAITING_FOR_DOC'::character varying, 'COMPLETED'::character varying, 'REJECTED'::character varying, 'CANCELLED'::character varying])::text[])))
 );
 
 -- Bảng login_rate_limits: Giới hạn số lần đăng nhập thất bại.
