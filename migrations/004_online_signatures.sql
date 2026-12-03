@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS public.request_signatures (
     CONSTRAINT request_signatures_request_type_check
       CHECK (request_type IN ('LEAVE', 'OUT_OFFICE')),
     CONSTRAINT request_signatures_signer_role_check
-      CHECK (signer_role IN ('APPLICANT', 'LEAD', 'DIRECTOR')),
+      CHECK (signer_role IN ('APPLICANT', 'LEAD', 'DIRECTOR', 'ADMIN')),
     CONSTRAINT request_signatures_unique_slot
       UNIQUE (request_type, request_id, signer_role)
 );
@@ -50,6 +50,7 @@ ALTER TABLE public.approval_history
     action IN (
       'APPROVED_LEAD',
       'APPROVED_DIRECTOR',
+      'APPROVED_ADMIN',
       'REJECTED',
       'RETURN_CONFIRMED'
     )

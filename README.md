@@ -31,11 +31,11 @@ Bảng dưới mô tả **quyền đang được code thực thi**, tách phạm
 | `MANAGER` | Đơn cá nhân và đơn trong phòng ban | Phòng ban | Có | Theo cấp duyệt và `manager_id` | Nếu được gán làm `manager_id` | Chỉ xác nhận thay khi là người duyệt đơn của Kế toán duy nhất đang hoạt động |
 | `ACCOUNTANT` | Toàn công ty | Toàn công ty | Có | Không | Không | Đơn toàn công ty, trừ đơn của chính mình |
 | `DIRECTOR` | Toàn công ty và đơn cá nhân | Toàn công ty | Có | Theo cấp duyệt và `manager_id` | Nếu được gán làm `manager_id` | Chỉ xác nhận thay khi là người duyệt đơn của Kế toán duy nhất đang hoạt động |
-| `ADMIN` | Không vào module đơn nghiệp vụ; toàn công ty trong khu vực quản trị | Khu vực quản trị | Không | Không | Không | Không |
+| `ADMIN` | Toàn công ty | Toàn công ty | Có | Mọi đơn đang chờ, trừ đơn của mình | Mọi đơn đang chờ, trừ đơn của mình | Mọi đơn đã duyệt, trừ đơn của mình |
 
-Scope đọc danh sách được tạo phía server trong `lib/auth/data-scope.ts`: `MANAGER` thấy phòng ban, `TEAM_LEAD` thấy team khi đã được gán `team_id`, `DIRECTOR` và `ACCOUNTANT` thấy toàn công ty; người không có scope chỉ thấy đơn cá nhân. Quyền duyệt nghỉ phép và duyệt trước khi ra ngoài chỉ dành cho `MANAGER` và `DIRECTOR`. Kế toán có quyền nghiệp vụ riêng để xác nhận đã về. Queue và workflow nghỉ phép xác định Manager bằng `manager_id`; Server Action **không kiểm tra thêm** `applicant.department_id === manager.department_id`.
+Scope đọc danh sách được tạo phía server trong `lib/auth/data-scope.ts`: `MANAGER` thấy phòng ban, `TEAM_LEAD` thấy team khi đã được gán `team_id`, còn `DIRECTOR`, `ACCOUNTANT` và `ADMIN` thấy toàn công ty. `MANAGER`/`DIRECTOR` duyệt theo workflow hiện có; `ADMIN` có thể duyệt hoặc từ chối trực tiếp mọi đơn đang chờ, bỏ qua cấp duyệt và liên kết `manager_id`. Kế toán và Admin có thể xác nhận đơn ra ngoài đã duyệt của người khác. Thao tác được ghi lịch sử riêng; quyền tự duyệt/tự xác nhận đơn của chính mình vẫn bị chặn. Queue nghỉ phép của Manager vẫn dùng `manager_id`, không kiểm tra thêm `applicant.department_id === manager.department_id`.
 
-> **Cách hiểu quyền xử lý đơn ra ngoài:** Manager/Director được gán trong `manager_id` duyệt trước khi đi. Sau khi nhân viên quay lại, Kế toán xác nhận; người duyệt không cần xử lý thêm. Nếu đơn là của Kế toán duy nhất đang hoạt động, người duyệt đơn xác nhận thay. Đơn cá nhân của mọi role nghiệp vụ cần `manager_id` hợp lệ; `ADMIN` không được tạo đơn.
+> **Cách hiểu quyền xử lý đơn ra ngoài:** Manager/Director được gán trong `manager_id` duyệt theo quy trình; Admin có thể duyệt trực tiếp. Sau khi nhân viên quay lại, Kế toán hoặc Admin xác nhận; người dùng không thể tự xác nhận đơn của mình. Đơn cá nhân của mọi vai trò, gồm Admin, cần `manager_id` hợp lệ để gửi.
 
 ### Luồng nghỉ phép đang chạy
 
@@ -45,6 +45,7 @@ Scope đọc danh sách được tạo phía server trong `lib/auth/data-scope.t
 - Đơn của chính Director do người được gán trong `manager_id` duyệt một lần; Director không tự duyệt.
 - Khi Director duyệt trực tiếp đơn từ 2 ngày của người khác, đơn rời `PENDING` và không còn nằm trong queue Manager. Tất cả người dùng, gồm Director, vẫn cần `manager_id` hợp lệ khi tạo đơn.
 - Người có thẩm quyền ở cấp hiện tại có thể từ chối; từ chối chuyển đơn sang `REJECTED`. Sau cấp duyệt cuối, đơn có chữ ký người làm đơn chuyển thẳng sang `COMPLETED`. Đơn cũ chưa có chữ ký chuyển sang `WAITING_FOR_DOC`; chủ đơn nộp giấy để hoàn tất.
+- Admin có thể duyệt trực tiếp hoặc từ chối đơn `PENDING`/`APPROVED_BY_LEAD` của người khác, không cần theo cấp duyệt thông thường. Đơn nghỉ phép của chính Admin vẫn phải do người khác duyệt.
 
 ```mermaid
 flowchart TD
@@ -97,7 +98,7 @@ flowchart TD
     G --> H
 ```
 
-Đây là luồng duyệt trước khi đi **một cấp theo `manager_id`**, không tự chuyển Manager → Director. Queue duyệt lấy đơn `PENDING` được gán cho Manager/Director; queue xác nhận hiển thị toàn bộ đơn `APPROVED` của công ty cho Kế toán, trừ đơn của chính Kế toán đang đăng nhập. Nếu người xin là Kế toán duy nhất đang hoạt động, người duyệt đơn xác nhận thay và nhận thông báo. Khi xác nhận, hệ thống chuyển đơn sang `COMPLETED`, lưu thời điểm bấm xác nhận và ghi chú tùy chọn. Đơn cũ đã nộp giấy cùng tệp vẫn được giữ nguyên; nhân viên không tải giấy trong luồng mới.
+Luồng thông thường duyệt trước khi đi **một cấp theo `manager_id`**, không tự chuyển Manager → Director. Admin có thể duyệt hoặc từ chối mọi đơn `PENDING` của người khác. Queue xác nhận hiển thị đơn `APPROVED` của người khác cho Kế toán và Admin. Nếu người xin là Kế toán duy nhất đang hoạt động, người duyệt đơn xác nhận thay. Khi xác nhận, hệ thống chuyển đơn sang `COMPLETED`, lưu thời điểm bấm xác nhận và ghi chú tùy chọn. Đơn cũ đã nộp giấy cùng tệp vẫn được giữ nguyên; nhân viên không tải giấy trong luồng mới.
 
 ## Cài đặt và chạy ứng dụng
 
@@ -141,7 +142,7 @@ if ($LASTEXITCODE -ne 0) { throw "Khởi tạo database thất bại" }
 
 Chạy file này **một lần duy nhất trên database rỗng**. File có transaction và các câu `SELECT` kiểm tra cuối file để DBeaver hiển thị số bản ghi sau khi chạy. Không chạy lại file trên database đã có schema/dữ liệu. Ứng dụng **không tự thay đổi schema database khi khởi động**.
 
-Database đã khởi tạo trước đó: sao lưu database rồi chạy các migration chưa áp dụng theo thứ tự từ `001` đến `005`. Database mới: chạy `000_initial_database.sql` trước, sau đó chạy các migration cần thiết. Migration `001` lấy phần trước `@` làm username ban đầu cho email `@trithucvietbn.com`; sau đó có thể đổi riêng từng tên (kể cả giá trị số như `123456`) bằng SQL `UPDATE users SET login_username = '123456' WHERE email = 'email-day-du@trithucvietbn.com';`. Migration `002` bổ sung dữ liệu giấy xác nhận khi về; `004` thêm chữ ký online và hỗ trợ xác nhận của Kế toán; `005` cho phép trạng thái chờ duyệt cấp 2 của đơn nghỉ phép. Không xóa hoặc thay email liên hệ.
+Database đã khởi tạo trước đó: sao lưu database rồi chạy các migration chưa áp dụng theo thứ tự từ `001` đến `006`. Database mới: chạy `000_initial_database.sql` trước, sau đó chạy các migration cần thiết. Migration `001` lấy phần trước `@` làm username ban đầu cho email `@trithucvietbn.com`; sau đó có thể đổi riêng từng tên (kể cả giá trị số như `123456`) bằng SQL `UPDATE users SET login_username = '123456' WHERE email = 'email-day-du@trithucvietbn.com';`. Migration `002` bổ sung dữ liệu giấy xác nhận khi về; `004` thêm chữ ký online và hỗ trợ xác nhận của Kế toán; `005` cho phép trạng thái chờ duyệt cấp 2 của đơn nghỉ phép; `006` cho phép ghi lịch sử phê duyệt và chữ ký xác nhận của Admin. Không xóa hoặc thay email liên hệ.
 
 Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là lỗi phát sinh sau một câu lệnh trước đó đã thất bại trong transaction. Tìm lỗi đầu tiên trong log, xử lý nguyên nhân rồi chạy lại toàn bộ file trên database rỗng; không coi `25P02` là nguyên nhân gốc. Với database đã chạy `000`, tuyệt đối không chạy lại file khởi tạo; chỉ chạy các migration chưa áp dụng.
 
@@ -153,6 +154,7 @@ Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là
 | `003_delete_cancelled_requests.sql` | Xóa dữ liệu đơn đã hủy theo chính sách lưu trữ hiện hành. |
 | `004_online_signatures.sql` | Thêm chữ ký online và action xác nhận nhân viên đã quay lại của Kế toán. |
 | `005_leave_approval_status.sql` | Bổ sung `APPROVED_BY_LEAD` vào constraint trạng thái đơn nghỉ phép. |
+| `006_admin_workflow_permissions.sql` | Chạy sau `004_online_signatures.sql`; mở rộng kiểu sự kiện lịch sử để ghi nhận Admin duyệt đơn và cho phép Admin được lưu trong chữ ký phê duyệt. |
 
 Với database cũ đã chạy `000_initial_database.sql`, chạy lần lượt migration chưa áp dụng; không chạy lại file khởi tạo.
 

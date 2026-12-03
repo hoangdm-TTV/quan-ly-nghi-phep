@@ -6,7 +6,10 @@ import { redirect } from "next/navigation";
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db/pool";
 import { requireAuth } from "@/lib/auth/permissions";
-import { canSubmitPersonalRequests } from "@/lib/auth/roles";
+import {
+  canApproveWorkflowRequests,
+  canSubmitPersonalRequests,
+} from "@/lib/auth/roles";
 import {
   getSafeUserById,
   hasActiveManagerForDepartment,
@@ -485,6 +488,9 @@ export async function approveLeaveRequestAction(
   formData: FormData,
 ): Promise<LeaveActionState> {
   const currentUser = await requireAuth();
+  if (!canApproveWorkflowRequests(currentUser.role)) {
+    return { error: "Tài khoản này không có quyền duyệt đơn nghỉ phép." };
+  }
   const input = approvalInputSchema.safeParse({
     requestId: formData.get("requestId"),
     comment: formData.get("comment") || undefined,
@@ -566,7 +572,12 @@ export async function approveLeaveRequestAction(
     await recordRequestSignature(client, {
       requestType: "LEAVE",
       requestId,
-      signerRole: evaluation.action === "APPROVED_DIRECTOR" ? "DIRECTOR" : "LEAD",
+      signerRole:
+        evaluation.action === "APPROVED_ADMIN"
+          ? "ADMIN"
+          : evaluation.action === "APPROVED_DIRECTOR"
+            ? "DIRECTOR"
+            : "LEAD",
       signerId: currentUser.id,
       signerName: currentUser.full_name,
       signature: null,
@@ -619,6 +630,9 @@ export async function rejectLeaveRequestAction(
   formData: FormData,
 ): Promise<LeaveActionState> {
   const currentUser = await requireAuth();
+  if (!canApproveWorkflowRequests(currentUser.role)) {
+    return { error: "Tài khoản này không có quyền từ chối đơn nghỉ phép." };
+  }
   const input = rejectionInputSchema.safeParse({
     requestId: formData.get("requestId"),
     rejectionReason: formData.get("rejectionReason"),

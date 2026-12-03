@@ -10,7 +10,7 @@ export interface UserDataScope {
  * Alias chỉ được truyền từ các truy vấn nội bộ, không lấy từ request của client.
  */
 export function buildUserDataScope(user: SafeUser, alias = "u"): UserDataScope {
-  if (user.role === "DIRECTOR") {
+  if (user.role === "ADMIN" || user.role === "DIRECTOR") {
     return { whereSql: "TRUE", params: [] };
   }
 
@@ -28,7 +28,7 @@ export function buildUserDataScope(user: SafeUser, alias = "u"): UserDataScope {
     };
   }
 
-  // STAFF và người chưa được gán phạm vi chỉ thấy dữ liệu của chính mình.
+  // STAFF and users without a broader assigned scope only see their own data.
   return { whereSql: `${alias}.id = $1`, params: [user.id] };
 }
 
@@ -48,7 +48,7 @@ export function buildReportDataScope(
 }
 
 export function getUserDataScopeLabel(user: SafeUser): string {
-  if (user.role === "ADMIN") return "Toàn công ty (quản trị nhân sự)";
+  if (user.role === "ADMIN") return "Toàn công ty";
   if (user.role === "DIRECTOR") return "Toàn công ty";
   if (user.role === "ACCOUNTANT")
     return "Toàn công ty (đối soát và xác nhận đơn ra ngoài)";

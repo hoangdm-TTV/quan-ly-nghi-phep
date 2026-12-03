@@ -3,7 +3,7 @@
 Tài liệu này hướng dẫn cách dùng ứng dụng theo từng vai trò. Cách đọc:
 
 1. Mọi người đọc **Phần A**.
-2. Ai được tạo đơn (tất cả, trừ Admin) đọc thêm **Phần B**.
+2. Ai được tạo đơn (kể cả Admin) đọc thêm **Phần B**.
 3. Tìm đúng vai trò của mình ở **Phần C** để xem phần việc riêng.
 4. Gặp vướng mắc thì xem **Phần D**.
 
@@ -15,12 +15,12 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | --- | --- | --- | --- | --- | --- | --- |
 | Tổng quan, Danh bạ nhân sự, chuông thông báo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Hồ sơ tài khoản (đổi mật khẩu, ảnh đại diện) | ✓ | ✓ | ✓ | – | ✓ | ✓ |
-| Tạo đơn nghỉ phép, đơn ra ngoài | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Xem đơn của người khác | – | Trong team | Trong phòng ban | Toàn công ty | Toàn công ty | – |
-| Duyệt đơn nghỉ phép, đơn ra ngoài | – | – | ✓ | – | ✓ | – |
-| Xác nhận nhân viên đã về (đơn ra ngoài) | – | – | Chỉ khi là người duyệt thay cho Kế toán duy nhất | ✓, trừ đơn của mình | Chỉ khi là người duyệt thay cho Kế toán duy nhất | – |
+| Tạo đơn nghỉ phép, đơn ra ngoài | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Xem đơn của người khác | – | Trong team | Trong phòng ban | Toàn công ty | Toàn công ty | Toàn công ty |
+| Duyệt đơn nghỉ phép, đơn ra ngoài | – | – | ✓ | – | ✓ | Mọi đơn đang chờ, trừ đơn của mình |
+| Xác nhận nhân viên đã về (đơn ra ngoài) | – | – | Chỉ khi là người duyệt thay cho Kế toán duy nhất | ✓, trừ đơn của mình | Chỉ khi là người duyệt thay cho Kế toán duy nhất | Mọi đơn đã duyệt, trừ đơn của mình |
 | Quản lý ngày lễ | – | – | – | – | – | ✓ |
-| Quản trị nhân sự | – | – | – | – | – | Chỉ Admin chính |
+| Quản trị nhân sự | – | – | – | – | – | ✓ |
 
 ---
 
@@ -82,7 +82,7 @@ Tài khoản Kế toán không có mục này; cần đổi mật khẩu thì li
 
 ## Phần B – Dùng chung cho người được tạo đơn
 
-Áp dụng cho Nhân viên, Trưởng nhóm, Quản lý, Kế toán và Giám đốc. Admin không tạo đơn.
+Áp dụng cho mọi vai trò, gồm Admin.
 
 Điều kiện: tài khoản của bạn phải được gán **quản lý trực tiếp**. Nếu ứng dụng báo "Bạn chưa được gán người duyệt hợp lệ", hãy liên hệ Admin.
 
@@ -247,7 +247,13 @@ Dùng Phần A và Phần B, cộng thêm:
 
 ### C6. Admin
 
-Dùng Phần A. Admin **không** tạo đơn, không xem và không duyệt đơn nghỉ phép hay ra ngoài.
+Dùng Phần A và Phần B, cộng thêm:
+
+- **Xem toàn công ty:** xem danh bạ, báo cáo, đơn nghỉ phép và đơn ra ngoài trong toàn công ty.
+- **Duyệt hoặc từ chối mọi đơn đang chờ:** vào hàng đợi duyệt tương ứng. Admin có thể duyệt trực tiếp, bỏ qua cấp duyệt thông thường.
+- **Xác nhận đã về:** vào **Ra ngoài → Xác nhận đã về** để xác nhận các đơn đã duyệt của người khác; có thể ghi chú. Không thể tự duyệt hoặc tự xác nhận đơn của chính mình.
+- **Quản trị nhân sự và ngày lễ:** dùng các mục quản trị để cập nhật nhân sự, phòng ban, team, hạn mức nghỉ và ngày lễ. Việc cấp vai trò Admin vẫn giới hạn theo chính sách tài khoản hệ thống.
+- Đơn cá nhân của Admin vẫn cần được gán **quản lý trực tiếp**; đơn đó do người khác duyệt theo quy trình, Admin không tự duyệt.
 
 **Quản lý ngày lễ** (mục **Quản lý ngày lễ**):
 
@@ -255,7 +261,7 @@ Dùng Phần A. Admin **không** tạo đơn, không xem và không duyệt đơ
 - Sửa hoặc xoá ngày lễ đã có trong danh sách.
 - Ngày lễ đang hoạt động sẽ không bị trừ vào ngày phép khi nhân viên tạo đơn.
 
-**Quản trị nhân sự** (mục **Quản trị nhân sự**; chỉ tài khoản Admin chính mới thấy), gồm ba phần:
+**Quản trị nhân sự** (mục **Quản trị nhân sự**), gồm ba phần:
 
 | Phần | Làm được gì |
 | --- | --- |

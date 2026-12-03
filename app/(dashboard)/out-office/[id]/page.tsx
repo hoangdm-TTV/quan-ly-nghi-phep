@@ -152,8 +152,9 @@ export default async function OutOfficeDetailPage({
               Đơn đã được duyệt cho phép ra ngoài
             </div>
             <p className="text-xs text-blue-700">
-              Đơn đã được duyệt. Khi nhân viên quay lại làm việc, Kế toán sẽ
-              xác nhận hoàn tất; nhân viên không cần nộp giấy.
+              Đơn đã được duyệt. Khi nhân viên quay lại làm việc, Kế toán hoặc
+              Quản trị hệ thống sẽ xác nhận hoàn tất; nhân viên không cần nộp
+              giấy.
             </p>
           </div>
         )}

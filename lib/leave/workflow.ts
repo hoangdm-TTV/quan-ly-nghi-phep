@@ -8,7 +8,11 @@ export type LeaveStatus =
   | "REJECTED"
   | "CANCELLED";
 
-export type ApprovalAction = "APPROVED_LEAD" | "APPROVED_DIRECTOR" | "REJECTED";
+export type ApprovalAction =
+  | "APPROVED_LEAD"
+  | "APPROVED_DIRECTOR"
+  | "APPROVED_ADMIN"
+  | "REJECTED";
 
 export interface WorkflowEvaluation {
   allowed: boolean;
@@ -34,6 +38,20 @@ export function evaluateLeaveApproval(
     return {
       allowed: false,
       reason: "Bạn không được phép tự phê duyệt đơn nghỉ phép của chính mình.",
+    };
+  }
+
+  if (approver.role === "ADMIN") {
+    if (currentStatus !== "PENDING" && currentStatus !== "APPROVED_BY_LEAD") {
+      return {
+        allowed: false,
+        reason: `Đơn đang ở trạng thái "${currentStatus}", không thể thực hiện phê duyệt tiếp.`,
+      };
+    }
+    return {
+      allowed: true,
+      nextStatus: "WAITING_FOR_DOC",
+      action: "APPROVED_ADMIN",
     };
   }
 

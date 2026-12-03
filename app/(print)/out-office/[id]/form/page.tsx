@@ -71,7 +71,8 @@ export default async function OutOfficeFormPage({
   }
 
   const signatures = await getRequestSignatures("OUT_OFFICE", request.id);
-  const approverSignature = signatures.LEAD || signatures.DIRECTOR;
+  const approverSignature =
+    signatures.ADMIN || signatures.DIRECTOR || signatures.LEAD;
   const department = [request.department_name, request.team_name]
     .filter(Boolean)
     .join(" – ");

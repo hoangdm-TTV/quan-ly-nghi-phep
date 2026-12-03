@@ -45,7 +45,7 @@ CREATE TABLE public.approval_history (
     action character varying(50) NOT NULL,
     comment text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT approval_history_action_check CHECK (((action)::text = ANY ((ARRAY['APPROVED_LEAD'::character varying, 'APPROVED_DIRECTOR'::character varying, 'REJECTED'::character varying])::text[]))),
+    CONSTRAINT approval_history_action_check CHECK (((action)::text = ANY ((ARRAY['APPROVED_LEAD'::character varying, 'APPROVED_DIRECTOR'::character varying, 'APPROVED_ADMIN'::character varying, 'REJECTED'::character varying])::text[]))),
     CONSTRAINT approval_history_request_type_check CHECK (((request_type)::text = ANY ((ARRAY['LEAVE'::character varying, 'OUT_OFFICE'::character varying])::text[])))
 );
 

@@ -16,6 +16,7 @@ import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { getPendingLeaveRequestsForApprover } from "@/lib/leave/queries";
 import { getPendingOutOfficeRequestsForApprover } from "@/lib/out-office/queries";
 import {
+  canApproveWorkflowRequests,
   canApproveOutOfficeRequests,
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
@@ -638,7 +639,7 @@ export default async function DashboardPage({
   const isDirector = user.role === "DIRECTOR";
   const isManager = user.role === "MANAGER";
   const isTeamLead = user.role === "TEAM_LEAD";
-  const isApprover = isManager || isDirector;
+  const isApprover = canApproveWorkflowRequests(user.role);
   const isOutOfficeApprover = canApproveOutOfficeRequests(user.role);
   const canSubmit = canSubmitPersonalRequests(user.role);
   const hasPersonalDashboard = canSubmit;
@@ -694,7 +695,7 @@ export default async function DashboardPage({
   const roleDescription = isAccountant
     ? "Theo dõi toàn công ty · Xác nhận nhân viên đã quay lại sau khi ra ngoài"
     : isAdmin
-      ? "Quản trị tài khoản và hồ sơ nhân sự"
+      ? "Toàn quyền hệ thống · Quản trị nhân sự và xử lý đơn toàn công ty"
       : isDirector
         ? "Giám sát toàn công ty · Theo dõi và tạo đơn cá nhân"
         : isManager

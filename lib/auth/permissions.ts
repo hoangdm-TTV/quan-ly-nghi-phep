@@ -58,6 +58,7 @@ export function canAccessDepartment(
   currentUser: SafeUser,
   targetDepartmentId: string | null,
 ): boolean {
+  if (currentUser.role === "ADMIN") return true;
   if (!targetDepartmentId) return false;
   if (currentUser.role === "DIRECTOR") {
     return true;
@@ -76,6 +77,7 @@ export function canAccessTeam(
   targetTeamId: string | null,
   targetDepartmentId?: string | null,
 ): boolean {
+  if (currentUser.role === "ADMIN") return true;
   if (!targetTeamId) return false;
   if (currentUser.role === "DIRECTOR") {
     return true;
@@ -103,12 +105,12 @@ export function canAccessUserData(
     return true;
   }
 
-  // Chỉ Giám đốc được xem dữ liệu toàn bộ nhân viên.
-  if (currentUser.role === "DIRECTOR") {
+  // ADMIN and Director can access all employee records.
+  if (currentUser.role === "ADMIN" || currentUser.role === "DIRECTOR") {
     return true;
   }
 
-  // Kế toán được xem dữ liệu toàn công ty (chỉ đọc, đối soát).
+  // Accountant can view all employee records for reconciliation.
   if (currentUser.role === "ACCOUNTANT") {
     return true;
   }

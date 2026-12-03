@@ -1,6 +1,10 @@
 import { query } from "@/lib/db/pool";
 import { SafeUser } from "@/lib/types/user";
-import { canSubmitPersonalRequests } from "@/lib/auth/roles";
+import {
+  canApproveOutOfficeRequests,
+  canConfirmOutOfficeReturns,
+  canSubmitPersonalRequests,
+} from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { OutOfficeStatus, OutOfficeReasonType } from "./workflow";
 
@@ -38,6 +42,7 @@ export interface OutOfficeApprovalRecord {
   action:
     | "APPROVED_LEAD"
     | "APPROVED_DIRECTOR"
+    | "APPROVED_ADMIN"
     | "REJECTED"
     | "RETURN_CONFIRMED";
   comment: string | null;
@@ -177,8 +182,10 @@ export async function getPendingOutOfficeRequestsForApprover(
   approver: SafeUser,
   pagination?: { limit: number; offset: number },
 ): Promise<OutOfficeDetail[]> {
+  if (!canApproveOutOfficeRequests(approver.role)) return [];
   const params: any[] = [approver.id];
-  const pendingScope = `u.manager_id = $1`;
+  const pendingScope =
+    approver.role === "ADMIN" ? "TRUE" : "u.manager_id = $1";
 
   const sql = `
     SELECT 
@@ -229,8 +236,10 @@ export async function getPendingOutOfficeRequestsForApprover(
 export async function getPendingOutOfficeApprovalCount(
   approver: SafeUser,
 ): Promise<number> {
+  if (!canApproveOutOfficeRequests(approver.role)) return 0;
   const params: string[] = [approver.id];
-  const pendingScope = `u.manager_id = $1`;
+  const pendingScope =
+    approver.role === "ADMIN" ? "TRUE" : "u.manager_id = $1";
   const result = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
        FROM out_office_requests oo JOIN users u ON oo.employee_id = u.id
@@ -243,8 +252,9 @@ export async function getPendingOutOfficeApprovalCount(
 export async function getPendingOutOfficeApprovalSummary(
   approver: SafeUser,
 ): Promise<{ total: number }> {
+  if (!canApproveOutOfficeRequests(approver.role)) return { total: 0 };
   const params: string[] = [approver.id];
-  const scope = `u.manager_id = $1`;
+  const scope = approver.role === "ADMIN" ? "TRUE" : "u.manager_id = $1";
   const result = await query<{ total: number }>(
     `SELECT COUNT(*)::int AS total
        FROM out_office_requests oo JOIN users u ON u.id=oo.employee_id
@@ -257,13 +267,13 @@ export async function getPendingOutOfficeApprovalSummary(
   };
 }
 
-/** Hàng đợi toàn công ty các đơn đã duyệt, chờ Kế toán xác nhận nhân viên đã về. */
+/** Hàng đợi toàn công ty các đơn đã duyệt, chờ xác nhận nhân viên đã về. */
 export async function getPendingOutOfficeReturnConfirmations(
-  accountant: SafeUser,
+  user: SafeUser,
   pagination?: { limit: number; offset: number },
 ): Promise<OutOfficeDetail[]> {
-  if (accountant.role !== "ACCOUNTANT") return [];
-  const params: unknown[] = [accountant.id];
+  if (!canConfirmOutOfficeReturns(user.role)) return [];
+  const params: unknown[] = [user.id];
   if (pagination) {
     params.push(
       Math.min(100, pagination.limit) + 1,
@@ -308,25 +318,26 @@ export async function getPendingOutOfficeReturnConfirmations(
 }
 
 export async function getPendingOutOfficeReturnConfirmationCount(
-  accountant: SafeUser,
+  user: SafeUser,
 ): Promise<number> {
-  if (accountant.role !== "ACCOUNTANT") return 0;
+  if (!canConfirmOutOfficeReturns(user.role)) return 0;
   const result = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
        FROM out_office_requests
       WHERE status = 'APPROVED' AND employee_id <> $1`,
-    [accountant.id],
+    [user.id],
   );
   return Number(result.rows[0]?.count || 0);
 }
 
-/** Allows a second accountant, or the approver when the applicant is the sole accountant. */
+/** Allows Admin, another accountant, or the approver when the applicant is the sole accountant. */
 export async function canConfirmOutOfficeReturn(
   user: SafeUser,
   request: Pick<OutOfficeDetail, "id" | "employee_id" | "approver_id" | "status">,
   applicantRole: string,
 ): Promise<boolean> {
   if (request.status !== "APPROVED") return false;
+  if (user.role === "ADMIN") return user.id !== request.employee_id;
   if (user.role === "ACCOUNTANT") return user.id !== request.employee_id;
   if (
     (user.role !== "MANAGER" && user.role !== "DIRECTOR") ||

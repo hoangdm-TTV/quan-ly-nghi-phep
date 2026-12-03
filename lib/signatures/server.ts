@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import { query } from "@/lib/db/pool";
 
 export type SignatureRequestType = "LEAVE" | "OUT_OFFICE";
-export type SignerRole = "APPLICANT" | "LEAD" | "DIRECTOR";
+export type SignerRole = "APPLICANT" | "LEAD" | "DIRECTOR" | "ADMIN";
 
 export interface RequestSignature {
   signer_role: SignerRole;

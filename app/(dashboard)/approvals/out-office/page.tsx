@@ -58,8 +58,9 @@ export default async function ApprovalsOutOfficePage({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Chỉ các đơn chờ quản lý trực tiếp duyệt mới xuất hiện tại đây. Sau
-            khi nhân viên quay lại, Kế toán sẽ xác nhận hoàn tất.
+            {user.role === "ADMIN"
+              ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ, trừ đơn của chính mình."
+              : "Chỉ các đơn chờ quản lý trực tiếp duyệt mới xuất hiện tại đây. Sau khi nhân viên quay lại, Kế toán sẽ xác nhận hoàn tất."}
           </p>
         </div>
 

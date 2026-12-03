@@ -297,7 +297,12 @@ export async function approveOutOfficeRequestAction(
     await recordRequestSignature(client, {
       requestType: "OUT_OFFICE",
       requestId,
-      signerRole: evaluation.action === "APPROVED_DIRECTOR" ? "DIRECTOR" : "LEAD",
+      signerRole:
+        evaluation.action === "APPROVED_ADMIN"
+          ? "ADMIN"
+          : evaluation.action === "APPROVED_DIRECTOR"
+            ? "DIRECTOR"
+            : "LEAD",
       signerId: currentUser.id,
       signerName: currentUser.full_name,
       signature: null,
@@ -334,7 +339,7 @@ export async function approveOutOfficeRequestAction(
 }
 
 /**
- * Kế toán xác nhận nhân viên đã quay lại sau khi đơn được duyệt.
+ * Kế toán hoặc Admin xác nhận nhân viên đã quay lại sau khi đơn được duyệt.
  */
 export async function confirmOutOfficeReturnAction(
   _prevState: OutOfficeActionState | null,
@@ -382,7 +387,9 @@ export async function confirmOutOfficeReturnAction(
       return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
     }
     let allowed = false;
-    if (currentUser.role === "ACCOUNTANT") {
+    if (currentUser.role === "ADMIN") {
+      allowed = currentUser.id !== request.employee_id;
+    } else if (currentUser.role === "ACCOUNTANT") {
       allowed = currentUser.id !== request.employee_id;
     } else if (
       (currentUser.role === "MANAGER" || currentUser.role === "DIRECTOR") &&

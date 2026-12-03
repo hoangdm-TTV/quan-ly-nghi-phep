@@ -68,8 +68,9 @@ export default async function ApprovalsLeavePage({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Các đơn chưa được xử lý sẽ được ưu tiên hiển thị tại đây. Bạn chỉ
-            nhìn thấy những đơn đang đến đúng bước duyệt của mình.
+            {user.role === "ADMIN"
+              ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ, trừ đơn của chính mình."
+              : "Các đơn chưa được xử lý sẽ được ưu tiên hiển thị tại đây. Bạn chỉ nhìn thấy những đơn đang đến đúng bước duyệt của mình."}
           </p>
         </div>
 
@@ -101,24 +102,34 @@ export default async function ApprovalsLeavePage({
           </div>
           <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
             <p className="text-xs font-bold uppercase tracking-wide text-blue-800">
-              {user.role === "DIRECTOR" ? "Chờ duyệt trực tiếp" : "Chờ duyệt cấp 1"}
+              {user.role === "ADMIN"
+                ? "Chờ xử lý trực tiếp"
+                : user.role === "DIRECTOR"
+                  ? "Chờ duyệt trực tiếp"
+                  : "Chờ duyệt cấp 1"}
             </p>
             <p className="mt-1 text-2xl font-black text-blue-950">
               {firstLevelCount}
             </p>
             <p className="text-xs font-medium text-blue-800">
-              {user.role === "DIRECTOR" ? "đơn PENDING có thể được Giám đốc duyệt trực tiếp" : "đơn chưa được Trưởng phòng duyệt"}
+              {user.role === "ADMIN"
+                ? "đơn đang chờ có thể được Admin xử lý trực tiếp"
+                : user.role === "DIRECTOR"
+                  ? "đơn PENDING có thể được Giám đốc duyệt trực tiếp"
+                  : "đơn chưa được Trưởng phòng duyệt"}
             </p>
           </div>
           <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3">
             <p className="text-xs font-bold uppercase tracking-wide text-violet-800">
-              Chờ duyệt cấp 2
+              {user.role === "ADMIN" ? "Chờ Admin xử lý" : "Chờ duyệt cấp 2"}
             </p>
             <p className="mt-1 text-2xl font-black text-violet-950">
               {finalLevelCount}
             </p>
             <p className="text-xs font-medium text-violet-800">
-              đơn đang chờ Giám đốc duyệt
+              {user.role === "ADMIN"
+                ? "đơn đã qua cấp 1, Admin có thể duyệt trực tiếp"
+                : "đơn đang chờ Giám đốc duyệt"}
             </p>
           </div>
         </div>
@@ -174,10 +185,14 @@ export default async function ApprovalsLeavePage({
                     }`}
                   >
                     {req.status === "PENDING"
-                      ? user.role === "DIRECTOR"
-                        ? "Chờ Giám đốc duyệt trực tiếp"
-                        : "Chưa duyệt cấp 1"
-                      : "Chưa duyệt cấp 2"}
+                      ? user.role === "ADMIN"
+                        ? "Admin duyệt trực tiếp"
+                        : user.role === "DIRECTOR"
+                          ? "Chờ Giám đốc duyệt trực tiếp"
+                          : "Chưa duyệt cấp 1"
+                      : user.role === "ADMIN"
+                        ? "Admin duyệt trực tiếp"
+                        : "Chưa duyệt cấp 2"}
                   </span>
                   <LeaveStatusBadge status={req.status} />
                   <Link
@@ -215,10 +230,14 @@ export default async function ApprovalsLeavePage({
                   </span>
                   <span className="font-semibold text-slate-800">
                     {req.status === "PENDING"
-                      ? user.role === "DIRECTOR"
-                        ? "Giám đốc duyệt trực tiếp"
-                        : "Duyệt Cấp 1 (Trưởng phòng)"
-                      : "Duyệt Cấp 2 (Giám đốc)"}
+                      ? user.role === "ADMIN"
+                        ? "Quản trị hệ thống duyệt trực tiếp"
+                        : user.role === "DIRECTOR"
+                          ? "Giám đốc duyệt trực tiếp"
+                          : "Duyệt Cấp 1 (Trưởng phòng)"
+                      : user.role === "ADMIN"
+                        ? "Quản trị hệ thống duyệt trực tiếp"
+                        : "Duyệt Cấp 2 (Giám đốc)"}
                   </span>
                 </div>
               </div>

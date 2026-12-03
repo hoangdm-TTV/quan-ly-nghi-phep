@@ -833,7 +833,7 @@ export async function getApprovalMetricDetails(
   const params: unknown[] = [...scope.params];
   const conditions = [
     scope.whereSql,
-    `ah.action IN ('APPROVED_LEAD', 'APPROVED_DIRECTOR', 'REJECTED')`,
+    `ah.action IN ('APPROVED_LEAD', 'APPROVED_DIRECTOR', 'APPROVED_ADMIN', 'REJECTED')`,
   ];
   if (fromDate) {
     params.push(fromDate);

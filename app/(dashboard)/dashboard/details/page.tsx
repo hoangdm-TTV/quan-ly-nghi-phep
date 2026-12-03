@@ -86,6 +86,7 @@ export default async function DashboardDetailsPage({
     const actionLabels: Record<string, string> = {
       APPROVED_LEAD: "Duyệt cấp 1",
       APPROVED_DIRECTOR: "Duyệt cấp 2",
+      APPROVED_ADMIN: "Quản trị hệ thống duyệt",
       REJECTED: "Từ chối",
     };
     return (
@@ -105,7 +106,7 @@ export default async function DashboardDetailsPage({
                   <th className="px-4 py-3">Ngày đơn</th>
                   <th className="px-4 py-3">Thao tác</th>
                   <th className="px-4 py-3">Thời gian từ lúc tạo</th>
-                  {user.role !== "ADMIN" && <th className="px-4 py-3">Chi tiết</th>}
+                  <th className="px-4 py-3">Chi tiết</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -119,18 +120,16 @@ export default async function DashboardDetailsPage({
                     <td className="whitespace-nowrap px-4 py-3">{row.request_date}</td>
                     <td className="px-4 py-3">{actionLabels[row.action] || row.action}</td>
                     <td className="px-4 py-3">{Number(row.elapsed_hours || 0).toFixed(1)} giờ</td>
-                    {user.role !== "ADMIN" && (
-                      <td className="px-4 py-3">
-                        <Link
-                          href={row.request_type === "LEAVE" ? `/leave/${row.request_id}` : `/out-office/${row.request_id}`}
-                          className="font-semibold text-emerald-800 hover:underline"
-                        >Mở đơn →</Link>
-                      </td>
-                    )}
+                    <td className="px-4 py-3">
+                      <Link
+                        href={row.request_type === "LEAVE" ? `/leave/${row.request_id}` : `/out-office/${row.request_id}`}
+                        className="font-semibold text-emerald-800 hover:underline"
+                      >Mở đơn →</Link>
+                    </td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={user.role === "ADMIN" ? 5 : 6} className="px-4 py-10 text-center text-sm text-slate-500">Chưa có lịch sử xử lý trong kỳ và phạm vi này.</td></tr>
+                  <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">Chưa có lịch sử xử lý trong kỳ và phạm vi này.</td></tr>
                 )}
               </tbody>
             </table>
@@ -215,7 +214,7 @@ export default async function DashboardDetailsPage({
                   <th className="px-4 py-3">Số ngày</th>
                   <th className="px-4 py-3">Lý do</th>
                   <th className="px-4 py-3">Trạng thái</th>
-                  {user.role !== "ADMIN" && <th className="px-4 py-3">Chi tiết</th>}
+                  <th className="px-4 py-3">Chi tiết</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -227,10 +226,10 @@ export default async function DashboardDetailsPage({
                     <td className="px-4 py-3">{row.duration_days} ngày</td>
                     <td className="px-4 py-3" title={row.reason || ""}><div className="max-w-[12rem] truncate sm:max-w-xs">{row.reason || "—"}</div></td>
                     <td className="px-4 py-3"><LeaveStatusBadge status={row.status} /></td>
-                    {user.role !== "ADMIN" && <td className="px-4 py-3"><Link href={`/leave/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>}
+                    <td className="px-4 py-3"><Link href={`/leave/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                   </tr>
                 ))}
-                {requests.length === 0 && <tr><td colSpan={(scope === "mine" ? 4 : 6) + (user.role !== "ADMIN" ? 1 : 0)} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
+                {requests.length === 0 && <tr><td colSpan={scope === "mine" ? 5 : 7} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -281,7 +280,7 @@ export default async function DashboardDetailsPage({
                 <th className="px-4 py-3">Mục đích</th>
                 {actualTracking && <th className="px-4 py-3">Giấy xác nhận</th>}
                 <th className="px-4 py-3">Trạng thái</th>
-                {user.role !== "ADMIN" && <th className="px-4 py-3">Chi tiết</th>}
+                <th className="px-4 py-3">Chi tiết</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -296,10 +295,10 @@ export default async function DashboardDetailsPage({
                   <td className="px-4 py-3" title={row.reason || ""}><div className="max-w-[12rem] truncate sm:max-w-xs">{row.reason || "—"}</div></td>
                   {actualTracking && <td className="max-w-sm px-4 py-3 text-xs text-slate-600">{row.return_document_file_name || "Không có tệp đính kèm"}</td>}
                   <td className="px-4 py-3"><OutOfficeStatusBadge status={row.status} /></td>
-                  {user.role !== "ADMIN" && <td className="px-4 py-3"><Link href={`/out-office/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>}
+                  <td className="px-4 py-3"><Link href={`/out-office/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                 </tr>
               ))}
-              {requests.length === 0 && <tr><td colSpan={(scope === "mine" ? 4 : 6) + (lateReturn || actualTracking ? 1 : 0) + (actualTracking ? 2 : 0) + (user.role !== "ADMIN" ? 1 : 0)} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
+              {requests.length === 0 && <tr><td colSpan={(scope === "mine" ? 5 : 7) + (lateReturn || actualTracking ? 1 : 0) + (actualTracking ? 2 : 0)} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
             </tbody>
           </table>
         </div>

@@ -183,6 +183,9 @@ export async function getLeaveDocumentMetadataById(
 
 /** Điều kiện hàng đợi theo cấp duyệt; chỉ dùng với MANAGER/DIRECTOR. */
 function getLeaveApprovalQueueWhere(approver: SafeUser): string | null {
+  if (approver.role === "ADMIN") {
+    return `lr.status IN ('PENDING', 'APPROVED_BY_LEAD')`;
+  }
   if (approver.role === "MANAGER") {
     return `lr.status = 'PENDING' AND u.manager_id = $1`;
   }
