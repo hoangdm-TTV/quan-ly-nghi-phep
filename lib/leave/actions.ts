@@ -347,7 +347,7 @@ export async function createLeaveRequestAction(
     const overlapCheck = await client.query(
       `SELECT id FROM leave_requests
        WHERE employee_id = $1
-         AND status NOT IN ('REJECTED')
+         AND status NOT IN ('REJECTED', 'CANCELLED')
          AND start_date <= $2
          AND end_date >= $3
        LIMIT 1`,

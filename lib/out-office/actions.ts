@@ -136,7 +136,7 @@ export async function createOutOfficeRequestAction(
       `SELECT id FROM out_office_requests
        WHERE employee_id = $1
          AND request_date = $2
-         AND status NOT IN ('REJECTED')
+         AND status NOT IN ('REJECTED', 'CANCELLED')
          AND start_time < $3
          AND end_time > $4
        LIMIT 1`,
