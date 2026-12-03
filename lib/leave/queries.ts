@@ -337,7 +337,9 @@ export async function getScopedLeaveRequests(
   }
   if (filter.durationOverTwoDays) {
     conditions.push(`lr.duration_days > 2`);
-    conditions.push(`lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')`);
+    if (!filter.status || filter.status === "ALL") {
+      conditions.push(`lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')`);
+    }
   }
   if (filter.requestId) {
     params.push(filter.requestId);

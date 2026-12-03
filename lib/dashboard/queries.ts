@@ -4,12 +4,45 @@ import {
   buildReportDataScope,
   buildUserDataScope,
 } from "@/lib/auth/data-scope";
+import type { LeaveStatus } from "@/lib/leave/workflow";
+import type { OutOfficeStatus } from "@/lib/out-office/workflow";
+
+export type DashboardLeaveStatus = "ALL" | LeaveStatus;
+export type DashboardOutOfficeStatus = "ALL" | OutOfficeStatus;
+
+export interface DashboardStatusFilters {
+  leaveStatus: DashboardLeaveStatus;
+  outOfficeStatus: DashboardOutOfficeStatus;
+}
+
+const defaultStatusFilters: DashboardStatusFilters = {
+  leaveStatus: "ALL",
+  outOfficeStatus: "ALL",
+};
+
+function addReportStatusCondition(
+  params: unknown[],
+  conditions: string[],
+  alias: "lr" | "oo",
+  status: DashboardLeaveStatus | DashboardOutOfficeStatus,
+  defaultCondition: string,
+) {
+  if (status === "ALL") {
+    conditions.push(defaultCondition);
+    return;
+  }
+  params.push(status);
+  conditions.push(`${alias}.status = $${params.length}`);
+}
 
 export interface ScopeReportDepartment {
   departmentId: string | null;
   departmentName: string;
   leaveTotal: number;
   leaveEmployees: number;
+  leaveFilteredEmployees: number;
+  leaveFilteredRequests: number;
+  leaveFilteredDays: number;
   leavePending: number;
   leaveApproved: number;
   leaveRejected: number;
@@ -17,6 +50,7 @@ export interface ScopeReportDepartment {
   leaveDays: number;
   outOfficeTotal: number;
   outOfficeEmployees: number;
+  outOfficeFilteredEmployees: number;
   outOfficePending: number;
   outOfficeApproved: number;
   outOfficeCompleted: number;
@@ -129,6 +163,7 @@ export async function getScopeReport(
   user: SafeUser,
   fromDate?: string,
   toDate?: string,
+  statusFilters: DashboardStatusFilters = defaultStatusFilters,
 ): Promise<ScopeReport> {
   const scope = buildReportDataScope(user, "u");
   const leaveParams = [...scope.params];
@@ -141,6 +176,10 @@ export async function getScopeReport(
     leaveParams.push(toDate);
     leaveFilters.push(`lr.start_date <= $${leaveParams.length}`);
   }
+  if (statusFilters.leaveStatus !== "ALL") {
+    leaveParams.push(statusFilters.leaveStatus);
+    leaveFilters.push(`lr.status = $${leaveParams.length}`);
+  }
   const outOfficeParams = [...scope.params];
   const outOfficeFilters = [scope.whereSql];
   if (fromDate) {
@@ -151,11 +190,18 @@ export async function getScopeReport(
     outOfficeParams.push(toDate);
     outOfficeFilters.push(`oo.request_date <= $${outOfficeParams.length}`);
   }
+  if (statusFilters.outOfficeStatus !== "ALL") {
+    outOfficeParams.push(statusFilters.outOfficeStatus);
+    outOfficeFilters.push(`oo.status = $${outOfficeParams.length}`);
+  }
   const leaveSql = `
     SELECT
       d.id AS department_id,
       COALESCE(d.name, 'Chưa phân bổ') AS department_name,
       COUNT(*)::int AS total,
+      COUNT(DISTINCT lr.employee_id)::int AS filtered_employees,
+      COUNT(*)::int AS filtered_requests,
+      COALESCE(SUM(lr.duration_days), 0)::float AS filtered_days,
       COUNT(DISTINCT lr.employee_id) FILTER (
         WHERE lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')
       )::int AS employees,
@@ -175,6 +221,7 @@ export async function getScopeReport(
       d.id AS department_id,
       COALESCE(d.name, 'Chưa phân bổ') AS department_name,
       COUNT(*)::int AS total,
+      COUNT(DISTINCT oo.employee_id)::int AS filtered_employees,
       COUNT(DISTINCT oo.employee_id) FILTER (
         WHERE oo.status IN ('APPROVED', 'COMPLETED')
       )::int AS employees,
@@ -204,6 +251,9 @@ export async function getScopeReport(
       departmentName: row.department_name,
       leaveTotal: row.total,
       leaveEmployees: row.employees,
+      leaveFilteredEmployees: row.filtered_employees,
+      leaveFilteredRequests: row.filtered_requests,
+      leaveFilteredDays: row.filtered_days,
       leavePending: row.pending,
       leaveApproved: row.approved,
       leaveRejected: row.rejected,
@@ -211,6 +261,7 @@ export async function getScopeReport(
       leaveDays: row.days,
       outOfficeTotal: 0,
       outOfficeEmployees: 0,
+      outOfficeFilteredEmployees: 0,
       outOfficePending: 0,
       outOfficeApproved: 0,
       outOfficeCompleted: 0,
@@ -227,6 +278,9 @@ export async function getScopeReport(
       departmentName: row.department_name,
       leaveTotal: 0,
       leaveEmployees: 0,
+      leaveFilteredEmployees: 0,
+      leaveFilteredRequests: 0,
+      leaveFilteredDays: 0,
       leavePending: 0,
       leaveApproved: 0,
       leaveRejected: 0,
@@ -234,6 +288,7 @@ export async function getScopeReport(
       leaveDays: 0,
       outOfficeTotal: 0,
       outOfficeEmployees: 0,
+      outOfficeFilteredEmployees: 0,
       outOfficePending: 0,
       outOfficeApproved: 0,
       outOfficeCompleted: 0,
@@ -243,6 +298,7 @@ export async function getScopeReport(
     };
     department.outOfficeTotal = row.total;
     department.outOfficeEmployees = row.employees;
+    department.outOfficeFilteredEmployees = row.filtered_employees;
     department.outOfficePending = row.pending;
     department.outOfficeApproved = row.approved;
     department.outOfficeCompleted = row.completed;
@@ -267,6 +323,9 @@ export async function getScopeReport(
     {
       leaveTotal: 0,
       leaveEmployees: 0,
+      leaveFilteredEmployees: 0,
+      leaveFilteredRequests: 0,
+      leaveFilteredDays: 0,
       leavePending: 0,
       leaveApproved: 0,
       leaveRejected: 0,
@@ -274,6 +333,7 @@ export async function getScopeReport(
       leaveDays: 0,
       outOfficeTotal: 0,
       outOfficeEmployees: 0,
+      outOfficeFilteredEmployees: 0,
       outOfficePending: 0,
       outOfficeApproved: 0,
       outOfficeCompleted: 0,
@@ -303,11 +363,26 @@ export async function getAbsenceTrend(
   fromDate: string,
   toDate: string,
   grouping: AbsenceTrendGrouping,
+  statusFilters: DashboardStatusFilters = defaultStatusFilters,
 ): Promise<AbsenceTrendItem[]> {
   const scope = buildReportDataScope(user, "u");
   const params = [...scope.params, fromDate, toDate];
   const fromParam = `$${scope.params.length + 1}`;
   const toParam = `$${scope.params.length + 2}`;
+  const leaveStatusCondition =
+    statusFilters.leaveStatus === "ALL"
+      ? "lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')"
+      : (() => {
+          params.push(statusFilters.leaveStatus);
+          return `lr.status = $${params.length}`;
+        })();
+  const outOfficeStatusCondition =
+    statusFilters.outOfficeStatus === "ALL"
+      ? "oo.status IN ('APPROVED', 'COMPLETED')"
+      : (() => {
+          params.push(statusFilters.outOfficeStatus);
+          return `oo.status = $${params.length}`;
+        })();
   const dateSpanDays =
     (Date.parse(`${toDate}T00:00:00Z`) -
       Date.parse(`${fromDate}T00:00:00Z`)) /
@@ -369,7 +444,7 @@ export async function getAbsenceTrend(
          FROM leave_requests lr
          JOIN users u ON u.id = lr.employee_id
         WHERE ${scope.whereSql}
-          AND lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')
+          AND ${leaveStatusCondition}
           AND lr.end_date >= ${fromParam}::date
           AND lr.start_date <= ${toParam}::date
      ),
@@ -378,7 +453,7 @@ export async function getAbsenceTrend(
          FROM out_office_requests oo
          JOIN users u ON u.id = oo.employee_id
         WHERE ${scope.whereSql}
-          AND oo.status IN ('APPROVED', 'COMPLETED')
+          AND ${outOfficeStatusCondition}
           AND oo.request_date BETWEEN ${fromParam}::date AND ${toParam}::date
      ),
      leave_stats AS (
@@ -472,6 +547,7 @@ export async function getHrAdvancedReport(
   user: SafeUser,
   fromDate?: string,
   toDate?: string,
+  statusFilters: DashboardStatusFilters = defaultStatusFilters,
 ): Promise<HrAdvancedReport> {
   if (
     !["ADMIN", "TEAM_LEAD", "MANAGER", "DIRECTOR", "ACCOUNTANT"].includes(
@@ -494,24 +570,50 @@ export async function getHrAdvancedReport(
 
   const topParams: any[] = [...scope.params];
   const topConditions = [scope.whereSql];
+  addReportStatusCondition(
+    topParams,
+    topConditions,
+    "lr",
+    statusFilters.leaveStatus,
+    "lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')",
+  );
   dateFilter("lr.start_date", topParams, topConditions);
   const lateParams: any[] = [...scope.params];
-  const lateConditions = [scope.whereSql, `oo.status = 'COMPLETED'`];
+  const lateConditions = [scope.whereSql];
+  addReportStatusCondition(
+    lateParams,
+    lateConditions,
+    "oo",
+    statusFilters.outOfficeStatus,
+    "oo.status = 'COMPLETED'",
+  );
   dateFilter("oo.request_date", lateParams, lateConditions);
   const lateDetailParams: any[] = [...scope.params];
   const lateDetailConditions = [
     scope.whereSql,
-    `oo.status = 'COMPLETED'`,
     `oo.actual_return_at IS NOT NULL`,
     `(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') > (oo.request_date + oo.end_time)`,
   ];
+  addReportStatusCondition(
+    lateDetailParams,
+    lateDetailConditions,
+    "oo",
+    statusFilters.outOfficeStatus,
+    "oo.status = 'COMPLETED'",
+  );
   dateFilter("oo.request_date", lateDetailParams, lateDetailConditions);
   const longLeaveParams: any[] = [...scope.params];
   const longLeaveConditions = [
     scope.whereSql,
-    `lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')`,
     `lr.duration_days > 2`,
   ];
+  addReportStatusCondition(
+    longLeaveParams,
+    longLeaveConditions,
+    "lr",
+    statusFilters.leaveStatus,
+    "lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')",
+  );
   if (fromDate) {
     longLeaveParams.push(fromDate);
     longLeaveConditions.push(`lr.end_date >= $${longLeaveParams.length}`);
@@ -528,7 +630,7 @@ export async function getHrAdvancedReport(
     lateDetails,
   ] = await Promise.all([
     query(
-      `SELECT u.id AS employee_id, u.full_name AS employee_name, COALESCE(d.name, 'Chưa phân bổ') AS department_name, COALESCE(SUM(lr.duration_days), 0)::float AS leave_days, COUNT(*)::int AS leave_requests FROM leave_requests lr JOIN users u ON u.id = lr.employee_id LEFT JOIN departments d ON d.id = u.department_id WHERE ${topConditions.join(" AND ")} AND lr.status IN ('WAITING_FOR_DOC','COMPLETED') GROUP BY u.id, u.full_name, d.name ORDER BY leave_days DESC LIMIT 10`,
+      `SELECT u.id AS employee_id, u.full_name AS employee_name, COALESCE(d.name, 'Chưa phân bổ') AS department_name, COALESCE(SUM(lr.duration_days), 0)::float AS leave_days, COUNT(*)::int AS leave_requests FROM leave_requests lr JOIN users u ON u.id = lr.employee_id LEFT JOIN departments d ON d.id = u.department_id WHERE ${topConditions.join(" AND ")} GROUP BY u.id, u.full_name, d.name ORDER BY leave_days DESC LIMIT 10`,
       topParams,
     ),
     query<{ completed_count: number; on_time_count: number; late_count: number }>(

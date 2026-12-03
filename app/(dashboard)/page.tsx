@@ -11,7 +11,18 @@ import {
   type HrAdvancedReport,
   type AbsenceTrendItem,
   type AbsenceTrendGrouping,
+  type DashboardLeaveStatus,
+  type DashboardOutOfficeStatus,
+  type DashboardStatusFilters,
 } from "@/lib/dashboard/queries";
+import {
+  isDashboardDateView,
+  isDashboardLeaveStatus,
+  isDashboardOutOfficeStatus,
+  leaveReportStatusOptions,
+  type DashboardDateFilterSelection,
+  type DashboardDateView,
+} from "@/lib/dashboard/report-filter-options";
 import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { getPendingLeaveRequestsForApprover } from "@/lib/leave/queries";
 import { getPendingOutOfficeRequestsForApprover } from "@/lib/out-office/queries";
@@ -23,6 +34,7 @@ import {
 import { getAbsenceCalendar } from "@/lib/dashboard/calendar";
 import AbsenceCalendar from "@/components/dashboard/absence-calendar";
 import AdvancedReportSection from "@/components/dashboard/advanced-report-section";
+import ReportFilterForm from "@/components/dashboard/report-filter-form";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -37,6 +49,47 @@ function validDateFilter(value?: string): string | undefined {
   const parsed = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(parsed.getTime())) return undefined;
   return parsed.toISOString().slice(0, 10) === value ? value : undefined;
+}
+
+function validMonthFilter(value?: string): string | undefined {
+  if (!value || !/^\d{4}-\d{2}$/.test(value)) return undefined;
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  return year >= 1900 && month >= 1 && month <= 12 ? value : undefined;
+}
+
+function validYearFilter(value?: string): string | undefined {
+  if (!value || !/^\d{4}$/.test(value)) return undefined;
+  const year = Number(value);
+  return year >= 1900 && year <= 9999 ? value : undefined;
+}
+
+function formatUtcDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function getWeekDateRange(anchorDate: string): {
+  fromDate: string;
+  toDate: string;
+} {
+  const monday = new Date(`${anchorDate}T00:00:00.000Z`);
+  const dayOffset = (monday.getUTCDay() + 6) % 7;
+  monday.setUTCDate(monday.getUTCDate() - dayOffset);
+  const sunday = new Date(monday);
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  return { fromDate: formatUtcDate(monday), toDate: formatUtcDate(sunday) };
+}
+
+function getMonthDateRange(monthValue: string): {
+  fromDate: string;
+  toDate: string;
+} {
+  const [year, month] = monthValue.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return {
+    fromDate: `${monthValue}-01`,
+    toDate: `${monthValue}-${String(lastDay).padStart(2, "0")}`,
+  };
 }
 
 function getVietnamDateParts() {
@@ -65,6 +118,9 @@ const emptyReport: ScopeReport = {
   totals: {
     leaveTotal: 0,
     leaveEmployees: 0,
+    leaveFilteredEmployees: 0,
+    leaveFilteredRequests: 0,
+    leaveFilteredDays: 0,
     leavePending: 0,
     leaveApproved: 0,
     leaveRejected: 0,
@@ -72,6 +128,7 @@ const emptyReport: ScopeReport = {
     leaveDays: 0,
     outOfficeTotal: 0,
     outOfficeEmployees: 0,
+    outOfficeFilteredEmployees: 0,
     outOfficePending: 0,
     outOfficeApproved: 0,
     outOfficeCompleted: 0,
@@ -123,7 +180,7 @@ const statusLabels: Record<string, { label: string; class: string }> = {
 
 // Số 0 hiển thị nhạt để các số có giá trị nổi bật hơn
 function numberTone(value: number, tone = "text-slate-900") {
-  return value === 0 ? "text-slate-400" : tone;
+  return value === 0 ? "text-slate-600" : tone;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -171,18 +228,41 @@ function ReportSection({
   longLeaveCount,
   reportFrom,
   reportTo,
+  leaveStatus,
+  outOfficeStatus,
+  groupBy,
+  dateFilter,
 }: {
   report: ScopeReport;
   scopeLabel: string;
   longLeaveCount: number;
   reportFrom?: string;
   reportTo?: string;
+  leaveStatus: DashboardLeaveStatus;
+  outOfficeStatus: DashboardOutOfficeStatus;
+  groupBy: AbsenceTrendGrouping;
+  dateFilter: DashboardDateFilterSelection;
 }) {
   const { totals } = report;
+  const isFilteringLeaveStatus = leaveStatus !== "ALL";
+  const selectedLeaveStatusLabel =
+    leaveReportStatusOptions.find((option) => option.value === leaveStatus)
+      ?.label || "Tất cả";
+  const leaveDetailStatus =
+    leaveStatus === "ALL" ? "APPROVED_GROUP" : leaveStatus;
+  const leaveEmployeeCount = isFilteringLeaveStatus
+    ? totals.leaveFilteredEmployees
+    : totals.leaveEmployees;
+  const leaveRequestCount = isFilteringLeaveStatus
+    ? totals.leaveFilteredRequests
+    : totals.leaveApproved;
+  const leaveDays = isFilteringLeaveStatus
+    ? totals.leaveFilteredDays
+    : totals.leaveDays;
   const leaveDetailsHref = (longLeaveOnly = false) => {
     const params = new URLSearchParams({
       type: "leave",
-      status: "APPROVED_GROUP",
+      status: leaveDetailStatus,
       scope: "report",
     });
     if (reportFrom) params.set("from", reportFrom);
@@ -190,8 +270,8 @@ function ReportSection({
     if (longLeaveOnly) params.set("long", "1");
     return `/dashboard/details?${params.toString()}`;
   };
-  const averageLeaveDays = totals.leaveApproved
-    ? totals.leaveDays / totals.leaveApproved
+  const averageLeaveDays = leaveRequestCount
+    ? leaveDays / leaveRequestCount
     : 0;
   return (
     <section className="space-y-4">
@@ -204,107 +284,88 @@ function ReportSection({
             Tình hình nghỉ phép và ra ngoài theo kỳ · {scopeLabel}
           </p>
         </div>
-        <form
-          method="get"
-          className="flex flex-wrap items-end gap-2"
-          aria-label="Lọc kỳ báo cáo trên trang tổng quan"
-        >
-          <label className="block text-xs font-semibold text-slate-500">
-            Kỳ báo cáo
-            <input
-              type="date"
-              name="from"
-              defaultValue={reportFrom}
-              aria-label="Từ ngày"
-              className="mt-1 block text-sm px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
-            />
-          </label>
-          <span className="pb-2 text-sm text-slate-400">→</span>
-          <label className="block text-xs font-semibold text-slate-500">
-            Đến ngày
-            <input
-              type="date"
-              name="to"
-              defaultValue={reportTo}
-              aria-label="Đến ngày"
-              className="mt-1 block text-sm px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
-            />
-          </label>
-          <button
-            type="submit"
-            className="px-3 py-1.5 rounded-lg bg-[#005a3c] text-white text-sm font-semibold hover:bg-[#044e3f] transition-colors"
-          >
-            Lọc
-          </button>
-          <Link
-            href="/"
-            className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-sm font-bold hover:bg-rose-100 transition-colors"
-          >
-            Xóa bộ lọc
-          </Link>
-        </form>
+        <ReportFilterForm
+          {...dateFilter}
+          leaveStatus={leaveStatus}
+          outOfficeStatus={outOfficeStatus}
+          groupBy={groupBy}
+        />
       </div>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
-            label: "Nhân viên nghỉ",
-            value: totals.leaveEmployees,
+            label: isFilteringLeaveStatus
+              ? "Nhân viên theo trạng thái"
+              : "Nhân viên nghỉ",
+            value: leaveEmployeeCount,
             unit: "người",
-            detail: "trong kỳ",
-            color: "text-blue-600 bg-blue-50",
+            detail: isFilteringLeaveStatus
+              ? selectedLeaveStatusLabel
+              : "trong kỳ",
+            color: "text-blue-800 bg-blue-100",
             href: leaveDetailsHref(),
           },
           {
-            label: "Lượt nghỉ",
-            value: totals.leaveApproved,
+            label: isFilteringLeaveStatus ? "Lượt đơn nghỉ phép" : "Lượt nghỉ",
+            value: leaveRequestCount,
             unit: "đơn",
-            detail: "đã duyệt",
-            color: "text-emerald-700 bg-emerald-50",
+            detail: isFilteringLeaveStatus
+              ? selectedLeaveStatusLabel
+              : "đã duyệt",
+            color: "text-emerald-800 bg-emerald-100",
             href: leaveDetailsHref(),
           },
           {
             label: "Đơn nghỉ > 2 ngày",
             value: longLeaveCount,
             unit: "đơn",
-            detail: "tính ngày làm việc",
-            color: "text-amber-700 bg-amber-50",
+            detail: isFilteringLeaveStatus
+              ? `${selectedLeaveStatusLabel} · ngày làm việc`
+              : "tính ngày làm việc",
+            color: "text-amber-800 bg-amber-100",
             href: leaveDetailsHref(true),
           },
           {
-            label: "Ngày nghỉ TB",
+            label: isFilteringLeaveStatus
+              ? "Ngày nghỉ TB theo trạng thái"
+              : "Ngày nghỉ TB",
             value: Number(averageLeaveDays.toFixed(1)),
             unit: "ngày",
-            detail: "trên mỗi đơn",
-            color: "text-violet-700 bg-violet-50",
+            detail: isFilteringLeaveStatus
+              ? selectedLeaveStatusLabel
+              : "trên mỗi đơn",
+            color: "text-violet-800 bg-violet-100",
             href: leaveDetailsHref(),
           },
         ].map((item) => (
           <Link
             key={item.label}
             href={item.href}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:p-5"
+            className="flex h-full min-h-40 rounded-2xl border border-slate-300 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:p-5"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex w-full items-start gap-3">
               <span
-                className={`mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg sm:flex ${item.color}`}
+                className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg ${item.color}`}
               >
                 <span className="h-2 w-2 rounded-full bg-current" />
               </span>
-              <div>
-                <p className="text-[13px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="min-w-0">
+                <p className="min-h-8 text-xs font-bold uppercase leading-4 tracking-wide text-slate-700">
                   {item.label}
                 </p>
                 <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 leading-none">
                   <span
-                    className={`text-4xl font-black tabular-nums tracking-tight sm:text-5xl ${numberTone(item.value)}`}
+                    className={`text-3xl font-black tabular-nums tracking-tight sm:text-4xl ${numberTone(item.value)}`}
                   >
                     {item.value.toLocaleString("vi-VN")}
                   </span>
-                  <span className="text-sm font-semibold text-slate-500 sm:text-base">
+                  <span className="text-sm font-semibold text-slate-700 sm:text-base">
                     {item.unit}
                   </span>
                 </p>
-                <p className="mt-1.5 text-[13px] text-slate-500">{item.detail}</p>
+                <p className="mt-1.5 min-h-8 text-[13px] font-medium leading-4 text-slate-600">
+                  {item.detail}
+                </p>
               </div>
             </div>
           </Link>
@@ -614,25 +675,79 @@ function PersonalActivity({
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: { from?: string; to?: string; groupBy?: string };
+  searchParams?: {
+    from?: string;
+    to?: string;
+    view?: string;
+    dayDate?: string;
+    weekDate?: string;
+    month?: string;
+    year?: string;
+    groupBy?: string;
+    leaveStatus?: string;
+    outOfficeStatus?: string;
+  };
 }) {
   const user = await requireAuth();
   const todayParts = getVietnamDateParts();
   const currentDateVN = `${todayParts.year}-${todayParts.month}-${todayParts.day}`;
   const currentYearVN = todayParts.year;
-  let reportFrom =
-    validDateFilter(searchParams?.from) || `${currentYearVN}-01-01`;
-  let reportTo = validDateFilter(searchParams?.to) || currentDateVN;
-  if (reportFrom && reportTo && reportFrom > reportTo) {
-    reportFrom = `${currentYearVN}-01-01`;
-    reportTo = currentDateVN;
+  const dateView: DashboardDateView = isDashboardDateView(searchParams?.view)
+    ? searchParams.view
+    : "range";
+  const dayDate = validDateFilter(searchParams?.dayDate) || currentDateVN;
+  const weekDate = validDateFilter(searchParams?.weekDate) || currentDateVN;
+  const month =
+    validMonthFilter(searchParams?.month) || currentDateVN.slice(0, 7);
+  const year = validYearFilter(searchParams?.year) || currentYearVN;
+  let reportFrom: string;
+  let reportTo: string;
+  if (dateView === "day") {
+    reportFrom = dayDate;
+    reportTo = dayDate;
+  } else if (dateView === "week") {
+    const weekRange = getWeekDateRange(weekDate);
+    reportFrom = weekRange.fromDate;
+    reportTo = weekRange.toDate;
+  } else if (dateView === "month") {
+    const monthRange = getMonthDateRange(month);
+    reportFrom = monthRange.fromDate;
+    reportTo = monthRange.toDate;
+  } else if (dateView === "year") {
+    reportFrom = `${year}-01-01`;
+    reportTo = `${year}-12-31`;
+  } else {
+    reportFrom =
+      validDateFilter(searchParams?.from) || `${currentYearVN}-01-01`;
+    reportTo = validDateFilter(searchParams?.to) || currentDateVN;
+    if (reportFrom > reportTo) {
+      reportFrom = `${currentYearVN}-01-01`;
+      reportTo = currentDateVN;
+    }
   }
+  const dateFilter: DashboardDateFilterSelection = {
+    view: dateView,
+    dayDate,
+    weekDate,
+    month,
+    year,
+    fromDate: reportFrom,
+    toDate: reportTo,
+  };
   const groupBy: AbsenceTrendGrouping =
     searchParams?.groupBy === "day" ||
     searchParams?.groupBy === "year" ||
     searchParams?.groupBy === "month"
       ? searchParams.groupBy
       : "month";
+  const statusFilters: DashboardStatusFilters = {
+    leaveStatus: isDashboardLeaveStatus(searchParams?.leaveStatus)
+      ? searchParams.leaveStatus
+      : "ALL",
+    outOfficeStatus: isDashboardOutOfficeStatus(searchParams?.outOfficeStatus)
+      ? searchParams.outOfficeStatus
+      : "ALL",
+  };
 
   const isAccountant = user.role === "ACCOUNTANT";
   const isAdmin = user.role === "ADMIN";
@@ -679,16 +794,16 @@ export default async function DashboardPage({
       ? getPendingOutOfficeRequestsForApprover(user, { limit: 3, offset: 0 })
       : Promise.resolve([]),
     needsReport
-      ? getScopeReport(user, reportFrom, reportTo)
+      ? getScopeReport(user, reportFrom, reportTo, statusFilters)
       : Promise.resolve(emptyReport),
     needsReport
-      ? getHrAdvancedReport(user, reportFrom, reportTo)
+      ? getHrAdvancedReport(user, reportFrom, reportTo, statusFilters)
       : Promise.resolve(emptyAdvancedReport),
     !needsReport
       ? getAbsenceCalendar(user, calendarFrom, calendarTo)
       : Promise.resolve([]),
     needsReport
-      ? getAbsenceTrend(user, reportFrom, reportTo, groupBy)
+      ? getAbsenceTrend(user, reportFrom, reportTo, groupBy, statusFilters)
       : Promise.resolve([] as AbsenceTrendItem[]),
   ]);
 
@@ -783,6 +898,10 @@ export default async function DashboardPage({
           longLeaveCount={advancedReport.longLeaveCount}
           reportFrom={reportFrom}
           reportTo={reportTo}
+          leaveStatus={statusFilters.leaveStatus}
+          outOfficeStatus={statusFilters.outOfficeStatus}
+          groupBy={groupBy}
+          dateFilter={dateFilter}
         />
       )}
 
@@ -794,6 +913,8 @@ export default async function DashboardPage({
           trendGrouping={groupBy}
           reportFrom={reportFrom}
           reportTo={reportTo}
+          statusFilters={statusFilters}
+          dateFilter={dateFilter}
         />
       )}
 

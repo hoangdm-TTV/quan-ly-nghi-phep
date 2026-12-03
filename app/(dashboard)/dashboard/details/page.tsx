@@ -23,6 +23,10 @@ function validUuid(value?: string): string | undefined {
 
 const leaveLabels: Record<string, string> = {
   ALL: "Tất cả đơn nghỉ phép",
+  PENDING: "Đơn nghỉ phép chờ duyệt",
+  APPROVED_BY_LEAD: "Đơn nghỉ phép chờ Giám đốc",
+  WAITING_FOR_DOC: "Đơn nghỉ phép chờ nộp giấy",
+  COMPLETED: "Đơn nghỉ phép hoàn tất",
   PENDING_GROUP: "Đơn nghỉ phép đang chờ xử lý",
   APPROVED_GROUP: "Đơn nghỉ phép đã được duyệt",
   REJECTED: "Đơn nghỉ phép bị từ chối",
@@ -31,6 +35,7 @@ const leaveLabels: Record<string, string> = {
 const outOfficeLabels: Record<string, string> = {
   ALL: "Tất cả đơn ra ngoài",
   PENDING: "Đơn ra ngoài đang chờ",
+  APPROVED: "Đơn ra ngoài chờ Kế toán xác nhận",
   TRACKED: "Đơn ra ngoài đang thực hiện hoặc đã hoàn tất",
   COMPLETED: "Đơn ra ngoài đã hoàn tất",
   REJECTED: "Đơn ra ngoài bị từ chối",
@@ -145,11 +150,12 @@ export default async function DashboardDetailsPage({
 
   const labels = type === "leave" ? leaveLabels : outOfficeLabels;
   const longLeaveOnly = type === "leave" && searchParams?.long === "1";
-  const status = longLeaveOnly
-    ? "APPROVED_GROUP"
-    : searchParams?.status && labels[searchParams.status]
-    ? searchParams.status
-    : "ALL";
+  const status =
+    searchParams?.status && labels[searchParams.status]
+      ? searchParams.status
+      : longLeaveOnly
+        ? "APPROVED_GROUP"
+        : "ALL";
   const requestId = validUuid(searchParams?.requestId);
   const title = requestId
     ? type === "leave"

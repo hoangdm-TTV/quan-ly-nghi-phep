@@ -5,7 +5,9 @@ import type {
   AbsenceTrendItem,
   HrAdvancedReport,
   ScopeReport,
+  DashboardStatusFilters,
 } from "@/lib/dashboard/queries";
+import type { DashboardDateFilterSelection } from "@/lib/dashboard/report-filter-options";
 
 function formatNumber(value: number, digits = 0) {
   return Number(value.toFixed(digits)).toLocaleString("vi-VN");
@@ -13,7 +15,7 @@ function formatNumber(value: number, digits = 0) {
 
 // Số 0 hiển thị nhạt để các số có giá trị nổi bật hơn
 function numberTone(value: number, tone = "text-slate-900") {
-  return value === 0 ? "text-slate-400" : tone;
+  return value === 0 ? "text-slate-600" : tone;
 }
 
 export default function AdvancedReportSection({
@@ -23,6 +25,8 @@ export default function AdvancedReportSection({
   trendGrouping,
   reportFrom,
   reportTo,
+  statusFilters,
+  dateFilter,
 }: {
   report: HrAdvancedReport;
   scopeReport: ScopeReport;
@@ -30,7 +34,31 @@ export default function AdvancedReportSection({
   trendGrouping: AbsenceTrendGrouping;
   reportFrom?: string;
   reportTo?: string;
+  statusFilters: DashboardStatusFilters;
+  dateFilter: DashboardDateFilterSelection;
 }) {
+  const leaveDetailStatus =
+    statusFilters.leaveStatus === "ALL"
+      ? "APPROVED_GROUP"
+      : statusFilters.leaveStatus;
+  const outOfficeDetailStatus =
+    statusFilters.outOfficeStatus === "ALL"
+      ? "TRACKED"
+      : statusFilters.outOfficeStatus;
+  const completedOutOfficeDetailStatus =
+    statusFilters.outOfficeStatus === "ALL"
+      ? "COMPLETED"
+      : statusFilters.outOfficeStatus;
+  const leaveEmployeesForDepartment = (department: ScopeReport["departments"][number]) =>
+    statusFilters.leaveStatus === "ALL"
+      ? department.leaveEmployees
+      : department.leaveFilteredEmployees;
+  const outOfficeEmployeesForDepartment = (
+    department: ScopeReport["departments"][number],
+  ) =>
+    statusFilters.outOfficeStatus === "ALL"
+      ? department.outOfficeEmployees
+      : department.outOfficeFilteredEmployees;
   const maxTrendEmployees = Math.max(
     1,
     ...trend.map((item) =>
@@ -38,14 +66,26 @@ export default function AdvancedReportSection({
     ),
   );
   const departments = [...scopeReport.departments].sort(
-    (a, b) => b.leaveEmployees - a.leaveEmployees,
+    (a, b) =>
+      leaveEmployeesForDepartment(b) - leaveEmployeesForDepartment(a),
   );
   const maxDepartmentEmployees = Math.max(
     1,
     ...departments.map((item) =>
-      Math.max(item.leaveEmployees, item.outOfficeEmployees),
+      Math.max(
+        leaveEmployeesForDepartment(item),
+        outOfficeEmployeesForDepartment(item),
+      ),
     ),
   );
+  const totalLeaveEmployees =
+    statusFilters.leaveStatus === "ALL"
+      ? scopeReport.totals.leaveEmployees
+      : scopeReport.totals.leaveFilteredEmployees;
+  const totalOutOfficeEmployees =
+    statusFilters.outOfficeStatus === "ALL"
+      ? scopeReport.totals.outOfficeEmployees
+      : scopeReport.totals.outOfficeFilteredEmployees;
   const groupingLabel = {
     day: "ngày",
     month: "tháng",
@@ -55,6 +95,13 @@ export default function AdvancedReportSection({
     const params = new URLSearchParams({ groupBy: grouping });
     if (reportFrom) params.set("from", reportFrom);
     if (reportTo) params.set("to", reportTo);
+    params.set("view", dateFilter.view);
+    if (dateFilter.view === "day") params.set("dayDate", dateFilter.dayDate);
+    if (dateFilter.view === "week") params.set("weekDate", dateFilter.weekDate);
+    if (dateFilter.view === "month") params.set("month", dateFilter.month);
+    if (dateFilter.view === "year") params.set("year", dateFilter.year);
+    params.set("leaveStatus", statusFilters.leaveStatus);
+    params.set("outOfficeStatus", statusFilters.outOfficeStatus);
     return `/?${params.toString()}`;
   };
   const leaveDetailsHref = (
@@ -65,7 +112,7 @@ export default function AdvancedReportSection({
   ) => {
     const params = new URLSearchParams({
       type: "leave",
-      status: "APPROVED_GROUP",
+      status: leaveDetailStatus,
       scope: "report",
     });
     if (fromDate) params.set("from", fromDate);
@@ -79,7 +126,7 @@ export default function AdvancedReportSection({
   const leaveRequestDetailsHref = (requestId: string) => {
     const params = new URLSearchParams({
       type: "leave",
-      status: "APPROVED_GROUP",
+      status: leaveDetailStatus,
       scope: "report",
       requestId,
     });
@@ -114,7 +161,7 @@ export default function AdvancedReportSection({
   const outOfficeRequestDetailsHref = (requestId: string) => {
     const params = new URLSearchParams({
       type: "out-office",
-      status: "COMPLETED",
+      status: completedOutOfficeDetailStatus,
       scope: "report",
       late: "1",
       actual: "1",
@@ -127,7 +174,7 @@ export default function AdvancedReportSection({
   const longLeaveDetailsHref = () => {
     const params = new URLSearchParams({
       type: "leave",
-      status: "APPROVED_GROUP",
+      status: leaveDetailStatus,
       scope: "report",
       long: "1",
     });
@@ -143,10 +190,14 @@ export default function AdvancedReportSection({
           <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-bold uppercase tracking-wide text-slate-800">
-                Số nhân viên nghỉ theo thời gian
+                Số nhân viên có đơn theo thời gian
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Số người trong kỳ · {trendGrouping === "month" ? "theo tháng" : `theo ${groupingLabel}`}
+                {statusFilters.leaveStatus === "ALL" &&
+                statusFilters.outOfficeStatus === "ALL"
+                  ? "Số người có đơn đã duyệt trong kỳ"
+                  : "Số người có đơn theo trạng thái đã chọn"}{" "}
+                · {trendGrouping === "month" ? "theo tháng" : `theo ${groupingLabel}`}
               </p>
             </div>
             <div className="flex rounded-lg bg-slate-100 p-1 text-sm">
@@ -215,7 +266,7 @@ export default function AdvancedReportSection({
                       </Link>
                       <Link
                         href={outOfficeDetailsHref(
-                          "TRACKED",
+                          outOfficeDetailStatus,
                           false,
                           false,
                           item.fromDate,
@@ -254,7 +305,7 @@ export default function AdvancedReportSection({
               Theo phòng ban
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Nhân viên nghỉ phép và ra ngoài trong kỳ
+              Nhân viên có đơn theo trạng thái đang lọc
             </p>
           </div>
           <div className="mb-4 flex gap-4 text-xs text-slate-500">
@@ -274,6 +325,10 @@ export default function AdvancedReportSection({
           ) : (
             <div className="space-y-4">
               {departments.map((department) => {
+                const leaveEmployees =
+                  leaveEmployeesForDepartment(department);
+                const outOfficeEmployees =
+                  outOfficeEmployeesForDepartment(department);
                 const leaveHref = leaveDetailsHref(
                   reportFrom,
                   reportTo,
@@ -281,7 +336,7 @@ export default function AdvancedReportSection({
                   department.departmentId,
                 );
                 const outOfficeHref = outOfficeDetailsHref(
-                  "TRACKED",
+                  outOfficeDetailStatus,
                   false,
                   false,
                   reportFrom,
@@ -290,7 +345,7 @@ export default function AdvancedReportSection({
                   department.departmentId,
                 );
                 const departmentHref =
-                  department.leaveEmployees > 0 ? leaveHref : outOfficeHref;
+                  leaveEmployees > 0 ? leaveHref : outOfficeHref;
                 return (
                   <div key={department.departmentId || "unassigned"}>
                     <div className="mb-1 flex items-center justify-between gap-2 text-sm">
@@ -304,17 +359,17 @@ export default function AdvancedReportSection({
                         <Link
                           href={leaveHref}
                           aria-label={`Xem đơn nghỉ phép của ${department.departmentName}`}
-                          className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(department.leaveEmployees, "text-emerald-800")}`}
+                          className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(leaveEmployees, "text-emerald-800")}`}
                         >
-                          {department.leaveEmployees}
+                          {leaveEmployees}
                         </Link>
                         <span className="font-normal text-slate-300">/</span>
                         <Link
                           href={outOfficeHref}
                           aria-label={`Xem đơn ra ngoài của ${department.departmentName}`}
-                          className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(department.outOfficeEmployees, "text-blue-700")}`}
+                          className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(outOfficeEmployees, "text-blue-700")}`}
                         >
-                          {department.outOfficeEmployees}
+                          {outOfficeEmployees}
                         </Link>
                       </span>
                     </div>
@@ -327,7 +382,7 @@ export default function AdvancedReportSection({
                         <span
                           className="block h-full rounded-full bg-emerald-500"
                           style={{
-                            width: `${(department.leaveEmployees / maxDepartmentEmployees) * 100}%`,
+                            width: `${(leaveEmployees / maxDepartmentEmployees) * 100}%`,
                           }}
                         />
                       </div>
@@ -338,7 +393,7 @@ export default function AdvancedReportSection({
                         <span
                           className="block h-full rounded-full bg-blue-500"
                           style={{
-                            width: `${(department.outOfficeEmployees / maxDepartmentEmployees) * 100}%`,
+                            width: `${(outOfficeEmployees / maxDepartmentEmployees) * 100}%`,
                           }}
                         />
                       </div>
@@ -355,17 +410,17 @@ export default function AdvancedReportSection({
                   <Link
                     href={leaveDetailsHref()}
                     aria-label="Xem tất cả đơn nghỉ phép trong kỳ"
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(scopeReport.totals.leaveEmployees, "text-emerald-800")}`}
+                    className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(totalLeaveEmployees, "text-emerald-800")}`}
                   >
-                    {formatNumber(scopeReport.totals.leaveEmployees)}
+                    {formatNumber(totalLeaveEmployees)}
                   </Link>
                   <span className="font-normal text-slate-300">/</span>
                   <Link
-                    href={outOfficeDetailsHref("TRACKED")}
+                    href={outOfficeDetailsHref(outOfficeDetailStatus)}
                     aria-label="Xem tất cả đơn ra ngoài trong kỳ"
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(scopeReport.totals.outOfficeEmployees, "text-blue-700")}`}
+                    className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(totalOutOfficeEmployees, "text-blue-700")}`}
                   >
-                    {formatNumber(scopeReport.totals.outOfficeEmployees)}
+                    {formatNumber(totalOutOfficeEmployees)}
                   </Link>
                   <span className="ml-1 text-sm font-semibold text-slate-500">
                     người
@@ -375,7 +430,10 @@ export default function AdvancedReportSection({
             </div>
           )}
           <p className="mt-5 text-xs text-slate-400">
-            Nhân viên có đơn đã duyệt trong kỳ.
+            {statusFilters.leaveStatus === "ALL" &&
+            statusFilters.outOfficeStatus === "ALL"
+              ? "Nhân viên có đơn đã duyệt trong kỳ."
+              : "Số người được lọc theo trạng thái đơn đã chọn."}
           </p>
         </section>
       </div>
@@ -444,7 +502,9 @@ export default function AdvancedReportSection({
             </div>
           )}
           <p className="mt-4 text-xs text-slate-400">
-            Chỉ tính các đơn nghỉ phép đã được duyệt.
+            {statusFilters.leaveStatus === "ALL"
+              ? "Chỉ tính các đơn nghỉ phép đã được duyệt."
+              : "Đơn nghỉ phép có trạng thái đã chọn."}
           </p>
         </section>
 
@@ -456,7 +516,9 @@ export default function AdvancedReportSection({
                 Nghỉ nhiều nhất
               </h2>
               <p className="mt-1 text-[13px] text-slate-500">
-                Xếp theo tổng ngày nghỉ đã duyệt trong kỳ.
+                {statusFilters.leaveStatus === "ALL"
+                  ? "Xếp theo tổng ngày nghỉ đã duyệt trong kỳ."
+                  : "Xếp theo tổng ngày nghỉ có trạng thái đã chọn."}
               </p>
             </div>
           </div>
@@ -520,7 +582,11 @@ export default function AdvancedReportSection({
           </div>
           <div className="grid w-full grid-cols-3 gap-2 text-center sm:flex sm:w-auto sm:flex-wrap sm:text-right">
           <Link
-            href={outOfficeDetailsHref("ALL")}
+            href={outOfficeDetailsHref(
+              statusFilters.outOfficeStatus === "ALL"
+                ? "ALL"
+                : outOfficeDetailStatus,
+            )}
             className="rounded-lg px-2 py-1 transition sm:min-w-24 hover:bg-slate-50"
           >
               <p
@@ -531,7 +597,11 @@ export default function AdvancedReportSection({
               <p className="mt-1.5 text-[13px] text-slate-500">đơn ra ngoài</p>
           </Link>
           <Link
-            href={outOfficeDetailsHref("COMPLETED", false, true)}
+            href={outOfficeDetailsHref(
+              completedOutOfficeDetailStatus,
+              false,
+              true,
+            )}
             className="rounded-lg px-2 py-1 transition sm:min-w-24 hover:bg-emerald-50"
           >
               <p
@@ -542,7 +612,7 @@ export default function AdvancedReportSection({
               <p className="mt-1.5 text-[13px] text-slate-500">đã xác nhận về</p>
           </Link>
           <Link
-            href={outOfficeDetailsHref("COMPLETED", true)}
+            href={outOfficeDetailsHref(completedOutOfficeDetailStatus, true)}
             className="rounded-lg px-2 py-1 transition sm:min-w-24 hover:bg-rose-50"
           >
               <p

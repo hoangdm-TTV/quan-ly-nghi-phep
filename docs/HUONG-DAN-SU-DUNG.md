@@ -44,7 +44,7 @@ Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạ
 
 | Mục | Dùng để |
 | --- | --- |
-| **Tổng quan** | Xem nhanh các con số và lịch vắng mặt trong phạm vi bạn được xem. Bấm vào một con số để mở danh sách chi tiết. |
+| **Tổng quan** | Xem số liệu trong phạm vi bạn được xem. Người có quyền xem báo cáo có thể chọn kiểu xem ngày, tuần, tháng, năm hoặc khoảng tùy chọn, đồng thời lọc riêng trạng thái nghỉ phép và ra ngoài; các báo cáo tự cập nhật khi thay đổi lựa chọn. Bấm vào số liệu để mở danh sách chi tiết tương ứng. |
 | **Nghỉ phép** | Đơn nghỉ phép của bạn; đơn của người khác và mục duyệt đơn nếu vai trò của bạn có quyền. |
 | **Ra ngoài** | Đơn xin ra ngoài trong giờ làm; Kế toán có thêm **Xác nhận đã về**. |
 | **Danh bạ nhân sự** | Tra cứu đồng nghiệp trong phạm vi bạn được xem; có ô tìm kiếm và bộ lọc phòng ban, team. |
