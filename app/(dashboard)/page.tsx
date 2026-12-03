@@ -782,7 +782,7 @@ export default async function DashboardPage({
     trend,
   ] = await Promise.all([
     hasPersonalDashboard
-      ? getDashboardStats(user, reportFrom, reportTo)
+      ? getDashboardStats(user)
       : Promise.resolve(emptyStats),
     hasPersonalDashboard
       ? getRecentActivities(user)
