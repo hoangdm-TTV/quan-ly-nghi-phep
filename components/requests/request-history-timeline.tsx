@@ -19,7 +19,7 @@ type ApprovalHistoryEntry = {
   id: string;
   approver_name: string;
   approver_role: string;
-  action: "APPROVED_LEAD" | "APPROVED_DIRECTOR" | "REJECTED";
+  action: "APPROVED_LEAD" | "APPROVED_DIRECTOR" | "REJECTED" | "RETURN_CONFIRMED";
   comment: string | null;
   created_at: Date;
 };
@@ -106,11 +106,12 @@ function displayValue(key: string, value: unknown) {
 
 function getEventTitle(event: TimelineEvent) {
   if (event.kind === "approval") {
-    return event.entry.action === "REJECTED"
-      ? "Đã từ chối đơn"
-      : event.entry.action === "APPROVED_DIRECTOR"
-        ? "Giám đốc đã duyệt"
-        : "Đã duyệt đơn";
+    if (event.entry.action === "REJECTED") return "Đã từ chối đơn";
+    if (event.entry.action === "RETURN_CONFIRMED")
+      return "Kế toán xác nhận nhân viên đã về";
+    return event.entry.action === "APPROVED_DIRECTOR"
+      ? "Giám đốc đã duyệt"
+      : "Đã duyệt đơn";
   }
 
   return {

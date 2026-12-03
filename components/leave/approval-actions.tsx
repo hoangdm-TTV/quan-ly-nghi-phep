@@ -29,7 +29,7 @@ function ApproveBtn() {
       ) : (
         <>
           <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-          Đồng ý phê duyệt
+          Xác nhận duyệt
         </>
       )}
     </button>

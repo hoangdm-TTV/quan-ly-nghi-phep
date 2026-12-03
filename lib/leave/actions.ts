@@ -22,6 +22,12 @@ import {
   notifyLeaveApprovers,
   notifyLeaveRequester,
 } from "@/lib/notifications/push";
+import {
+  hasApplicantSignature,
+  recordRequestSignature,
+  refreshApplicantSignature,
+  resolveSignerSignature,
+} from "@/lib/signatures/server";
 
 const createLeaveSchema = z.object({
   startDate: z
@@ -335,6 +341,12 @@ export async function createLeaveRequestAction(
 
   const effectiveDuration = dayPart === "FULL_DAY" ? durationDays : 0.5;
 
+  const signing = await resolveSignerSignature(
+    currentUser.id,
+    formData.get("signatureData"),
+  );
+  if (!signing.signature) return { error: signing.error };
+
   // 4. Kiểm tra trùng + ghi đơn trong cùng transaction để chống race condition
   const client = await pool.connect();
   let requestId: string | undefined;
@@ -432,6 +444,14 @@ export async function createLeaveRequestAction(
         }),
       ],
     );
+    await recordRequestSignature(client, {
+      requestType: "LEAVE",
+      requestId: requestId as string,
+      signerRole: "APPLICANT",
+      signerId: currentUser.id,
+      signerName: currentUser.full_name,
+      signature: signing.signature,
+    });
     await client.query("COMMIT");
   } catch (error) {
     try {
@@ -527,14 +547,30 @@ export async function approveLeaveRequestAction(
       };
     }
     nextStatus = evaluation.nextStatus;
+    // Đơn đã ký online hoàn tất ngay khi duyệt xong; đơn cũ (chưa có chữ ký
+    // người làm đơn) vẫn chờ nộp giấy như trước.
+    if (
+      nextStatus === "WAITING_FOR_DOC" &&
+      (await hasApplicantSignature(client, "LEAVE", requestId))
+    ) {
+      nextStatus = "COMPLETED";
+    }
 
     // 3. Cập nhật trạng thái đơn nghỉ phép
     await client.query(
-      `UPDATE leave_requests 
-       SET status = $1, approver_id = $2, updated_at = NOW() 
+      `UPDATE leave_requests
+       SET status = $1, approver_id = $2, updated_at = NOW()
        WHERE id = $3`,
-      [evaluation.nextStatus, currentUser.id, requestId],
+      [nextStatus, currentUser.id, requestId],
     );
+    await recordRequestSignature(client, {
+      requestType: "LEAVE",
+      requestId,
+      signerRole: evaluation.action === "APPROVED_DIRECTOR" ? "DIRECTOR" : "LEAD",
+      signerId: currentUser.id,
+      signerName: currentUser.full_name,
+      signature: null,
+    });
 
     // 4. Ghi nhận vào lịch sử phê duyệt
     await client.query(
@@ -564,10 +600,14 @@ export async function approveLeaveRequestAction(
   }
   await notifyLeaveRequester(
     requestId,
-    nextStatus === "APPROVED_BY_LEAD" ? "APPROVED_BY_LEAD" : "WAITING_FOR_DOC",
+    nextStatus === "APPROVED_BY_LEAD" || nextStatus === "COMPLETED"
+      ? nextStatus
+      : "WAITING_FOR_DOC",
   ).catch((error) => console.error("[Leave Requester Push Error]", error));
   revalidatePath("/approvals/leave");
+  revalidatePath("/leave");
   revalidatePath(`/leave/${requestId}`);
+  revalidatePath(`/leave/${requestId}/form`);
   return { success: true };
 }
 
@@ -756,6 +796,7 @@ export async function updatePendingLeaveRequestAction(
       `UPDATE leave_requests SET start_date = $1, end_date = $2, duration_days = $3, reason = $4, updated_at = NOW() WHERE id = $5`,
       [startDate, endDate, durationDays, reason, requestId],
     );
+    await refreshApplicantSignature(client, "LEAVE", requestId, user.id);
     await client.query(
       `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
        VALUES ('LEAVE', $1, $2, 'UPDATED', $3::jsonb, $4::jsonb)`,
@@ -834,6 +875,10 @@ export async function cancelPendingLeaveRequestAction(
     await client.query("DELETE FROM notifications WHERE url = $1", [
       `/leave/${requestId}`,
     ]);
+    await client.query(
+      "DELETE FROM request_signatures WHERE request_type = 'LEAVE' AND request_id = $1",
+      [requestId],
+    );
     await client.query("DELETE FROM leave_requests WHERE id = $1", [requestId]);
     await client.query("COMMIT");
   } catch (error) {

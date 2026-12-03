@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import RequestReviewModal from "@/components/requests/request-review-modal";
+import SignatureField from "@/components/signature/signature-field";
 
 function calculateHoursClient(start: string, end: string): number {
   if (!start || !end) return 0;
@@ -52,7 +53,7 @@ function SubmitButton() {
         </>
       ) : (
         <>
-          <Send className="w-4 h-4 mr-2" /> Gửi đơn xin ra ngoài
+          <Send className="w-4 h-4 mr-2" /> Ký và gửi đơn xin ra ngoài
         </>
       )}
     </button>
@@ -135,12 +136,13 @@ export default function OutOfficeForm() {
             Quy trình ra ngoài công ty (Gate Pass):
           </p>
           <p>
-            1. <strong>Trước khi đi:</strong> Gửi đơn để cấp quản lý trực tiếp
-            duyệt một lần.
+            1. <strong>Trước khi đi:</strong> Ký và gửi đơn để cấp quản lý trực
+            tiếp ký duyệt một lần; mở đơn đã ký trên điện thoại để xuất trình
+            cho bảo vệ.
           </p>
           <p>
-            2. <strong>Sau khi về:</strong> Bạn tải ảnh hoặc PDF giấy xác nhận
-            lên; thời điểm tải lên được ghi nhận làm giờ về thực tế.
+            2. <strong>Sau khi về:</strong> Kế toán xác nhận bạn đã quay lại
+            làm việc; bạn không cần nộp giấy xác nhận.
           </p>
         </div>
 
@@ -265,6 +267,8 @@ export default function OutOfficeForm() {
             className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
           ></textarea>
         </div>
+
+        <SignatureField label="Chữ ký người làm đơn" />
 
         <div className="flex flex-col-reverse gap-3 pt-4 border-t border-slate-100 sm:flex-row sm:items-center sm:justify-between">
           <Link

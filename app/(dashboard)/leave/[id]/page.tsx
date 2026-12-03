@@ -106,6 +106,13 @@ export default async function LeaveDetailPage({
             <p className="text-xs text-slate-500 mt-0.5">
               Tạo lúc {formatDateTimeVN(request.created_at)}
             </p>
+            <Link
+              href={`/leave/${request.id}/form`}
+              className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[#005a3c] underline hover:text-[#044e3f] sm:min-h-0"
+            >
+              <FileText className="mr-1.5 h-3.5 w-3.5" />
+              Xem đơn theo mẫu (có chữ ký)
+            </Link>
           </div>
 
           {(canApproveNow || isReadOnly) && (
@@ -158,6 +165,19 @@ export default async function LeaveDetailPage({
 
         {request.status === "WAITING_FOR_DOC" && isOwner && (
           <LeaveDocumentForm requestId={request.id} />
+        )}
+
+        {request.status === "COMPLETED" && !documentMetadata && (
+          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg space-y-1">
+            <div className="flex items-center gap-2 text-emerald-900 font-semibold text-sm">
+              <CheckCircle className="w-4 h-4 text-emerald-600" />
+              Đơn đã được ký duyệt điện tử đầy đủ
+            </div>
+            <p className="text-xs text-emerald-700">
+              Không cần in và nộp giấy. Mở “Xem đơn theo mẫu” để xem hoặc tải
+              bản đơn có chữ ký.
+            </p>
+          </div>
         )}
 
         {request.status === "COMPLETED" && documentMetadata && (

@@ -264,7 +264,7 @@ export async function notifyOutOfficeApprovers(
 
 export async function notifyLeaveRequester(
   requestId: string,
-  status: "WAITING_FOR_DOC" | "APPROVED_BY_LEAD" | "REJECTED",
+  status: "WAITING_FOR_DOC" | "APPROVED_BY_LEAD" | "COMPLETED" | "REJECTED",
 ) {
   const result = await query<{ employee_id: string }>(
     "SELECT employee_id FROM leave_requests WHERE id = $1",
@@ -276,6 +276,10 @@ export async function notifyLeaveRequester(
     WAITING_FOR_DOC: [
       "Đơn nghỉ phép đã được duyệt",
       "Nộp giấy đã ký để hoàn tất đơn.",
+    ],
+    COMPLETED: [
+      "Đơn nghỉ phép đã được duyệt",
+      "Đơn đã được ký duyệt đầy đủ. Mở chi tiết để xem đơn đã ký.",
     ],
     APPROVED_BY_LEAD: [
       "Đơn nghỉ phép đã qua cấp 1",
@@ -311,10 +315,13 @@ export async function notifyOutOfficeRequester(
   const employeeId = result.rows[0]?.employee_id;
   if (!employeeId) return;
   const messages = {
-    APPROVED: ["Đơn ra ngoài đã được duyệt", "Đơn của bạn đã được duyệt."],
+    APPROVED: [
+      "Đơn ra ngoài đã được duyệt",
+      "Khi bạn quay lại, Kế toán sẽ xác nhận hoàn tất đơn.",
+    ],
     COMPLETED: [
       "Đơn ra ngoài đã hoàn tất",
-      "Giấy xác nhận khi về của bạn đã được tải lên thành công.",
+      "Kế toán đã xác nhận bạn quay lại làm việc.",
     ],
     REJECTED: [
       "Đơn ra ngoài bị từ chối",
@@ -331,6 +338,65 @@ export async function notifyOutOfficeRequester(
     createInAppNotifications([employeeId], {
       ...notification,
       type: "OUT_OFFICE_STATUS",
+    }).catch((error) => console.error("[In-App Notification Error]", error)),
+  ]);
+}
+
+/** Báo cho Kế toán xác nhận đơn ra ngoài vừa được duyệt. */
+export async function notifyOutOfficeAccountantsOfReturnConfirmation(
+  requestId: string,
+): Promise<void> {
+  const result = await query<{
+    employee_id: string;
+    employee_role: string;
+    approver_id: string | null;
+  }>(
+    `SELECT oo.employee_id, u.role AS employee_role, oo.approver_id
+       FROM out_office_requests oo
+       JOIN users u ON u.id = oo.employee_id
+      WHERE oo.id = $1 AND oo.status = 'APPROVED'`,
+    [requestId],
+  );
+  const request = result.rows[0];
+  if (!request) return;
+
+  const accountants = await query<{ id: string }>(
+    `SELECT id FROM users
+      WHERE role = 'ACCOUNTANT'
+        AND is_active = TRUE
+        AND employment_status = 'ACTIVE'`,
+  );
+  let recipientIds = accountants.rows
+    .map(({ id }) => id)
+    .filter((id) => id !== request.employee_id);
+
+  if (
+    request.employee_role === "ACCOUNTANT" &&
+    accountants.rows.length === 1 &&
+    request.approver_id
+  ) {
+    const fallbackApprover = await query<{ id: string }>(
+      `SELECT id FROM users
+        WHERE id = $1
+          AND role IN ('MANAGER', 'DIRECTOR')
+          AND is_active = TRUE
+          AND employment_status = 'ACTIVE'`,
+      [request.approver_id],
+    );
+    recipientIds = fallbackApprover.rows.map(({ id }) => id);
+  }
+  if (!recipientIds.length) return;
+
+  const notification = {
+    title: "Đơn ra ngoài chờ Kế toán xác nhận",
+    body: "Đơn đã được duyệt; vui lòng xác nhận nhân viên đã quay lại làm việc.",
+    url: `/out-office/${requestId}`,
+  };
+  await Promise.all([
+    sendPushToUsers(recipientIds, notification),
+    createInAppNotifications(recipientIds, {
+      ...notification,
+      type: "OUT_OFFICE_RETURN_CONFIRMATION",
     }).catch((error) => console.error("[In-App Notification Error]", error)),
   ]);
 }

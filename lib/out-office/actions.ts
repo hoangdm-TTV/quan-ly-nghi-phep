@@ -18,9 +18,15 @@ import {
 } from "./workflow";
 import {
   notifyDirectorsOfNewOutOffice,
+  notifyOutOfficeAccountantsOfReturnConfirmation,
   notifyOutOfficeApprovers,
   notifyOutOfficeRequester,
 } from "@/lib/notifications/push";
+import {
+  recordRequestSignature,
+  refreshApplicantSignature,
+  resolveSignerSignature,
+} from "@/lib/signatures/server";
 
 const createOutOfficeSchema = z.object({
   requestDate: z.string().refine(isRealDate, "Ngày không hợp lệ (YYYY-MM-DD)"),
@@ -60,9 +66,6 @@ const rejectionInputSchema = z.object({
 const editOutOfficeSchema = createOutOfficeSchema.extend({
   requestId: z.string().uuid("Mã đơn không hợp lệ."),
 });
-const MAX_RETURN_IMAGE_SIZE = 5 * 1024 * 1024;
-const MAX_RETURN_PDF_SIZE = 50 * 1024 * 1024;
-
 function isRealDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -122,6 +125,12 @@ export async function createOutOfficeRequestAction(
   } catch {
     return { error: "Khoảng thời gian không hợp lệ." };
   }
+
+  const signing = await resolveSignerSignature(
+    currentUser.id,
+    formData.get("signatureData"),
+  );
+  if (!signing.signature) return { error: signing.error };
 
   // 2. Kiểm tra trùng + ghi đơn trong cùng transaction để chống race condition
   const client = await pool.connect();
@@ -184,6 +193,14 @@ export async function createOutOfficeRequestAction(
         }),
       ],
     );
+    await recordRequestSignature(client, {
+      requestType: "OUT_OFFICE",
+      requestId: requestId as string,
+      signerRole: "APPLICANT",
+      signerId: currentUser.id,
+      signerName: currentUser.full_name,
+      signature: signing.signature,
+    });
     await client.query("COMMIT");
   } catch (error) {
     try {
@@ -277,6 +294,14 @@ export async function approveOutOfficeRequestAction(
        WHERE id = $3`,
       [evaluation.nextStatus, currentUser.id, requestId],
     );
+    await recordRequestSignature(client, {
+      requestType: "OUT_OFFICE",
+      requestId,
+      signerRole: evaluation.action === "APPROVED_DIRECTOR" ? "DIRECTOR" : "LEAD",
+      signerId: currentUser.id,
+      signerName: currentUser.full_name,
+      signature: null,
+    });
 
     await client.query(
       `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
@@ -297,92 +322,46 @@ export async function approveOutOfficeRequestAction(
 
   revalidatePath("/approvals/out-office");
   revalidatePath(`/out-office/${requestId}`);
-  await notifyOutOfficeRequester(requestId, "APPROVED").catch((error) =>
-    console.error("[Out Office Requester Push Error]", error),
-  );
+  await Promise.all([
+    notifyOutOfficeRequester(requestId, "APPROVED").catch((error) =>
+      console.error("[Out Office Requester Push Error]", error),
+    ),
+    notifyOutOfficeAccountantsOfReturnConfirmation(requestId).catch((error) =>
+      console.error("[Out Office Accountant Notification Error]", error),
+    ),
+  ]);
   return { success: true };
 }
 
 /**
- * Nhân viên nộp giấy xác nhận khi về; thời điểm lưu tệp là giờ về thực tế.
+ * Kế toán xác nhận nhân viên đã quay lại sau khi đơn được duyệt.
  */
-export async function uploadOutOfficeReturnDocumentAction(
+export async function confirmOutOfficeReturnAction(
   _prevState: OutOfficeActionState | null,
   formData: FormData,
 ): Promise<OutOfficeActionState> {
   const currentUser = await requireAuth();
-  if (!canSubmitPersonalRequests(currentUser.role)) {
-    return { error: "Tài khoản này không có quyền nộp giấy xác nhận về." };
-  }
-
-  const parsedRequestId = z
-    .string()
-    .uuid()
-    .safeParse(formData.get("requestId"));
-  if (!parsedRequestId.success) {
-    return { error: "Mã đơn ra ngoài không hợp lệ." };
-  }
-
-  const fileValue = formData.get("documentFile");
-  if (!fileValue || typeof fileValue === "string") {
-    return { error: "Vui lòng chọn ảnh hoặc PDF giấy xác nhận khi về." };
-  }
-  const file = fileValue as File;
-  if (!["application/pdf", "image/png", "image/jpeg"].includes(file.type)) {
-    return { error: "Chỉ chấp nhận tệp PDF, PNG hoặc JPEG." };
-  }
-  const maxSize =
-    file.type === "application/pdf"
-      ? MAX_RETURN_PDF_SIZE
-      : MAX_RETURN_IMAGE_SIZE;
-  if (file.size <= 0 || file.size > maxSize) {
+  const parsed = approvalInputSchema.safeParse({
+    requestId: formData.get("requestId"),
+    comment: formData.get("comment") || undefined,
+  });
+  if (!parsed.success) {
     return {
       error:
-        file.type === "application/pdf"
-          ? "Tệp PDF phải có dung lượng lớn hơn 0 và không vượt quá 50 MB."
-          : "Ảnh phải có dung lượng lớn hơn 0 và không vượt quá 5 MB.",
+        parsed.error.errors[0]?.message || "Thông tin xác nhận không hợp lệ.",
     };
   }
-
-  let documentBytes: Buffer;
-  try {
-    documentBytes = Buffer.from(await file.arrayBuffer());
-  } catch {
-    return { error: "Không thể đọc tệp đã chọn. Vui lòng thử lại." };
-  }
-
-  const isPdf =
-    file.type === "application/pdf" &&
-    documentBytes.subarray(0, 5).toString("ascii") === "%PDF-";
-  const isPng =
-    file.type === "image/png" &&
-    documentBytes
-      .subarray(0, 8)
-      .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const isJpeg =
-    file.type === "image/jpeg" &&
-    documentBytes.length >= 3 &&
-    documentBytes[0] === 0xff &&
-    documentBytes[1] === 0xd8 &&
-    documentBytes[2] === 0xff;
-  if (!isPdf && !isPng && !isJpeg) {
-    return {
-      error: "Nội dung tệp không khớp với định dạng PDF, PNG hoặc JPEG.",
-    };
-  }
-
-  const safeFileName =
-    file.name
-      .normalize("NFKC")
-      .replace(/[\/\\\u0000-\u001f\u007f]/g, "_")
-      .trim()
-      .slice(0, 180) || "out-office-return-document";
-  const requestId = parsedRequestId.data;
+  const { requestId } = parsed.data;
+  const comment = parsed.data.comment || null;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const requestResult = await client.query(
-      `SELECT employee_id, status, return_document_data
+    const requestResult = await client.query<{
+      employee_id: string;
+      status: OutOfficeStatus;
+      approver_id: string | null;
+    }>(
+      `SELECT employee_id, status, approver_id
          FROM out_office_requests
         WHERE id = $1
         FOR UPDATE`,
@@ -393,69 +372,62 @@ export async function uploadOutOfficeReturnDocumentAction(
       await client.query("ROLLBACK");
       return { error: "Không tìm thấy đơn xin ra ngoài." };
     }
-    if (request.employee_id !== currentUser.id) {
+    if (request.status !== "APPROVED") {
       await client.query("ROLLBACK");
-      return { error: "Chỉ người tạo đơn mới được nộp giấy xác nhận về." };
+      return { error: "Đơn này không còn chờ xác nhận đã quay lại." };
     }
-    if (request.status !== "APPROVED" || request.return_document_data) {
+    const applicant = await getSafeUserById(request.employee_id);
+    if (!applicant) {
       await client.query("ROLLBACK");
-      return {
-        error: "Chỉ có thể nộp giấy một lần cho đơn đã được duyệt.",
-      };
+      return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
     }
-
-    const updateResult = await client.query<{ actual_return_at: Date }>(
+    let allowed = false;
+    if (currentUser.role === "ACCOUNTANT") {
+      allowed = currentUser.id !== request.employee_id;
+    } else if (
+      (currentUser.role === "MANAGER" || currentUser.role === "DIRECTOR") &&
+      applicant.role === "ACCOUNTANT" &&
+      request.approver_id === currentUser.id
+    ) {
+      const accountantCount = await client.query<{ count: number }>(
+        `SELECT COUNT(*)::int AS count
+           FROM users
+          WHERE role = 'ACCOUNTANT'
+            AND is_active = TRUE
+            AND employment_status = 'ACTIVE'`,
+      );
+      allowed = Number(accountantCount.rows[0]?.count || 0) === 1;
+    }
+    if (!allowed) {
+      await client.query("ROLLBACK");
+      return { error: "Bạn không có quyền xác nhận đơn ra ngoài này." };
+    }
+    const updateResult = await client.query(
       `UPDATE out_office_requests
-          SET return_document_data = $1,
-              return_document_mime_type = $2,
-              return_document_file_name = $3,
+          SET status = 'COMPLETED',
               actual_return_at = NOW(),
-              status = 'COMPLETED',
               updated_at = NOW()
-        WHERE id = $4
-          AND employee_id = $5
-          AND status = 'APPROVED'
-          AND return_document_data IS NULL
-        RETURNING actual_return_at`,
-      [
-        documentBytes,
-        file.type,
-        safeFileName,
-        requestId,
-        currentUser.id,
-      ],
+        WHERE id = $1 AND status = 'APPROVED'`,
+      [requestId],
     );
     if (updateResult.rowCount !== 1) {
       await client.query("ROLLBACK");
-      return {
-        error:
-          "Đơn đã được cập nhật ở nơi khác. Tải lại trang và kiểm tra trạng thái.",
-      };
+      return { error: "Đơn đã được xử lý. Vui lòng tải lại trang." };
     }
-    const actualReturnAt = updateResult.rows[0].actual_return_at;
     await client.query(
-      `INSERT INTO request_change_history
-        (request_type, request_id, actor_id, action, before_data, after_data)
-       VALUES ('OUT_OFFICE', $1, $2, 'RETURN_DOCUMENT_UPLOADED', $3::jsonb, $4::jsonb)`,
-      [
-        requestId,
-        currentUser.id,
-        JSON.stringify({ status: "APPROVED" }),
-        JSON.stringify({
-          status: "COMPLETED",
-          return_document_file_name: safeFileName,
-          actual_return_at: actualReturnAt,
-        }),
-      ],
+      `INSERT INTO approval_history
+        (request_type, request_id, approver_id, action, comment)
+       VALUES ('OUT_OFFICE', $1, $2, 'RETURN_CONFIRMED', $3)`,
+      [requestId, currentUser.id, comment],
     );
     await client.query("COMMIT");
   } catch (error) {
     try {
       await client.query("ROLLBACK");
     } catch {}
-    console.error("[Upload Out Office Return Document Error]", error);
+    console.error("[Confirm Out Office Return Error]", error);
     return {
-      error: "Không thể lưu giấy xác nhận về lúc này. Vui lòng thử lại sau.",
+      error: "Không thể xác nhận đơn lúc này. Vui lòng thử lại sau.",
     };
   } finally {
     client.release();
@@ -463,12 +435,13 @@ export async function uploadOutOfficeReturnDocumentAction(
 
   revalidatePath("/out-office");
   revalidatePath(`/out-office/${requestId}`);
+  revalidatePath("/approvals/out-office/returns");
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
   await notifyOutOfficeRequester(requestId, "COMPLETED").catch((error) =>
     console.error("[Out Office Requester Push Error]", error),
   );
-  redirect(`/out-office/${requestId}`);
+  return { success: true };
 }
 
 /**
@@ -625,6 +598,7 @@ export async function updatePendingOutOfficeRequestAction(
               estimated_hours = $4, reason_type = $5, reason = $6, updated_at = NOW() WHERE id = $7`,
       [requestDate, startTime, endTime, hours, reasonType, reason, requestId],
     );
+    await refreshApplicantSignature(client, "OUT_OFFICE", requestId, user.id);
     await client.query(
       `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
        VALUES ('OUT_OFFICE', $1, $2, 'UPDATED', $3::jsonb, $4::jsonb)`,
@@ -706,6 +680,10 @@ export async function cancelPendingOutOfficeRequestAction(
     await client.query("DELETE FROM notifications WHERE url = $1", [
       `/out-office/${requestId}`,
     ]);
+    await client.query(
+      "DELETE FROM request_signatures WHERE request_type = 'OUT_OFFICE' AND request_id = $1",
+      [requestId],
+    );
     await client.query("DELETE FROM out_office_requests WHERE id = $1", [
       requestId,
     ]);

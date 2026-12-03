@@ -14,11 +14,11 @@ export default function OutOfficeStatusBadge({
         className: "bg-amber-50 text-amber-700 border-amber-200",
       },
       APPROVED: {
-        label: "Đã duyệt - Chờ giấy xác nhận về",
+        label: "Đã duyệt - Chờ Kế toán xác nhận",
         className: "bg-blue-50 text-blue-700 border-blue-200",
       },
       COMPLETED: {
-        label: "Đã nộp giấy xác nhận về",
+        label: "Hoàn tất",
         className: "bg-emerald-50 text-emerald-700 border-emerald-200",
       },
       REJECTED: {

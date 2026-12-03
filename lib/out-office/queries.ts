@@ -35,7 +35,11 @@ export interface OutOfficeApprovalRecord {
   approver_id: string;
   approver_name: string;
   approver_role: string;
-  action: "APPROVED_LEAD" | "APPROVED_DIRECTOR" | "REJECTED";
+  action:
+    | "APPROVED_LEAD"
+    | "APPROVED_DIRECTOR"
+    | "REJECTED"
+    | "RETURN_CONFIRMED";
   comment: string | null;
   created_at: Date;
 }
@@ -251,6 +255,95 @@ export async function getPendingOutOfficeApprovalSummary(
   return {
     total: Number(row?.total || 0),
   };
+}
+
+/** Hàng đợi toàn công ty các đơn đã duyệt, chờ Kế toán xác nhận nhân viên đã về. */
+export async function getPendingOutOfficeReturnConfirmations(
+  accountant: SafeUser,
+  pagination?: { limit: number; offset: number },
+): Promise<OutOfficeDetail[]> {
+  if (accountant.role !== "ACCOUNTANT") return [];
+  const params: unknown[] = [accountant.id];
+  if (pagination) {
+    params.push(
+      Math.min(100, pagination.limit) + 1,
+      Math.max(0, pagination.offset),
+    );
+  }
+  const sql = `
+    SELECT
+      oo.id,
+      oo.employee_id,
+      u.full_name AS employee_name,
+      u.email AS employee_email,
+      COALESCE(NULLIF(BTRIM(u.position), ''), u.role) AS employee_role,
+      d.name AS department_name,
+      t.name AS team_name,
+      TO_CHAR(oo.request_date, 'YYYY-MM-DD') AS request_date,
+      TO_CHAR(oo.start_time, 'HH24:MI') AS start_time,
+      TO_CHAR(oo.end_time, 'HH24:MI') AS end_time,
+      oo.estimated_hours::float AS estimated_hours,
+      oo.reason_type,
+      oo.reason,
+      oo.status,
+      oo.approver_id,
+      app.full_name AS approver_name,
+      oo.rejection_reason,
+      oo.created_at,
+      oo.updated_at,
+      oo.return_document_file_name,
+      TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at
+    FROM out_office_requests oo
+    JOIN users u ON oo.employee_id = u.id
+    LEFT JOIN departments d ON u.department_id = d.id
+    LEFT JOIN teams t ON u.team_id = t.id
+    LEFT JOIN users app ON oo.approver_id = app.id
+    WHERE oo.status = 'APPROVED'
+      AND oo.employee_id <> $1
+    ORDER BY oo.request_date ASC, oo.start_time ASC
+    ${pagination ? `LIMIT $2 OFFSET $3` : ""}
+  `;
+  const result = await query<OutOfficeDetail>(sql, params);
+  return result.rows;
+}
+
+export async function getPendingOutOfficeReturnConfirmationCount(
+  accountant: SafeUser,
+): Promise<number> {
+  if (accountant.role !== "ACCOUNTANT") return 0;
+  const result = await query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count
+       FROM out_office_requests
+      WHERE status = 'APPROVED' AND employee_id <> $1`,
+    [accountant.id],
+  );
+  return Number(result.rows[0]?.count || 0);
+}
+
+/** Allows a second accountant, or the approver when the applicant is the sole accountant. */
+export async function canConfirmOutOfficeReturn(
+  user: SafeUser,
+  request: Pick<OutOfficeDetail, "id" | "employee_id" | "approver_id" | "status">,
+  applicantRole: string,
+): Promise<boolean> {
+  if (request.status !== "APPROVED") return false;
+  if (user.role === "ACCOUNTANT") return user.id !== request.employee_id;
+  if (
+    (user.role !== "MANAGER" && user.role !== "DIRECTOR") ||
+    applicantRole !== "ACCOUNTANT" ||
+    request.approver_id !== user.id
+  ) {
+    return false;
+  }
+
+  const result = await query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count
+       FROM users
+      WHERE role = 'ACCOUNTANT'
+        AND is_active = TRUE
+        AND employment_status = 'ACTIVE'`,
+  );
+  return Number(result.rows[0]?.count || 0) === 1;
 }
 
 export interface ScopedOutOfficeFilter {

@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   if (!authorized(request))
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const date = localDate();
-  const [leaveRows, outOfficeRows] = await Promise.all([
+  const [leaveRows, outOfficeRows, returnConfirmationRows] = await Promise.all([
     pool.query<{ request_id: string; status: string; recipients: string[] }>(
       `SELECT lr.id AS request_id, lr.status, array_agg(DISTINCT recipient.id) AS recipients
          FROM leave_requests lr
@@ -73,6 +73,44 @@ export async function GET(request: NextRequest) {
         GROUP BY oo.id ORDER BY MIN(oo.created_at) LIMIT 1000`,
       [date],
     ),
+    pool.query<{ request_id: string; recipients: string[] }>(
+      `SELECT oo.id AS request_id,
+              array_agg(DISTINCT recipient.id) FILTER (WHERE recipient.id IS NOT NULL) AS recipients
+         FROM out_office_requests oo
+         JOIN users applicant ON applicant.id = oo.employee_id
+         LEFT JOIN users recipient
+           ON recipient.is_active = TRUE
+          AND recipient.employment_status = 'ACTIVE'
+          AND recipient.id <> applicant.id
+          AND (
+            recipient.role = 'ACCOUNTANT'
+            OR (
+              applicant.role = 'ACCOUNTANT'
+              AND recipient.id = oo.approver_id
+              AND recipient.role IN ('MANAGER', 'DIRECTOR')
+              AND (
+                SELECT COUNT(*)
+                  FROM users accountant
+                 WHERE accountant.role = 'ACCOUNTANT'
+                   AND accountant.is_active = TRUE
+                   AND accountant.employment_status = 'ACTIVE'
+              ) = 1
+            )
+          )
+        WHERE oo.status = 'APPROVED'
+          AND oo.updated_at < NOW() - INTERVAL '24 hours'
+          AND NOT EXISTS (
+            SELECT 1 FROM reminder_dispatches rd
+             WHERE rd.request_type = 'OUT_OFFICE'
+               AND rd.request_id = oo.id
+               AND rd.reminder_date = $1::date
+          )
+        GROUP BY oo.id
+       HAVING COUNT(recipient.id) > 0
+        ORDER BY MIN(oo.created_at)
+        LIMIT 1000`,
+      [date],
+    ),
   ]);
 
   let dispatched = 0;
@@ -110,6 +148,27 @@ export async function GET(request: NextRequest) {
     const notification = {
       title: "Đơn ra ngoài đang chờ xử lý",
       body: "Đơn xin ra ngoài đang chờ duyệt hơn 24 giờ.",
+      url: `/out-office/${item.request_id}`,
+    };
+    await Promise.all([
+      sendPushToUsers(item.recipients, notification),
+      createInAppNotifications(item.recipients, {
+        ...notification,
+        type: "REMINDER",
+      }),
+    ]);
+    dispatched += 1;
+  }
+  for (const item of returnConfirmationRows.rows) {
+    const reservation = await pool.query(
+      `INSERT INTO reminder_dispatches (request_type, request_id, reminder_date) VALUES ('OUT_OFFICE', $1, $2::date)
+       ON CONFLICT DO NOTHING RETURNING id`,
+      [item.request_id, date],
+    );
+    if (!reservation.rowCount) continue;
+    const notification = {
+      title: "Đơn ra ngoài chờ xác nhận đã về",
+      body: "Đơn đã được duyệt và đang chờ xác nhận nhân viên quay lại hơn 24 giờ.",
       url: `/out-office/${item.request_id}`,
     };
     await Promise.all([

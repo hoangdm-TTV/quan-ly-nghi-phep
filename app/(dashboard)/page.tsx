@@ -103,7 +103,7 @@ const statusLabels: Record<string, { label: string; class: string }> = {
     class: "bg-violet-50 text-violet-800 border-violet-200",
   },
   APPROVED: {
-    label: "Đã duyệt",
+    label: "Chờ Kế toán xác nhận",
     class: "bg-emerald-50 text-[#005a3c] border-emerald-200",
   },
   COMPLETED: {
@@ -692,7 +692,7 @@ export default async function DashboardPage({
   ]);
 
   const roleDescription = isAccountant
-    ? "Theo dõi dữ liệu toàn công ty · Chế độ chỉ đọc đối soát"
+    ? "Theo dõi toàn công ty · Xác nhận nhân viên đã quay lại sau khi ra ngoài"
     : isAdmin
       ? "Quản trị tài khoản và hồ sơ nhân sự"
       : isDirector

@@ -3,13 +3,14 @@ import { requireAuth, canAccessUserData } from "@/lib/auth/permissions";
 import {
   getOutOfficeRequestById,
   getOutOfficeApprovalHistory,
+  canConfirmOutOfficeReturn,
 } from "@/lib/out-office/queries";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { evaluateOutOfficeApproval } from "@/lib/out-office/workflow";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
 import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
+import ReturnConfirmationActions from "@/components/out-office/return-confirmation-actions";
 import PendingOutOfficeEditor from "@/components/out-office/pending-request-editor";
-import ReturnDocumentForm from "@/components/out-office/return-document-form";
 import RequestHistoryTimeline from "@/components/requests/request-history-timeline";
 import { getRequestChangeHistory } from "@/lib/admin/queries";
 import { formatDateTimeVN } from "@/lib/date-time";
@@ -22,6 +23,7 @@ import {
   ShieldAlert,
   Briefcase,
   UserCheck,
+  FileText,
 } from "lucide-react";
 
 export const metadata = {
@@ -45,11 +47,19 @@ export default async function OutOfficeDetailPage({
     notFound();
   }
 
-  // Kiểm tra quyền xem: Chủ đơn, Giám đốc hoặc quản lý trong phạm vi của mình.
+  const canConfirmReturn =
+    request.status === "APPROVED" &&
+    (await canConfirmOutOfficeReturn(
+      currentUser,
+      request,
+      applicant.role,
+    ));
+
+  // Chủ đơn, người quản lý trong phạm vi và người được xác nhận đều có thể xem.
   const isOwner = currentUser.id === request.employee_id;
   const hasManagerialAccess = canAccessUserData(currentUser, applicant);
 
-  if (!isOwner && !hasManagerialAccess) {
+  if (!isOwner && !hasManagerialAccess && !canConfirmReturn) {
     redirect("/out-office");
   }
 
@@ -58,16 +68,14 @@ export default async function OutOfficeDetailPage({
     getRequestChangeHistory("OUT_OFFICE", request.id),
   ]);
 
-  // Kế toán chỉ xem (chỉ đọc), không duyệt.
-  const isReadOnly = currentUser.role === "ACCOUNTANT";
-  const approvalEval = isReadOnly
-    ? { allowed: false }
-    : evaluateOutOfficeApproval(
-        currentUser,
-        applicant,
-        request.status,
-      );
+  const approvalEval = evaluateOutOfficeApproval(
+    currentUser,
+    applicant,
+    request.status,
+  );
   const canApproveNow = approvalEval.allowed;
+  const hasReturnConfirmation =
+    history.some((entry) => entry.action === "RETURN_CONFIRMED");
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -91,17 +99,24 @@ export default async function OutOfficeDetailPage({
             <p className="text-xs text-slate-500 mt-0.5">
               Tạo lúc {formatDateTimeVN(request.created_at)}
             </p>
+            <Link
+              href={`/out-office/${request.id}/form`}
+              className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[#005a3c] underline hover:text-[#044e3f] sm:min-h-0"
+            >
+              <FileText className="mr-1.5 h-3.5 w-3.5" />
+              Xem giấy ra ngoài theo mẫu (có chữ ký)
+            </Link>
           </div>
 
-          {(canApproveNow || isReadOnly) && (
+          {(canApproveNow || canConfirmReturn) && (
             <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
               <p className="text-xs font-semibold text-slate-700 mb-2">
-                Thao tác duyệt đơn:
+                {canConfirmReturn
+                  ? "Xác nhận nhân viên đã quay lại:"
+                  : "Thao tác duyệt đơn:"}
               </p>
-              {isReadOnly ? (
-                <p className="text-xs text-slate-500 italic">
-                  Tài khoản Kế toán chỉ xem (chỉ đọc), không phê duyệt.
-                </p>
+              {canConfirmReturn ? (
+                <ReturnConfirmationActions requestId={request.id} />
               ) : (
                 <OutOfficeApprovalActions
                   requestId={request.id}
@@ -137,8 +152,8 @@ export default async function OutOfficeDetailPage({
               Đơn đã được duyệt cho phép ra ngoài
             </div>
             <p className="text-xs text-blue-700">
-              Đơn đã được duyệt. Khi quay về, nhân viên tải giấy xác nhận lên;
-              thời điểm tải lên được ghi nhận làm giờ về thực tế.
+              Đơn đã được duyệt. Khi nhân viên quay lại làm việc, Kế toán sẽ
+              xác nhận hoàn tất; nhân viên không cần nộp giấy.
             </p>
           </div>
         )}
@@ -150,12 +165,18 @@ export default async function OutOfficeDetailPage({
               Đã hoàn tất quy trình ra ngoài
             </div>
             <p className="text-xs text-emerald-700">
-              Giấy xác nhận đã được nộp. Thời điểm tải lên được dùng làm giờ về
-              thực tế để đối soát.
+              {hasReturnConfirmation
+                ? "Kế toán đã xác nhận nhân viên quay lại làm việc."
+                : request.return_document_file_name
+                  ? "Đơn đã hoàn tất theo quy trình cũ; giấy xác nhận đã được nộp."
+                  : "Đơn đã hoàn tất."}
             </p>
             {request.actual_return_at && (
               <p className="text-xs font-semibold text-emerald-800">
-                Giờ về được ghi nhận: {request.actual_return_at}
+                {hasReturnConfirmation
+                  ? "Thời điểm Kế toán xác nhận:"
+                  : "Thời điểm nộp giấy / giờ về được ghi nhận:"}{" "}
+                {request.actual_return_at}
               </p>
             )}
             {request.return_document_file_name && (
@@ -266,9 +287,6 @@ export default async function OutOfficeDetailPage({
             reason: request.reason,
           }}
         />
-      )}
-      {isOwner && request.status === "APPROVED" && (
-        <ReturnDocumentForm requestId={request.id} />
       )}
       <RequestHistoryTimeline changes={changeHistory} approvals={history} />
     </div>

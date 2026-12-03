@@ -1,6 +1,13 @@
 import { requireAuth } from "@/lib/auth/permissions";
 import { redirect } from "next/navigation";
-import { Shield, Building, CheckCircle2, LockKeyhole } from "lucide-react";
+import {
+  Shield,
+  Building,
+  CheckCircle2,
+  LockKeyhole,
+  PenLine,
+} from "lucide-react";
+import SignatureForm from "@/components/profile/signature-form";
 import PasswordForm from "@/components/profile/password-form";
 import AvatarUploadForm from "@/components/profile/avatar-upload-form";
 import UserAvatar from "@/components/profile/user-avatar";
@@ -92,6 +99,19 @@ export default async function ProfilePage() {
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Chữ ký mẫu dùng để ký đơn online */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-4">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+              <PenLine className="w-4 h-4 text-[#005a3c]" />
+              Chữ ký mẫu
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-500">
+              Chữ ký này được dùng khi bạn ký gửi đơn hoặc ký duyệt đơn. Đổi
+              chữ ký mẫu không làm thay đổi các đơn đã ký trước đó.
+            </p>
+            <SignatureForm />
           </div>
 
           {/* Bảo mật tài khoản */}

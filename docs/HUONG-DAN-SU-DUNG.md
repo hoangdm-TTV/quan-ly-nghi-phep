@@ -140,20 +140,21 @@ Dùng khi bạn cần rời công ty trong giờ làm việc.
 
 Ứng dụng không cho tạo đơn có khung giờ trùng với một đơn ra ngoài khác của bạn.
 
-Quy trình gồm hai bước:
+Quy trình gồm ba bước:
 
-1. **Trước khi đi:** quản lý trực tiếp duyệt một lần. Chỉ đi khi đơn đã chuyển sang **Đã duyệt - Chờ giấy xác nhận về**.
-2. **Sau khi về:** mở chi tiết đơn, chọn ảnh hoặc PDF giấy xác nhận rồi bấm **Nộp giấy xác nhận đã về** (PDF tối đa 50 MB, ảnh PNG/JPEG tối đa 5 MB). Chỉ nộp được một lần.
+1. **Trước khi đi:** quản lý trực tiếp duyệt một lần. Chỉ đi khi đơn đã được duyệt.
+2. **Sau khi về:** bạn quay lại làm việc; không cần tải ảnh hoặc PDF giấy xác nhận lên hệ thống.
+3. **Kế toán xác nhận:** Kế toán mở **Ra ngoài → Xác nhận đã về**, kiểm tra danh sách toàn công ty rồi xác nhận nhân viên đã quay lại. Kế toán có thể ghi chú (ví dụ: về trễ 15 phút).
 
-Lưu ý quan trọng: **thời điểm bạn tải giấy lên được ghi nhận là giờ về thực tế**, và được so với giờ kết thúc dự kiến để xếp loại đúng giờ hay muộn. Vì vậy hãy nộp giấy ngay khi về.
+Thời điểm Kế toán xác nhận được dùng để đối soát với giờ kết thúc dự kiến. Kế toán ghi chú nếu cần làm rõ giờ về thực tế.
 
 Ý nghĩa trạng thái đơn ra ngoài:
 
 | Trạng thái | Nghĩa là | Bạn cần làm gì |
 | --- | --- | --- |
 | Chờ duyệt | Đơn đã gửi, chưa được duyệt | Chờ; vẫn có thể sửa hoặc huỷ |
-| Đã duyệt - Chờ giấy xác nhận về | Được phép ra ngoài | Khi về, nộp giấy xác nhận |
-| Đã nộp giấy xác nhận về | Xong thủ tục | Không cần làm gì |
+| Đã duyệt - Chờ Kế toán xác nhận | Được phép ra ngoài, đang chờ ghi nhận đã quay lại | Quay lại làm việc; Kế toán xác nhận |
+| Hoàn tất | Kế toán đã xác nhận nhân viên quay lại | Không cần làm gì |
 | Đã từ chối | Quản lý không đồng ý | Mở đơn để xem lý do |
 
 Xem, sửa, huỷ đơn ra ngoài làm tương tự đơn nghỉ phép, tại **Ra ngoài → Đơn của tôi**. Đơn ra ngoài đã huỷ cũng bị xoá vĩnh viễn.
@@ -161,7 +162,7 @@ Xem, sửa, huỷ đơn ra ngoài làm tương tự đơn nghỉ phép, tại **
 ### B5. Thông báo bạn sẽ nhận về đơn của mình
 
 - Đơn nghỉ phép: khi đơn qua cấp Quản lý, khi được duyệt (kèm nhắc nộp giấy), khi bị từ chối.
-- Đơn ra ngoài: khi được duyệt, khi bị từ chối, khi nộp giấy xác nhận thành công.
+- Đơn ra ngoài: khi được duyệt, khi bị từ chối, khi Kế toán xác nhận nhân viên đã quay lại.
 
 ---
 
@@ -202,7 +203,7 @@ Kết quả sau khi bạn duyệt:
 
 1. Vào **Ra ngoài → Duyệt đơn ra ngoài**, mở đơn.
 2. Bấm **Duyệt cho đi** rồi **Duyệt cho ra ngoài**; hoặc **Từ chối**, nhập lý do rồi **Xác nhận từ chối**.
-3. Sau khi nhân viên về và nộp giấy, bạn không cần xác nhận lại.
+3. Sau khi duyệt, Kế toán nhận thông báo và xác nhận nhân viên đã quay lại; người duyệt không cần xử lý thêm.
 
 Lưu ý: bạn chỉ nhận đơn của những người được gán bạn làm **quản lý trực tiếp**. Danh sách "Đơn phòng ban" có thể có người trong phòng nhưng do người khác duyệt.
 
@@ -211,8 +212,9 @@ Lưu ý: bạn chỉ nhận đơn của những người được gán bạn là
 Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
 
 - **Xem toàn bộ đơn công ty:** vào **Nghỉ phép → Toàn bộ đơn công ty** hoặc **Ra ngoài → Toàn bộ đơn công ty** để đối soát ngày nghỉ, giờ ra ngoài.
-- Với đơn ra ngoài đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với giờ về thực tế (đúng giờ, về trước, hay muộn).
-- Kế toán chỉ xem đơn của người khác, không duyệt.
+- Vào **Ra ngoài → Xác nhận đã về** để xem và xác nhận các đơn đã duyệt của toàn công ty. Có thể thêm ghi chú tùy chọn.
+- Với đơn đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với thời điểm xác nhận (hoặc giờ nộp giấy của hồ sơ cũ).
+- Không thể tự xác nhận đơn ra ngoài của chính mình. Nếu công ty chỉ có một Kế toán, người đã duyệt đơn đó xác nhận thay.
 - Danh bạ nhân sự hiển thị toàn công ty.
 
 ### C5. Giám đốc
@@ -287,5 +289,5 @@ Bạn cần nộp giấy xin nghỉ đã ký (mục B3). Đơn chỉ hoàn tất
 **Số ngày nghỉ ứng dụng tính khác với tôi tự đếm.**
 Ứng dụng không tính Chủ Nhật và ngày lễ, nhưng có tính thứ Bảy.
 
-**Tôi nộp nhầm giấy xác nhận khi về.**
-Giấy xác nhận về chỉ nộp được một lần. Liên hệ quản lý trực tiếp hoặc Admin để được hỗ trợ.
+**Tôi cần xem giấy xác nhận đã nộp theo quy trình cũ.**
+Mở chi tiết đơn ra ngoài đã hoàn tất. Nếu đơn có tệp được lưu trước đây, bạn vẫn có thể tải tệp tại phần thông tin hoàn tất.

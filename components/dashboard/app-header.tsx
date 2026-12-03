@@ -16,6 +16,7 @@ interface AppHeaderProps {
   approvalCounts: {
     leave: number;
     outOffice: number;
+    outOfficeReturns: number;
   };
   onOpenSidebar: () => void;
 }

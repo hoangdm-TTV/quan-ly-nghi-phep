@@ -26,6 +26,11 @@ export function canApproveOutOfficeRequests(role: UserRole): boolean {
   return role === "MANAGER" || role === "DIRECTOR";
 }
 
+/** Kế toán xác nhận nhân viên đã quay lại sau đơn ra ngoài đã được duyệt. */
+export function canConfirmOutOfficeReturns(role: UserRole): boolean {
+  return role === "ACCOUNTANT";
+}
+
 /** Director và Accountant xem toàn công ty; Manager xem theo phòng ban riêng. */
 export function canViewAllRequests(role: UserRole): boolean {
   return role === "DIRECTOR" || role === "ACCOUNTANT";

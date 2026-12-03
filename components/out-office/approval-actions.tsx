@@ -31,7 +31,7 @@ function ApproveBtn() {
       ) : (
         <>
           <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-          Duyệt cho ra ngoài
+          Xác nhận cho ra ngoài
         </>
       )}
     </button>

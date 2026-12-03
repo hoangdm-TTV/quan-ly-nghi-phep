@@ -513,7 +513,8 @@ export default function AdvancedReportSection({
                 Theo dõi đơn ra ngoài
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Thời gian về được ghi nhận lúc nhân viên tải giấy xác nhận.
+                Thời điểm ghi nhận là lúc Kế toán xác nhận đã về hoặc lúc nộp
+                giấy ở quy trình cũ.
               </p>
             </div>
           </div>

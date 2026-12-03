@@ -11,6 +11,7 @@ interface DashboardShellProps {
   approvalCounts: {
     leave: number;
     outOffice: number;
+    outOfficeReturns: number;
   };
   children: React.ReactNode;
 }

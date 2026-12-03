@@ -8,6 +8,7 @@ import {
   canAccessRequestModules,
   canApproveWorkflowRequests,
   canApproveOutOfficeRequests,
+  canConfirmOutOfficeReturns,
   canSubmitPersonalRequests,
   canViewRequestScope,
   canManageHolidays,
@@ -19,6 +20,7 @@ import {
   Clock,
   CheckSquare,
   CheckCheck,
+  CheckCircle2,
   UserCheck,
   FileText,
   ChevronDown,
@@ -34,6 +36,7 @@ interface AppSidebarProps {
   approvalCounts: {
     leave: number;
     outOffice: number;
+    outOfficeReturns: number;
   };
   isOpen: boolean;
   onClose: () => void;
@@ -95,6 +98,7 @@ export default function AppSidebar({
   const canSubmit = canSubmitPersonalRequests(user.role);
   const canApprove = canApproveWorkflowRequests(user.role);
   const canApproveOutOffice = canApproveOutOfficeRequests(user.role);
+  const canConfirmOutOffice = canConfirmOutOfficeReturns(user.role);
   const canTrackScope = canViewRequestScope(user.role);
   const canUseRequests = canAccessRequestModules(user.role);
   const canManageHolidaysForRole = canManageHolidays(user.role);
@@ -171,6 +175,13 @@ export default function AppSidebar({
           icon: CheckCheck,
           show: canApproveOutOffice,
           badge: approvalCounts.outOffice,
+        },
+        {
+          name: "Xác nhận đã về",
+          href: "/approvals/out-office/returns",
+          icon: CheckCircle2,
+          show: canConfirmOutOffice,
+          badge: approvalCounts.outOfficeReturns,
         },
       ],
     },
