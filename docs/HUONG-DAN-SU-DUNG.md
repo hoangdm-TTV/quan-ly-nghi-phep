@@ -117,13 +117,12 @@ Cách tính số ngày nghỉ:
 | Chờ nộp giấy đã ký | Đơn đã được duyệt | Nộp giấy xin nghỉ đã ký (mục B3) |
 | Đã hoàn tất | Đã nộp giấy, xong thủ tục | Không cần làm gì |
 | Đã từ chối | Người duyệt không đồng ý | Mở đơn để xem lý do |
-| Đã hủy | Bạn đã tự huỷ đơn | Không cần làm gì |
 
 ### B3. Theo dõi, sửa, huỷ đơn và nộp giấy đã ký
 
 - **Xem đơn:** vào **Nghỉ phép → Đơn của tôi**, bấm vào một dòng để mở chi tiết. Cuối trang chi tiết có lịch sử: ai tạo, sửa, duyệt, từ chối và lúc nào.
 - **Sửa đơn:** chỉ khi đơn còn **Chờ duyệt**. Trong trang chi tiết, ở phần **Chỉnh sửa hoặc hủy đơn**, sửa ngày hoặc lý do rồi bấm **Lưu thay đổi**.
-- **Huỷ đơn:** chỉ khi đơn còn **Chờ duyệt**. Bấm **Hủy đơn nghỉ phép** trong cùng phần đó.
+- **Huỷ đơn:** chỉ khi đơn còn **Chờ duyệt**. Bấm **Hủy đơn nghỉ phép** trong cùng phần đó rồi xác nhận. Đơn đã huỷ bị **xoá vĩnh viễn**, không còn trong danh sách và không khôi phục được; cần thì tạo đơn mới. Số ngày phép đã giữ chỗ được trả lại.
 - **Nộp giấy đã ký:** khi đơn ở trạng thái **Chờ nộp giấy đã ký**, mở chi tiết đơn, chọn ảnh hoặc PDF giấy xin nghỉ đã ký rồi bấm **Nộp giấy đã ký**.
   - Ảnh PNG/JPEG: ứng dụng tự thu nhỏ, tối đa 5 MB sau khi nén.
   - PDF: tối đa 50 MB.
@@ -156,9 +155,8 @@ Lưu ý quan trọng: **thời điểm bạn tải giấy lên được ghi nh�
 | Đã duyệt - Chờ giấy xác nhận về | Được phép ra ngoài | Khi về, nộp giấy xác nhận |
 | Đã nộp giấy xác nhận về | Xong thủ tục | Không cần làm gì |
 | Đã từ chối | Quản lý không đồng ý | Mở đơn để xem lý do |
-| Đã hủy | Bạn đã tự huỷ đơn | Không cần làm gì |
 
-Xem, sửa, huỷ đơn ra ngoài làm tương tự đơn nghỉ phép, tại **Ra ngoài → Đơn của tôi**.
+Xem, sửa, huỷ đơn ra ngoài làm tương tự đơn nghỉ phép, tại **Ra ngoài → Đơn của tôi**. Đơn ra ngoài đã huỷ cũng bị xoá vĩnh viễn.
 
 ### B5. Thông báo bạn sẽ nhận về đơn của mình
 

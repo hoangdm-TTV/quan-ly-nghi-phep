@@ -40,7 +40,9 @@ export default function PendingLeaveEditor({
     {},
   );
   useEffect(() => {
-    if (editState.success || cancelState.success) router.refresh();
+    // Đơn đã hủy bị xóa hẳn nên trang chi tiết không còn; quay về danh sách.
+    if (cancelState.success) router.replace("/leave");
+    else if (editState.success) router.refresh();
   }, [editState.success, cancelState.success, router]);
   return (
     <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
@@ -49,8 +51,8 @@ export default function PendingLeaveEditor({
           Chỉnh sửa hoặc hủy đơn
         </h3>
         <p className="mt-1 text-xs text-amber-900">
-          Chỉ áp dụng khi đơn còn đang chờ duyệt. Thay đổi sẽ được lưu vào lịch
-          sử.
+          Chỉ áp dụng khi đơn còn đang chờ duyệt. Chỉnh sửa được lưu vào lịch
+          sử; đơn đã hủy sẽ bị xóa vĩnh viễn.
         </p>
       </div>
       <form action={editAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -103,7 +105,11 @@ export default function PendingLeaveEditor({
       <form
         action={cancelAction}
         onSubmit={(event) => {
-          if (!window.confirm("Bạn có chắc muốn hủy đơn này?"))
+          if (
+            !window.confirm(
+              "Đơn sẽ bị xóa vĩnh viễn và không thể khôi phục. Bạn có chắc muốn hủy?",
+            )
+          )
             event.preventDefault();
         }}
       >

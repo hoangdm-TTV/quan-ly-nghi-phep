@@ -818,15 +818,23 @@ export async function cancelPendingLeaveRequestAction(
       await client.query("ROLLBACK");
       return { error: "Chỉ có thể hủy đơn đang chờ duyệt của chính bạn." };
     }
+    // Hủy = xóa hẳn đơn cùng dữ liệu liên quan; các bảng này không có khóa ngoại tới đơn.
     await client.query(
-      "UPDATE leave_requests SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1",
+      "DELETE FROM request_change_history WHERE request_type = 'LEAVE' AND request_id = $1",
       [requestId],
     );
     await client.query(
-      `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
-       VALUES ('LEAVE', $1, $2, 'CANCELLED', $3::jsonb, '{"status":"CANCELLED"}'::jsonb)`,
-      [requestId, user.id, JSON.stringify(current)],
+      "DELETE FROM approval_history WHERE request_type = 'LEAVE' AND request_id = $1",
+      [requestId],
     );
+    await client.query(
+      "DELETE FROM reminder_dispatches WHERE request_type = 'LEAVE' AND request_id = $1",
+      [requestId],
+    );
+    await client.query("DELETE FROM notifications WHERE url = $1", [
+      `/leave/${requestId}`,
+    ]);
+    await client.query("DELETE FROM leave_requests WHERE id = $1", [requestId]);
     await client.query("COMMIT");
   } catch (error) {
     try {
