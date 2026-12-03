@@ -694,15 +694,18 @@ export default async function DashboardPage({
   const currentYearVN = todayParts.year;
   const dateView: DashboardDateView = isDashboardDateView(searchParams?.view)
     ? searchParams.view
-    : "range";
+    : "all";
   const dayDate = validDateFilter(searchParams?.dayDate) || currentDateVN;
   const weekDate = validDateFilter(searchParams?.weekDate) || currentDateVN;
   const month =
     validMonthFilter(searchParams?.month) || currentDateVN.slice(0, 7);
   const year = validYearFilter(searchParams?.year) || currentYearVN;
-  let reportFrom: string;
-  let reportTo: string;
-  if (dateView === "day") {
+  let reportFrom: string | undefined;
+  let reportTo: string | undefined;
+  if (dateView === "all") {
+    reportFrom = undefined;
+    reportTo = undefined;
+  } else if (dateView === "day") {
     reportFrom = dayDate;
     reportTo = dayDate;
   } else if (dateView === "week") {
@@ -731,8 +734,8 @@ export default async function DashboardPage({
     weekDate,
     month,
     year,
-    fromDate: reportFrom,
-    toDate: reportTo,
+    fromDate: reportFrom || "",
+    toDate: reportTo || "",
   };
   const groupBy: AbsenceTrendGrouping =
     searchParams?.groupBy === "day" ||
