@@ -17,21 +17,11 @@ import {
 import Link from "next/link";
 import RequestReviewModal from "@/components/requests/request-review-modal";
 import SignatureField from "@/components/signature/signature-field";
-
-function calculateDaysClient(startDateStr: string, endDateStr: string): number {
-  if (!startDateStr || !endDateStr) return 0;
-  const start = new Date(startDateStr);
-  const end = new Date(endDateStr);
-  if (end < start) return 0;
-
-  let count = 0;
-  const cur = new Date(start.getTime());
-  while (cur <= end) {
-    if (cur.getDay() !== 0) count++;
-    cur.setDate(cur.getDate() + 1);
-  }
-  return count;
-}
+import {
+  calculateLeaveDuration,
+  formatLeavePeriod,
+} from "@/lib/leave/day-part";
+import type { LeavePeriod } from "@/lib/leave/day-part";
 
 function formatDate(value: string) {
   if (!value) return "—";
@@ -64,7 +54,11 @@ function SubmitButton() {
   );
 }
 
-export default function LeaveForm() {
+export default function LeaveForm({
+  holidays,
+}: {
+  holidays: { start_date: string; end_date: string }[];
+}) {
   const initialState: LeaveActionState = {};
   const [state, formAction] = useFormState(
     createLeaveRequestAction,
@@ -73,18 +67,26 @@ export default function LeaveForm() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [dayPart, setDayPart] = useState("FULL_DAY");
+  const [startDayPart, setStartDayPart] = useState<LeavePeriod>("MORNING");
+  const [endDayPart, setEndDayPart] = useState<LeavePeriod>("AFTERNOON");
   const [reviewData, setReviewData] = useState({
     startDate: "",
     endDate: "",
-    dayPart: "FULL_DAY",
+    startDayPart: "MORNING" as LeavePeriod,
+    endDayPart: "AFTERNOON" as LeavePeriod,
     contactPhone: "",
     reason: "",
     handoverNote: "",
   });
   const formRef = useRef<HTMLFormElement>(null);
   const confirmedRef = useRef(false);
-  const calculatedDays = calculateDaysClient(startDate, endDate);
+  const calculatedDays = calculateLeaveDuration(
+    startDate,
+    endDate,
+    startDayPart,
+    endDayPart,
+    holidays,
+  );
 
   useEffect(() => {
     if (state.error) confirmedRef.current = false;
@@ -101,7 +103,8 @@ export default function LeaveForm() {
     setReviewData({
       startDate: String(data.get("startDate") || ""),
       endDate: String(data.get("endDate") || ""),
-      dayPart: String(data.get("dayPart") || "FULL_DAY"),
+      startDayPart: String(data.get("startDayPart") || "MORNING") as LeavePeriod,
+      endDayPart: String(data.get("endDayPart") || "AFTERNOON") as LeavePeriod,
       contactPhone: String(data.get("contactPhone") || "").trim(),
       reason: String(data.get("reason") || "").trim(),
       handoverNote: String(data.get("handoverNote") || "").trim(),
@@ -192,33 +195,47 @@ export default function LeaveForm() {
           />
         </div>
 
-        <div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label
-            htmlFor="dayPart"
-            className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+            htmlFor="startDayPart"
+            className="block text-xs font-bold text-slate-700 uppercase tracking-wider"
           >
-            Thời lượng nghỉ
+            Bắt đầu nghỉ từ buổi
+            <select
+              id="startDayPart"
+              name="startDayPart"
+              value={startDayPart}
+              onChange={(event) =>
+                setStartDayPart(event.target.value as LeavePeriod)
+              }
+              className="mt-1.5 block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            >
+              <option value="MORNING">Buổi sáng</option>
+              <option value="AFTERNOON">Buổi chiều</option>
+            </select>
           </label>
-          <select
-            id="dayPart"
-            name="dayPart"
-            value={dayPart}
-            onChange={(e) => setDayPart(e.target.value)}
-            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+          <label
+            htmlFor="endDayPart"
+            className="block text-xs font-bold text-slate-700 uppercase tracking-wider"
           >
-            <option value="FULL_DAY">Cả ngày</option>
-            <option value="MORNING" disabled={startDate !== endDate}>
-              Buổi sáng (0,5 ngày)
-            </option>
-            <option value="AFTERNOON" disabled={startDate !== endDate}>
-              Buổi chiều (0,5 ngày)
-            </option>
-          </select>
-          {dayPart !== "FULL_DAY" && startDate !== endDate && (
-            <p className="mt-1 text-xs text-amber-700">
-              Nghỉ theo buổi chỉ áp dụng trong một ngày.
-            </p>
-          )}
+            Kết thúc nghỉ vào buổi
+            <select
+              id="endDayPart"
+              name="endDayPart"
+              value={endDayPart}
+              onChange={(event) =>
+                setEndDayPart(event.target.value as LeavePeriod)
+              }
+              className="mt-1.5 block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            >
+              <option value="MORNING">Buổi sáng</option>
+              <option value="AFTERNOON">Buổi chiều</option>
+            </select>
+          </label>
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            Ví dụ: nghỉ cả ngày thứ Hai đến sáng thứ Ba, chọn bắt đầu buổi sáng
+            và kết thúc buổi sáng (1,5 ngày).
+          </p>
         </div>
 
         {startDate && endDate && (
@@ -226,18 +243,24 @@ export default function LeaveForm() {
             <p className="font-bold text-sm text-[#005a3c]">
               Số ngày dự kiến:{" "}
               <span className="text-base font-black">
-                {dayPart === "FULL_DAY" ? calculatedDays : 0.5}
+                {calculatedDays.toLocaleString("vi-VN")}
               </span>{" "}
               ngày
             </p>
+            {calculatedDays <= 0 && (
+              <p className="font-semibold text-rose-700">
+                Buổi kết thúc không thể trước buổi bắt đầu hoặc khoảng ngày
+                không có ngày làm việc.
+              </p>
+            )}
             <p className="text-emerald-800 font-medium">
-              • Lịch làm việc công ty: Thứ 2 – Thứ 7 (Hệ thống tự động trừ ngày
-              Chủ Nhật và ngày lễ).
+              • Lịch làm việc công ty: Thứ 2 – Thứ 7 (tự động trừ Chủ Nhật và
+              ngày lễ đã khai báo).
             </p>
             <p className="text-emerald-800 font-medium">
               {calculatedDays <= 1
-                ? "• Đơn tối đa 1 ngày: Trưởng phòng trực tiếp phê duyệt."
-                : "• Đơn từ 2 ngày trở lên: Trải qua 2 cấp duyệt (Trưởng phòng duyệt trước, sau đó chuyển Giám đốc phê duyệt)."}
+                ? "• Đơn này cần Giám đốc duyệt nếu tổng ngày nghỉ trong tháng vượt 1 ngày (tính cả đơn đang chờ và đã duyệt)."
+                : "• Đơn trên 1 ngày luôn cần Giám đốc duyệt sau Trưởng phòng; Giám đốc cũng có thể duyệt trực tiếp."}
             </p>
           </div>
         )}
@@ -302,17 +325,23 @@ export default function LeaveForm() {
           { label: "Từ ngày", value: formatDate(reviewData.startDate) },
           { label: "Đến ngày", value: formatDate(reviewData.endDate) },
           {
-            label: "Thời lượng",
-            value:
-              reviewData.dayPart === "MORNING"
-                ? "Buổi sáng"
-                : reviewData.dayPart === "AFTERNOON"
-                  ? "Buổi chiều"
-                  : "Cả ngày",
+            label: "Thời điểm nghỉ",
+            value: formatLeavePeriod(
+              reviewData.startDate,
+              reviewData.endDate,
+              reviewData.startDayPart,
+              reviewData.endDayPart,
+            ),
           },
           {
             label: "Số ngày dự kiến",
-            value: `${reviewData.dayPart === "FULL_DAY" ? calculateDaysClient(reviewData.startDate, reviewData.endDate) : 0.5} ngày`,
+            value: `${calculateLeaveDuration(
+              reviewData.startDate,
+              reviewData.endDate,
+              reviewData.startDayPart,
+              reviewData.endDayPart,
+              holidays,
+            ).toLocaleString("vi-VN")} ngày`,
             emphasis: true,
           },
           { label: "Số điện thoại liên hệ", value: reviewData.contactPhone },

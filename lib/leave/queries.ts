@@ -17,6 +17,9 @@ export interface LeaveRequestDetail {
   start_date: string;
   end_date: string;
   duration_days: number;
+  requires_director_approval: boolean;
+  start_day_part: "MORNING" | "AFTERNOON";
+  end_day_part: "MORNING" | "AFTERNOON";
   contact_phone: string | null;
   reason: string | null;
   status: LeaveStatus;
@@ -62,6 +65,9 @@ export async function getVisibleLeaveRequests(
       TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
       TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
       lr.duration_days::float AS duration_days,
+      lr.requires_director_approval,
+      lr.start_day_part,
+      lr.end_day_part,
       lr.contact_phone,
       lr.reason,
       lr.status,
@@ -119,6 +125,9 @@ export async function getLeaveRequestById(
       TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
       TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
       lr.duration_days::float AS duration_days,
+      lr.requires_director_approval,
+      lr.start_day_part,
+      lr.end_day_part,
       lr.contact_phone,
       lr.reason,
       lr.status,
@@ -194,7 +203,7 @@ function getLeaveApprovalQueueWhere(approver: SafeUser): string | null {
   }
   if (approver.role === "DIRECTOR") {
     return `(
-      (lr.status = 'PENDING' AND lr.duration_days >= 2 AND u.role <> 'DIRECTOR')
+      (lr.status = 'PENDING' AND lr.requires_director_approval AND u.role <> 'DIRECTOR')
       OR (lr.status = 'PENDING' AND u.manager_id = $1
         AND (u.role IN ('MANAGER', 'DIRECTOR') OR NOT EXISTS (
           SELECT 1 FROM users m
@@ -202,7 +211,7 @@ function getLeaveApprovalQueueWhere(approver: SafeUser): string | null {
              AND m.role = 'MANAGER'
              AND m.is_active = TRUE
         )))
-      OR (lr.status = 'APPROVED_BY_LEAD' AND lr.duration_days >= 2 AND u.role <> 'DIRECTOR')
+      OR (lr.status = 'APPROVED_BY_LEAD' AND lr.requires_director_approval AND u.role <> 'DIRECTOR')
     )`;
   }
   return null;
@@ -234,6 +243,9 @@ export async function getPendingLeaveRequestsForApprover(
       TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
       TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
       lr.duration_days::float AS duration_days,
+      lr.requires_director_approval,
+      lr.start_day_part,
+      lr.end_day_part,
       lr.contact_phone,
       lr.reason,
       lr.status,
@@ -386,6 +398,9 @@ export async function getScopedLeaveRequests(
       TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
       TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
       lr.duration_days::float AS duration_days,
+      lr.requires_director_approval,
+      lr.start_day_part,
+      lr.end_day_part,
       lr.contact_phone,
       lr.reason,
       lr.status,

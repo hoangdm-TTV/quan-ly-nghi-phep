@@ -17,6 +17,7 @@ interface AppHeaderProps {
     leave: number;
     outOffice: number;
     outOfficeReturns: number;
+    outOfficeDepartures: number;
   };
   onOpenSidebar: () => void;
 }

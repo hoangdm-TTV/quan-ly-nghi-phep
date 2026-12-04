@@ -24,6 +24,7 @@ import {
 } from "@/lib/dashboard/report-filter-options";
 import LeaveDocumentDialog from "@/components/leave/leave-document-dialog";
 import ClickableRequestRow from "@/components/requests/clickable-request-row";
+import { formatLeavePeriod } from "@/lib/leave/day-part";
 import Link from "next/link";
 import {
   Plus,
@@ -302,6 +303,14 @@ export default async function LeaveListPage({
                       · {r.duration_days} ngày
                     </span>
                   </p>
+                  <p className="text-xs font-medium text-slate-500">
+                    {formatLeavePeriod(
+                      r.start_date,
+                      r.end_date,
+                      r.start_day_part,
+                      r.end_day_part,
+                    )}
+                  </p>
                 </div>
                 <LeaveStatusBadge status={r.status} />
               </div>
@@ -395,6 +404,14 @@ export default async function LeaveListPage({
                         <span className="text-slate-400">→</span>
                         <span className="font-semibold">{r.end_date}</span>
                       </div>
+                      <p className="mt-1 text-xs font-medium text-slate-500">
+                        {formatLeavePeriod(
+                          r.start_date,
+                          r.end_date,
+                          r.start_day_part,
+                          r.end_day_part,
+                        )}
+                      </p>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
                       <span className="font-bold text-slate-900 text-sm">

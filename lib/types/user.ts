@@ -1,5 +1,5 @@
 export type UserRole =
-  "STAFF" | "TEAM_LEAD" | "MANAGER" | "ACCOUNTANT" | "ADMIN" | "DIRECTOR";
+  "STAFF" | "TEAM_LEAD" | "MANAGER" | "ACCOUNTANT" | "ADMIN" | "DIRECTOR" | "SECURITY";
 export type EmploymentStatus = "ACTIVE" | "SUSPENDED" | "TERMINATED";
 
 export interface User {

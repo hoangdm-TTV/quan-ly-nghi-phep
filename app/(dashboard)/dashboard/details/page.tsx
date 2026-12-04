@@ -35,7 +35,8 @@ const leaveLabels: Record<string, string> = {
 const outOfficeLabels: Record<string, string> = {
   ALL: "Tất cả đơn ra ngoài",
   PENDING: "Đơn ra ngoài đang chờ",
-  APPROVED: "Đơn ra ngoài chờ Kế toán xác nhận",
+  APPROVED: "Đơn ra ngoài chờ xác nhận ra/về",
+  RECORDED: "Đơn đi muộn đã ghi nhận (không cần duyệt)",
   TRACKED: "Đơn ra ngoài đang thực hiện hoặc đã hoàn tất",
   COMPLETED: "Đơn ra ngoài đã hoàn tất",
   REJECTED: "Đơn ra ngoài bị từ chối",
@@ -283,7 +284,7 @@ export default async function DashboardDetailsPage({
                 <th className="px-4 py-3">Giờ đăng ký</th>
                 {(lateReturn || actualTracking) && <th className="px-4 py-3">Thời điểm xác nhận / giờ về</th>}
                 {actualTracking && <th className="px-4 py-3">Chênh lệch với giờ hẹn</th>}
-                <th className="px-4 py-3">Mục đích</th>
+                <th className="px-4 py-3">Lý do</th>
                 {actualTracking && <th className="px-4 py-3">Giấy xác nhận</th>}
                 <th className="px-4 py-3">Trạng thái</th>
                 <th className="px-4 py-3">Chi tiết</th>

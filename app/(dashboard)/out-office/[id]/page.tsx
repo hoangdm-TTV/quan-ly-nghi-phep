@@ -5,11 +5,13 @@ import {
   getOutOfficeApprovalHistory,
   canConfirmOutOfficeReturn,
 } from "@/lib/out-office/queries";
+import { canConfirmOutOfficeDepartures } from "@/lib/auth/roles";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { evaluateOutOfficeApproval } from "@/lib/out-office/workflow";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
 import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
 import ReturnConfirmationActions from "@/components/out-office/return-confirmation-actions";
+import DepartureConfirmationActions from "@/components/out-office/departure-confirmation-actions";
 import PendingOutOfficeEditor from "@/components/out-office/pending-request-editor";
 import RequestHistoryTimeline from "@/components/requests/request-history-timeline";
 import { getRequestChangeHistory } from "@/lib/admin/queries";
@@ -49,17 +51,23 @@ export default async function OutOfficeDetailPage({
 
   const canConfirmReturn =
     request.status === "APPROVED" &&
+    Boolean(request.actual_departure_at) &&
     (await canConfirmOutOfficeReturn(
       currentUser,
       request,
       applicant.role,
     ));
+  const canConfirmDeparture =
+    canConfirmOutOfficeDepartures(currentUser.role) &&
+    currentUser.id !== request.employee_id &&
+    request.status === "APPROVED" &&
+    !request.actual_departure_at;
 
   // Chủ đơn, người quản lý trong phạm vi và người được xác nhận đều có thể xem.
   const isOwner = currentUser.id === request.employee_id;
   const hasManagerialAccess = canAccessUserData(currentUser, applicant);
 
-  if (!isOwner && !hasManagerialAccess && !canConfirmReturn) {
+  if (!isOwner && !hasManagerialAccess && !canConfirmReturn && !canConfirmDeparture) {
     redirect("/out-office");
   }
 
@@ -87,18 +95,26 @@ export default async function OutOfficeDetailPage({
           <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
           Quay lại danh sách
         </Link>
-        <OutOfficeStatusBadge status={request.status} />
+        <OutOfficeStatusBadge status={request.status} requestKind={request.request_kind} />
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-5">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              Đơn ra ngoài (Gate Pass) #{request.id.slice(0, 8)}
+              {request.request_kind === "LATE_ARRIVAL" ? "Khai báo đi muộn" : request.request_kind === "EARLY_DEPARTURE" ? "Đơn xin về sớm" : "Đơn ra ngoài (Gate Pass)"} #{request.id.slice(0, 8)}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Tạo lúc {formatDateTimeVN(request.created_at)}
             </p>
+            {request.actual_departure_at && (
+              <p className="text-xs text-slate-600 mt-1">
+                Bảo vệ xác nhận thời điểm rời công ty lúc {request.actual_departure_at}
+                {request.departure_confirmer_name
+                  ? ` · ${request.departure_confirmer_name}`
+                  : ""}
+              </p>
+            )}
             <Link
               href={`/out-office/${request.id}/form`}
               className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[#005a3c] underline hover:text-[#044e3f] sm:min-h-0"
@@ -108,14 +124,18 @@ export default async function OutOfficeDetailPage({
             </Link>
           </div>
 
-          {(canApproveNow || canConfirmReturn) && (
+          {(canApproveNow || canConfirmReturn || canConfirmDeparture) && (
             <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
               <p className="text-xs font-semibold text-slate-700 mb-2">
-                {canConfirmReturn
+                {canConfirmDeparture
+                  ? "Xác nhận thời điểm bắt đầu ra:"
+                  : canConfirmReturn
                   ? "Xác nhận nhân viên đã quay lại:"
                   : "Thao tác duyệt đơn:"}
               </p>
-              {canConfirmReturn ? (
+              {canConfirmDeparture ? (
+                <DepartureConfirmationActions requestId={request.id} />
+              ) : canConfirmReturn ? (
                 <ReturnConfirmationActions requestId={request.id} />
               ) : (
                 <OutOfficeApprovalActions
@@ -128,6 +148,11 @@ export default async function OutOfficeDetailPage({
         </div>
 
         {/* Thông báo trạng thái */}
+        {request.status === "RECORDED" && request.request_kind === "LATE_ARRIVAL" && (
+          <div className="rounded-lg border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
+            Đã ghi nhận giờ đến làm lúc {request.end_time}. Không cần phê duyệt; quản lý đã được thông báo.
+          </div>
+        )}
         {request.status === "REJECTED" && (
           <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg space-y-1">
             <div className="flex items-center gap-2 text-rose-800 font-semibold text-sm">
@@ -149,12 +174,12 @@ export default async function OutOfficeDetailPage({
           <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-1">
             <div className="flex items-center gap-2 text-blue-900 font-semibold text-sm">
               <CheckCircle className="w-4 h-4 text-blue-600" />
-              Đơn đã được duyệt cho phép ra ngoài
+              {request.request_kind === "EARLY_DEPARTURE" ? "Đơn về sớm đã được duyệt" : "Đơn đã được duyệt cho phép ra ngoài"}
             </div>
             <p className="text-xs text-blue-700">
-              Đơn đã được duyệt. Khi nhân viên quay lại làm việc, Kế toán hoặc
-              Quản trị hệ thống sẽ xác nhận hoàn tất; nhân viên không cần nộp
-              giấy.
+              {request.request_kind === "EARLY_DEPARTURE"
+                ? "Khi rời công ty, xuất trình đơn đã duyệt cho Bảo vệ xác nhận thời điểm thực tế. Sau đó đơn tự hoàn tất."
+                : "Trước khi ra ngoài, hãy xuất trình đơn đã duyệt cho Bảo vệ để xác nhận thời điểm ra thực tế. Khi bạn quay lại, Kế toán hoặc Quản trị hệ thống xác nhận hoàn tất; không cần nộp giấy."}
             </p>
           </div>
         )}
@@ -163,7 +188,7 @@ export default async function OutOfficeDetailPage({
           <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg space-y-1">
             <div className="flex items-center gap-2 text-emerald-900 font-semibold text-sm">
               <CheckCircle className="w-4 h-4 text-emerald-600" />
-              Đã hoàn tất quy trình ra ngoài
+              {request.request_kind === "EARLY_DEPARTURE" ? "Đơn về sớm đã hoàn tất" : "Đã hoàn tất quy trình ra ngoài"}
             </div>
             <p className="text-xs text-emerald-700">
               {hasReturnConfirmation
@@ -227,11 +252,11 @@ export default async function OutOfficeDetailPage({
 
           <div className="space-y-3">
             <h3 className="font-semibold text-slate-800 uppercase tracking-wider text-[11px]">
-              Chi tiết thời gian & Mục đích
+              Chi tiết thời gian
             </h3>
             <div className="bg-slate-50 p-4 rounded-lg space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Ngày ra ngoài:</span>
+                <span className="text-slate-500">Ngày áp dụng:</span>
                 <span className="font-semibold text-slate-900">
                   {request.request_date}
                 </span>
@@ -243,25 +268,27 @@ export default async function OutOfficeDetailPage({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Thời lượng dự kiến:</span>
+                <span className="text-slate-500">{request.request_kind === "LATE_ARRIVAL" ? "Thời gian đi muộn trong giờ làm:" : request.request_kind === "EARLY_DEPARTURE" ? "Thời gian về sớm trong giờ làm:" : "Thời lượng trong giờ làm việc:"}</span>
                 <span className="font-bold text-blue-700 text-sm">
                   {request.estimated_hours} giờ
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Mục đích:</span>
-                <span>
-                  {request.reason_type === "WORK" ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                      <Briefcase className="w-3 h-3" /> Việc công
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
-                      <UserCheck className="w-3 h-3" /> Việc riêng
-                    </span>
-                  )}
-                </span>
-              </div>
+              {request.request_kind === "OUTING" && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Mục đích:</span>
+                  <span>
+                    {request.reason_type === "WORK" ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                        <Briefcase className="w-3 h-3" /> Việc công
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
+                        <UserCheck className="w-3 h-3" /> Việc riêng
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -284,6 +311,7 @@ export default async function OutOfficeDetailPage({
             request_date: request.request_date,
             start_time: request.start_time,
             end_time: request.end_time,
+            request_kind: request.request_kind,
             reason_type: request.reason_type,
             reason: request.reason,
           }}

@@ -7,10 +7,14 @@ import { pool } from "@/lib/db/pool";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
   canApproveOutOfficeRequests,
+  canConfirmOutOfficeDepartures,
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
 import { getSafeUserById } from "@/lib/db/queries/users";
-import { calculateEstimatedHours } from "./calculator";
+import {
+  calculateEstimatedHours,
+  MAX_LIMITED_OUT_OFFICE_HOURS,
+} from "./calculator";
 import {
   evaluateOutOfficeApproval,
   evaluateOutOfficeRejection,
@@ -18,6 +22,8 @@ import {
 } from "./workflow";
 import {
   notifyDirectorsOfNewOutOffice,
+  notifyOutOfficeLateArrival,
+  notifyOutOfficeSecurityOfApprovedRequest,
   notifyOutOfficeAccountantsOfReturnConfirmation,
   notifyOutOfficeApprovers,
   notifyOutOfficeRequester,
@@ -30,17 +36,14 @@ import {
 
 const createOutOfficeSchema = z.object({
   requestDate: z.string().refine(isRealDate, "Ngày không hợp lệ (YYYY-MM-DD)"),
+  requestKind: z.enum(["OUTING", "LATE_ARRIVAL", "EARLY_DEPARTURE"]),
   startTime: z
     .string()
     .regex(/^\d{2}:\d{2}$/, "Giờ bắt đầu không hợp lệ (HH:MM)"),
   endTime: z
     .string()
     .regex(/^\d{2}:\d{2}$/, "Giờ kết thúc không hợp lệ (HH:MM)"),
-  reasonType: z.enum(["WORK", "PERSONAL"], {
-    errorMap: () => ({
-      message: "Vui lòng chọn loại lý do: Công việc hoặc Việc riêng",
-    }),
-  }),
+  reasonType: z.enum(["WORK", "PERSONAL"]).optional(),
   reason: z
     .string()
     .trim()
@@ -63,7 +66,7 @@ const rejectionInputSchema = z.object({
     .min(5, "Lý do từ chối cần ít nhất 5 ký tự.")
     .max(1000, "Lý do từ chối không được vượt quá 1000 ký tự."),
 });
-const editOutOfficeSchema = createOutOfficeSchema.extend({
+const editOutOfficeSchema = createOutOfficeSchema.omit({ requestKind: true }).extend({
   requestId: z.string().uuid("Mã đơn không hợp lệ."),
 });
 function isRealDate(value: string): boolean {
@@ -91,7 +94,11 @@ export async function createOutOfficeRequestAction(
     return { error: "Tài khoản này không có quyền tạo đơn ra ngoài." };
   }
 
-  if (!currentUser.manager_id || currentUser.manager_id === currentUser.id) {
+  const rawKind = formData.get("requestKind");
+  if (
+    rawKind !== "LATE_ARRIVAL" &&
+    (!currentUser.manager_id || currentUser.manager_id === currentUser.id)
+  ) {
     return { error: "Bạn chưa được gán người duyệt hợp lệ. Vui lòng liên hệ quản trị nhân sự." };
   }
 
@@ -103,9 +110,10 @@ export async function createOutOfficeRequestAction(
 
   const validated = createOutOfficeSchema.safeParse({
     requestDate: rawDate,
+    requestKind: rawKind,
     startTime: rawStartTime,
     endTime: rawEndTime,
-    reasonType: rawReasonType,
+    reasonType: rawReasonType ?? undefined,
     reason: rawReason,
   });
 
@@ -115,8 +123,23 @@ export async function createOutOfficeRequestAction(
     };
   }
 
-  const { requestDate, startTime, endTime, reasonType, reason } =
+  const { requestDate, requestKind, startTime, endTime, reason } =
     validated.data;
+  if (requestKind === "OUTING" && !validated.data.reasonType) {
+    return { error: "Vui lòng chọn mục đích ra ngoài." };
+  }
+  const reasonType =
+    requestKind === "OUTING"
+      ? validated.data.reasonType
+      : "NOT_APPLICABLE";
+  if (!reasonType) return { error: "Vui lòng chọn mục đích ra ngoài." };
+
+  if (
+    (requestKind === "LATE_ARRIVAL" && startTime !== "07:30") ||
+    (requestKind === "EARLY_DEPARTURE" && endTime !== "18:00")
+  ) {
+    return { error: "Khung giờ cố định không hợp lệ; vui lòng tải lại biểu mẫu." };
+  }
 
   // 1. Tính số giờ ở server
   let estimatedHours: number;
@@ -124,6 +147,15 @@ export async function createOutOfficeRequestAction(
     estimatedHours = calculateEstimatedHours(startTime, endTime);
   } catch {
     return { error: "Khoảng thời gian không hợp lệ." };
+  }
+  if (
+    (requestKind !== "OUTING" || reasonType === "PERSONAL") &&
+    estimatedHours > MAX_LIMITED_OUT_OFFICE_HOURS
+  ) {
+    return {
+      error:
+        "Đơn việc riêng, đi muộn hoặc về sớm không được vượt quá 4 giờ làm việc. Giờ nghỉ trưa và ngoài ca không tính.",
+    };
   }
 
   const signing = await resolveSignerSignature(
@@ -162,16 +194,18 @@ export async function createOutOfficeRequestAction(
 
     const insertResult = await client.query<{ id: string }>(
       `INSERT INTO out_office_requests
-        (employee_id, request_date, start_time, end_time, estimated_hours, reason_type, reason, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'PENDING') RETURNING id`,
+        (employee_id, request_date, start_time, end_time, estimated_hours, request_kind, reason_type, reason, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
       [
         currentUser.id,
         requestDate,
         startTime,
         endTime,
         estimatedHours,
+        requestKind,
         reasonType,
         reason.trim(),
+        requestKind === "LATE_ARRIVAL" ? "RECORDED" : "PENDING",
       ],
     );
     requestId = insertResult.rows[0].id;
@@ -187,9 +221,10 @@ export async function createOutOfficeRequestAction(
           start_time: startTime,
           end_time: endTime,
           estimated_hours: estimatedHours,
+          request_kind: requestKind,
           reason_type: reasonType,
           reason: reason.trim(),
-          status: "PENDING",
+          status: requestKind === "LATE_ARRIVAL" ? "RECORDED" : "PENDING",
         }),
       ],
     );
@@ -207,6 +242,19 @@ export async function createOutOfficeRequestAction(
       await client.query("ROLLBACK");
     } catch {}
     console.error("[Create Gate Pass Error]", error);
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "23514" &&
+      "constraint" in error &&
+      error.constraint === "out_office_requests_reason_type_check"
+    ) {
+      return {
+        error:
+          "Cơ sở dữ liệu chưa được cập nhật loại lý do cho đơn đi muộn/về sớm. Vui lòng chạy migration 008.",
+      };
+    }
     return {
       error: "Không thể tạo đơn xin ra ngoài lúc này. Vui lòng thử lại sau.",
     };
@@ -215,12 +263,18 @@ export async function createOutOfficeRequestAction(
   }
 
   if (requestId) {
-    await notifyOutOfficeApprovers(requestId).catch((error) => {
-      console.error("[Out Office Push Notification Error]", error);
-    });
-    await notifyDirectorsOfNewOutOffice(requestId).catch((error) => {
-      console.error("[Out Office Director Notification Error]", error);
-    });
+    if (requestKind === "LATE_ARRIVAL") {
+      await notifyOutOfficeLateArrival(requestId).catch((error) => {
+        console.error("[Out Office Late Arrival Notification Error]", error);
+      });
+    } else {
+      await notifyOutOfficeApprovers(requestId).catch((error) => {
+        console.error("[Out Office Push Notification Error]", error);
+      });
+      await notifyDirectorsOfNewOutOffice(requestId).catch((error) => {
+        console.error("[Out Office Director Notification Error]", error);
+      });
+    }
   }
   revalidatePath("/out-office");
   redirect("/out-office");
@@ -331,10 +385,71 @@ export async function approveOutOfficeRequestAction(
     notifyOutOfficeRequester(requestId, "APPROVED").catch((error) =>
       console.error("[Out Office Requester Push Error]", error),
     ),
-    notifyOutOfficeAccountantsOfReturnConfirmation(requestId).catch((error) =>
-      console.error("[Out Office Accountant Notification Error]", error),
+    notifyOutOfficeSecurityOfApprovedRequest(requestId).catch((error) =>
+      console.error("[Out Office Security Notification Error]", error),
     ),
   ]);
+  return { success: true };
+}
+
+/** Bảo vệ xác nhận thời điểm nhân viên thực tế bắt đầu ra ngoài. */
+export async function confirmOutOfficeDepartureAction(
+  _prevState: OutOfficeActionState | null,
+  formData: FormData,
+): Promise<OutOfficeActionState> {
+  const user = await requireAuth();
+  if (!canConfirmOutOfficeDepartures(user.role))
+    return { error: "Chỉ Bảo vệ mới có quyền xác nhận thời điểm ra ngoài." };
+  const parsed = z.string().uuid().safeParse(formData.get("requestId"));
+  if (!parsed.success) return { error: "Mã đơn không hợp lệ." };
+  const requestId = parsed.data;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const selected = await client.query<{ employee_id: string; status: OutOfficeStatus; request_kind: string; actual_departure_at: Date | null }>(
+      "SELECT employee_id, status, request_kind, actual_departure_at FROM out_office_requests WHERE id = $1 FOR UPDATE", [requestId],
+    );
+    const request = selected.rows[0];
+    if (!request) { await client.query("ROLLBACK"); return { error: "Không tìm thấy đơn." }; }
+    if (request.employee_id === user.id) { await client.query("ROLLBACK"); return { error: "Không thể tự xác nhận đơn của mình." }; }
+    if (request.status !== "APPROVED" || request.actual_departure_at) {
+      await client.query("ROLLBACK");
+      return { error: "Đơn chưa được duyệt hoặc thời điểm ra đã được xác nhận." };
+    }
+    await client.query(
+      `UPDATE out_office_requests
+          SET actual_departure_at = NOW(), departure_confirmed_by = $1,
+              status = CASE WHEN request_kind = 'EARLY_DEPARTURE' THEN 'COMPLETED' ELSE status END,
+              updated_at = NOW()
+        WHERE id = $2`,
+      [user.id, requestId],
+    );
+    await client.query(
+      "INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) VALUES ('OUT_OFFICE', $1, $2, 'DEPARTURE_CONFIRMED', NULL)",
+      [requestId, user.id],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch {}
+    console.error("[Confirm Out Office Departure Error]", error);
+    return { error: "Không thể xác nhận lúc này. Vui lòng thử lại sau." };
+  } finally { client.release(); }
+  revalidatePath("/approvals/out-office/departures");
+  revalidatePath(`/out-office/${requestId}`);
+  revalidatePath("/");
+  const kindResult = await pool.query<{ request_kind: string }>(
+    "SELECT request_kind FROM out_office_requests WHERE id = $1",
+    [requestId],
+  );
+  if (kindResult.rows[0]?.request_kind === "EARLY_DEPARTURE") {
+    await notifyOutOfficeRequester(requestId, "COMPLETED").catch((error) =>
+      console.error("[Early Departure Completion Notification Error]", error),
+    );
+  } else {
+    await notifyOutOfficeAccountantsOfReturnConfirmation(requestId).catch((error) =>
+      console.error("[Out Office Accountant Notification Error]", error),
+    );
+  }
   return { success: true };
 }
 
@@ -364,9 +479,11 @@ export async function confirmOutOfficeReturnAction(
     const requestResult = await client.query<{
       employee_id: string;
       status: OutOfficeStatus;
+      request_kind: string;
       approver_id: string | null;
+      actual_departure_at: Date | null;
     }>(
-      `SELECT employee_id, status, approver_id
+      `SELECT employee_id, status, request_kind, approver_id, actual_departure_at
          FROM out_office_requests
         WHERE id = $1
         FOR UPDATE`,
@@ -380,6 +497,14 @@ export async function confirmOutOfficeReturnAction(
     if (request.status !== "APPROVED") {
       await client.query("ROLLBACK");
       return { error: "Đơn này không còn chờ xác nhận đã quay lại." };
+    }
+    if (request.request_kind !== "OUTING") {
+      await client.query("ROLLBACK");
+      return { error: "Chỉ đơn ra ngoài cần Kế toán xác nhận khi nhân viên quay lại." };
+    }
+    if (!request.actual_departure_at) {
+      await client.query("ROLLBACK");
+      return { error: "Bảo vệ cần xác nhận thời điểm ra ngoài trước khi xác nhận nhân viên đã về." };
     }
     const applicant = await getSafeUserById(request.employee_id);
     if (!applicant) {
@@ -554,15 +679,14 @@ export async function updatePendingOutOfficeRequestAction(
     requestDate: formData.get("requestDate"),
     startTime: formData.get("startTime"),
     endTime: formData.get("endTime"),
-    reasonType: formData.get("reasonType"),
+    reasonType: formData.get("reasonType") ?? undefined,
     reason: formData.get("reason"),
   });
   if (!parsed.success)
     return {
       error: parsed.error.errors[0]?.message || "Thông tin đơn không hợp lệ.",
     };
-  const { requestId, requestDate, startTime, endTime, reasonType, reason } =
-    parsed.data;
+  const { requestId, requestDate, startTime, endTime, reason } = parsed.data;
   let hours: number;
   try {
     hours = calculateEstimatedHours(startTime, endTime);
@@ -575,7 +699,7 @@ export async function updatePendingOutOfficeRequestAction(
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [user.id]);
     const selected = await client.query(
-      `SELECT id, employee_id, status, request_date::text AS request_date,
+      `SELECT id, employee_id, status, request_kind, request_date::text AS request_date,
               TO_CHAR(start_time, 'HH24:MI') AS start_time, TO_CHAR(end_time, 'HH24:MI') AS end_time,
               estimated_hours::float AS estimated_hours, reason_type, reason
          FROM out_office_requests WHERE id = $1 FOR UPDATE`,
@@ -589,6 +713,28 @@ export async function updatePendingOutOfficeRequestAction(
     ) {
       await client.query("ROLLBACK");
       return { error: "Chỉ có thể sửa đơn đang chờ duyệt của chính bạn." };
+    }
+    const reasonType =
+      current.request_kind === "OUTING"
+        ? parsed.data.reasonType
+        : "NOT_APPLICABLE";
+    if (!reasonType) {
+      await client.query("ROLLBACK");
+      return { error: "Vui lòng chọn mục đích ra ngoài." };
+    }
+    if (current.request_kind === "EARLY_DEPARTURE" && endTime !== "18:00") {
+      await client.query('ROLLBACK');
+      return { error: 'Giờ kết thúc làm của đơn về sớm phải là 18:00.' };
+    }
+    if (
+      (current.request_kind !== "OUTING" || reasonType === "PERSONAL") &&
+      hours > MAX_LIMITED_OUT_OFFICE_HOURS
+    ) {
+      await client.query("ROLLBACK");
+      return {
+        error:
+          "Đơn việc riêng, đi muộn hoặc về sớm không được vượt quá 4 giờ làm việc. Giờ nghỉ trưa và ngoài ca không tính.",
+      };
     }
     const overlap = await client.query(
       `SELECT 1 FROM out_office_requests WHERE employee_id = $1 AND id <> $2
@@ -656,7 +802,7 @@ export async function cancelPendingOutOfficeRequestAction(
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [user.id]);
     const selected = await client.query(
-      `SELECT id, employee_id, status, request_date::text AS request_date,
+      `SELECT id, employee_id, status, request_kind, request_date::text AS request_date,
               TO_CHAR(start_time, 'HH24:MI') AS start_time, TO_CHAR(end_time, 'HH24:MI') AS end_time,
               estimated_hours::float AS estimated_hours, reason_type, reason
          FROM out_office_requests WHERE id = $1 FOR UPDATE`,

@@ -5,6 +5,8 @@
  */
 
 import { getActiveHolidaysInRange } from "@/lib/holidays/queries";
+import { calculateLeaveDuration } from "./day-part";
+import type { LeavePeriod } from "./day-part";
 
 export function parseDateOnly(dateStr: string): Date {
   const [year, month, day] = dateStr.split("-").map(Number);
@@ -66,4 +68,20 @@ export async function calculateWorkingDaysWithHolidays(
 ): Promise<number> {
   const holidays = await getActiveHolidaysInRange(startDateStr, endDateStr);
   return calculateWorkingDays(startDateStr, endDateStr, holidays);
+}
+
+export async function calculateLeaveDurationWithHolidays(
+  startDateStr: string,
+  endDateStr: string,
+  startPeriod: LeavePeriod,
+  endPeriod: LeavePeriod,
+): Promise<number> {
+  const holidays = await getActiveHolidaysInRange(startDateStr, endDateStr);
+  return calculateLeaveDuration(
+    startDateStr,
+    endDateStr,
+    startPeriod,
+    endPeriod,
+    holidays,
+  );
 }

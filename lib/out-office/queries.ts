@@ -3,10 +3,11 @@ import { SafeUser } from "@/lib/types/user";
 import {
   canApproveOutOfficeRequests,
   canConfirmOutOfficeReturns,
+  canConfirmOutOfficeDepartures,
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
-import { OutOfficeStatus, OutOfficeReasonType } from "./workflow";
+import { OutOfficeStatus, OutOfficeReasonType, OutOfficeRequestKind } from "./workflow";
 
 export interface OutOfficeDetail {
   id: string;
@@ -20,6 +21,7 @@ export interface OutOfficeDetail {
   start_time: string;
   end_time: string;
   estimated_hours: number;
+  request_kind: OutOfficeRequestKind;
   reason_type: OutOfficeReasonType;
   reason: string | null;
   status: OutOfficeStatus;
@@ -31,6 +33,8 @@ export interface OutOfficeDetail {
   actual_return_at?: string | null;
   return_document_file_name?: string | null;
   return_delta_minutes?: number;
+  actual_departure_at?: string | null;
+  departure_confirmer_name?: string | null;
 }
 
 export interface OutOfficeApprovalRecord {
@@ -44,7 +48,8 @@ export interface OutOfficeApprovalRecord {
     | "APPROVED_DIRECTOR"
     | "APPROVED_ADMIN"
     | "REJECTED"
-    | "RETURN_CONFIRMED";
+    | "RETURN_CONFIRMED"
+    | "DEPARTURE_CONFIRMED";
   comment: string | null;
   created_at: Date;
 }
@@ -71,6 +76,7 @@ export async function getVisibleOutOfficeRequests(
       TO_CHAR(oo.start_time, 'HH24:MI') AS start_time,
       TO_CHAR(oo.end_time, 'HH24:MI') AS end_time,
       oo.estimated_hours::float AS estimated_hours,
+      oo.request_kind,
       oo.reason_type,
       oo.reason,
       oo.status,
@@ -128,6 +134,7 @@ export async function getOutOfficeRequestById(
       TO_CHAR(oo.start_time, 'HH24:MI') AS start_time,
       TO_CHAR(oo.end_time, 'HH24:MI') AS end_time,
       oo.estimated_hours::float AS estimated_hours,
+      oo.request_kind,
       oo.reason_type,
       oo.reason,
       oo.status,
@@ -137,12 +144,15 @@ export async function getOutOfficeRequestById(
       oo.created_at,
       oo.updated_at,
       oo.return_document_file_name,
-      TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at
+      TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
+      TO_CHAR(oo.actual_departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_departure_at,
+      dep.full_name AS departure_confirmer_name
     FROM out_office_requests oo
     JOIN users u ON oo.employee_id = u.id
     LEFT JOIN departments d ON u.department_id = d.id
     LEFT JOIN teams t ON u.team_id = t.id
     LEFT JOIN users app ON oo.approver_id = app.id
+    LEFT JOIN users dep ON oo.departure_confirmed_by = dep.id
     WHERE oo.id = $1
     LIMIT 1
   `;
@@ -185,7 +195,9 @@ export async function getPendingOutOfficeRequestsForApprover(
   if (!canApproveOutOfficeRequests(approver.role)) return [];
   const params: any[] = [approver.id];
   const pendingScope =
-    approver.role === "ADMIN" ? "TRUE" : "u.manager_id = $1";
+    approver.role === "ADMIN" || approver.role === "DIRECTOR"
+      ? "TRUE"
+      : "u.manager_id = $1";
 
   const sql = `
     SELECT 
@@ -200,6 +212,7 @@ export async function getPendingOutOfficeRequestsForApprover(
       TO_CHAR(oo.start_time, 'HH24:MI') AS start_time,
       TO_CHAR(oo.end_time, 'HH24:MI') AS end_time,
       oo.estimated_hours::float AS estimated_hours,
+      oo.request_kind,
       oo.reason_type,
       oo.reason,
       oo.status,
@@ -239,7 +252,9 @@ export async function getPendingOutOfficeApprovalCount(
   if (!canApproveOutOfficeRequests(approver.role)) return 0;
   const params: string[] = [approver.id];
   const pendingScope =
-    approver.role === "ADMIN" ? "TRUE" : "u.manager_id = $1";
+    approver.role === "ADMIN" || approver.role === "DIRECTOR"
+      ? "TRUE"
+      : "u.manager_id = $1";
   const result = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
        FROM out_office_requests oo JOIN users u ON oo.employee_id = u.id
@@ -254,7 +269,10 @@ export async function getPendingOutOfficeApprovalSummary(
 ): Promise<{ total: number }> {
   if (!canApproveOutOfficeRequests(approver.role)) return { total: 0 };
   const params: string[] = [approver.id];
-  const scope = approver.role === "ADMIN" ? "TRUE" : "u.manager_id = $1";
+  const scope =
+    approver.role === "ADMIN" || approver.role === "DIRECTOR"
+      ? "TRUE"
+      : "u.manager_id = $1";
   const result = await query<{ total: number }>(
     `SELECT COUNT(*)::int AS total
        FROM out_office_requests oo JOIN users u ON u.id=oo.employee_id
@@ -265,6 +283,43 @@ export async function getPendingOutOfficeApprovalSummary(
   return {
     total: Number(row?.total || 0),
   };
+}
+
+/** Hàng đợi các đơn được duyệt, chưa có thời điểm ra, dành cho Bảo vệ. */
+export async function getPendingOutOfficeDepartureConfirmations(
+  user: SafeUser,
+  pagination?: { limit: number; offset: number },
+): Promise<OutOfficeDetail[]> {
+  if (!canConfirmOutOfficeDepartures(user.role)) return [];
+  const params: unknown[] = [user.id];
+  if (pagination) params.push(Math.min(100, pagination.limit) + 1, Math.max(0, pagination.offset));
+  const result = await query<OutOfficeDetail>(
+    `SELECT oo.id, oo.employee_id, u.full_name AS employee_name, u.email AS employee_email,
+            COALESCE(NULLIF(BTRIM(u.position), ''), u.role) AS employee_role,
+            d.name AS department_name, t.name AS team_name,
+            TO_CHAR(oo.request_date, 'YYYY-MM-DD') AS request_date,
+            TO_CHAR(oo.start_time, 'HH24:MI') AS start_time, TO_CHAR(oo.end_time, 'HH24:MI') AS end_time,
+            oo.estimated_hours::float AS estimated_hours, oo.request_kind, oo.reason_type, oo.reason, oo.status,
+            oo.approver_id, app.full_name AS approver_name, oo.rejection_reason, oo.created_at, oo.updated_at
+       FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id
+       LEFT JOIN departments d ON u.department_id = d.id LEFT JOIN teams t ON u.team_id = t.id
+       LEFT JOIN users app ON app.id = oo.approver_id
+      WHERE oo.status = 'APPROVED' AND oo.request_kind IN ('OUTING', 'EARLY_DEPARTURE')
+        AND oo.actual_departure_at IS NULL AND oo.employee_id <> $1
+      ORDER BY oo.request_date ASC, oo.start_time ASC
+      ${pagination ? "LIMIT $2 OFFSET $3" : ""}`,
+    params,
+  );
+  return result.rows;
+}
+
+export async function getPendingOutOfficeDepartureConfirmationCount(user: SafeUser): Promise<number> {
+  if (!canConfirmOutOfficeDepartures(user.role)) return 0;
+  const result = await query<{ count: number }>(
+    "SELECT COUNT(*)::int AS count FROM out_office_requests WHERE status = 'APPROVED' AND actual_departure_at IS NULL AND employee_id <> $1",
+    [user.id],
+  );
+  return Number(result.rows[0]?.count || 0);
 }
 
 /** Hàng đợi toàn công ty các đơn đã duyệt, chờ xác nhận nhân viên đã về. */
@@ -293,6 +348,7 @@ export async function getPendingOutOfficeReturnConfirmations(
       TO_CHAR(oo.start_time, 'HH24:MI') AS start_time,
       TO_CHAR(oo.end_time, 'HH24:MI') AS end_time,
       oo.estimated_hours::float AS estimated_hours,
+      oo.request_kind,
       oo.reason_type,
       oo.reason,
       oo.status,
@@ -308,7 +364,9 @@ export async function getPendingOutOfficeReturnConfirmations(
     LEFT JOIN departments d ON u.department_id = d.id
     LEFT JOIN teams t ON u.team_id = t.id
     LEFT JOIN users app ON oo.approver_id = app.id
-    WHERE oo.status = 'APPROVED'
+      WHERE oo.status = 'APPROVED'
+      AND oo.request_kind = 'OUTING'
+      AND oo.actual_departure_at IS NOT NULL
       AND oo.employee_id <> $1
     ORDER BY oo.request_date ASC, oo.start_time ASC
     ${pagination ? `LIMIT $2 OFFSET $3` : ""}
@@ -324,7 +382,7 @@ export async function getPendingOutOfficeReturnConfirmationCount(
   const result = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
        FROM out_office_requests
-      WHERE status = 'APPROVED' AND employee_id <> $1`,
+      WHERE status = 'APPROVED' AND request_kind = 'OUTING' AND actual_departure_at IS NOT NULL AND employee_id <> $1`,
     [user.id],
   );
   return Number(result.rows[0]?.count || 0);
@@ -333,10 +391,15 @@ export async function getPendingOutOfficeReturnConfirmationCount(
 /** Allows Admin, another accountant, or the approver when the applicant is the sole accountant. */
 export async function canConfirmOutOfficeReturn(
   user: SafeUser,
-  request: Pick<OutOfficeDetail, "id" | "employee_id" | "approver_id" | "status">,
+  request: Pick<OutOfficeDetail, "id" | "employee_id" | "approver_id" | "status" | "request_kind">,
   applicantRole: string,
 ): Promise<boolean> {
-  if (request.status !== "APPROVED") return false;
+  if (request.status !== "APPROVED" || request.request_kind !== "OUTING") return false;
+  const departure = await query<{ confirmed: boolean }>(
+    "SELECT request_kind = 'OUTING' AND actual_departure_at IS NOT NULL AS confirmed FROM out_office_requests WHERE id = $1",
+    [request.id],
+  );
+  if (!departure.rows[0]?.confirmed) return false;
   if (user.role === "ADMIN") return user.id !== request.employee_id;
   if (user.role === "ACCOUNTANT") return user.id !== request.employee_id;
   if (
@@ -443,6 +506,7 @@ export async function getScopedOutOfficeRequests(
       TO_CHAR(oo.start_time, 'HH24:MI') AS start_time,
       TO_CHAR(oo.end_time, 'HH24:MI') AS end_time,
       oo.estimated_hours::float AS estimated_hours,
+      oo.request_kind,
       oo.reason_type,
       oo.reason,
       oo.status,

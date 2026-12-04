@@ -25,6 +25,7 @@ const employeeSchema = z.object({
     "ACCOUNTANT",
     "ADMIN",
     "DIRECTOR",
+    "SECURITY",
   ]),
   position: z.string().trim().max(150).optional(),
   departmentId: z.string().refine(isUuidOrEmpty),

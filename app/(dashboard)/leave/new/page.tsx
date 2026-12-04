@@ -6,6 +6,7 @@ import {
 import { redirect } from "next/navigation";
 import LeaveForm from "@/components/leave/leave-form";
 import { getEmployeeLeaveBalance } from "@/lib/admin/queries";
+import { getAllHolidays } from "@/lib/holidays/queries";
 
 export const metadata = {
   title: "Tạo đơn nghỉ phép | Tri Thức Việt",
@@ -24,7 +25,13 @@ export default async function NewLeavePage() {
       year: "numeric",
     }).format(new Date()),
   );
-  const leaveBalance = await getEmployeeLeaveBalance(user.id, currentYear);
+  const [leaveBalance, holidayRows] = await Promise.all([
+    getEmployeeLeaveBalance(user.id, currentYear),
+    getAllHolidays(),
+  ]);
+  const holidays = holidayRows
+    .filter((holiday) => holiday.is_active)
+    .map(({ start_date, end_date }) => ({ start_date, end_date }));
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -35,12 +42,12 @@ export default async function NewLeavePage() {
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
           Điền khoảng thời gian và lý do xin nghỉ. Hệ thống sẽ tự động tính số
           ngày làm việc (trừ Chủ Nhật và ngày lễ) và phân bổ luồng duyệt phù
-          hợp.
+          hợp theo thời lượng đơn và tổng nghỉ phép trong tháng.
         </p>
         {user.role === "DIRECTOR" && (
           <p className="mt-2 text-xs font-medium text-emerald-800">
             Đơn của Giám đốc được gửi người duyệt trong manager_id; một lần duyệt
-            là hoàn tất, kể cả đơn từ 2 ngày trở lên.
+            là hoàn tất, kể cả đơn trên 1 ngày.
           </p>
         )}
       </div>
@@ -71,7 +78,7 @@ export default async function NewLeavePage() {
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90">
-        <LeaveForm />
+        <LeaveForm holidays={holidays} />
       </div>
     </div>
   );

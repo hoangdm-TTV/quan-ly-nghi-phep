@@ -80,7 +80,7 @@ export default async function OutOfficeReturnConfirmationsPage({
                     {request.team_name ? ` · ${request.team_name}` : ""}
                   </p>
                 </div>
-                <OutOfficeStatusBadge status={request.status} />
+                <OutOfficeStatusBadge status={request.status} requestKind={request.request_kind} />
               </div>
 
               <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-3">

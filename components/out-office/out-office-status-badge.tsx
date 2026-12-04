@@ -1,11 +1,13 @@
-import { OutOfficeStatus } from "@/lib/out-office/workflow";
+import { OutOfficeRequestKind, OutOfficeStatus } from "@/lib/out-office/workflow";
 
 interface OutOfficeStatusBadgeProps {
   status: OutOfficeStatus;
+  requestKind?: OutOfficeRequestKind;
 }
 
 export default function OutOfficeStatusBadge({
   status,
+  requestKind = "OUTING",
 }: OutOfficeStatusBadgeProps) {
   const configs: Record<OutOfficeStatus, { label: string; className: string }> =
     {
@@ -14,8 +16,15 @@ export default function OutOfficeStatusBadge({
         className: "bg-amber-50 text-amber-700 border-amber-200",
       },
       APPROVED: {
-        label: "Đã duyệt - Chờ Kế toán xác nhận",
+        label:
+          requestKind === "EARLY_DEPARTURE"
+            ? "Đã duyệt - Chờ Bảo vệ xác nhận rời công ty"
+            : "Đã duyệt - Chờ xác nhận quy trình ra/về",
         className: "bg-blue-50 text-blue-700 border-blue-200",
+      },
+      RECORDED: {
+        label: "Đã ghi nhận - Không cần duyệt",
+        className: "bg-violet-50 text-violet-700 border-violet-200",
       },
       COMPLETED: {
         label: "Hoàn tất",

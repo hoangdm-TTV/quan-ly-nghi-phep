@@ -88,6 +88,7 @@ function EmployeeForm({
           <option value="TEAM_LEAD">Trưởng nhóm</option>
           <option value="MANAGER">Trưởng phòng</option>
           <option value="ACCOUNTANT">Kế toán</option>
+          <option value="SECURITY">Bảo vệ</option>
           {employee?.role === "ADMIN" && (
             <option value="ADMIN">Quản trị hệ thống</option>
           )}

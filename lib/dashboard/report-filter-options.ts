@@ -52,7 +52,8 @@ export const outOfficeReportStatusOptions: {
 }[] = [
   { value: "ALL", label: "Tất cả trạng thái" },
   { value: "PENDING", label: "Chờ duyệt" },
-  { value: "APPROVED", label: "Chờ Kế toán xác nhận" },
+  { value: "APPROVED", label: "Chờ xác nhận ra/về" },
+  { value: "RECORDED", label: "Đã ghi nhận (không cần duyệt)" },
   { value: "COMPLETED", label: "Hoàn tất" },
   { value: "REJECTED", label: "Từ chối" },
   { value: "CANCELLED", label: "Đã hủy" },

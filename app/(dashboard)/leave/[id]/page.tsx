@@ -17,6 +17,7 @@ import PendingLeaveEditor from "@/components/leave/pending-request-editor";
 import RequestHistoryTimeline from "@/components/requests/request-history-timeline";
 import { getRequestChangeHistory } from "@/lib/admin/queries";
 import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
+import { formatLeavePeriod } from "@/lib/leave/day-part";
 import Link from "next/link";
 import {
   Calendar,
@@ -77,7 +78,7 @@ export default async function LeaveDetailPage({
         currentUser,
         applicant,
         request.status,
-        request.duration_days,
+        request.requires_director_approval,
         directorDirectApproval,
       );
   const canApproveNow = approvalEvaluation.allowed;
@@ -252,13 +253,24 @@ export default async function LeaveDetailPage({
                 </span>
               </div>
               <div className="flex items-center justify-between">
+                <span className="text-slate-500">Buổi nghỉ:</span>
+                <span className="text-slate-700">
+                  {formatLeavePeriod(
+                    request.start_date,
+                    request.end_date,
+                    request.start_day_part,
+                    request.end_day_part,
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
                 <span className="text-slate-500">Quy trình duyệt:</span>
                 <span className="text-slate-700">
                   {applicant.role === "DIRECTOR"
                     ? "manager_id duyệt một lần; không có bước Giám đốc tự duyệt"
-                    : request.duration_days < 2
-                      ? "1 cấp: Trưởng phòng (Giám đốc có nhánh duyệt trực tiếp dự phòng)"
-                      : "Trưởng phòng → Giám đốc, hoặc Giám đốc duyệt trực tiếp để bỏ qua Trưởng phòng"}
+                    : request.requires_director_approval
+                      ? "Trưởng phòng → Giám đốc, hoặc Giám đốc duyệt trực tiếp (do số ngày nghỉ hoặc tổng nghỉ trong tháng)"
+                      : "1 cấp: Trưởng phòng (Giám đốc có nhánh duyệt trực tiếp dự phòng)"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -297,6 +309,8 @@ export default async function LeaveDetailPage({
             id: request.id,
             start_date: request.start_date,
             end_date: request.end_date,
+            start_day_part: request.start_day_part,
+            end_day_part: request.end_day_part,
             contact_phone: request.contact_phone,
             reason: request.reason,
           }}

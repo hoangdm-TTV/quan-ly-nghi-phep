@@ -2,6 +2,7 @@ import "server-only";
 import { createECDH } from "crypto";
 import webpush from "web-push";
 import { query } from "@/lib/db/pool";
+import { formatLeavePeriod } from "@/lib/leave/day-part";
 import { createInAppNotifications } from "@/lib/notifications/in-app";
 
 type PushPayload = { title: string; body: string; url: string };
@@ -125,10 +126,10 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
     employee_role: string;
     manager_id: string | null;
     status: string;
-    duration_days: number;
+    requires_director_approval: boolean;
   }>(
     `SELECT lr.employee_id, u.role AS employee_role, u.manager_id, lr.status,
-            lr.duration_days::float AS duration_days
+            lr.requires_director_approval
        FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE lr.id = $1`,
     [requestId],
   );
@@ -162,7 +163,7 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
 
     if (
       request.status === "PENDING" &&
-      request.duration_days >= 2 &&
+      request.requires_director_approval &&
       request.employee_role !== "DIRECTOR"
     ) {
       const directors = await query<{ id: string }>(
@@ -179,8 +180,8 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
         ]),
       );
       notification = {
-        title: "Đơn nghỉ phép từ 2 ngày đang chờ duyệt",
-        body: "Manager có thể duyệt cấp 1; Giám đốc cũng có thể duyệt trực tiếp để bỏ qua bước Manager.",
+        title: "Đơn nghỉ phép cần Giám đốc duyệt",
+        body: "Đơn cần Giám đốc duyệt theo số ngày nghỉ hoặc tổng ngày nghỉ trong tháng; Giám đốc có thể duyệt trực tiếp.",
         url: `/leave/${requestId}`,
       };
     } else if (request.status === "PENDING" && request.employee_role === "DIRECTOR") {
@@ -308,20 +309,25 @@ export async function notifyOutOfficeRequester(
   requestId: string,
   status: "APPROVED" | "COMPLETED" | "REJECTED",
 ) {
-  const result = await query<{ employee_id: string }>(
-    "SELECT employee_id FROM out_office_requests WHERE id = $1",
+  const result = await query<{ employee_id: string; request_kind: string }>(
+    "SELECT employee_id, request_kind FROM out_office_requests WHERE id = $1",
     [requestId],
   );
   const employeeId = result.rows[0]?.employee_id;
   if (!employeeId) return;
+  const isEarlyDeparture = result.rows[0].request_kind === "EARLY_DEPARTURE";
   const messages = {
     APPROVED: [
-      "Đơn ra ngoài đã được duyệt",
-      "Khi bạn quay lại, Kế toán sẽ xác nhận hoàn tất đơn.",
+      isEarlyDeparture ? "Đơn về sớm đã được duyệt" : "Đơn ra ngoài đã được duyệt",
+      isEarlyDeparture
+        ? "Khi rời công ty, xuất trình đơn cho Bảo vệ xác nhận giờ thực tế."
+        : "Khi bắt đầu ra, hãy xuất trình đơn cho Bảo vệ để ghi nhận giờ thực tế. Kế toán xác nhận khi bạn quay lại.",
     ],
     COMPLETED: [
-      "Đơn ra ngoài đã hoàn tất",
-      "Kế toán đã xác nhận bạn quay lại làm việc.",
+      isEarlyDeparture ? "Đơn về sớm đã hoàn tất" : "Đơn ra ngoài đã hoàn tất",
+      isEarlyDeparture
+        ? "Bảo vệ đã xác nhận thời điểm bạn rời công ty."
+        : "Kế toán đã xác nhận bạn quay lại làm việc.",
     ],
     REJECTED: [
       "Đơn ra ngoài bị từ chối",
@@ -342,7 +348,71 @@ export async function notifyOutOfficeRequester(
   ]);
 }
 
-/** Báo cho Kế toán xác nhận đơn ra ngoài vừa được duyệt. */
+/** Báo Bảo vệ xác nhận thời điểm khởi hành sau khi đơn được duyệt. */
+export async function notifyOutOfficeSecurityOfApprovedRequest(requestId: string): Promise<void> {
+  const result = await query<{ id: string }>(
+    `SELECT id FROM users WHERE role = 'SECURITY' AND is_active = TRUE AND employment_status = 'ACTIVE'`,
+  );
+  const recipientIds = result.rows.map(({ id }) => id);
+  if (!recipientIds.length) return;
+  const notification = {
+    title: "Đơn ra ngoài chờ Bảo vệ xác nhận",
+    body: "Đơn đã được duyệt; vui lòng ghi nhận thời điểm nhân viên thực tế bắt đầu ra ngoài.",
+    url: `/out-office/${requestId}`,
+  };
+  await Promise.all([
+    sendPushToUsers(recipientIds, notification),
+    createInAppNotifications(recipientIds, { ...notification, type: "OUT_OFFICE_DEPARTURE_CONFIRMATION" })
+      .catch((error) => console.error("[In-App Security Notification Error]", error)),
+  ]);
+}
+
+/** Báo quản lý để nắm thông tin đi muộn; đây không phải yêu cầu phê duyệt. */
+export async function notifyOutOfficeLateArrival(requestId: string): Promise<void> {
+  const result = await query<{
+    employee_id: string;
+    employee_name: string;
+    manager_id: string | null;
+    request_date: string;
+    end_time: string;
+  }>(
+    `SELECT oo.employee_id, u.full_name AS employee_name, u.manager_id,
+            to_char(oo.request_date, 'DD/MM/YYYY') AS request_date,
+            to_char(oo.end_time, 'HH24:MI') AS end_time
+       FROM out_office_requests oo
+       JOIN users u ON u.id = oo.employee_id
+      WHERE oo.id = $1 AND oo.request_kind = 'LATE_ARRIVAL' AND oo.status = 'RECORDED'`,
+    [requestId],
+  );
+  const request = result.rows[0];
+  if (!request) return;
+
+  let recipients: string[] = [];
+  if (request.manager_id && request.manager_id !== request.employee_id) {
+    const manager = await query<{ id: string }>(
+      `SELECT id FROM users WHERE id = $1 AND is_active = TRUE AND employment_status = 'ACTIVE'`,
+      [request.manager_id],
+    );
+    recipients = manager.rows.map(({ id }) => id);
+  }
+  if (!recipients.length) recipients = await getActiveDirectorIds([request.employee_id]);
+  if (!recipients.length) return;
+
+  const notification = {
+    title: `${request.employee_name} khai báo đi muộn`,
+    body: `Giờ đến làm ${request.end_time}, ngày ${request.request_date}. Chỉ để nắm thông tin, không cần duyệt.`,
+    url: `/out-office/${requestId}`,
+  };
+  await Promise.all([
+    sendPushToUsers(recipients, notification),
+    createInAppNotifications(recipients, {
+      ...notification,
+      type: "OUT_OFFICE_LATE_ARRIVAL",
+    }).catch((error) => console.error("[In-App Late Arrival Notification Error]", error)),
+  ]);
+}
+
+/** Báo cho Kế toán khi Bảo vệ đã ghi nhận nhân viên bắt đầu ra ngoài. */
 export async function notifyOutOfficeAccountantsOfReturnConfirmation(
   requestId: string,
 ): Promise<void> {
@@ -354,7 +424,8 @@ export async function notifyOutOfficeAccountantsOfReturnConfirmation(
     `SELECT oo.employee_id, u.role AS employee_role, oo.approver_id
        FROM out_office_requests oo
        JOIN users u ON u.id = oo.employee_id
-      WHERE oo.id = $1 AND oo.status = 'APPROVED'`,
+      WHERE oo.id = $1 AND oo.request_kind = 'OUTING'
+        AND oo.status = 'APPROVED' AND oo.actual_departure_at IS NOT NULL`,
     [requestId],
   );
   const request = result.rows[0];
@@ -388,8 +459,8 @@ export async function notifyOutOfficeAccountantsOfReturnConfirmation(
   if (!recipientIds.length) return;
 
   const notification = {
-    title: "Đơn ra ngoài chờ Kế toán xác nhận",
-    body: "Đơn đã được duyệt; vui lòng xác nhận nhân viên đã quay lại làm việc.",
+    title: "Đơn ra ngoài chờ Kế toán xác nhận đã về",
+    body: "Bảo vệ đã xác nhận nhân viên bắt đầu ra ngoài; vui lòng xác nhận khi nhân viên quay lại làm việc.",
     url: `/out-office/${requestId}`,
   };
   await Promise.all([
@@ -429,12 +500,16 @@ export async function notifyDirectorsOfNewLeave(
     manager_id: string | null;
     status: string;
     duration_days: number;
-    day_part: string;
+    requires_director_approval: boolean;
+    start_day_part: "MORNING" | "AFTERNOON";
+    end_day_part: "MORNING" | "AFTERNOON";
     start_date: string;
     end_date: string;
   }>(
     `SELECT lr.employee_id, u.full_name, u.role AS employee_role, u.manager_id,
-            lr.status, lr.duration_days::float AS duration_days, lr.day_part,
+            lr.status, lr.duration_days::float AS duration_days,
+            lr.requires_director_approval,
+            lr.start_day_part, lr.end_day_part,
             to_char(lr.start_date, 'DD/MM/YYYY') AS start_date,
             to_char(lr.end_date, 'DD/MM/YYYY') AS end_date
        FROM leave_requests lr JOIN users u ON u.id = lr.employee_id
@@ -444,10 +519,10 @@ export async function notifyDirectorsOfNewLeave(
   const request = result.rows[0];
   if (!request) return;
 
-  // Đơn từ 2 ngày của nhân viên: Giám đốc đã nhận thông báo cần duyệt.
+  // Đơn cần Giám đốc của nhân viên: Giám đốc đã nhận thông báo cần duyệt.
   if (
     request.status === "PENDING" &&
-    request.duration_days >= 2 &&
+    request.requires_director_approval &&
     request.employee_role !== "DIRECTOR"
   ) {
     return;
@@ -460,19 +535,19 @@ export async function notifyDirectorsOfNewLeave(
   if (!recipientIds.length) return;
 
   const duration = String(request.duration_days).replace(".", ",");
-  const dayPart =
-    request.day_part === "MORNING"
-      ? " (buổi sáng)"
-      : request.day_part === "AFTERNOON"
-        ? " (buổi chiều)"
-        : "";
   const period =
     request.start_date === request.end_date
       ? request.start_date
       : `${request.start_date} – ${request.end_date}`;
+  const leavePeriod = formatLeavePeriod(
+    request.start_date,
+    request.end_date,
+    request.start_day_part,
+    request.end_day_part,
+  );
   const notification = {
     title: `${request.full_name} vừa tạo đơn nghỉ phép`,
-    body: `${duration} ngày${dayPart}, ${period}`,
+    body: `${duration} ngày (${leavePeriod}), ${period}`,
     url: `/leave/${requestId}`,
   };
   await Promise.all([

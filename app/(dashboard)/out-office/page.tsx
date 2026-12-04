@@ -308,12 +308,19 @@ export default async function OutOfficeListPage({
                     </span>
                   </p>
                 </div>
-                <OutOfficeStatusBadge status={r.status} />
+                <div className="flex flex-col items-end gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    {r.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : r.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}
+                  </span>
+                  <OutOfficeStatusBadge status={r.status} requestKind={r.request_kind} />
+                </div>
               </div>
               <p className="mt-2 line-clamp-2 text-sm text-slate-600">
-                <span className="font-semibold text-slate-700">
-                  {r.reason_type === "WORK" ? "Việc công" : "Việc riêng"}:
-                </span>{" "}
+                {r.request_kind === "OUTING" && (
+                  <span className="font-semibold text-slate-700">
+                    {r.reason_type === "WORK" ? "Việc công" : "Việc riêng"}:{" "}
+                  </span>
+                )}
                 {r.reason || "—"}
               </p>
               <div className="mt-3 flex justify-end">
@@ -370,7 +377,7 @@ export default async function OutOfficeListPage({
                   )}
                   <th className="px-5 py-3.5">Ngày ra ngoài</th>
                   <th className="px-5 py-3.5">Khung giờ</th>
-                  <th className="px-5 py-3.5">Mục đích</th>
+                  <th className="px-5 py-3.5">Loại / lý do</th>
                   <th className="px-5 py-3.5">Trạng thái</th>
                   <th className="px-5 py-3.5 text-right">Thao tác</th>
                 </tr>
@@ -414,7 +421,7 @@ export default async function OutOfficeListPage({
                       <span className="flex max-w-[12rem] items-center gap-1 sm:max-w-xs">
                         <Briefcase className="w-3 h-3 text-slate-400 shrink-0" />
                         <span className="shrink-0 font-semibold text-slate-700">
-                          {r.reason_type === "WORK"
+                          {r.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : r.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : r.reason_type === "WORK"
                             ? "Việc công"
                             : "Việc riêng"}
                           :
@@ -423,7 +430,7 @@ export default async function OutOfficeListPage({
                       </span>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
-                      <OutOfficeStatusBadge status={r.status} />
+                      <OutOfficeStatusBadge status={r.status} requestKind={r.request_kind} />
                     </td>
                     <td className="px-5 py-4 text-right whitespace-nowrap">
                       <Link

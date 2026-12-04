@@ -4,11 +4,13 @@ import {
   canApproveWorkflowRequests,
   canApproveOutOfficeRequests,
   canConfirmOutOfficeReturns,
+  canConfirmOutOfficeDepartures,
 } from "@/lib/auth/roles";
 import { getPendingLeaveApprovalCount } from "@/lib/leave/queries";
 import {
   getPendingOutOfficeApprovalCount,
   getPendingOutOfficeReturnConfirmationCount,
+  getPendingOutOfficeDepartureConfirmationCount,
 } from "@/lib/out-office/queries";
 
 export default async function DashboardLayout({
@@ -21,6 +23,7 @@ export default async function DashboardLayout({
     pendingLeaveCount,
     pendingOutOfficeCount,
     pendingOutOfficeReturnCount,
+    pendingOutOfficeDepartureCount,
   ] = await Promise.all([
     canApproveWorkflowRequests(user.role)
       ? getPendingLeaveApprovalCount(user)
@@ -31,6 +34,9 @@ export default async function DashboardLayout({
     canConfirmOutOfficeReturns(user.role)
       ? getPendingOutOfficeReturnConfirmationCount(user)
       : Promise.resolve(0),
+    canConfirmOutOfficeDepartures(user.role)
+      ? getPendingOutOfficeDepartureConfirmationCount(user)
+      : Promise.resolve(0),
   ]);
 
   return (
@@ -40,6 +46,7 @@ export default async function DashboardLayout({
         leave: pendingLeaveCount,
         outOffice: pendingOutOfficeCount,
         outOfficeReturns: pendingOutOfficeReturnCount,
+        outOfficeDepartures: pendingOutOfficeDepartureCount,
       }}
     >
       {children}

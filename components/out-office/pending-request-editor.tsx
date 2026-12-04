@@ -7,6 +7,7 @@ import {
   cancelPendingOutOfficeRequestAction,
   updatePendingOutOfficeRequestAction,
 } from "@/lib/out-office/actions";
+import type { OutOfficeReasonType } from "@/lib/out-office/workflow";
 
 function SaveButton() {
   const { pending } = useFormStatus();
@@ -28,7 +29,8 @@ export default function PendingOutOfficeEditor({
     request_date: string;
     start_time: string;
     end_time: string;
-    reason_type: "WORK" | "PERSONAL";
+    request_kind: "OUTING" | "LATE_ARRIVAL" | "EARLY_DEPARTURE";
+    reason_type: OutOfficeReasonType;
     reason: string | null;
   };
 }) {
@@ -50,7 +52,7 @@ export default function PendingOutOfficeEditor({
     <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
       <div>
         <h3 className="text-sm font-bold text-amber-950">
-          Chỉnh sửa hoặc hủy đơn
+          Chỉnh sửa hoặc hủy {request.request_kind === "EARLY_DEPARTURE" ? "đơn về sớm" : "đơn ra ngoài"}
         </h3>
         <p className="mt-1 text-xs text-amber-900">
           Chỉ áp dụng khi đơn còn đang chờ duyệt. Chỉnh sửa được lưu vào lịch
@@ -69,17 +71,21 @@ export default function PendingOutOfficeEditor({
             className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
           />
         </label>
-        <label className="text-xs font-semibold text-slate-700">
-          Mục đích
-          <select
-            name="reasonType"
-            defaultValue={request.reason_type}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
-          >
-            <option value="WORK">Việc công</option>
-            <option value="PERSONAL">Việc riêng</option>
-          </select>
-        </label>
+        {request.request_kind === "OUTING" ? (
+          <label className="text-xs font-semibold text-slate-700">
+            Mục đích
+            <select
+              name="reasonType"
+              defaultValue={
+                request.reason_type === "PERSONAL" ? "PERSONAL" : "WORK"
+              }
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+            >
+              <option value="WORK">Việc công</option>
+              <option value="PERSONAL">Việc riêng</option>
+            </select>
+          </label>
+        ) : null}
         <label className="text-xs font-semibold text-slate-700">
           Từ giờ
           <input
@@ -91,14 +97,16 @@ export default function PendingOutOfficeEditor({
           />
         </label>
         <label className="text-xs font-semibold text-slate-700">
-          Đến giờ
+          {request.request_kind === "EARLY_DEPARTURE" ? "Giờ kết thúc làm (cố định)" : "Đến giờ"}
           <input
             required
             type="time"
             name="endTime"
             defaultValue={request.end_time}
+            disabled={request.request_kind === "EARLY_DEPARTURE"}
             className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
           />
+          {request.request_kind === "EARLY_DEPARTURE" && <input type="hidden" name="endTime" value="18:00" />}
         </label>
         <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
           Lý do

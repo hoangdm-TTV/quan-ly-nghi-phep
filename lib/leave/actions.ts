@@ -14,7 +14,9 @@ import {
   getSafeUserById,
   hasActiveManagerForDepartment,
 } from "@/lib/db/queries/users";
-import { calculateWorkingDaysWithHolidays } from "./calculator";
+import { calculateLeaveDurationWithHolidays } from "./calculator";
+import { getLegacyLeaveDayPart } from "./day-part";
+import { requiresDirectorApprovalForLeave } from "./monthly-approval";
 import {
   evaluateLeaveApproval,
   evaluateLeaveRejection,
@@ -39,7 +41,8 @@ const createLeaveSchema = z.object({
   endDate: z
     .string()
     .refine(isRealDate, "Ngày kết thúc không hợp lệ (YYYY-MM-DD)"),
-  dayPart: z.enum(["FULL_DAY", "MORNING", "AFTERNOON"]).default("FULL_DAY"),
+  startDayPart: z.enum(["MORNING", "AFTERNOON"]).default("MORNING"),
+  endDayPart: z.enum(["MORNING", "AFTERNOON"]).default("AFTERNOON"),
   replacementUserId: z.string().uuid().optional().or(z.literal("")),
   handoverNote: z
     .string()
@@ -90,6 +93,8 @@ const editLeaveSchema = z.object({
   endDate: z
     .string()
     .refine(isRealDate, "Ngày kết thúc không hợp lệ (YYYY-MM-DD)"),
+  startDayPart: z.enum(["MORNING", "AFTERNOON"]).default("MORNING"),
+  endDayPart: z.enum(["MORNING", "AFTERNOON"]).default("AFTERNOON"),
   contactPhone: z
     .string()
     .trim()
@@ -315,7 +320,8 @@ export async function createLeaveRequestAction(
   // 2. Validate dữ liệu đầu vào
   const rawStartDate = formData.get("startDate");
   const rawEndDate = formData.get("endDate");
-  const rawDayPart = formData.get("dayPart") || "FULL_DAY";
+  const rawStartDayPart = formData.get("startDayPart") || "MORNING";
+  const rawEndDayPart = formData.get("endDayPart") || "AFTERNOON";
   const rawReplacementUserId = formData.get("replacementUserId") || "";
   const rawHandoverNote = formData.get("handoverNote") || "";
   const rawContactPhone = formData.get("contactPhone");
@@ -324,7 +330,8 @@ export async function createLeaveRequestAction(
   const validated = createLeaveSchema.safeParse({
     startDate: rawStartDate,
     endDate: rawEndDate,
-    dayPart: rawDayPart,
+    startDayPart: rawStartDayPart,
+    endDayPart: rawEndDayPart,
     replacementUserId: rawReplacementUserId,
     handoverNote: rawHandoverNote,
     contactPhone: rawContactPhone,
@@ -340,7 +347,8 @@ export async function createLeaveRequestAction(
   const {
     startDate,
     endDate,
-    dayPart,
+    startDayPart,
+    endDayPart,
     replacementUserId,
     handoverNote,
     contactPhone,
@@ -349,10 +357,12 @@ export async function createLeaveRequestAction(
   if (endDate < startDate)
     return { error: "Ngày kết thúc không được trước ngày bắt đầu." };
 
-  if (dayPart !== "FULL_DAY" && startDate !== endDate) {
-    return {
-      error: "Nghỉ buổi sáng hoặc buổi chiều chỉ áp dụng trong một ngày.",
-    };
+  if (
+    startDate === endDate &&
+    startDayPart === "AFTERNOON" &&
+    endDayPart === "MORNING"
+  ) {
+    return { error: "Buổi kết thúc không thể trước buổi bắt đầu." };
   }
   if (replacementUserId === currentUser.id) {
     return { error: "Người thay thế phải là một nhân viên khác." };
@@ -361,7 +371,12 @@ export async function createLeaveRequestAction(
   // 3. Tính số ngày nghỉ làm việc thực tế ở Server (trừ Chủ Nhật và ngày lễ)
   let durationDays: number;
   try {
-    durationDays = await calculateWorkingDaysWithHolidays(startDate, endDate);
+    durationDays = await calculateLeaveDurationWithHolidays(
+      startDate,
+      endDate,
+      startDayPart,
+      endDayPart,
+    );
   } catch {
     return { error: "Khoảng ngày không hợp lệ." };
   }
@@ -369,11 +384,16 @@ export async function createLeaveRequestAction(
   if (durationDays <= 0) {
     return {
       error:
-        "Khoảng thời gian bạn chọn không có ngày làm việc nào (toàn bộ rơi vào ngày Chủ Nhật hoặc ngày lễ).",
+        "Khoảng thời gian bạn chọn không có ngày làm việc hợp lệ hoặc buổi kết thúc trước buổi bắt đầu.",
     };
   }
-
-  const effectiveDuration = dayPart === "FULL_DAY" ? durationDays : 0.5;
+  const dayPart = getLegacyLeaveDayPart(
+    startDate,
+    endDate,
+    startDayPart,
+    endDayPart,
+  );
+  const effectiveDuration = durationDays;
 
   const signing = await resolveSignerSignature(
     currentUser.id,
@@ -407,6 +427,18 @@ export async function createLeaveRequestAction(
           "Bạn đã có một đơn nghỉ phép khác đang chờ xử lý hoặc đã duyệt trong khoảng thời gian này.",
       };
     }
+
+    const requiresDirectorApproval = await requiresDirectorApprovalForLeave(
+      client,
+      {
+        employeeId: currentUser.id,
+        startDate,
+        endDate,
+        startDayPart,
+        endDayPart,
+        durationDays: effectiveDuration,
+      },
+    );
 
     const leaveYear = Number(startDate.slice(0, 4));
     const balanceResult = await client.query<{
@@ -445,14 +477,17 @@ export async function createLeaveRequestAction(
 
     const insertResult = await client.query<{ id: string }>(
       `INSERT INTO leave_requests
-        (employee_id, start_date, end_date, duration_days, day_part, replacement_user_id, handover_note, contact_phone, reason, status)
-       VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::uuid, NULLIF($7, ''), $8, $9, 'PENDING') RETURNING id`,
+        (employee_id, start_date, end_date, duration_days, day_part, start_day_part, end_day_part, requires_director_approval, replacement_user_id, handover_note, contact_phone, reason, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, '')::uuid, NULLIF($10, ''), $11, $12, 'PENDING') RETURNING id`,
       [
         currentUser.id,
         startDate,
         endDate,
         effectiveDuration,
         dayPart,
+        startDayPart,
+        endDayPart,
+        requiresDirectorApproval,
         replacementUserId || "",
         handoverNote?.trim() || "",
         contactPhone,
@@ -472,6 +507,9 @@ export async function createLeaveRequestAction(
           end_date: endDate,
           duration_days: effectiveDuration,
           day_part: dayPart,
+          start_day_part: startDayPart,
+          end_day_part: endDayPart,
+          requires_director_approval: requiresDirectorApproval,
           replacement_user_id: replacementUserId || null,
           handover_note: handoverNote?.trim() || null,
           contact_phone: contactPhone,
@@ -544,7 +582,7 @@ export async function approveLeaveRequestAction(
 
     // 1. Khóa hàng FOR UPDATE để chống thao tác đồng thời (race condition)
     const selectRes = await client.query(
-      `SELECT id, employee_id, status, duration_days::float AS duration_days 
+      `SELECT id, employee_id, status, requires_director_approval
        FROM leave_requests 
        WHERE id = $1 
        FOR UPDATE`,
@@ -574,7 +612,7 @@ export async function approveLeaveRequestAction(
       currentUser,
       applicant,
       leaveRequest.status as LeaveStatus,
-      leaveRequest.duration_days,
+      leaveRequest.requires_director_approval,
       directorDirectApproval,
     );
 
@@ -684,7 +722,7 @@ export async function rejectLeaveRequestAction(
 
     // 1. Khóa hàng FOR UPDATE
     const selectRes = await client.query(
-      `SELECT id, employee_id, status, duration_days::float AS duration_days 
+      `SELECT id, employee_id, status, requires_director_approval
        FROM leave_requests 
        WHERE id = $1 
        FOR UPDATE`,
@@ -714,7 +752,7 @@ export async function rejectLeaveRequestAction(
       currentUser,
       applicant,
       leaveRequest.status as LeaveStatus,
-      leaveRequest.duration_days,
+      leaveRequest.requires_director_approval,
       directorDirectApproval,
     );
 
@@ -770,6 +808,8 @@ export async function updatePendingLeaveRequestAction(
     requestId: formData.get("requestId"),
     startDate: formData.get("startDate"),
     endDate: formData.get("endDate"),
+    startDayPart: formData.get("startDayPart") || "MORNING",
+    endDayPart: formData.get("endDayPart") || "AFTERNOON",
     contactPhone: formData.get("contactPhone"),
     reason: formData.get("reason"),
   });
@@ -777,17 +817,42 @@ export async function updatePendingLeaveRequestAction(
     return {
       error: parsed.error.errors[0]?.message || "Thông tin đơn không hợp lệ.",
     };
-  const { requestId, startDate, endDate, contactPhone, reason } = parsed.data;
+  const {
+    requestId,
+    startDate,
+    endDate,
+    startDayPart,
+    endDayPart,
+    contactPhone,
+    reason,
+  } = parsed.data;
   if (endDate < startDate)
     return { error: "Ngày kết thúc không được trước ngày bắt đầu." };
+  if (
+    startDate === endDate &&
+    startDayPart === "AFTERNOON" &&
+    endDayPart === "MORNING"
+  )
+    return { error: "Buổi kết thúc không thể trước buổi bắt đầu." };
   let durationDays: number;
   try {
-    durationDays = await calculateWorkingDaysWithHolidays(startDate, endDate);
+    durationDays = await calculateLeaveDurationWithHolidays(
+      startDate,
+      endDate,
+      startDayPart,
+      endDayPart,
+    );
   } catch {
     return { error: "Khoảng ngày không hợp lệ." };
   }
   if (durationDays <= 0)
     return { error: "Khoảng ngày không có ngày làm việc." };
+  const dayPart = getLegacyLeaveDayPart(
+    startDate,
+    endDate,
+    startDayPart,
+    endDayPart,
+  );
 
   const client = await pool.connect();
   try {
@@ -795,7 +860,8 @@ export async function updatePendingLeaveRequestAction(
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [user.id]);
     const currentResult = await client.query(
       `SELECT id, employee_id, status, start_date::text AS start_date, end_date::text AS end_date,
-              duration_days::float AS duration_days, contact_phone, reason
+              duration_days::float AS duration_days, day_part, start_day_part, end_day_part,
+              contact_phone, reason
          FROM leave_requests WHERE id = $1 FOR UPDATE`,
       [requestId],
     );
@@ -818,6 +884,18 @@ export async function updatePendingLeaveRequestAction(
       await client.query("ROLLBACK");
       return { error: "Khoảng ngày mới bị trùng với một đơn khác." };
     }
+    const requiresDirectorApproval = await requiresDirectorApprovalForLeave(
+      client,
+      {
+        employeeId: user.id,
+        startDate,
+        endDate,
+        startDayPart,
+        endDayPart,
+        durationDays,
+        excludeRequestId: requestId,
+      },
+    );
     const year = Number(startDate.slice(0, 4));
     const balance = await client.query<{
       entitled_days: number;
@@ -841,8 +919,23 @@ export async function updatePendingLeaveRequestAction(
       };
     }
     await client.query(
-      `UPDATE leave_requests SET start_date = $1, end_date = $2, duration_days = $3, contact_phone = $4, reason = $5, updated_at = NOW() WHERE id = $6`,
-      [startDate, endDate, durationDays, contactPhone, reason, requestId],
+      `UPDATE leave_requests
+          SET start_date = $1, end_date = $2, duration_days = $3, day_part = $4,
+              start_day_part = $5, end_day_part = $6, requires_director_approval = $7,
+              contact_phone = $8, reason = $9, updated_at = NOW()
+        WHERE id = $10`,
+      [
+        startDate,
+        endDate,
+        durationDays,
+        dayPart,
+        startDayPart,
+        endDayPart,
+        requiresDirectorApproval,
+        contactPhone,
+        reason,
+        requestId,
+      ],
     );
     await refreshApplicantSignature(client, "LEAVE", requestId, user.id);
     await client.query(
@@ -856,6 +949,10 @@ export async function updatePendingLeaveRequestAction(
           start_date: startDate,
           end_date: endDate,
           duration_days: durationDays,
+          day_part: dayPart,
+          start_day_part: startDayPart,
+          end_day_part: endDayPart,
+          requires_director_approval: requiresDirectorApproval,
           contact_phone: contactPhone,
           reason,
         }),

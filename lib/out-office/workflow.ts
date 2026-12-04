@@ -1,7 +1,8 @@
 import { SafeUser } from "@/lib/types/user";
 
-export type OutOfficeStatus = "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED" | "CANCELLED";
-export type OutOfficeReasonType = "WORK" | "PERSONAL";
+export type OutOfficeStatus = "PENDING" | "APPROVED" | "RECORDED" | "REJECTED" | "COMPLETED" | "CANCELLED";
+export type OutOfficeRequestKind = "OUTING" | "LATE_ARRIVAL" | "EARLY_DEPARTURE";
+export type OutOfficeReasonType = "WORK" | "PERSONAL" | "NOT_APPLICABLE";
 export type OutOfficeEvaluation = {
   allowed: boolean;
   reason?: string;
@@ -9,7 +10,7 @@ export type OutOfficeEvaluation = {
   action?: "APPROVED_LEAD" | "APPROVED_DIRECTOR" | "APPROVED_ADMIN" | "REJECTED";
 };
 
-/** Một đơn ra ngoài chỉ có một người duyệt, lấy từ users.manager_id. */
+/** Manager duyệt theo phân công; Director và ADMIN có thể duyệt đè. */
 export function evaluateOutOfficeApproval(
   approver: SafeUser,
   applicant: SafeUser,
@@ -26,13 +27,20 @@ export function evaluateOutOfficeApproval(
         action: "APPROVED_ADMIN",
       };
     }
+    if (approver.role === "DIRECTOR") {
+      return {
+        allowed: true,
+        nextStatus: "APPROVED",
+        action: "APPROVED_DIRECTOR",
+      };
+    }
     if (applicant.manager_id !== approver.id) {
       return { allowed: false, reason: "Đơn này không được gán cho bạn phê duyệt." };
     }
     return {
       allowed: true,
       nextStatus: "APPROVED",
-      action: approver.role === "DIRECTOR" ? "APPROVED_DIRECTOR" : "APPROVED_LEAD",
+      action: "APPROVED_LEAD",
     };
   }
   return { allowed: false, reason: `Đơn đang ở trạng thái "${currentStatus}", không thể thực hiện phê duyệt.` };
@@ -46,7 +54,7 @@ export function evaluateOutOfficeRejection(
   if (approver.id === applicant.id) {
     return { allowed: false, reason: "Bạn không thể từ chối đơn của chính mình." };
   }
-  if (approver.role === "ADMIN") {
+  if (approver.role === "ADMIN" || approver.role === "DIRECTOR") {
     return currentStatus === "PENDING"
       ? { allowed: true }
       : { allowed: false, reason: `Không thể từ chối đơn đang ở trạng thái "${currentStatus}".` };

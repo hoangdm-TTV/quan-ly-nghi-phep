@@ -98,6 +98,7 @@ export async function GET(request: NextRequest) {
             )
           )
         WHERE oo.status = 'APPROVED'
+          AND oo.actual_departure_at IS NOT NULL
           AND oo.updated_at < NOW() - INTERVAL '24 hours'
           AND NOT EXISTS (
             SELECT 1 FROM reminder_dispatches rd

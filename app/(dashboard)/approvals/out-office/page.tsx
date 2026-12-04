@@ -60,7 +60,9 @@ export default async function ApprovalsOutOfficePage({
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             {user.role === "ADMIN"
               ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ, trừ đơn của chính mình."
-              : "Chỉ các đơn chờ quản lý trực tiếp duyệt mới xuất hiện tại đây. Sau khi nhân viên quay lại, Kế toán sẽ xác nhận hoàn tất."}
+              : user.role === "DIRECTOR"
+                ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ của nhân viên, kể cả đơn đã được gán cho quản lý trực tiếp."
+                : "Chỉ các đơn chờ quản lý trực tiếp duyệt mới xuất hiện tại đây. Sau khi duyệt, Bảo vệ ghi nhận giờ ra; khi nhân viên quay lại, Kế toán xác nhận hoàn tất."}
           </p>
         </div>
 
@@ -116,7 +118,8 @@ export default async function ApprovalsOutOfficePage({
                   >
                     Chưa duyệt
                   </span>
-                  <OutOfficeStatusBadge status={req.status} />
+                  <span className="text-xs font-bold text-slate-600">{req.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}</span>
+                  <OutOfficeStatusBadge status={req.status} requestKind={req.request_kind} />
                   <Link
                     href={`/out-office/${req.id}`}
                     className="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-[#005a3c] bg-emerald-50 hover:bg-[#005a3c] hover:text-white transition-all"
@@ -129,7 +132,7 @@ export default async function ApprovalsOutOfficePage({
               </div>
 
               {/* Thông tin thời gian và lý do */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm bg-slate-50/80 p-4 rounded-xl border border-slate-200/70">
+              <div className={`grid grid-cols-1 ${req.request_kind === "OUTING" ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 text-xs sm:text-sm bg-slate-50/80 p-4 rounded-xl border border-slate-200/70`}>
                 <div>
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
                     Ngày ra ngoài:
@@ -140,28 +143,30 @@ export default async function ApprovalsOutOfficePage({
                 </div>
                 <div>
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
-                    Khung giờ & Thời lượng:
+                    Khung giờ & Thời lượng giờ làm:
                   </span>
                   <span className="font-bold text-slate-900">
                     {req.start_time} → {req.end_time} ({req.estimated_hours}h)
                   </span>
                 </div>
-                <div>
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
-                    Mục đích:
-                  </span>
-                  <span>
-                    {req.reason_type === "WORK" ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-                        <Briefcase className="w-3.5 h-3.5" /> Việc công
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                        <UserCheck className="w-3.5 h-3.5" /> Việc riêng
-                      </span>
-                    )}
-                  </span>
-                </div>
+                {req.request_kind === "OUTING" && (
+                  <div>
+                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
+                      Mục đích:
+                    </span>
+                    <span>
+                      {req.reason_type === "WORK" ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+                          <Briefcase className="w-3.5 h-3.5" /> Việc công
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                          <UserCheck className="w-3.5 h-3.5" /> Việc riêng
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="text-xs sm:text-sm text-slate-700 font-medium">

@@ -24,7 +24,8 @@ type ApprovalHistoryEntry = {
     | "APPROVED_DIRECTOR"
     | "APPROVED_ADMIN"
     | "REJECTED"
-    | "RETURN_CONFIRMED";
+    | "RETURN_CONFIRMED"
+    | "DEPARTURE_CONFIRMED";
   comment: string | null;
   created_at: Date;
 };
@@ -53,6 +54,8 @@ const fieldLabels: Record<string, string> = {
   end_date: "Đến ngày",
   duration_days: "Số ngày",
   day_part: "Buổi nghỉ",
+  start_day_part: "Buổi bắt đầu",
+  end_day_part: "Buổi kết thúc",
   replacement_user_id: "Mã người thay thế",
   handover_note: "Ghi chú bàn giao",
   reason: "Lý do",
@@ -75,13 +78,18 @@ const roleLabels: Record<string, string> = {
   ACCOUNTANT: "Kế toán",
   ADMIN: "Quản trị hệ thống",
   DIRECTOR: "Giám đốc",
+  SECURITY: "Bảo vệ",
 };
 
 function displayValue(key: string, value: unknown) {
   if (value == null || value === "") return "—";
   if (key === "actual_return_at" || key === "document_uploaded_at")
     return formatDateTimeVN(String(value));
-  if (key === "day_part") {
+  if (
+    key === "day_part" ||
+    key === "start_day_part" ||
+    key === "end_day_part"
+  ) {
     return value === "FULL_DAY"
       ? "Cả ngày"
       : value === "MORNING"
@@ -116,6 +124,8 @@ function getEventTitle(event: TimelineEvent) {
       return event.entry.approver_role === "ADMIN"
         ? "Quản trị hệ thống xác nhận nhân viên đã về"
         : "Đã xác nhận nhân viên đã về";
+    if (event.entry.action === "DEPARTURE_CONFIRMED")
+      return "Bảo vệ xác nhận nhân viên bắt đầu ra ngoài";
     if (event.entry.action === "APPROVED_ADMIN")
       return "Quản trị hệ thống đã duyệt";
     return event.entry.action === "APPROVED_DIRECTOR"
@@ -159,7 +169,7 @@ function getEventDetails(event: TimelineEvent): TimelineDetail[] {
 
   if (action === "CREATED") {
     if ("request_date" in after) {
-      return [
+      const details = [
         detail("Ngày", displayValue("request_date", after.request_date)),
         detail(
           "Giờ",
@@ -169,13 +179,24 @@ function getEventDetails(event: TimelineEvent): TimelineDetail[] {
           "Thời lượng",
           after.estimated_hours == null ? null : `${after.estimated_hours} giờ`,
         ),
-        detail("Mục đích", displayValue("reason_type", after.reason_type)),
+        ...(after.request_kind === "OUTING" ||
+        (!after.request_kind &&
+          after.reason_type !== "NOT_APPLICABLE")
+          ? [detail("Mục đích", displayValue("reason_type", after.reason_type))]
+          : []),
         detail("Lý do", after.reason),
-      ].filter((item): item is TimelineDetail => item !== null);
+      ];
+      return details.filter((item): item is TimelineDetail => item !== null);
     }
 
     const startDate = displayValue("start_date", after.start_date);
     const endDate = displayValue("end_date", after.end_date);
+    const leavePeriod =
+      after.start_day_part && after.end_day_part
+        ? `Bắt đầu buổi ${displayValue("start_day_part", after.start_day_part).toLowerCase()}, kết thúc buổi ${displayValue("end_day_part", after.end_day_part).toLowerCase()}`
+        : after.day_part
+          ? displayValue("day_part", after.day_part)
+          : null;
     return [
       detail(
         "Thời gian",
@@ -185,11 +206,7 @@ function getEventDetails(event: TimelineEvent): TimelineDetail[] {
         "Thời lượng",
         after.duration_days == null
           ? null
-          : `${after.duration_days} ngày${
-              after.day_part
-                ? ` · ${displayValue("day_part", after.day_part)}`
-                : ""
-            }`,
+          : `${after.duration_days} ngày${leavePeriod ? ` · ${leavePeriod}` : ""}`,
       ),
       detail("Lý do", after.reason),
     ].filter((item): item is TimelineDetail => item !== null);
@@ -211,6 +228,12 @@ function getEventDetails(event: TimelineEvent): TimelineDetail[] {
     .filter(
       (key) =>
         fieldLabels[key] &&
+        !(
+          key === "reason_type" &&
+          (after.request_kind === "LATE_ARRIVAL" ||
+            after.request_kind === "EARLY_DEPARTURE" ||
+            after.reason_type === "NOT_APPLICABLE")
+        ) &&
         String(before[key] ?? "") !== String(after[key] ?? ""),
     )
     .map((key) => ({

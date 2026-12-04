@@ -56,6 +56,8 @@ export async function GET(request: NextRequest) {
           "Team",
           "Từ ngày",
           "Đến ngày",
+          "Buổi bắt đầu nghỉ",
+          "Buổi kết thúc nghỉ",
           "Số ngày",
           "Trạng thái",
           "Lý do",
@@ -68,6 +70,7 @@ export async function GET(request: NextRequest) {
           "Email",
           "Phòng ban",
           "Team",
+          "Loại khai báo",
           "Ngày",
           "Từ giờ",
           "Đến giờ",
@@ -105,6 +108,8 @@ export async function GET(request: NextRequest) {
       r.team_name,
       r.start_date,
       r.end_date,
+      r.start_day_part === "MORNING" ? "Buổi sáng" : "Buổi chiều",
+      r.end_day_part === "MORNING" ? "Buổi sáng" : "Buổi chiều",
       r.duration_days,
       r.status,
       r.reason,
@@ -135,11 +140,16 @@ export async function GET(request: NextRequest) {
       r.employee_email,
       r.department_name,
       r.team_name,
+      r.request_kind === "LATE_ARRIVAL"
+        ? "Đi muộn"
+        : r.request_kind === "EARLY_DEPARTURE"
+          ? "Về sớm"
+          : "Ra ngoài",
       r.request_date,
       r.start_time,
       r.end_time,
       r.estimated_hours,
-      r.reason_type,
+      r.request_kind === "OUTING" ? r.reason_type : "",
       r.status,
       r.reason,
       r.approver_name,

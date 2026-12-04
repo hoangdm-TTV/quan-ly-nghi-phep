@@ -27,6 +27,11 @@ export function canApproveOutOfficeRequests(role: UserRole): boolean {
   return role === "MANAGER" || role === "DIRECTOR" || role === "ADMIN";
 }
 
+/** Security and ADMIN can confirm actual departure, except for their own requests. */
+export function canConfirmOutOfficeDepartures(role: UserRole): boolean {
+  return role === "SECURITY" || role === "ADMIN";
+}
+
 /** Accountants and ADMIN can confirm return, except for their own requests. */
 export function canConfirmOutOfficeReturns(role: UserRole): boolean {
   return role === "ACCOUNTANT" || role === "ADMIN";

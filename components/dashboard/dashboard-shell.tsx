@@ -12,6 +12,7 @@ interface DashboardShellProps {
     leave: number;
     outOffice: number;
     outOfficeReturns: number;
+    outOfficeDepartures: number;
   };
   children: React.ReactNode;
 }

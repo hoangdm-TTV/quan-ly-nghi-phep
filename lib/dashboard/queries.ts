@@ -44,7 +44,10 @@ export interface ScopeReportDepartment {
   leaveFilteredRequests: number;
   leaveFilteredDays: number;
   leavePending: number;
+  leavePendingManager: number;
+  leavePendingDirector: number;
   leaveApproved: number;
+  leaveCompleted: number;
   leaveRejected: number;
   leaveCancelled: number;
   leaveDays: number;
@@ -57,6 +60,12 @@ export interface ScopeReportDepartment {
   outOfficeRejected: number;
   outOfficeCancelled: number;
   outOfficeHours: number;
+  outOfficeOutingRequests: number;
+  outOfficeWorkRequests: number;
+  outOfficePersonalRequests: number;
+  outOfficeLateArrivals: number;
+  outOfficeEarlyDepartures: number;
+  outOfficeLateEarlyHours: number;
 }
 
 export interface ScopeReport {
@@ -75,6 +84,7 @@ export interface DashboardStats {
   myOutOfficeTotal: number;
   myOutOfficePending: number;
   myOutOfficeActive: number;
+  myOutOfficeRecorded: number;
   myOutOfficeCompleted: number;
 
 }
@@ -132,6 +142,7 @@ export async function getDashboardStats(
       COUNT(*)::int AS total,
       COUNT(CASE WHEN status = 'PENDING' THEN 1 END)::int AS pending,
       COUNT(CASE WHEN status = 'APPROVED' THEN 1 END)::int AS active,
+      COUNT(CASE WHEN status = 'RECORDED' THEN 1 END)::int AS recorded,
       COUNT(CASE WHEN status = 'COMPLETED' THEN 1 END)::int AS completed
     FROM out_office_requests
     WHERE ${outOfficeConditions.join(" AND ")}
@@ -154,6 +165,7 @@ export async function getDashboardStats(
     myOutOfficeTotal: outOfficeRow.total || 0,
     myOutOfficePending: outOfficeRow.pending || 0,
     myOutOfficeActive: outOfficeRow.active || 0,
+    myOutOfficeRecorded: outOfficeRow.recorded || 0,
     myOutOfficeCompleted: outOfficeRow.completed || 0,
   };
 }
@@ -206,12 +218,21 @@ export async function getScopeReport(
         WHERE lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')
       )::int AS employees,
       COUNT(*) FILTER (WHERE lr.status IN ('PENDING', 'APPROVED_BY_LEAD'))::int AS pending,
+      COUNT(*) FILTER (
+        WHERE lr.status = 'PENDING' AND dm.role IS DISTINCT FROM 'DIRECTOR'
+      )::int AS pending_manager,
+      COUNT(*) FILTER (
+        WHERE lr.status = 'APPROVED_BY_LEAD'
+          OR (lr.status = 'PENDING' AND dm.role = 'DIRECTOR')
+      )::int AS pending_director,
       COUNT(*) FILTER (WHERE lr.status IN ('WAITING_FOR_DOC', 'COMPLETED'))::int AS approved,
+      COUNT(*) FILTER (WHERE lr.status = 'COMPLETED')::int AS completed,
       COUNT(*) FILTER (WHERE lr.status = 'REJECTED')::int AS rejected,
       COUNT(*) FILTER (WHERE lr.status = 'CANCELLED')::int AS cancelled,
       COALESCE(SUM(lr.duration_days) FILTER (WHERE lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')), 0)::float AS days
     FROM leave_requests lr
     JOIN users u ON u.id = lr.employee_id
+    LEFT JOIN users dm ON dm.id = u.manager_id
     LEFT JOIN departments d ON d.id = u.department_id
     WHERE ${leaveFilters.join(" AND ")}
     GROUP BY d.id, d.name
@@ -230,7 +251,16 @@ export async function getScopeReport(
       COUNT(*) FILTER (WHERE oo.status = 'COMPLETED')::int AS completed,
       COUNT(*) FILTER (WHERE oo.status = 'REJECTED')::int AS rejected,
       COUNT(*) FILTER (WHERE oo.status = 'CANCELLED')::int AS cancelled,
-      COALESCE(SUM(oo.estimated_hours) FILTER (WHERE oo.status IN ('APPROVED', 'COMPLETED')), 0)::float AS hours
+      COALESCE(SUM(oo.estimated_hours) FILTER (WHERE oo.status IN ('APPROVED', 'COMPLETED')), 0)::float AS hours,
+      COUNT(*) FILTER (WHERE oo.request_kind = 'OUTING')::int AS outing_requests,
+      COUNT(*) FILTER (WHERE oo.request_kind = 'OUTING' AND oo.reason_type = 'WORK')::int AS work_requests,
+      COUNT(*) FILTER (WHERE oo.request_kind = 'OUTING' AND oo.reason_type = 'PERSONAL')::int AS personal_requests,
+      COUNT(*) FILTER (WHERE oo.request_kind = 'LATE_ARRIVAL')::int AS late_arrivals,
+      COUNT(*) FILTER (WHERE oo.request_kind = 'EARLY_DEPARTURE')::int AS early_departures,
+      COALESCE(SUM(oo.estimated_hours) FILTER (
+        WHERE oo.request_kind IN ('LATE_ARRIVAL', 'EARLY_DEPARTURE')
+          AND oo.status IN ('RECORDED', 'APPROVED', 'COMPLETED')
+      ), 0)::float AS late_early_hours
     FROM out_office_requests oo
     JOIN users u ON u.id = oo.employee_id
     LEFT JOIN departments d ON d.id = u.department_id
@@ -255,7 +285,10 @@ export async function getScopeReport(
       leaveFilteredRequests: row.filtered_requests,
       leaveFilteredDays: row.filtered_days,
       leavePending: row.pending,
+      leavePendingManager: row.pending_manager,
+      leavePendingDirector: row.pending_director,
       leaveApproved: row.approved,
+      leaveCompleted: row.completed,
       leaveRejected: row.rejected,
       leaveCancelled: row.cancelled,
       leaveDays: row.days,
@@ -268,6 +301,12 @@ export async function getScopeReport(
       outOfficeRejected: 0,
       outOfficeCancelled: 0,
       outOfficeHours: 0,
+      outOfficeOutingRequests: 0,
+      outOfficeWorkRequests: 0,
+      outOfficePersonalRequests: 0,
+      outOfficeLateArrivals: 0,
+      outOfficeEarlyDepartures: 0,
+      outOfficeLateEarlyHours: 0,
     });
   }
 
@@ -282,7 +321,10 @@ export async function getScopeReport(
       leaveFilteredRequests: 0,
       leaveFilteredDays: 0,
       leavePending: 0,
+      leavePendingManager: 0,
+      leavePendingDirector: 0,
       leaveApproved: 0,
+      leaveCompleted: 0,
       leaveRejected: 0,
       leaveCancelled: 0,
       leaveDays: 0,
@@ -295,6 +337,12 @@ export async function getScopeReport(
       outOfficeRejected: 0,
       outOfficeCancelled: 0,
       outOfficeHours: 0,
+      outOfficeOutingRequests: 0,
+      outOfficeWorkRequests: 0,
+      outOfficePersonalRequests: 0,
+      outOfficeLateArrivals: 0,
+      outOfficeEarlyDepartures: 0,
+      outOfficeLateEarlyHours: 0,
     };
     department.outOfficeTotal = row.total;
     department.outOfficeEmployees = row.employees;
@@ -305,6 +353,12 @@ export async function getScopeReport(
     department.outOfficeRejected = row.rejected;
     department.outOfficeCancelled = row.cancelled;
     department.outOfficeHours = row.hours;
+    department.outOfficeOutingRequests = row.outing_requests;
+    department.outOfficeWorkRequests = row.work_requests;
+    department.outOfficePersonalRequests = row.personal_requests;
+    department.outOfficeLateArrivals = row.late_arrivals;
+    department.outOfficeEarlyDepartures = row.early_departures;
+    department.outOfficeLateEarlyHours = row.late_early_hours;
     byDepartment.set(key, department);
   }
 
@@ -327,7 +381,10 @@ export async function getScopeReport(
       leaveFilteredRequests: 0,
       leaveFilteredDays: 0,
       leavePending: 0,
+      leavePendingManager: 0,
+      leavePendingDirector: 0,
       leaveApproved: 0,
+      leaveCompleted: 0,
       leaveRejected: 0,
       leaveCancelled: 0,
       leaveDays: 0,
@@ -340,6 +397,12 @@ export async function getScopeReport(
       outOfficeRejected: 0,
       outOfficeCancelled: 0,
       outOfficeHours: 0,
+      outOfficeOutingRequests: 0,
+      outOfficeWorkRequests: 0,
+      outOfficePersonalRequests: 0,
+      outOfficeLateArrivals: 0,
+      outOfficeEarlyDepartures: 0,
+      outOfficeLateEarlyHours: 0,
     },
   );
 
@@ -793,7 +856,11 @@ export async function getRecentActivities(
     SELECT 
       id,
       'OUT_OFFICE' AS type,
-      CONCAT('Ra ngoài (', CASE WHEN reason_type = 'WORK' THEN 'Việc công' ELSE 'Việc riêng' END, '): ', estimated_hours, 'h') AS title,
+      CASE request_kind
+        WHEN 'LATE_ARRIVAL' THEN 'Đi muộn'
+        WHEN 'EARLY_DEPARTURE' THEN 'Về sớm'
+        ELSE CONCAT('Ra ngoài (', CASE WHEN reason_type = 'WORK' THEN 'Việc công' ELSE 'Việc riêng' END, '): ', estimated_hours, 'h')
+      END AS title,
       COALESCE(reason, 'Ra ngoài') AS subtitle,
       CONCAT(TO_CHAR(request_date, 'DD/MM/YYYY'), ' (', TO_CHAR(start_time, 'HH24:MI'), ' - ', TO_CHAR(end_time, 'HH24:MI'), ')') AS date_info,
       status,

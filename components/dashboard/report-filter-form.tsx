@@ -17,7 +17,7 @@ import {
 import DateFilterInput from "@/components/date-filter-input";
 
 const filterControlClassName =
-  "mt-1 block h-10 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700";
+  "mt-1 block h-10 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-1.5 py-2 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:px-2.5 sm:text-sm";
 
 export default function ReportFilterForm({
   view,
@@ -112,7 +112,7 @@ export default function ReportFilterForm({
         if (yearSubmitTimer.current) clearTimeout(yearSubmitTimer.current);
         yearSubmitTimer.current = null;
       }}
-      className="grid w-full grid-cols-2 items-end gap-3 sm:grid-cols-3 xl:max-w-5xl xl:grid-cols-5"
+      className="grid w-full grid-flow-col auto-cols-[minmax(136px,1fr)] items-end gap-3 overflow-x-auto sm:grid-flow-row sm:auto-cols-auto sm:grid-cols-3 sm:overflow-visible xl:max-w-5xl xl:grid-cols-5"
       aria-label="Lọc kỳ và trạng thái báo cáo trên trang tổng quan"
     >
       <label className="block min-w-0 text-xs font-bold text-slate-700">

@@ -5,13 +5,13 @@
 ## Chức năng hiện có
 
 - Đăng nhập bằng `login_username` tùy chọn (có thể là chữ, số hoặc giá trị khác) hoặc email đầy đủ cùng mật khẩu; email đầy đủ vẫn được giữ trong database cho liên hệ/thông báo. Mật khẩu được lưu dưới dạng bcrypt hash. Session được lưu trong PostgreSQL, thời hạn 7 ngày, cookie `HttpOnly` và `SameSite=Lax`.
-- Tạo, xem và theo dõi đơn nghỉ phép; chọn nghỉ cả ngày hoặc nửa ngày, người thay thế và ghi chú bàn giao. Số ngày phép loại trừ Chủ Nhật và ngày lễ đang hoạt động; thứ Hai đến thứ Bảy được tính là ngày làm việc.
+- Tạo, xem và theo dõi đơn nghỉ phép; chọn buổi bắt đầu/kết thúc để xin nửa ngày hoặc nhiều ngày lẻ như 1,5 ngày trong cùng một đơn, cùng người thay thế và ghi chú bàn giao. Số ngày phép loại trừ Chủ Nhật và ngày lễ đang hoạt động; thứ Hai đến thứ Bảy được tính là ngày làm việc.
 - Quản lý hạn mức nghỉ theo nhân viên/năm; đơn đang chờ được tính vào ngày đã giữ chỗ. Nhân viên có thể sửa/hủy đơn khi còn ở trạng thái cho phép; chỉnh sửa được ghi lịch sử, còn hủy thì xóa hẳn đơn cùng lịch sử, lịch nhắc và thông báo trong app của đơn đó.
 - Đơn nghỉ phép và đơn ra ngoài mới yêu cầu chữ ký điện tử của người làm đơn. Đơn nghỉ phép có chữ ký tự hoàn tất sau cấp duyệt cuối; đơn cũ chưa có chữ ký vẫn có thể nộp ảnh/PDF giấy. Tệp lưu trong PostgreSQL và tải qua route có xác thực/phân quyền.
 - Tạo đơn ra ngoài theo ngày, giờ, mục đích và lý do. Hệ thống kiểm tra giờ hợp lệ, tính thời lượng dự kiến và phát hiện khoảng giờ bị trùng; đơn có chữ ký vẫn phải được duyệt trước khi đi và Kế toán xác nhận sau khi về.
 - Quản lý trực tiếp (Manager hoặc Director được gán trong `manager_id`) duyệt đơn ra ngoài trước khi đi. Sau khi nhân viên quay lại, Kế toán xác nhận; thời điểm xác nhận được lưu để đối soát. Nhân viên không phải nộp giấy.
 - Đơn ra ngoài cũ đã hoàn tất và tệp đã nộp vẫn được giữ, xem và tải như trước. Lịch sử ghi nhận tạo, chỉnh sửa, duyệt/từ chối và xác nhận đã về.
-- Nghỉ phép: Director cũng tạo được đơn cá nhân. Đơn từ 2 ngày của nhân viên có thể theo luồng Manager → Director hoặc Director duyệt trực tiếp khi còn `PENDING`; riêng đơn nghỉ của chính Director do `manager_id` duyệt một lần để tránh tự duyệt. Đơn ra ngoài của Director cũng chuyển tới `manager_id` theo luồng một cấp hiện tại.
+- Nghỉ phép: Director cũng tạo được đơn cá nhân. Đơn trên 1 ngày hoặc làm tổng nghỉ trong tháng vượt 1 ngày cần Director duyệt; Manager có thể duyệt cấp 1 hoặc Director duyệt trực tiếp khi còn `PENDING`. Riêng đơn nghỉ của chính Director do `manager_id` duyệt một lần để tránh tự duyệt. Đơn ra ngoài của Director cũng chuyển tới `manager_id` theo luồng một cấp hiện tại.
 - Danh bạ nhân sự theo phạm vi tài khoản; hỗ trợ tìm kiếm, lọc phòng ban/team, trạng thái nhân sự, người chưa được phân bổ và nhân viên chưa có hạn mức phép.
 - Dashboard theo vai trò, các chỉ số có thể mở danh sách chi tiết; báo cáo được giới hạn theo scope người đăng nhập.
 - Theo dõi đơn ra ngoài đã hoàn tất: so sánh giờ kết thúc đăng ký với thời điểm Kế toán xác nhận (hoặc giờ nộp giấy của hồ sơ cũ), phân loại đúng/trước giờ hoặc muộn. Đây là thời điểm ghi nhận, không phải dữ liệu check-in/GPS.
@@ -40,10 +40,11 @@ Scope đọc danh sách được tạo phía server trong `lib/auth/data-scope.t
 ### Luồng nghỉ phép đang chạy
 
 - Khi gửi đơn mới, người làm đơn phải ký điện tử. Chữ ký và người ký được lưu riêng trên từng đơn; người duyệt được ghi nhận trong lịch sử nhưng không cần ảnh chữ ký.
-- Dưới 2 ngày: Manager được gán trong `manager_id` duyệt một cấp. Director chỉ duyệt trực tiếp trong nhánh được evaluator cho phép và phải thỏa kiểm tra `manager_id`.
-- Từ 2 ngày trở lên, với người xin không phải Director: Manager có thể duyệt cấp 1, chuyển sang `APPROVED_BY_LEAD` để Director duyệt cấp 2; Director cũng có thể duyệt trực tiếp khi đơn còn `PENDING`, bỏ qua Manager.
+- Đơn tối đa 1 ngày chỉ cần Manager được gán trong `manager_id` duyệt một cấp nếu tổng nghỉ trong tháng sau khi cộng đơn này không vượt 1 ngày.
+- Đơn trên 1 ngày hoặc làm tổng ngày nghỉ trong tháng vượt 1 ngày, với người xin không phải Director: Manager có thể duyệt cấp 1, chuyển sang `APPROVED_BY_LEAD` để Director duyệt cấp 2; Director cũng có thể duyệt trực tiếp khi đơn còn `PENDING`, bỏ qua Manager.
+- Tổng tháng tính các ngày làm việc nghỉ phép trong cùng tháng, gồm đơn đang chờ và đã duyệt; đơn bị từ chối/hủy không tính. Mỗi đơn lưu kết quả yêu cầu cấp Director tại thời điểm gửi/sửa; các đơn đã gửi trước đó không tự đổi luồng, chỉ đơn đang chờ được tính lại khi sửa.
 - Đơn của chính Director do người được gán trong `manager_id` duyệt một lần; Director không tự duyệt.
-- Khi Director duyệt trực tiếp đơn từ 2 ngày của người khác, đơn rời `PENDING` và không còn nằm trong queue Manager. Tất cả người dùng, gồm Director, vẫn cần `manager_id` hợp lệ khi tạo đơn.
+- Khi Director duyệt trực tiếp đơn cần chuyển cấp của người khác, đơn rời `PENDING` và không còn nằm trong queue Manager. Tất cả người dùng, gồm Director, vẫn cần `manager_id` hợp lệ khi tạo đơn.
 - Người có thẩm quyền ở cấp hiện tại có thể từ chối; từ chối chuyển đơn sang `REJECTED`. Sau cấp duyệt cuối, đơn có chữ ký người làm đơn chuyển thẳng sang `COMPLETED`. Đơn cũ chưa có chữ ký chuyển sang `WAITING_FOR_DOC`; chủ đơn nộp giấy để hoàn tất.
 - Admin có thể duyệt trực tiếp hoặc từ chối đơn `PENDING`/`APPROVED_BY_LEAD` của người khác, không cần theo cấp duyệt thông thường. Đơn nghỉ phép của chính Admin vẫn phải do người khác duyệt.
 
@@ -54,15 +55,15 @@ flowchart TD
     A2 -- Có --> A3[manager_id duyệt một lần]
     A3 -- Từ chối --> R[REJECTED]
     A3 -- Duyệt --> Z{Có chữ ký người làm đơn?}
-    A2 -- Không --> C{Số ngày nghỉ?}
-    C -- Dưới 2 ngày --> E{Ai được gán xử lý?}
+    A2 -- Không --> C{Đơn >1 ngày hoặc tổng nghỉ tháng >1?}
+    C -- Không --> E{Ai được gán xử lý?}
     E -- MANAGER --> P{MANAGER quyết định}
     P -- Từ chối --> R[REJECTED]
     P -- Duyệt --> Z
     E -- DIRECTOR theo nhánh dự phòng --> J[DIRECTOR duyệt trực tiếp]
     J -- Từ chối --> R
     J -- Duyệt --> Z
-    C -- Từ 2 ngày trở lên --> Q{Ai duyệt khi đơn còn PENDING?}
+    C -- Có --> Q{Ai duyệt khi đơn còn PENDING?}
     Q -- MANAGER duyệt trước --> F{MANAGER duyệt cấp 1}
     F -- Từ chối --> R
     F -- Duyệt --> G[APPROVED_BY_LEAD]
@@ -80,7 +81,7 @@ flowchart TD
     M --> O[Đơn bị xóa hẳn]
 ```
 
-Mốc chuyển cấp là `duration_days >= 2` (ngày phép đã tính theo lịch làm việc). Queue Manager lấy đơn `PENDING` có `users.manager_id` trùng tài khoản đó. Queue Director gồm đơn `PENDING` từ 2 ngày của người xin không phải Director, đơn `PENDING` có `manager_id` trùng Director và thỏa nhánh được gán/dự phòng, cùng đơn `APPROVED_BY_LEAD` từ 2 ngày. **Điểm cần biết:** evaluator cho Director duyệt trực tiếp đơn dưới 2 ngày khi phòng ban không có Manager đang hoạt động, nhưng query queue nhánh này vẫn yêu cầu `manager_id` trỏ tới Director; nếu không, đơn có thể không hiện trong queue. Đơn Director chỉ do người được gán trong `manager_id` xử lý. Lịch sử ghi `APPROVED_LEAD` hoặc `APPROVED_DIRECTOR` theo người duyệt.
+Yêu cầu chuyển cấp được lưu trong `requires_director_approval`: đơn trên 1 ngày luôn cần Director; đơn ngắn hơn cũng cần Director nếu cộng số ngày nghỉ theo từng tháng (tính cả đơn đang chờ/đã duyệt) làm tổng vượt 1 ngày. Đơn qua nhiều tháng được phân bổ số ngày làm việc vào từng tháng. Queue Manager lấy đơn `PENDING` có `users.manager_id` trùng tài khoản đó. Queue Director gồm đơn có cờ yêu cầu Director và đơn `PENDING` có `manager_id` trùng Director, thỏa nhánh được gán/dự phòng. **Điểm cần biết:** evaluator cho Director duyệt trực tiếp đơn tối đa 1 ngày khi phòng ban không có Manager đang hoạt động, nhưng query queue nhánh này vẫn yêu cầu `manager_id` trỏ tới Director; nếu không, đơn có thể không hiện trong queue. Đơn Director chỉ do người được gán trong `manager_id` xử lý. Lịch sử ghi `APPROVED_LEAD` hoặc `APPROVED_DIRECTOR` theo người duyệt.
 
 ### Luồng đơn ra ngoài hiện hành
 

@@ -1,7 +1,8 @@
-/**
- * Tiện ích tính số giờ ra ngoài (estimated_hours) phía Server
- * Quy tắc: Đơn ra ngoài thực hiện trong ngày, giờ kết thúc phải sau giờ bắt đầu.
- */
+const WORKING_PERIODS = [
+  [7 * 60 + 30, 11 * 60 + 40],
+  [13 * 60 + 15, 18 * 60],
+] as const;
+export const MAX_LIMITED_OUT_OFFICE_HOURS = 4;
 
 export function parseTimeToMinutes(timeStr: string): number {
   const parts = timeStr.trim().split(":");
@@ -26,7 +27,7 @@ export function parseTimeToMinutes(timeStr: string): number {
 }
 
 /**
- * Tính số giờ ra ngoài dự kiến (làm tròn 2 chữ số thập phân, ví dụ 1.50 giờ)
+ * Tính số giờ nằm trong ca làm việc, bỏ qua giờ nghỉ trưa và ngoài ca.
  */
 export function calculateEstimatedHours(
   startTimeStr: string,
@@ -39,8 +40,16 @@ export function calculateEstimatedHours(
     throw new Error("Giờ kết thúc phải lớn hơn giờ bắt đầu.");
   }
 
-  const diffMinutes = endMinutes - startMinutes;
-  const hours = diffMinutes / 60;
+  const workingMinutes = WORKING_PERIODS.reduce(
+    (total, [periodStart, periodEnd]) =>
+      total +
+      Math.max(
+        0,
+        Math.min(endMinutes, periodEnd) - Math.max(startMinutes, periodStart),
+      ),
+    0,
+  );
+  const hours = workingMinutes / 60;
 
   // Làm tròn 2 chữ số thập phân
   return Math.round(hours * 100) / 100;

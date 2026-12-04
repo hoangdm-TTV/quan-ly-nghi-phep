@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CalendarDays, Clock3, Search, Users } from "lucide-react";
 import type { AbsenceCalendarItem } from "@/lib/dashboard/calendar";
+import { formatLeavePeriod } from "@/lib/leave/day-part";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("vi-VN", {
@@ -98,11 +99,14 @@ export default function AbsenceCalendar({
               </div>
               {item.type === "LEAVE" ? (
                 <p className="mt-1 text-sm font-semibold text-emerald-800">
-                  {item.dayPart === "MORNING"
-                    ? "Buổi sáng"
-                    : item.dayPart === "AFTERNOON"
-                      ? "Buổi chiều"
-                      : `${item.duration} ngày`}
+                  {item.startDayPart && item.endDayPart
+                    ? `${formatLeavePeriod(
+                        item.startDate,
+                        item.endDate,
+                        item.startDayPart,
+                        item.endDayPart,
+                      )} · ${item.duration.toLocaleString("vi-VN")} ngày`
+                    : `${item.duration.toLocaleString("vi-VN")} ngày`}
                 </p>
               ) : (
                 <p className="mt-1 text-sm font-semibold text-blue-800 flex items-center gap-1">

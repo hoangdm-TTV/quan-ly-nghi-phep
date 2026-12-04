@@ -45,7 +45,7 @@ CREATE TABLE public.approval_history (
     action character varying(50) NOT NULL,
     comment text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT approval_history_action_check CHECK (((action)::text = ANY ((ARRAY['APPROVED_LEAD'::character varying, 'APPROVED_DIRECTOR'::character varying, 'APPROVED_ADMIN'::character varying, 'REJECTED'::character varying])::text[]))),
+    CONSTRAINT approval_history_action_check CHECK (((action)::text = ANY ((ARRAY['APPROVED_LEAD'::character varying, 'APPROVED_DIRECTOR'::character varying, 'APPROVED_ADMIN'::character varying, 'REJECTED'::character varying, 'DEPARTURE_CONFIRMED'::character varying, 'RETURN_CONFIRMED'::character varying])::text[]))),
     CONSTRAINT approval_history_request_type_check CHECK (((request_type)::text = ANY ((ARRAY['LEAVE'::character varying, 'OUT_OFFICE'::character varying])::text[])))
 );
 
@@ -111,12 +111,17 @@ CREATE TABLE public.leave_requests (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     day_part character varying(20) DEFAULT 'FULL_DAY'::character varying NOT NULL,
+    start_day_part character varying(20) DEFAULT 'MORNING'::character varying NOT NULL,
+    end_day_part character varying(20) DEFAULT 'AFTERNOON'::character varying NOT NULL,
+    requires_director_approval boolean DEFAULT false NOT NULL,
     replacement_user_id uuid,
     handover_note text,
     contact_phone character varying(20),
     CONSTRAINT chk_leave_dates CHECK ((end_date >= start_date)),
     CONSTRAINT chk_leave_duration CHECK ((duration_days > (0)::numeric)),
     CONSTRAINT leave_requests_day_part_check CHECK (((day_part)::text = ANY ((ARRAY['FULL_DAY'::character varying, 'MORNING'::character varying, 'AFTERNOON'::character varying])::text[]))),
+    CONSTRAINT leave_requests_start_day_part_check CHECK (((start_day_part)::text = ANY ((ARRAY['MORNING'::character varying, 'AFTERNOON'::character varying])::text[]))),
+    CONSTRAINT leave_requests_end_day_part_check CHECK (((end_day_part)::text = ANY ((ARRAY['MORNING'::character varying, 'AFTERNOON'::character varying])::text[]))),
     CONSTRAINT leave_requests_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED_BY_LEAD'::character varying, 'WAITING_FOR_DOC'::character varying, 'COMPLETED'::character varying, 'REJECTED'::character varying, 'CANCELLED'::character varying])::text[])))
 );
 
@@ -148,6 +153,7 @@ CREATE TABLE public.out_office_requests (
     start_time time without time zone NOT NULL,
     end_time time without time zone NOT NULL,
     estimated_hours numeric(4,2) NOT NULL,
+    request_kind character varying(30) DEFAULT 'OUTING'::character varying NOT NULL,
     reason_type character varying(50) NOT NULL,
     reason text,
     status character varying(50) DEFAULT 'PENDING'::character varying NOT NULL,
@@ -155,10 +161,13 @@ CREATE TABLE public.out_office_requests (
     rejection_reason text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    actual_departure_at timestamp with time zone,
+    departure_confirmed_by uuid,
     CONSTRAINT chk_out_office_hours CHECK ((estimated_hours > (0)::numeric)),
     CONSTRAINT chk_out_office_time CHECK ((end_time > start_time)),
-    CONSTRAINT out_office_requests_reason_type_check CHECK (((reason_type)::text = ANY ((ARRAY['WORK'::character varying, 'PERSONAL'::character varying])::text[]))),
-    CONSTRAINT out_office_requests_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying])::text[])))
+    CONSTRAINT out_office_requests_request_kind_check CHECK (((request_kind)::text = ANY ((ARRAY['OUTING'::character varying, 'LATE_ARRIVAL'::character varying, 'EARLY_DEPARTURE'::character varying])::text[]))),
+    CONSTRAINT out_office_requests_reason_type_check CHECK (((reason_type)::text = ANY ((ARRAY['WORK'::character varying, 'PERSONAL'::character varying, 'NOT_APPLICABLE'::character varying])::text[]))),
+    CONSTRAINT out_office_requests_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'RECORDED'::character varying, 'REJECTED'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying])::text[])))
 );
 
 -- Bảng push_subscriptions: Đăng ký nhận Web Push.
@@ -230,7 +239,7 @@ CREATE TABLE public.users (
     avatar_updated_at timestamp with time zone,
     employment_status character varying(20) DEFAULT 'ACTIVE'::character varying NOT NULL,
     CONSTRAINT users_employment_status_check CHECK (((employment_status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'SUSPENDED'::character varying, 'TERMINATED'::character varying])::text[]))),
-    CONSTRAINT users_role_check CHECK (((role)::text = ANY ((ARRAY['STAFF'::character varying, 'TEAM_LEAD'::character varying, 'MANAGER'::character varying, 'ACCOUNTANT'::character varying, 'ADMIN'::character varying, 'DIRECTOR'::character varying])::text[])))
+    CONSTRAINT users_role_check CHECK (((role)::text = ANY ((ARRAY['STAFF'::character varying, 'TEAM_LEAD'::character varying, 'MANAGER'::character varying, 'ACCOUNTANT'::character varying, 'ADMIN'::character varying, 'DIRECTOR'::character varying, 'SECURITY'::character varying])::text[])))
 );
 
 -- DỮ LIỆU KHỞI TẠO: phòng ban.

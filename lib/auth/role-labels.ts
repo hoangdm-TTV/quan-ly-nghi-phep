@@ -7,6 +7,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   ACCOUNTANT: "Kế toán",
   ADMIN: "Quản trị hệ thống",
   DIRECTOR: "Giám đốc",
+  SECURITY: "Bảo vệ",
 };
 
 export const ROLE_BADGE_COLORS: Record<UserRole, string> = {
@@ -16,6 +17,7 @@ export const ROLE_BADGE_COLORS: Record<UserRole, string> = {
   ACCOUNTANT: "bg-amber-100 text-amber-800 border-amber-200",
   ADMIN: "bg-violet-100 text-violet-800 border-violet-200",
   STAFF: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  SECURITY: "bg-slate-100 text-slate-800 border-slate-200",
 };
 
 export function getRoleLabel(role: UserRole): string {

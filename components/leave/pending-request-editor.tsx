@@ -27,6 +27,8 @@ export default function PendingLeaveEditor({
     id: string;
     start_date: string;
     end_date: string;
+    start_day_part: "MORNING" | "AFTERNOON";
+    end_day_part: "MORNING" | "AFTERNOON";
     contact_phone: string | null;
     reason: string | null;
   };
@@ -77,6 +79,28 @@ export default function PendingLeaveEditor({
             defaultValue={request.end_date}
             className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
           />
+        </label>
+        <label className="text-xs font-semibold text-slate-700">
+          Bắt đầu nghỉ từ buổi
+          <select
+            name="startDayPart"
+            defaultValue={request.start_day_part}
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+          >
+            <option value="MORNING">Buổi sáng</option>
+            <option value="AFTERNOON">Buổi chiều</option>
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-slate-700">
+          Kết thúc nghỉ vào buổi
+          <select
+            name="endDayPart"
+            defaultValue={request.end_day_part}
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+          >
+            <option value="MORNING">Buổi sáng</option>
+            <option value="AFTERNOON">Buổi chiều</option>
+          </select>
         </label>
         <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
           Số điện thoại liên hệ

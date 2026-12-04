@@ -84,10 +84,16 @@ export default async function OutOfficeFormPage({
     `${Math.floor(totalMinutes / 60)} giờ` +
     (totalMinutes % 60 ? ` ${totalMinutes % 60} phút` : "");
   const reasonPrefix =
-    request.reason_type === "WORK" ? "Việc công" : "Việc riêng";
+    request.request_kind === "OUTING"
+      ? request.reason_type === "WORK"
+        ? "Việc công"
+        : "Việc riêng"
+      : "";
 
   const status =
-    request.status === "APPROVED" || request.status === "COMPLETED"
+    request.status === "RECORDED"
+      ? { note: "Đã ghi nhận – không cần duyệt", tone: "ok" as const }
+      : request.status === "APPROVED" || request.status === "COMPLETED"
       ? { note: "Đã được duyệt", tone: "ok" as const }
       : request.status === "REJECTED"
         ? { note: "Bị từ chối", tone: "bad" as const }
@@ -103,7 +109,7 @@ export default async function OutOfficeFormPage({
         <p className="text-base font-bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
         <p className="font-bold">Độc lập – Tự do – Hạnh phúc</p>
         <h1 className="mt-4 text-lg font-bold">
-          GIẤY XIN PHÉP RA NGOÀI TRONG GIỜ LÀM VIỆC
+          {request.request_kind === "LATE_ARRIVAL" ? "KHAI BÁO ĐI MUỘN" : request.request_kind === "EARLY_DEPARTURE" ? "ĐƠN XIN VỀ SỚM" : "GIẤY XIN PHÉP RA NGOÀI TRONG GIỜ LÀM VIỆC"}
         </h1>
       </header>
 
@@ -121,25 +127,24 @@ export default async function OutOfficeFormPage({
         </div>
         <DocumentLine label="Bộ phận:" value={department} />
         <p className="mt-3">
-          Nay tôi làm đơn này kính xin phép được ra ngoài trong giờ làm việc
-          với lý do:
+          {request.request_kind === "LATE_ARRIVAL" ? "Tôi khai báo đến làm muộn với lý do:" : request.request_kind === "EARLY_DEPARTURE" ? "Tôi xin phép về sớm với lý do:" : "Nay tôi làm đơn này kính xin phép được ra ngoài trong giờ làm việc với lý do:"}
         </p>
         <p className="mt-2 whitespace-pre-wrap break-words font-bold">
-          {reasonPrefix}
-          {request.reason ? ` – ${request.reason}` : ""}
+          {reasonPrefix ? `${reasonPrefix} – ` : ""}
+          {request.reason || ""}
         </p>
         <TimeLine
-          label="Thời gian ra ngoài: từ"
+          label={request.request_kind === "LATE_ARRIVAL" ? "Giờ bắt đầu làm cố định:" : request.request_kind === "EARLY_DEPARTURE" ? "Giờ rời công ty:" : "Thời gian ra ngoài: từ"}
           time={request.start_time}
           date={request.request_date}
         />
         <TimeLine
-          label="Thời gian trở lại làm việc:"
+          label={request.request_kind === "LATE_ARRIVAL" ? "Giờ đến làm:" : request.request_kind === "EARLY_DEPARTURE" ? "Giờ kết thúc làm cố định:" : "Thời gian trở lại làm việc:"}
           time={request.end_time}
           date={request.request_date}
         />
         <p className="mt-3">
-          Tổng thời gian xin ra ngoài: <strong>{totalText}</strong>
+          {request.request_kind === "LATE_ARRIVAL" ? "Thời gian đi muộn trong giờ làm:" : request.request_kind === "EARLY_DEPARTURE" ? "Thời gian về sớm trong giờ làm:" : "Tổng thời gian xin ra ngoài trong giờ làm:"} <strong>{totalText}</strong>
         </p>
         <p className="mt-3">Tôi xin cam kết:</p>
         <p className="mt-2">Hoàn thành đầy đủ công việc được giao trong ngày.</p>
@@ -166,8 +171,11 @@ export default async function OutOfficeFormPage({
             <>
               <SignedPlaceDate value={signatures.APPLICANT?.signed_at} />
               <p className="mt-1 text-sm">
-                (Xuất trình cho lực lượng bảo vệ Công ty bản đã được phê duyệt
-                trước khi ra khỏi công ty)
+                {request.request_kind === "LATE_ARRIVAL"
+                  ? "(Khai báo để quản lý nắm thông tin; không cần phê duyệt)"
+                  : request.request_kind === "EARLY_DEPARTURE"
+                    ? "(Xuất trình bản đã được phê duyệt cho Bảo vệ khi rời công ty)"
+                    : "(Xuất trình bản đã được phê duyệt cho Bảo vệ trước khi ra khỏi công ty)"}
               </p>
             </>
           }

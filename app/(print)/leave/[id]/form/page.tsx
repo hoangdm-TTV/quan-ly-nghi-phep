@@ -4,6 +4,7 @@ import { getLeaveRequestById } from "@/lib/leave/queries";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { getRoleLabel } from "@/lib/auth/role-labels";
 import { getRequestSignatures } from "@/lib/signatures/server";
+import { formatLeavePeriod } from "@/lib/leave/day-part";
 import {
   DocumentLine,
   DocumentSheet,
@@ -94,6 +95,17 @@ export default async function LeaveFormPage({
           Thời gian nghỉ: <strong>{duration}</strong> ngày (Từ ngày{" "}
           <strong>{formatDay(request.start_date)}</strong> đến ngày{" "}
           <strong>{formatDay(request.end_date)}</strong>)
+        </p>
+        <p className="mt-2">
+          Buổi nghỉ:{" "}
+          <strong>
+            {formatLeavePeriod(
+              request.start_date,
+              request.end_date,
+              request.start_day_part,
+              request.end_day_part,
+            )}
+          </strong>
         </p>
         <DocumentLine
           label="Điện thoại liên hệ khi cần:"

@@ -22,16 +22,15 @@ export interface WorkflowEvaluation {
 }
 
 /**
- * Nghỉ dưới 2 ngày: Manager duyệt một cấp (Director chỉ có nhánh dự phòng).
- * Nghỉ từ 2 ngày: Manager có thể duyệt cấp 1 rồi chuyển Director; Director
- * cũng có thể duyệt trực tiếp PENDING và bỏ qua bước Manager. Đơn của chính
- * Director do manager_id duyệt một lần để tránh yêu cầu Director tự duyệt.
+ * Các đơn cần Giám đốc theo quy tắc ngày nghỉ hoặc tổng tháng: Manager có thể
+ * duyệt cấp 1 rồi chuyển Giám đốc; Giám đốc cũng có thể duyệt trực tiếp PENDING.
+ * Đơn của chính Giám đốc do manager_id duyệt một lần.
  */
 export function evaluateLeaveApproval(
   approver: SafeUser,
   applicant: SafeUser,
   currentStatus: LeaveStatus,
-  durationDays: number,
+  requiresDirectorApproval: boolean,
   directorDirectApproval = false,
 ): WorkflowEvaluation {
   if (approver.id === applicant.id) {
@@ -62,10 +61,10 @@ export function evaluateLeaveApproval(
         reason: "Đơn đã qua cấp 1; chỉ Giám đốc được duyệt cấp cuối.",
       };
     }
-    if (durationDays < 2) {
+    if (!requiresDirectorApproval) {
       return {
         allowed: false,
-        reason: "Chỉ đơn nghỉ từ 2 ngày trở lên mới cần bước duyệt cấp 2.",
+        reason: "Đơn này không yêu cầu bước duyệt cấp 2.",
       };
     }
     return {
@@ -85,7 +84,7 @@ export function evaluateLeaveApproval(
   if (
     approver.role === "DIRECTOR" &&
     applicant.role !== "DIRECTOR" &&
-    durationDays >= 2
+    requiresDirectorApproval
   ) {
     return {
       allowed: true,
@@ -102,7 +101,7 @@ export function evaluateLeaveApproval(
     return {
       allowed: true,
       nextStatus:
-        applicant.role === "DIRECTOR" || durationDays < 2
+        applicant.role === "DIRECTOR" || !requiresDirectorApproval
           ? "WAITING_FOR_DOC"
           : "APPROVED_BY_LEAD",
       action: "APPROVED_LEAD",
@@ -131,14 +130,14 @@ export function evaluateLeaveRejection(
   approver: SafeUser,
   applicant: SafeUser,
   currentStatus: LeaveStatus,
-  durationDays: number,
+  requiresDirectorApproval: boolean,
   directorDirectApproval = false,
 ): { allowed: boolean; reason?: string } {
   const result = evaluateLeaveApproval(
     approver,
     applicant,
     currentStatus,
-    durationDays,
+    requiresDirectorApproval,
     directorDirectApproval,
   );
   return result.allowed

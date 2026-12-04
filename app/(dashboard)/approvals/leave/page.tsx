@@ -11,6 +11,7 @@ import {
 import LeaveStatusBadge from "@/components/leave/leave-status-badge";
 import ApprovalActions from "@/components/leave/approval-actions";
 import { formatDateTimeVN } from "@/lib/date-time";
+import { formatLeavePeriod } from "@/lib/leave/day-part";
 import Link from "next/link";
 import {
   CheckSquare,
@@ -214,6 +215,14 @@ export default async function ApprovalsLeavePage({
                   </span>
                   <span className="font-bold text-slate-900">
                     {req.start_date} → {req.end_date}
+                  </span>
+                  <span className="mt-1 block text-slate-600">
+                    {formatLeavePeriod(
+                      req.start_date,
+                      req.end_date,
+                      req.start_day_part,
+                      req.end_day_part,
+                    )}
                   </span>
                 </div>
                 <div>
