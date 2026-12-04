@@ -346,7 +346,7 @@ export async function getScopeReport(
   return { departments, totals };
 }
 
-export type AbsenceTrendGrouping = "day" | "month" | "year";
+export type AbsenceTrendGrouping = "day" | "week" | "month" | "year";
 
 export interface AbsenceTrendItem {
   period: string;
@@ -421,6 +421,18 @@ export async function getAbsenceTrend(
           ${toParam}::date::timestamp,
           INTERVAL '1 day'
         ) AS periods(period_start)`,
+    week: `
+      SELECT periods.period_start::date AS bucket_start,
+             GREATEST(periods.period_start::date, ${fromParam}::date) AS period_start,
+             LEAST(
+               (periods.period_start + INTERVAL '1 week' - INTERVAL '1 day')::date,
+               ${toParam}::date
+             ) AS period_end
+        FROM generate_series(
+          DATE_TRUNC('week', ${fromParam}::date),
+          DATE_TRUNC('week', ${toParam}::date),
+          INTERVAL '1 week'
+        ) AS periods(period_start)`,
     month: `
       SELECT periods.period_start::date AS bucket_start,
              GREATEST(periods.period_start::date, ${fromParam}::date) AS period_start,
@@ -448,9 +460,18 @@ export async function getAbsenceTrend(
   }[grouping];
   const periodFormat = {
     day: dateSpanDays > 365 ? "DD/MM/YY" : "DD/MM",
+    week: "DD/MM",
     month: "MM/YYYY",
     year: "YYYY",
   }[grouping];
+  const periodLabelSql =
+    grouping === "week"
+      ? `CASE
+           WHEN DATE_TRUNC('month', b.period_start) = DATE_TRUNC('month', b.period_end)
+             THEN TO_CHAR(b.period_start, 'DD') || '-' || TO_CHAR(b.period_end, 'DD/MM')
+           ELSE TO_CHAR(b.period_start, 'DD/MM') || '-' || TO_CHAR(b.period_end, 'DD/MM')
+         END`
+      : `TO_CHAR(b.bucket_start, '${periodFormat}')`;
 
   const result = await query<{
     period: string;
@@ -498,7 +519,7 @@ export async function getAbsenceTrend(
            ON oo.request_date BETWEEN b.period_start AND b.period_end
         GROUP BY b.bucket_start
      )
-     SELECT TO_CHAR(b.bucket_start, '${periodFormat}') AS period,
+     SELECT ${periodLabelSql} AS period,
             TO_CHAR(b.period_start, 'YYYY-MM-DD') AS from_date,
             TO_CHAR(b.period_end, 'YYYY-MM-DD') AS to_date,
             COALESCE(l.employees, 0)::int AS leave_employees,

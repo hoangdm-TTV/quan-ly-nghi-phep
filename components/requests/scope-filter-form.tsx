@@ -6,6 +6,7 @@ import {
   isDashboardDateView,
   type DashboardDateFilterSelection,
 } from "@/lib/dashboard/report-filter-options";
+import DateFilterInput from "@/components/date-filter-input";
 
 type Option = { id: string; name: string };
 type UserOption = { id: string; full_name: string; role: string };
@@ -38,6 +39,8 @@ export default function ScopeFilterForm({
   const [selectedTeam, setSelectedTeam] = useState(teamId);
   const [selectedEmployee, setSelectedEmployee] = useState(employeeId);
   const [selectedView, setSelectedView] = useState(dateFilter.view);
+  const [dayDate, setDayDate] = useState(dateFilter.dayDate);
+  const [weekDate, setWeekDate] = useState(dateFilter.weekDate);
   const [rangeFrom, setRangeFrom] = useState(dateFilter.fromDate);
   const [rangeTo, setRangeTo] = useState(dateFilter.toDate);
 
@@ -118,12 +121,14 @@ export default function ScopeFilterForm({
             >
               Ngày
             </label>
-            <input
+            <DateFilterInput
               id={`${basePath}-day-date`}
               name="dayDate"
-              type="date"
-              defaultValue={dateFilter.dayDate}
-              onChange={submitAfterChange}
+              value={dayDate}
+              onChange={(value) => {
+                setDayDate(value);
+                submitAfterChange();
+              }}
               className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
             />
           </div>
@@ -137,12 +142,14 @@ export default function ScopeFilterForm({
             >
               Ngày trong tuần
             </label>
-            <input
+            <DateFilterInput
               id={`${basePath}-week-date`}
               name="weekDate"
-              type="date"
-              defaultValue={dateFilter.weekDate}
-              onChange={submitAfterChange}
+              value={weekDate}
+              onChange={(value) => {
+                setWeekDate(value);
+                submitAfterChange();
+              }}
               className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
             />
           </div>
@@ -281,13 +288,11 @@ export default function ScopeFilterForm({
               >
                 Từ ngày
               </label>
-              <input
+              <DateFilterInput
                 id={`${basePath}-from`}
                 name="from"
-                type="date"
                 value={rangeFrom}
-                onChange={(event) => {
-                  const nextFrom = event.target.value;
+                onChange={(nextFrom) => {
                   setRangeFrom(nextFrom);
                   if (nextFrom && nextFrom > rangeTo) setRangeTo(nextFrom);
                   submitAfterChange();
@@ -302,13 +307,11 @@ export default function ScopeFilterForm({
               >
                 Đến ngày
               </label>
-              <input
+              <DateFilterInput
                 id={`${basePath}-to`}
                 name="to"
-                type="date"
                 value={rangeTo}
-                onChange={(event) => {
-                  const nextTo = event.target.value;
+                onChange={(nextTo) => {
                   setRangeTo(nextTo);
                   if (nextTo && nextTo < rangeFrom) setRangeFrom(nextTo);
                   submitAfterChange();

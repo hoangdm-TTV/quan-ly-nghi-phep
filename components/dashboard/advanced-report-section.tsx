@@ -7,7 +7,6 @@ import type {
   ScopeReport,
   DashboardStatusFilters,
 } from "@/lib/dashboard/queries";
-import type { DashboardDateFilterSelection } from "@/lib/dashboard/report-filter-options";
 
 function formatNumber(value: number, digits = 0) {
   return Number(value.toFixed(digits)).toLocaleString("vi-VN");
@@ -26,7 +25,6 @@ export default function AdvancedReportSection({
   reportFrom,
   reportTo,
   statusFilters,
-  dateFilter,
 }: {
   report: HrAdvancedReport;
   scopeReport: ScopeReport;
@@ -35,7 +33,6 @@ export default function AdvancedReportSection({
   reportFrom?: string;
   reportTo?: string;
   statusFilters: DashboardStatusFilters;
-  dateFilter: DashboardDateFilterSelection;
 }) {
   const leaveDetailStatus =
     statusFilters.leaveStatus === "ALL"
@@ -65,6 +62,7 @@ export default function AdvancedReportSection({
       Math.max(item.leaveEmployees, item.outOfficeEmployees),
     ),
   );
+  const isTrendScrollable = trend.length > 8;
   const departments = [...scopeReport.departments].sort(
     (a, b) =>
       leaveEmployeesForDepartment(b) - leaveEmployeesForDepartment(a),
@@ -88,22 +86,10 @@ export default function AdvancedReportSection({
       : scopeReport.totals.outOfficeFilteredEmployees;
   const groupingLabel = {
     day: "ngày",
+    week: "tuần",
     month: "tháng",
     year: "năm",
   }[trendGrouping];
-  const groupingHref = (grouping: AbsenceTrendGrouping) => {
-    const params = new URLSearchParams({ groupBy: grouping });
-    if (reportFrom) params.set("from", reportFrom);
-    if (reportTo) params.set("to", reportTo);
-    params.set("view", dateFilter.view);
-    if (dateFilter.view === "day") params.set("dayDate", dateFilter.dayDate);
-    if (dateFilter.view === "week") params.set("weekDate", dateFilter.weekDate);
-    if (dateFilter.view === "month") params.set("month", dateFilter.month);
-    if (dateFilter.view === "year") params.set("year", dateFilter.year);
-    params.set("leaveStatus", statusFilters.leaveStatus);
-    params.set("outOfficeStatus", statusFilters.outOfficeStatus);
-    return `/?${params.toString()}`;
-  };
   const leaveDetailsHref = (
     fromDate = reportFrom,
     toDate = reportTo,
@@ -187,7 +173,7 @@ export default function AdvancedReportSection({
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 xl:col-span-7">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div className="mb-5">
             <div>
               <h2 className="text-base font-bold uppercase tracking-wide text-slate-800">
                 Số nhân viên có đơn theo thời gian
@@ -197,28 +183,8 @@ export default function AdvancedReportSection({
                 statusFilters.outOfficeStatus === "ALL"
                   ? "Số người có đơn đã duyệt trong kỳ"
                   : "Số người có đơn theo trạng thái đã chọn"}{" "}
-                · {trendGrouping === "month" ? "theo tháng" : `theo ${groupingLabel}`}
+                · theo {groupingLabel}
               </p>
-            </div>
-            <div className="flex rounded-lg bg-slate-100 p-1 text-sm">
-              {(["day", "month", "year"] as const).map((grouping) => (
-                <Link
-                  key={grouping}
-                  href={groupingHref(grouping)}
-                  aria-current={trendGrouping === grouping ? "true" : undefined}
-                  className={`rounded-md px-3 py-1.5 ${
-                    trendGrouping === grouping
-                      ? "bg-emerald-50 font-semibold text-emerald-800"
-                      : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {grouping === "day"
-                    ? "Ngày"
-                    : grouping === "month"
-                      ? "Tháng"
-                      : "Năm"}
-                </Link>
-              ))}
             </div>
           </div>
           <div className="mb-3 flex flex-wrap gap-4 text-[13px] font-medium text-slate-600">
@@ -236,13 +202,36 @@ export default function AdvancedReportSection({
               Chưa có dữ liệu trong kỳ.
             </p>
           ) : (
-            <div className="overflow-x-auto pb-2" dir="rtl">
+            <div
+              className="overflow-x-auto pb-2"
+              dir={isTrendScrollable ? "rtl" : "ltr"}
+            >
               {/* rtl: khung cuộn mở sẵn ở kỳ mới nhất (bên phải); nội dung bên trong vẫn trái → phải */}
-              <div dir="ltr" className="flex min-w-max items-end gap-3 border-b border-l border-slate-200 px-3 pb-2">
+              <div
+                dir="ltr"
+                className={`items-end gap-3 border-b border-l border-slate-200 px-3 pb-2 ${
+                  isTrendScrollable
+                    ? "flex min-w-max"
+                    : "grid w-full"
+                }`}
+                style={
+                  isTrendScrollable
+                    ? undefined
+                    : {
+                        gridTemplateColumns: `repeat(${trend.length}, minmax(0, 1fr))`,
+                      }
+                }
+              >
                 {trend.map((item) => (
                   <div
                     key={item.period}
-                    className="flex w-16 shrink-0 flex-col items-center"
+                    className={`flex min-w-0 flex-col items-center ${
+                      isTrendScrollable
+                        ? trendGrouping === "week"
+                          ? "w-24 shrink-0"
+                          : "w-16 shrink-0"
+                        : ""
+                    }`}
                     title={`${item.period}: nghỉ phép ${item.leaveEmployees} người, ${item.leaveRequests} đơn; ra ngoài ${item.outOfficeEmployees} người, ${item.outOfficeRequests} đơn`}
                   >
                     <div className="flex h-36 items-end gap-1">

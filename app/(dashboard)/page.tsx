@@ -165,6 +165,28 @@ function SectionHeading({
   );
 }
 
+function getTrendGrouping(
+  dateFilter: ReturnType<typeof getDashboardDateFilterSelection>,
+): AbsenceTrendGrouping {
+  if (
+    dateFilter.view === "day" ||
+    dateFilter.view === "week"
+  ) {
+    return "day";
+  }
+  if (dateFilter.view === "month") return "week";
+  if (dateFilter.view === "year") return "month";
+  if (dateFilter.view === "all") return "year";
+
+  const spanDays =
+    (Date.parse(`${dateFilter.toDate}T00:00:00Z`) -
+      Date.parse(`${dateFilter.fromDate}T00:00:00Z`)) /
+    (24 * 60 * 60 * 1000);
+  if (spanDays <= 31) return "day";
+  if (spanDays <= 365) return "month";
+  return "year";
+}
+
 function ReportSection({
   report,
   scopeLabel,
@@ -173,7 +195,6 @@ function ReportSection({
   reportTo,
   leaveStatus,
   outOfficeStatus,
-  groupBy,
   dateFilter,
 }: {
   report: ScopeReport;
@@ -183,7 +204,6 @@ function ReportSection({
   reportTo?: string;
   leaveStatus: DashboardLeaveStatus;
   outOfficeStatus: DashboardOutOfficeStatus;
-  groupBy: AbsenceTrendGrouping;
   dateFilter: ReturnType<typeof getDashboardDateFilterSelection>;
 }) {
   const { totals } = report;
@@ -231,7 +251,6 @@ function ReportSection({
           {...dateFilter}
           leaveStatus={leaveStatus}
           outOfficeStatus={outOfficeStatus}
-          groupBy={groupBy}
         />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -626,7 +645,6 @@ export default async function DashboardPage({
     weekDate?: string;
     month?: string;
     year?: string;
-    groupBy?: string;
     leaveStatus?: string;
     outOfficeStatus?: string;
   };
@@ -636,12 +654,7 @@ export default async function DashboardPage({
   const dateFilter = getDashboardDateFilterSelection(searchParams);
   const reportFrom = dateFilter.fromDate || undefined;
   const reportTo = dateFilter.toDate || undefined;
-  const groupBy: AbsenceTrendGrouping =
-    searchParams?.groupBy === "day" ||
-    searchParams?.groupBy === "year" ||
-    searchParams?.groupBy === "month"
-      ? searchParams.groupBy
-      : "month";
+  const groupBy = getTrendGrouping(dateFilter);
   const statusFilters: DashboardStatusFilters = {
     leaveStatus: isDashboardLeaveStatus(searchParams?.leaveStatus)
       ? searchParams.leaveStatus
@@ -802,7 +815,6 @@ export default async function DashboardPage({
           reportTo={reportTo}
           leaveStatus={statusFilters.leaveStatus}
           outOfficeStatus={statusFilters.outOfficeStatus}
-          groupBy={groupBy}
           dateFilter={dateFilter}
         />
       )}
@@ -816,7 +828,6 @@ export default async function DashboardPage({
           reportFrom={reportFrom}
           reportTo={reportTo}
           statusFilters={statusFilters}
-          dateFilter={dateFilter}
         />
       )}
 

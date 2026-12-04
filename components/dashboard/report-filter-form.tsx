@@ -14,7 +14,7 @@ import {
   outOfficeReportStatusOptions,
   type DashboardDateView,
 } from "@/lib/dashboard/report-filter-options";
-import type { AbsenceTrendGrouping } from "@/lib/dashboard/queries";
+import DateFilterInput from "@/components/date-filter-input";
 
 export default function ReportFilterForm({
   view,
@@ -26,7 +26,6 @@ export default function ReportFilterForm({
   toDate: initialToDate,
   leaveStatus,
   outOfficeStatus,
-  groupBy,
 }: {
   view: DashboardDateView;
   dayDate: string;
@@ -37,7 +36,6 @@ export default function ReportFilterForm({
   toDate: string;
   leaveStatus: DashboardLeaveStatus;
   outOfficeStatus: DashboardOutOfficeStatus;
-  groupBy: AbsenceTrendGrouping;
 }) {
   const [selectedView, setSelectedView] = useState(view);
   const [dayDate, setDayDate] = useState(initialDayDate);
@@ -137,11 +135,11 @@ export default function ReportFilterForm({
       {selectedView === "day" && (
         <label className="block min-w-0 text-xs font-bold text-slate-700">
           Ngày
-          <input
-            type="date"
+          <DateFilterInput
+            id="dashboard-day-date"
             name="dayDate"
             value={dayDate}
-            onChange={(event) => setDayDate(event.target.value)}
+            onChange={setDayDate}
             className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
           />
         </label>
@@ -150,11 +148,11 @@ export default function ReportFilterForm({
       {selectedView === "week" && (
         <label className="block min-w-0 text-xs font-bold text-slate-700">
           Ngày trong tuần
-          <input
-            type="date"
+          <DateFilterInput
+            id="dashboard-week-date"
             name="weekDate"
             value={weekDate}
-            onChange={(event) => setWeekDate(event.target.value)}
+            onChange={setWeekDate}
             className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
           />
         </label>
@@ -210,12 +208,11 @@ export default function ReportFilterForm({
         <>
           <label className="block min-w-0 text-xs font-bold text-slate-700">
             Từ ngày
-            <input
-              type="date"
+            <DateFilterInput
+              id="dashboard-from-date"
               name="from"
               value={fromDate}
-              onChange={(event) => {
-                const nextFromDate = event.target.value;
+              onChange={(nextFromDate) => {
                 setFromDate(nextFromDate);
                 if (nextFromDate && nextFromDate > toDate) {
                   setToDate(nextFromDate);
@@ -226,12 +223,11 @@ export default function ReportFilterForm({
           </label>
           <label className="block min-w-0 text-xs font-bold text-slate-700">
             Đến ngày
-            <input
-              type="date"
+            <DateFilterInput
+              id="dashboard-to-date"
               name="to"
               value={toDate}
-              onChange={(event) => {
-                const nextToDate = event.target.value;
+              onChange={(nextToDate) => {
                 setToDate(nextToDate);
                 if (nextToDate && nextToDate < fromDate) {
                   setFromDate(nextToDate);
@@ -284,8 +280,6 @@ export default function ReportFilterForm({
           ))}
         </select>
       </label>
-
-      <input type="hidden" name="groupBy" value={groupBy} />
     </form>
   );
 }
