@@ -16,13 +16,14 @@ import {
   type DashboardStatusFilters,
 } from "@/lib/dashboard/queries";
 import {
-  isDashboardDateView,
   isDashboardLeaveStatus,
   isDashboardOutOfficeStatus,
   leaveReportStatusOptions,
-  type DashboardDateFilterSelection,
-  type DashboardDateView,
 } from "@/lib/dashboard/report-filter-options";
+import {
+  getDashboardDateFilterSelection,
+  getVietnamCurrentDate,
+} from "@/lib/dashboard/date-filter";
 import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { getPendingLeaveRequestsForApprover } from "@/lib/leave/queries";
 import { getPendingOutOfficeRequestsForApprover } from "@/lib/out-office/queries";
@@ -43,64 +44,6 @@ import {
   Plus,
   AlertCircle,
 } from "lucide-react";
-
-function validDateFilter(value?: string): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  return parsed.toISOString().slice(0, 10) === value ? value : undefined;
-}
-
-function validMonthFilter(value?: string): string | undefined {
-  if (!value || !/^\d{4}-\d{2}$/.test(value)) return undefined;
-  const year = Number(value.slice(0, 4));
-  const month = Number(value.slice(5, 7));
-  return year >= 1900 && month >= 1 && month <= 12 ? value : undefined;
-}
-
-function validYearFilter(value?: string): string | undefined {
-  if (!value || !/^\d{4}$/.test(value)) return undefined;
-  const year = Number(value);
-  return year >= 1900 && year <= 9999 ? value : undefined;
-}
-
-function formatUtcDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-function getWeekDateRange(anchorDate: string): {
-  fromDate: string;
-  toDate: string;
-} {
-  const monday = new Date(`${anchorDate}T00:00:00.000Z`);
-  const dayOffset = (monday.getUTCDay() + 6) % 7;
-  monday.setUTCDate(monday.getUTCDate() - dayOffset);
-  const sunday = new Date(monday);
-  sunday.setUTCDate(sunday.getUTCDate() + 6);
-  return { fromDate: formatUtcDate(monday), toDate: formatUtcDate(sunday) };
-}
-
-function getMonthDateRange(monthValue: string): {
-  fromDate: string;
-  toDate: string;
-} {
-  const [year, month] = monthValue.split("-").map(Number);
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return {
-    fromDate: `${monthValue}-01`,
-    toDate: `${monthValue}-${String(lastDay).padStart(2, "0")}`,
-  };
-}
-
-function getVietnamDateParts() {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-}
 
 const emptyStats: DashboardStats = {
   myLeaveTotal: 0,
@@ -241,7 +184,7 @@ function ReportSection({
   leaveStatus: DashboardLeaveStatus;
   outOfficeStatus: DashboardOutOfficeStatus;
   groupBy: AbsenceTrendGrouping;
-  dateFilter: DashboardDateFilterSelection;
+  dateFilter: ReturnType<typeof getDashboardDateFilterSelection>;
 }) {
   const { totals } = report;
   const isFilteringLeaveStatus = leaveStatus !== "ALL";
@@ -689,54 +632,10 @@ export default async function DashboardPage({
   };
 }) {
   const user = await requireAuth();
-  const todayParts = getVietnamDateParts();
-  const currentDateVN = `${todayParts.year}-${todayParts.month}-${todayParts.day}`;
-  const currentYearVN = todayParts.year;
-  const dateView: DashboardDateView = isDashboardDateView(searchParams?.view)
-    ? searchParams.view
-    : "all";
-  const dayDate = validDateFilter(searchParams?.dayDate) || currentDateVN;
-  const weekDate = validDateFilter(searchParams?.weekDate) || currentDateVN;
-  const month =
-    validMonthFilter(searchParams?.month) || currentDateVN.slice(0, 7);
-  const year = validYearFilter(searchParams?.year) || currentYearVN;
-  let reportFrom: string | undefined;
-  let reportTo: string | undefined;
-  if (dateView === "all") {
-    reportFrom = undefined;
-    reportTo = undefined;
-  } else if (dateView === "day") {
-    reportFrom = dayDate;
-    reportTo = dayDate;
-  } else if (dateView === "week") {
-    const weekRange = getWeekDateRange(weekDate);
-    reportFrom = weekRange.fromDate;
-    reportTo = weekRange.toDate;
-  } else if (dateView === "month") {
-    const monthRange = getMonthDateRange(month);
-    reportFrom = monthRange.fromDate;
-    reportTo = monthRange.toDate;
-  } else if (dateView === "year") {
-    reportFrom = `${year}-01-01`;
-    reportTo = `${year}-12-31`;
-  } else {
-    reportFrom =
-      validDateFilter(searchParams?.from) || `${currentYearVN}-01-01`;
-    reportTo = validDateFilter(searchParams?.to) || currentDateVN;
-    if (reportFrom > reportTo) {
-      reportFrom = `${currentYearVN}-01-01`;
-      reportTo = currentDateVN;
-    }
-  }
-  const dateFilter: DashboardDateFilterSelection = {
-    view: dateView,
-    dayDate,
-    weekDate,
-    month,
-    year,
-    fromDate: reportFrom || "",
-    toDate: reportTo || "",
-  };
+  const currentDateVN = getVietnamCurrentDate();
+  const dateFilter = getDashboardDateFilterSelection(searchParams);
+  const reportFrom = dateFilter.fromDate || undefined;
+  const reportTo = dateFilter.toDate || undefined;
   const groupBy: AbsenceTrendGrouping =
     searchParams?.groupBy === "day" ||
     searchParams?.groupBy === "year" ||

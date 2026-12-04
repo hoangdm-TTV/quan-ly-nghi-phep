@@ -1,7 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
+import {
+  dashboardDateViewOptions,
+  isDashboardDateView,
+  type DashboardDateFilterSelection,
+} from "@/lib/dashboard/report-filter-options";
 
 type Option = { id: string; name: string };
 type UserOption = { id: string; full_name: string; role: string };
@@ -12,8 +16,7 @@ type Props = {
   departmentId?: string;
   teamId?: string;
   employeeId?: string;
-  from?: string;
-  to?: string;
+  dateFilter: DashboardDateFilterSelection;
   departments: Option[];
   teams: Array<Option & { department_id: string | null }>;
   users: UserOption[];
@@ -25,8 +28,7 @@ export default function ScopeFilterForm({
   departmentId = "",
   teamId = "",
   employeeId = "",
-  from = "",
-  to = "",
+  dateFilter,
   departments,
   teams,
   users,
@@ -35,6 +37,9 @@ export default function ScopeFilterForm({
   const [selectedDepartment, setSelectedDepartment] = useState(departmentId);
   const [selectedTeam, setSelectedTeam] = useState(teamId);
   const [selectedEmployee, setSelectedEmployee] = useState(employeeId);
+  const [selectedView, setSelectedView] = useState(dateFilter.view);
+  const [rangeFrom, setRangeFrom] = useState(dateFilter.fromDate);
+  const [rangeTo, setRangeTo] = useState(dateFilter.toDate);
 
   const submitAfterChange = () => {
     window.setTimeout(() => formRef.current?.requestSubmit(), 0);
@@ -47,7 +52,10 @@ export default function ScopeFilterForm({
   };
 
   const hasFilters = Boolean(
-    selectedDepartment || selectedTeam || selectedEmployee || from || to,
+    selectedDepartment ||
+      selectedTeam ||
+      selectedEmployee ||
+      dateFilter.view !== "all",
   );
 
   return (
@@ -68,11 +76,119 @@ export default function ScopeFilterForm({
       <form
         ref={formRef}
         method="get"
-        className="grid grid-cols-1 gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-6"
+        className="grid grid-cols-1 gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-7"
       >
         <input type="hidden" name="tab" value="scope" />
         {status && status !== "ALL" && (
           <input type="hidden" name="status" value={status} />
+        )}
+
+        <div className="min-w-0">
+          <label
+            htmlFor={`${basePath}-view`}
+            className="mb-1.5 block text-xs font-bold text-slate-700"
+          >
+            Kiểu xem
+          </label>
+          <select
+            id={`${basePath}-view`}
+            name="view"
+            value={selectedView}
+            onChange={(event) => {
+              if (isDashboardDateView(event.target.value)) {
+                setSelectedView(event.target.value);
+                submitAfterChange();
+              }
+            }}
+            className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+          >
+            {dashboardDateViewOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {selectedView === "day" && (
+          <div className="min-w-0">
+            <label
+              htmlFor={`${basePath}-day-date`}
+              className="mb-1.5 block text-xs font-bold text-slate-700"
+            >
+              Ngày
+            </label>
+            <input
+              id={`${basePath}-day-date`}
+              name="dayDate"
+              type="date"
+              defaultValue={dateFilter.dayDate}
+              onChange={submitAfterChange}
+              className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+            />
+          </div>
+        )}
+
+        {selectedView === "week" && (
+          <div className="min-w-0">
+            <label
+              htmlFor={`${basePath}-week-date`}
+              className="mb-1.5 block text-xs font-bold text-slate-700"
+            >
+              Ngày trong tuần
+            </label>
+            <input
+              id={`${basePath}-week-date`}
+              name="weekDate"
+              type="date"
+              defaultValue={dateFilter.weekDate}
+              onChange={submitAfterChange}
+              className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+            />
+          </div>
+        )}
+
+        {selectedView === "month" && (
+          <div className="min-w-0">
+            <label
+              htmlFor={`${basePath}-month`}
+              className="mb-1.5 block text-xs font-bold text-slate-700"
+            >
+              Tháng
+            </label>
+            <input
+              id={`${basePath}-month`}
+              name="month"
+              type="month"
+              min="1900-01"
+              max="9999-12"
+              defaultValue={dateFilter.month}
+              onChange={submitAfterChange}
+              className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+            />
+          </div>
+        )}
+
+        {selectedView === "year" && (
+          <div className="min-w-0">
+            <label
+              htmlFor={`${basePath}-year`}
+              className="mb-1.5 block text-xs font-bold text-slate-700"
+            >
+              Năm
+            </label>
+            <input
+              id={`${basePath}-year`}
+              name="year"
+              type="number"
+              min="1900"
+              max="9999"
+              step="1"
+              defaultValue={dateFilter.year}
+              onChange={submitAfterChange}
+              className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+            />
+          </div>
         )}
 
         <div className="min-w-0">
@@ -156,38 +272,52 @@ export default function ScopeFilterForm({
           </select>
         </div>
 
-        <div className="min-w-0">
-          <label
-            htmlFor={`${basePath}-from`}
-            className="mb-1.5 block text-xs font-bold text-slate-700"
-          >
-            Từ ngày
-          </label>
-          <input
-            id={`${basePath}-from`}
-            name="from"
-            type="date"
-            defaultValue={from}
-            onChange={submitAfterChange}
-            className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
-          />
-        </div>
-        <div className="min-w-0">
-          <label
-            htmlFor={`${basePath}-to`}
-            className="mb-1.5 block text-xs font-bold text-slate-700"
-          >
-            Đến ngày
-          </label>
-          <input
-            id={`${basePath}-to`}
-            name="to"
-            type="date"
-            defaultValue={to}
-            onChange={submitAfterChange}
-            className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
-          />
-        </div>
+        {selectedView === "range" && (
+          <>
+            <div className="min-w-0">
+              <label
+                htmlFor={`${basePath}-from`}
+                className="mb-1.5 block text-xs font-bold text-slate-700"
+              >
+                Từ ngày
+              </label>
+              <input
+                id={`${basePath}-from`}
+                name="from"
+                type="date"
+                value={rangeFrom}
+                onChange={(event) => {
+                  const nextFrom = event.target.value;
+                  setRangeFrom(nextFrom);
+                  if (nextFrom && nextFrom > rangeTo) setRangeTo(nextFrom);
+                  submitAfterChange();
+                }}
+                className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+              />
+            </div>
+            <div className="min-w-0">
+              <label
+                htmlFor={`${basePath}-to`}
+                className="mb-1.5 block text-xs font-bold text-slate-700"
+              >
+                Đến ngày
+              </label>
+              <input
+                id={`${basePath}-to`}
+                name="to"
+                type="date"
+                value={rangeTo}
+                onChange={(event) => {
+                  const nextTo = event.target.value;
+                  setRangeTo(nextTo);
+                  if (nextTo && nextTo < rangeFrom) setRangeFrom(nextTo);
+                  submitAfterChange();
+                }}
+                className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+              />
+            </div>
+          </>
+        )}
         <div className="flex items-end">
           {hasFilters && (
             <button

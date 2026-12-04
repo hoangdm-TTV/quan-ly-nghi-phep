@@ -17,6 +17,11 @@ import {
 import { redirect } from "next/navigation";
 import LeaveStatusBadge from "@/components/leave/leave-status-badge";
 import ScopeFilterForm from "@/components/requests/scope-filter-form";
+import { getDashboardDateFilterSelection } from "@/lib/dashboard/date-filter";
+import {
+  isDashboardLeaveStatus,
+  leaveReportStatusOptions,
+} from "@/lib/dashboard/report-filter-options";
 import LeaveDocumentDialog from "@/components/leave/leave-document-dialog";
 import ClickableRequestRow from "@/components/requests/clickable-request-row";
 import Link from "next/link";
@@ -33,13 +38,6 @@ export const metadata = {
   title: "Đơn nghỉ phép | Tri Thức Việt",
 };
 
-function validDate(value?: string): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const d = new Date(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(d.getTime())) return undefined;
-  return d.toISOString().slice(0, 10) === value ? value : undefined;
-}
-
 export default async function LeaveListPage({
   searchParams,
 }: {
@@ -51,6 +49,11 @@ export default async function LeaveListPage({
     teamId?: string;
     from?: string;
     to?: string;
+    view?: string;
+    dayDate?: string;
+    weekDate?: string;
+    month?: string;
+    year?: string;
     page?: string;
   };
 }) {
@@ -61,7 +64,15 @@ export default async function LeaveListPage({
     redirect(canApproveWorkflowRequests(user.role) ? "/approvals/leave" : "/");
   }
 
-  const currentFilter = searchParams?.status || "ALL";
+  const currentFilter = isDashboardLeaveStatus(searchParams?.status)
+    ? searchParams.status
+    : "ALL";
+  const dateFilter = getDashboardDateFilterSelection({
+    ...searchParams,
+    view:
+      searchParams?.view ||
+      (searchParams?.from || searchParams?.to ? "range" : undefined),
+  });
   const pageSize = 25;
   const pageNumber = Math.max(
     1,
@@ -76,15 +87,7 @@ export default async function LeaveListPage({
       : "scope"
     : "mine";
 
-  const filters = [
-    { label: "Tất cả đơn", value: "ALL" },
-    { label: "Chờ duyệt", value: "PENDING" },
-    { label: "Chờ Giám đốc", value: "APPROVED_BY_LEAD" },
-    { label: "Chờ nộp giấy", value: "WAITING_FOR_DOC" },
-    { label: "Đã hoàn tất", value: "COMPLETED" },
-    { label: "Từ chối", value: "REJECTED" },
-    { label: "Đã hủy", value: "CANCELLED" },
-  ];
+  const filters = leaveReportStatusOptions;
 
   let requests;
   let scopedUsers: Awaited<ReturnType<typeof getUsersInScope>> = [];
@@ -99,8 +102,8 @@ export default async function LeaveListPage({
       employeeId: searchParams?.employeeId || undefined,
       departmentId: searchParams?.departmentId || undefined,
       teamId: searchParams?.teamId || undefined,
-      fromDate: validDate(searchParams?.from),
-      toDate: validDate(searchParams?.to),
+      fromDate: dateFilter.fromDate || undefined,
+      toDate: dateFilter.toDate || undefined,
     };
     [requests, scopedUsers, filterOptions] = await Promise.all([
       getScopedLeaveRequests(user, filter, pagination),
@@ -135,8 +138,16 @@ export default async function LeaveListPage({
     if (searchParams?.departmentId)
       params.set("departmentId", searchParams.departmentId);
     if (searchParams?.teamId) params.set("teamId", searchParams.teamId);
-    if (searchParams?.from) params.set("from", searchParams.from);
-    if (searchParams?.to) params.set("to", searchParams.to);
+    params.set("view", dateFilter.view);
+    if (dateFilter.view === "day") params.set("dayDate", dateFilter.dayDate);
+    if (dateFilter.view === "week")
+      params.set("weekDate", dateFilter.weekDate);
+    if (dateFilter.view === "month") params.set("month", dateFilter.month);
+    if (dateFilter.view === "year") params.set("year", dateFilter.year);
+    if (dateFilter.view === "range") {
+      if (dateFilter.fromDate) params.set("from", dateFilter.fromDate);
+      if (dateFilter.toDate) params.set("to", dateFilter.toDate);
+    }
     const qs = params.toString();
     return qs ? `/leave?${qs}` : "/leave";
   };
@@ -149,10 +160,10 @@ export default async function LeaveListPage({
       "employeeId",
       "departmentId",
       "teamId",
-      "from",
-      "to",
     ] as const)
       if (searchParams?.[key]) exportParams.set(key, searchParams[key]!);
+  if (dateFilter.fromDate) exportParams.set("from", dateFilter.fromDate);
+  if (dateFilter.toDate) exportParams.set("to", dateFilter.toDate);
 
   return (
     <div className="space-y-6">
@@ -225,8 +236,7 @@ export default async function LeaveListPage({
           departmentId={searchParams?.departmentId}
           teamId={searchParams?.teamId}
           employeeId={searchParams?.employeeId}
-          from={searchParams?.from}
-          to={searchParams?.to}
+          dateFilter={dateFilter}
           departments={filterOptions.departments}
           teams={filterOptions.teams}
           users={scopedUsers}

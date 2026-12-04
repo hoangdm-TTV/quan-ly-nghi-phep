@@ -18,6 +18,11 @@ import { redirect } from "next/navigation";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
 import ClickableRequestRow from "@/components/requests/clickable-request-row";
 import ScopeFilterForm from "@/components/requests/scope-filter-form";
+import { getDashboardDateFilterSelection } from "@/lib/dashboard/date-filter";
+import {
+  isDashboardOutOfficeStatus,
+  outOfficeReportStatusOptions,
+} from "@/lib/dashboard/report-filter-options";
 import Link from "next/link";
 import {
   Plus,
@@ -32,13 +37,6 @@ export const metadata = {
   title: "Đơn ra ngoài | Tri Thức Việt",
 };
 
-function validDate(value?: string): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const d = new Date(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(d.getTime())) return undefined;
-  return d.toISOString().slice(0, 10) === value ? value : undefined;
-}
-
 export default async function OutOfficeListPage({
   searchParams,
 }: {
@@ -50,6 +48,11 @@ export default async function OutOfficeListPage({
     teamId?: string;
     from?: string;
     to?: string;
+    view?: string;
+    dayDate?: string;
+    weekDate?: string;
+    month?: string;
+    year?: string;
     page?: string;
   };
 }) {
@@ -62,7 +65,15 @@ export default async function OutOfficeListPage({
     );
   }
 
-  const currentFilter = searchParams?.status || "ALL";
+  const currentFilter = isDashboardOutOfficeStatus(searchParams?.status)
+    ? searchParams.status
+    : "ALL";
+  const dateFilter = getDashboardDateFilterSelection({
+    ...searchParams,
+    view:
+      searchParams?.view ||
+      (searchParams?.from || searchParams?.to ? "range" : undefined),
+  });
   const pageSize = 25;
   const pageNumber = Math.max(
     1,
@@ -77,14 +88,7 @@ export default async function OutOfficeListPage({
       : "scope"
     : "mine";
 
-  const filters = [
-    { label: "Tất cả đơn", value: "ALL" },
-    { label: "Chờ duyệt", value: "PENDING" },
-    { label: "Chờ Kế toán xác nhận", value: "APPROVED" },
-    { label: "Hoàn tất", value: "COMPLETED" },
-    { label: "Đã từ chối", value: "REJECTED" },
-    { label: "Đã hủy", value: "CANCELLED" },
-  ];
+  const filters = outOfficeReportStatusOptions;
 
   let requests;
   let scopedUsers: Awaited<ReturnType<typeof getUsersInScope>> = [];
@@ -99,8 +103,8 @@ export default async function OutOfficeListPage({
       employeeId: searchParams?.employeeId || undefined,
       departmentId: searchParams?.departmentId || undefined,
       teamId: searchParams?.teamId || undefined,
-      fromDate: validDate(searchParams?.from),
-      toDate: validDate(searchParams?.to),
+      fromDate: dateFilter.fromDate || undefined,
+      toDate: dateFilter.toDate || undefined,
     };
     [requests, scopedUsers, filterOptions] = await Promise.all([
       getScopedOutOfficeRequests(user, filter, pagination),
@@ -139,8 +143,16 @@ export default async function OutOfficeListPage({
     if (searchParams?.departmentId)
       params.set("departmentId", searchParams.departmentId);
     if (searchParams?.teamId) params.set("teamId", searchParams.teamId);
-    if (searchParams?.from) params.set("from", searchParams.from);
-    if (searchParams?.to) params.set("to", searchParams.to);
+    params.set("view", dateFilter.view);
+    if (dateFilter.view === "day") params.set("dayDate", dateFilter.dayDate);
+    if (dateFilter.view === "week")
+      params.set("weekDate", dateFilter.weekDate);
+    if (dateFilter.view === "month") params.set("month", dateFilter.month);
+    if (dateFilter.view === "year") params.set("year", dateFilter.year);
+    if (dateFilter.view === "range") {
+      if (dateFilter.fromDate) params.set("from", dateFilter.fromDate);
+      if (dateFilter.toDate) params.set("to", dateFilter.toDate);
+    }
     const qs = params.toString();
     return qs ? `/out-office?${qs}` : "/out-office";
   };
@@ -153,10 +165,10 @@ export default async function OutOfficeListPage({
       "employeeId",
       "departmentId",
       "teamId",
-      "from",
-      "to",
     ] as const)
       if (searchParams?.[key]) exportParams.set(key, searchParams[key]!);
+  if (dateFilter.fromDate) exportParams.set("from", dateFilter.fromDate);
+  if (dateFilter.toDate) exportParams.set("to", dateFilter.toDate);
 
   return (
     <div className="space-y-6">
@@ -229,8 +241,7 @@ export default async function OutOfficeListPage({
           departmentId={searchParams?.departmentId}
           teamId={searchParams?.teamId}
           employeeId={searchParams?.employeeId}
-          from={searchParams?.from}
-          to={searchParams?.to}
+          dateFilter={dateFilter}
           departments={filterOptions.departments}
           teams={filterOptions.teams}
           users={scopedUsers}
