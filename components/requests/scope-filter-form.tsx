@@ -8,6 +8,9 @@ import {
 } from "@/lib/dashboard/report-filter-options";
 import DateFilterInput from "@/components/date-filter-input";
 
+const scopeFilterControlClassName =
+  "h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm";
+
 type Option = { id: string; name: string };
 type UserOption = { id: string; full_name: string; role: string };
 
@@ -103,7 +106,7 @@ export default function ScopeFilterForm({
                 submitAfterChange();
               }
             }}
-            className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+            className={scopeFilterControlClassName}
           >
             {dashboardDateViewOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -129,7 +132,7 @@ export default function ScopeFilterForm({
                 setDayDate(value);
                 submitAfterChange();
               }}
-              className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+              className={scopeFilterControlClassName}
             />
           </div>
         )}
@@ -150,7 +153,7 @@ export default function ScopeFilterForm({
                 setWeekDate(value);
                 submitAfterChange();
               }}
-              className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+              className={scopeFilterControlClassName}
             />
           </div>
         )}
@@ -171,7 +174,7 @@ export default function ScopeFilterForm({
               max="9999-12"
               defaultValue={dateFilter.month}
               onChange={submitAfterChange}
-              className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+              className={scopeFilterControlClassName}
             />
           </div>
         )}
@@ -193,7 +196,7 @@ export default function ScopeFilterForm({
               step="1"
               defaultValue={dateFilter.year}
               onChange={submitAfterChange}
-              className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+              className={scopeFilterControlClassName}
             />
           </div>
         )}
@@ -215,7 +218,7 @@ export default function ScopeFilterForm({
               setSelectedEmployee("");
               submitAfterChange();
             }}
-            className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+            className={scopeFilterControlClassName}
           >
             <option value="">Tất cả phòng ban</option>
             {departments.map((department) => (
@@ -242,7 +245,7 @@ export default function ScopeFilterForm({
               setSelectedEmployee("");
               submitAfterChange();
             }}
-            className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+            className={scopeFilterControlClassName}
           >
             <option value="">Tất cả team</option>
             {teams.map((team) => (
@@ -268,7 +271,7 @@ export default function ScopeFilterForm({
               setSelectedEmployee(event.target.value);
               submitAfterChange();
             }}
-            className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+            className={scopeFilterControlClassName}
           >
             <option value="">Tất cả nhân viên</option>
             {users.map((user) => (
@@ -297,7 +300,7 @@ export default function ScopeFilterForm({
                   if (nextFrom && nextFrom > rangeTo) setRangeTo(nextFrom);
                   submitAfterChange();
                 }}
-                className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+                className={scopeFilterControlClassName}
               />
             </div>
             <div className="min-w-0">
@@ -316,7 +319,7 @@ export default function ScopeFilterForm({
                   if (nextTo && nextTo < rangeFrom) setRangeFrom(nextTo);
                   submitAfterChange();
                 }}
-                className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm"
+                className={scopeFilterControlClassName}
               />
             </div>
           </>
@@ -326,7 +329,7 @@ export default function ScopeFilterForm({
             <button
               type="button"
               onClick={clearFilters}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 lg:w-auto"
+              className="h-10 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 lg:w-auto"
             >
               Xóa bộ lọc
             </button>

@@ -16,6 +16,9 @@ import {
 } from "@/lib/dashboard/report-filter-options";
 import DateFilterInput from "@/components/date-filter-input";
 
+const filterControlClassName =
+  "mt-1 block h-10 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700";
+
 export default function ReportFilterForm({
   view,
   dayDate: initialDayDate,
@@ -122,7 +125,7 @@ export default function ReportFilterForm({
               setSelectedView(event.target.value);
             }
           }}
-          className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+          className={filterControlClassName}
         >
           {dashboardDateViewOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -140,7 +143,7 @@ export default function ReportFilterForm({
             name="dayDate"
             value={dayDate}
             onChange={setDayDate}
-            className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+            className={filterControlClassName}
           />
         </label>
       )}
@@ -153,7 +156,7 @@ export default function ReportFilterForm({
             name="weekDate"
             value={weekDate}
             onChange={setWeekDate}
-            className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+            className={filterControlClassName}
           />
         </label>
       )}
@@ -168,7 +171,7 @@ export default function ReportFilterForm({
             max="9999-12"
             value={month}
             onChange={(event) => setMonth(event.target.value)}
-            className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+            className={filterControlClassName}
           />
         </label>
       )}
@@ -199,7 +202,7 @@ export default function ReportFilterForm({
                 );
               }
             }}
-            className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+            className={filterControlClassName}
           />
         </label>
       )}
@@ -218,7 +221,7 @@ export default function ReportFilterForm({
                   setToDate(nextFromDate);
                 }
               }}
-              className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+              className={filterControlClassName}
             />
           </label>
           <label className="block min-w-0 text-xs font-bold text-slate-700">
@@ -233,7 +236,7 @@ export default function ReportFilterForm({
                   setFromDate(nextToDate);
                 }
               }}
-              className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+              className={filterControlClassName}
             />
           </label>
         </>
@@ -250,7 +253,7 @@ export default function ReportFilterForm({
             }
           }}
           aria-label="Lọc trạng thái đơn nghỉ phép"
-          className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+          className={filterControlClassName}
         >
           {leaveReportStatusOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -271,7 +274,7 @@ export default function ReportFilterForm({
             }
           }}
           aria-label="Lọc trạng thái đơn ra ngoài"
-          className="mt-1 block w-full min-w-0 text-sm text-slate-900 px-2.5 py-2 rounded-lg border border-slate-400 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+          className={filterControlClassName}
         >
           {outOfficeReportStatusOptions.map((option) => (
             <option key={option.value} value={option.value}>
