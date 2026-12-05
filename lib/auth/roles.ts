@@ -13,7 +13,8 @@ export function canSubmitPersonalRequests(role: UserRole): boolean {
     role === "MANAGER" ||
     role === "ACCOUNTANT" ||
     role === "DIRECTOR" ||
-    role === "ADMIN"
+    role === "ADMIN" ||
+    role === "SECURITY"
   );
 }
 
