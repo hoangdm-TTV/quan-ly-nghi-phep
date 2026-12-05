@@ -424,6 +424,7 @@ export interface ScopedOutOfficeFilter {
   status?: string;
   requestId?: string;
   lateReturn?: boolean;
+  lateEarlyOnly?: boolean;
   actualTracking?: boolean;
   employeeId?: string;
   departmentId?: string;
@@ -458,6 +459,9 @@ export async function getScopedOutOfficeRequests(
       `oo.status = 'COMPLETED' AND oo.actual_return_at IS NOT NULL
        AND (oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') > (oo.request_date + oo.end_time)`,
     );
+  }
+  if (filter.lateEarlyOnly) {
+    conditions.push(`oo.request_kind IN ('LATE_ARRIVAL', 'EARLY_DEPARTURE')`);
   }
   if (filter.actualTracking) {
     conditions.push("oo.status = 'COMPLETED'");

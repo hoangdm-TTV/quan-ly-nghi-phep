@@ -71,6 +71,8 @@ const emptyReport: ScopeReport = {
     leaveFilteredEmployees: 0,
     leaveFilteredRequests: 0,
     leaveFilteredDays: 0,
+    leavePendingEmployees: 0,
+    leavePendingDays: 0,
     leavePending: 0,
     leavePendingManager: 0,
     leavePendingDirector: 0,
@@ -94,6 +96,12 @@ const emptyReport: ScopeReport = {
     outOfficeLateArrivals: 0,
     outOfficeEarlyDepartures: 0,
     outOfficeLateEarlyHours: 0,
+    lateEarlyPendingRequests: 0,
+    lateEarlyApprovedRequests: 0,
+    outOfficeOutingPending: 0,
+    outOfficeOutingApproved: 0,
+    outOfficeOutingCompleted: 0,
+    outOfficeOutingRejected: 0,
   },
 };
 
@@ -230,15 +238,8 @@ function ReportSection({
     leaveReportStatusOptions.find((option) => option.value === leaveStatus)
       ?.label || "Tất cả";
   const leaveDetailStatus = leaveStatus === "ALL" ? "ALL" : leaveStatus;
-  const leaveEmployeeCount = isFilteringLeaveStatus
-    ? totals.leaveFilteredEmployees
-    : totals.leaveEmployees;
-  const leaveRequestCount = isFilteringLeaveStatus
-    ? totals.leaveFilteredRequests
-    : totals.leavePendingManager +
-      totals.leavePendingDirector +
-      totals.leaveCompleted +
-      totals.leaveRejected;
+  const leaveEmployeeCount = totals.leaveFilteredEmployees;
+  const leaveRequestCount = totals.leaveFilteredRequests;
   const leaveDays = isFilteringLeaveStatus
     ? totals.leaveFilteredDays
     : totals.leaveDays;
@@ -247,6 +248,17 @@ function ReportSection({
       type: "out-office",
       status: outOfficeStatus,
       scope: "report",
+    });
+    if (reportFrom) params.set("from", reportFrom);
+    if (reportTo) params.set("to", reportTo);
+    return `/dashboard/details?${params.toString()}`;
+  };
+  const lateEarlyDetailsHref = () => {
+    const params = new URLSearchParams({
+      type: "out-office",
+      status: outOfficeStatus,
+      scope: "report",
+      lateEarly: "1",
     });
     if (reportFrom) params.set("from", reportFrom);
     if (reportTo) params.set("to", reportTo);
@@ -265,8 +277,8 @@ function ReportSection({
   const leaveRequestDetails = isFilteringLeaveStatus
     ? [selectedLeaveStatusLabel]
     : [
-        `${totals.leavePendingManager} chờ Quản lý · ${totals.leavePendingDirector} chờ Giám đốc`,
-        `${totals.leaveCompleted} hoàn tất · ${totals.leaveRejected} từ chối`,
+        `${totals.leaveApproved} đã duyệt · ${totals.leavePending} chờ duyệt`,
+        `${totals.leaveRejected} từ chối`,
       ];
   const outOfficeRequestCount = totals.outOfficeOutingRequests;
   const lateEarlyRequestCount =
@@ -291,12 +303,14 @@ function ReportSection({
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           {
-            label: isFilteringLeaveStatus ? "Nhân viên theo trạng thái" : "Nhân viên nghỉ phép",
+            label: "Nhân viên nghỉ phép",
             value: leaveEmployeeCount,
             unit: "người",
-            detail: isFilteringLeaveStatus
-              ? [selectedLeaveStatusLabel]
-              : [`${leaveDays.toLocaleString("vi-VN")} ngày làm việc đã nghỉ`],
+            detail: [
+              `${totals.leaveEmployees} đã duyệt · ${totals.leavePendingEmployees ?? 0} chờ duyệt`,
+              `Ngày nghỉ: ${totals.leaveFilteredDays.toLocaleString("vi-VN")} tổng`,
+              `Đã duyệt ${leaveDays.toLocaleString("vi-VN")} · Chờ ${(totals.leavePendingDays ?? 0).toLocaleString("vi-VN")}`,
+            ],
             color: "text-blue-800 bg-blue-100",
             href: leaveDetailsHref(),
           },
@@ -314,6 +328,8 @@ function ReportSection({
             unit: "lượt",
             detail: [
               `${totals.outOfficeWorkRequests} việc công · ${totals.outOfficePersonalRequests} việc riêng`,
+              `${(totals.outOfficeOutingApproved ?? 0) + (totals.outOfficeOutingCompleted ?? 0)} đã duyệt/hoàn tất · ${totals.outOfficeOutingPending ?? 0} chờ duyệt`,
+              `${totals.outOfficeOutingRejected ?? 0} từ chối`,
             ],
             color: "text-amber-800 bg-amber-100",
             href: outOfficeDetailsHref(),
@@ -324,10 +340,10 @@ function ReportSection({
             unit: "lượt",
             detail: [
               `${totals.outOfficeLateArrivals} đi muộn · ${totals.outOfficeEarlyDepartures} về sớm`,
-              `${totals.outOfficeLateEarlyHours.toLocaleString("vi-VN")} giờ làm bị ảnh hưởng`,
+              `${totals.lateEarlyApprovedRequests ?? 0} đã ghi nhận · ${totals.lateEarlyPendingRequests ?? 0} chờ duyệt`,
             ],
             color: "text-violet-800 bg-violet-100",
-            href: outOfficeDetailsHref(),
+            href: lateEarlyDetailsHref(),
           },
         ].map((item) => (
           <Link
@@ -347,7 +363,7 @@ function ReportSection({
                 </p>
                 <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 leading-none">
                   <span
-                    className={`text-3xl font-black tabular-nums tracking-tight sm:text-4xl ${numberTone(item.value)}`}
+                    className={`text-4xl font-black tabular-nums tracking-tight sm:text-5xl ${numberTone(item.value)}`}
                   >
                     {item.value.toLocaleString("vi-VN")}
                   </span>

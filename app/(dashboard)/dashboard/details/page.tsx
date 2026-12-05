@@ -55,6 +55,7 @@ export default async function DashboardDetailsPage({
     from?: string;
     to?: string;
     late?: string;
+    lateEarly?: string;
     actual?: string;
     long?: string;
     employeeId?: string;
@@ -166,6 +167,7 @@ export default async function DashboardDetailsPage({
       ? "Đơn nghỉ phép trên 2 ngày"
       : labels[status];
   const lateReturn = type === "out-office" && searchParams?.late === "1";
+  const lateEarlyOnly = type === "out-office" && searchParams?.lateEarly === "1";
   const actualTracking = type === "out-office" && searchParams?.actual === "1";
   const employeeId =
     scope === "mine" ? user.id : validUuid(searchParams?.employeeId);
@@ -178,6 +180,7 @@ export default async function DashboardDetailsPage({
     if (fromDate) params.set("from", fromDate);
     if (toDate) params.set("to", toDate);
     if (lateReturn) params.set("late", "1");
+    if (lateEarlyOnly) params.set("lateEarly", "1");
     if (actualTracking) params.set("actual", "1");
     if (longLeaveOnly) params.set("long", "1");
     if (scope !== "mine" && employeeId) params.set("employeeId", employeeId);
@@ -254,6 +257,7 @@ export default async function DashboardDetailsPage({
     {
       status,
       lateReturn,
+      lateEarlyOnly,
       actualTracking,
       requestId,
       employeeId,
@@ -269,7 +273,7 @@ export default async function DashboardDetailsPage({
     <main className="mx-auto max-w-6xl space-y-5">
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <Link href="/" className="text-xs font-semibold text-emerald-800 hover:underline">← Quay lại tổng quan</Link>
-        <h1 className="mt-2 text-2xl font-black text-slate-900">{requestId ? title : actualTracking ? "Theo dõi thực tế đơn ra ngoài" : lateReturn ? "Chi tiết lượt ra ngoài về muộn" : title}</h1>
+        <h1 className="mt-2 text-2xl font-black text-slate-900">{requestId ? title : actualTracking ? "Theo dõi thực tế đơn ra ngoài" : lateReturn ? "Chi tiết lượt ra ngoài về muộn" : lateEarlyOnly ? "Đơn đi muộn / về sớm" : title}</h1>
         <p className="mt-1 text-sm text-slate-600">Phạm vi: {scope === "mine" ? "Đơn cá nhân của tôi" : getUserDataScopeLabel(user)}{dateDescription}</p>
         {actualTracking && <p className="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900">Thời điểm ghi nhận là lúc Kế toán xác nhận nhân viên đã về hoặc lúc nộp giấy ở quy trình cũ; giờ hẹn được lấy từ đơn đăng ký.</p>}
       </header>
@@ -280,6 +284,7 @@ export default async function DashboardDetailsPage({
               <tr>
                 {scope !== "mine" && <th className="px-4 py-3">Nhân viên</th>}
                 {scope !== "mine" && <th className="px-4 py-3">Phòng ban</th>}
+                {lateEarlyOnly && <th className="px-4 py-3">Loại đơn</th>}
                 <th className="px-4 py-3">Ngày</th>
                 <th className="px-4 py-3">Giờ đăng ký</th>
                 {(lateReturn || actualTracking) && <th className="px-4 py-3">Thời điểm xác nhận / giờ về</th>}
@@ -295,6 +300,7 @@ export default async function DashboardDetailsPage({
                 <tr key={row.id} className="hover:bg-slate-50">
                   {scope !== "mine" && <td className="px-4 py-3 font-semibold text-slate-900">{row.employee_name}</td>}
                   {scope !== "mine" && <td className="px-4 py-3">{row.department_name || "Chưa phân bổ"}</td>}
+                  {lateEarlyOnly && <td className="px-4 py-3 font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"}</td>}
                   <td className="whitespace-nowrap px-4 py-3">{row.request_date}</td>
                   <td className="whitespace-nowrap px-4 py-3">{row.start_time}–{row.end_time}</td>
                   {(lateReturn || actualTracking) && <td className="whitespace-nowrap px-4 py-3">{row.actual_return_at || "—"}</td>}
@@ -305,7 +311,7 @@ export default async function DashboardDetailsPage({
                   <td className="px-4 py-3"><Link href={`/out-office/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                 </tr>
               ))}
-              {requests.length === 0 && <tr><td colSpan={(scope === "mine" ? 5 : 7) + (lateReturn || actualTracking ? 1 : 0) + (actualTracking ? 2 : 0)} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
+              {requests.length === 0 && <tr><td colSpan={(scope === "mine" ? 5 : 7) + (lateEarlyOnly ? 1 : 0) + (lateReturn || actualTracking ? 1 : 0) + (actualTracking ? 2 : 0)} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
             </tbody>
           </table>
         </div>
