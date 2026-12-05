@@ -87,6 +87,10 @@ export default function LeaveForm({
     endDayPart,
     holidays,
   );
+  const isSundayOnlyRequest =
+    Boolean(startDate) &&
+    startDate === endDate &&
+    new Date(`${startDate}T00:00:00.000Z`).getUTCDay() === 0;
 
   useEffect(() => {
     if (state.error) confirmedRef.current = false;
@@ -241,16 +245,21 @@ export default function LeaveForm({
         {startDate && endDate && (
           <div className="p-4 bg-emerald-50/80 border border-emerald-200/90 rounded-xl text-xs sm:text-sm text-emerald-950 space-y-1">
             <p className="font-bold text-sm text-[#005a3c]">
-              Số ngày dự kiến:{" "}
+              Số ngày phép bị trừ: {" "}
               <span className="text-base font-black">
                 {calculatedDays.toLocaleString("vi-VN")}
               </span>{" "}
               ngày
             </p>
-            {calculatedDays <= 0 && (
+            {calculatedDays <= 0 && !isSundayOnlyRequest && (
               <p className="font-semibold text-rose-700">
                 Buổi kết thúc không thể trước buổi bắt đầu hoặc khoảng ngày
                 không có ngày làm việc.
+              </p>
+            )}
+            {isSundayOnlyRequest && (
+              <p className="font-semibold text-emerald-800">
+                Chủ nhật vẫn được ghi nhận trong đơn; ngày này không bị trừ vào phép năm.
               </p>
             )}
             <p className="text-emerald-800 font-medium">
@@ -334,7 +343,7 @@ export default function LeaveForm({
             ),
           },
           {
-            label: "Số ngày dự kiến",
+            label: "Số ngày phép bị trừ",
             value: `${calculateLeaveDuration(
               reviewData.startDate,
               reviewData.endDate,

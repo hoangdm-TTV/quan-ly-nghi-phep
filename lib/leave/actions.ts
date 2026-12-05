@@ -381,7 +381,11 @@ export async function createLeaveRequestAction(
     return { error: "Khoảng ngày không hợp lệ." };
   }
 
-  if (durationDays <= 0) {
+  const sundayOnlyRequest =
+    durationDays === 0 &&
+    startDate === endDate &&
+    new Date(`${startDate}T00:00:00.000Z`).getUTCDay() === 0;
+  if (durationDays <= 0 && !sundayOnlyRequest) {
     return {
       error:
         "Khoảng thời gian bạn chọn không có ngày làm việc hợp lệ hoặc buổi kết thúc trước buổi bắt đầu.",
@@ -845,7 +849,11 @@ export async function updatePendingLeaveRequestAction(
   } catch {
     return { error: "Khoảng ngày không hợp lệ." };
   }
-  if (durationDays <= 0)
+  const sundayOnlyRequest =
+    durationDays === 0 &&
+    startDate === endDate &&
+    new Date(`${startDate}T00:00:00.000Z`).getUTCDay() === 0;
+  if (durationDays <= 0 && !sundayOnlyRequest)
     return { error: "Khoảng ngày không có ngày làm việc." };
   const dayPart = getLegacyLeaveDayPart(
     startDate,
