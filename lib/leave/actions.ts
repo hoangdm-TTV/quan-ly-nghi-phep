@@ -362,7 +362,11 @@ export async function createLeaveRequestAction(
     startDayPart === "AFTERNOON" &&
     endDayPart === "MORNING"
   ) {
-    return { error: "Buổi kết thúc không thể trước buổi bắt đầu." };
+    const isSunday =
+      new Date(`${startDate}T00:00:00.000Z`).getUTCDay() === 0;
+    if (!isSunday) {
+      return { error: "Buổi kết thúc không thể trước buổi bắt đầu trong cùng ngày." };
+    }
   }
   if (replacementUserId === currentUser.id) {
     return { error: "Người thay thế phải là một nhân viên khác." };
@@ -837,7 +841,12 @@ export async function updatePendingLeaveRequestAction(
     startDayPart === "AFTERNOON" &&
     endDayPart === "MORNING"
   )
-    return { error: "Buổi kết thúc không thể trước buổi bắt đầu." };
+  {
+    const isSunday =
+      new Date(`${startDate}T00:00:00.000Z`).getUTCDay() === 0;
+    if (!isSunday)
+      return { error: "Buổi kết thúc không thể trước buổi bắt đầu trong cùng ngày." };
+  }
   let durationDays: number;
   try {
     durationDays = await calculateLeaveDurationWithHolidays(

@@ -32,13 +32,13 @@ function formatDate(value: string) {
   }).format(new Date(`${value}T00:00:00`));
 }
 
-function SubmitButton() {
+function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
 
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       className="inline-flex w-full items-center justify-center px-5 py-2.5 rounded-xl shadow-xs sm:w-auto text-sm font-bold text-white bg-[#005a3c] hover:bg-[#044e3f] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#005a3c] disabled:opacity-50 transition-all"
     >
       {pending ? (
@@ -91,6 +91,11 @@ export default function LeaveForm({
     Boolean(startDate) &&
     startDate === endDate &&
     new Date(`${startDate}T00:00:00.000Z`).getUTCDay() === 0;
+  const isInvalidWorkingRange =
+    Boolean(startDate) &&
+    Boolean(endDate) &&
+    calculatedDays <= 0 &&
+    !isSundayOnlyRequest;
 
   useEffect(() => {
     if (state.error) confirmedRef.current = false;
@@ -253,8 +258,9 @@ export default function LeaveForm({
             </p>
             {calculatedDays <= 0 && !isSundayOnlyRequest && (
               <p className="font-semibold text-rose-700">
-                Buổi kết thúc không thể trước buổi bắt đầu hoặc khoảng ngày
-                không có ngày làm việc.
+                Khoảng ngày không có ngày làm việc hợp lệ. Hãy bỏ chọn Chủ Nhật
+                hoặc ngày lễ; nếu chọn buổi chiều đến buổi sáng trong cùng ngày,
+                hãy kiểm tra lại thứ tự buổi nghỉ.
               </p>
             )}
             {isSundayOnlyRequest && (
@@ -320,7 +326,9 @@ export default function LeaveForm({
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> Quay lại danh sách
           </Link>
-          <SubmitButton />
+          <SubmitButton
+            disabled={isInvalidWorkingRange}
+          />
         </div>
       </form>
 

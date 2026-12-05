@@ -118,7 +118,7 @@ CREATE TABLE public.leave_requests (
     handover_note text,
     contact_phone character varying(20),
     CONSTRAINT chk_leave_dates CHECK ((end_date >= start_date)),
-    CONSTRAINT chk_leave_duration CHECK ((duration_days > (0)::numeric)),
+    CONSTRAINT chk_leave_duration CHECK ((duration_days >= (0)::numeric)),
     CONSTRAINT leave_requests_day_part_check CHECK (((day_part)::text = ANY ((ARRAY['FULL_DAY'::character varying, 'MORNING'::character varying, 'AFTERNOON'::character varying])::text[]))),
     CONSTRAINT leave_requests_start_day_part_check CHECK (((start_day_part)::text = ANY ((ARRAY['MORNING'::character varying, 'AFTERNOON'::character varying])::text[]))),
     CONSTRAINT leave_requests_end_day_part_check CHECK (((end_day_part)::text = ANY ((ARRAY['MORNING'::character varying, 'AFTERNOON'::character varying])::text[]))),
