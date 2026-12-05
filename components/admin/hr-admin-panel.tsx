@@ -78,6 +78,19 @@ function EmployeeForm({
         />
       </label>
       <label className="text-xs font-semibold text-slate-700">
+        Tên tài khoản đăng nhập
+        <input
+          name="loginUsername"
+          defaultValue={employee?.login_username || ""}
+          placeholder="Ví dụ: hoangdm"
+          minLength={1}
+          maxLength={100}
+          pattern="[A-Za-z0-9._-]+"
+          title="Chỉ dùng chữ cái, số, dấu chấm, gạch ngang hoặc gạch dưới"
+          className={field}
+        />
+      </label>
+      <label className="text-xs font-semibold text-slate-700">
         Vai trò
         <select
           name="role"

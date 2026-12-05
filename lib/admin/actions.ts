@@ -16,6 +16,7 @@ function isUuidOrEmpty(value: string) {
 const employeeSchema = z.object({
   id: z.string().uuid().optional(),
   employeeCode: z.string().trim().max(50).optional(),
+  loginUsername: z.string().trim().max(100).optional(),
   fullName: z.string().trim().min(2).max(255),
   email: z.string().trim().email().max(255),
   role: z.enum([
@@ -50,6 +51,7 @@ export async function saveEmployeeAction(
   const parsed = employeeSchema.safeParse({
     id: formData.get("id") || undefined,
     employeeCode: formData.get("employeeCode") || undefined,
+    loginUsername: formData.get("loginUsername") || undefined,
     fullName: formData.get("fullName"),
     email: formData.get("email"),
     role: formData.get("role"),
@@ -68,6 +70,18 @@ export async function saveEmployeeAction(
     };
   const data = parsed.data;
   const employeeId = data.id || undefined;
+  if (
+    data.loginUsername &&
+    !/^[A-Za-z0-9._-]+$/.test(data.loginUsername)
+  ) {
+    return {
+      error:
+        "Tên tài khoản chỉ được dùng chữ cái, số, dấu chấm, gạch ngang hoặc gạch dưới.",
+    };
+  }
+  const loginUsername = data.loginUsername
+    ? data.loginUsername.toLowerCase()
+    : null;
   if (data.role === "ADMIN" && data.email.trim() !== PRIMARY_ADMIN_EMAIL)
     return {
       error:
@@ -127,6 +141,18 @@ export async function saveEmployeeAction(
     return {
       error: "Nhân viên không thể là quản lý trực tiếp của chính mình.",
     };
+  if (loginUsername) {
+    const duplicate = await pool.query<{ id: string }>(
+      `SELECT id FROM users
+        WHERE LOWER(BTRIM(login_username)) = $1
+          AND id <> COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000')
+        LIMIT 1`,
+      [loginUsername, employeeId || null],
+    );
+    if (duplicate.rows.length > 0) {
+      return { error: "Tên tài khoản đăng nhập đã được sử dụng." };
+    }
+  }
 
   const client = await pool.connect();
   try {
@@ -155,31 +181,34 @@ export async function saveEmployeeAction(
         return { error: "Quản lý trực tiếp không tồn tại hoặc đã bị khóa." };
       }
     }
-    const values = [
-      data.employeeCode || null,
-      data.fullName,
-      data.email.toLowerCase(),
-      data.role,
-      data.position || null,
-      data.departmentId || null,
-      data.teamId || null,
-      data.managerId || null,
-      data.employmentStatus === "ACTIVE",
-    ];
     if (employeeId) {
       const passwordHash = data.password
         ? await hashPassword(data.password)
         : null;
       const before = await client.query(
-        "SELECT employee_code, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status FROM users WHERE id = $1 FOR UPDATE",
+        "SELECT employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status FROM users WHERE id = $1 FOR UPDATE",
         [employeeId],
       );
       await client.query(
-        `UPDATE users SET employee_code = $1, full_name = $2, email = $3, role = $4,
-                position = $5, department_id = $6, team_id = $7, manager_id = $8,
-                is_active = $9, employment_status = $10, password_hash = COALESCE($11, password_hash), updated_at = NOW()
-          WHERE id = $12`,
-        [...values, data.employmentStatus, passwordHash, employeeId],
+        `UPDATE users SET employee_code = $1, login_username = $2, full_name = $3, email = $4, role = $5,
+                position = $6, department_id = $7, team_id = $8, manager_id = $9,
+                is_active = $10, employment_status = $11, password_hash = COALESCE($12, password_hash), updated_at = NOW()
+          WHERE id = $13`,
+        [
+          data.employeeCode || null,
+          loginUsername,
+          data.fullName,
+          data.email.toLowerCase(),
+          data.role,
+          data.position || null,
+          data.departmentId || null,
+          data.teamId || null,
+          data.managerId || null,
+          data.employmentStatus === "ACTIVE",
+          data.employmentStatus,
+          passwordHash,
+          employeeId,
+        ],
       );
       await client.query(
         "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data, after_data) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)",
@@ -199,11 +228,20 @@ export async function saveEmployeeAction(
       }
     } else {
       const inserted = await client.query<{ id: string }>(
-        `INSERT INTO users (employee_code, full_name, email, role, position, department_id, team_id, manager_id, is_active, password_hash)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+        `INSERT INTO users (employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status, password_hash)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
         [
-          ...values.slice(0, 8),
+          data.employeeCode || null,
+          loginUsername,
+          data.fullName,
+          data.email.toLowerCase(),
+          data.role,
+          data.position || null,
+          data.departmentId || null,
+          data.teamId || null,
+          data.managerId || null,
           data.employmentStatus === "ACTIVE",
+          data.employmentStatus,
           await hashPassword(data.password!),
         ],
       );
@@ -226,7 +264,10 @@ export async function saveEmployeeAction(
     const code = (error as { code?: string }).code;
     console.error("[HR Save Employee Error]", { code });
     if (code === "23505")
-      return { error: "Email hoặc mã nhân viên đã được sử dụng." };
+      return {
+        error:
+          "Email, tên tài khoản đăng nhập hoặc mã nhân viên đã được sử dụng.",
+      };
     return { error: "Không thể lưu thông tin nhân sự lúc này." };
   } finally {
     client.release();
