@@ -120,9 +120,16 @@ Sao chép `.env.example` thành `.env.local`, sau đó sửa thông tin kết n�
 ```env
 DATABASE_URL=postgresql://postgres:your_password@localhost:5432/quan_ly_nghi_phep
 CRON_SECRET=thay_bang_chuoi_ngau_nhien_dai_va_bao_mat
+AI_API_KEY=gemini_api_key_lay_tu_google_ai_studio
+AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+AI_MODEL=gemini-4-hydrogen
 ```
 
 `lib/db/pool.ts` cũng hỗ trợ cấu hình riêng `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` nếu không đặt `DATABASE_URL`.
+
+### Trợ lý AI hỏi đáp (MVP)
+
+Trợ lý xuất hiện ở góc dưới trong khu vực dashboard sau khi đăng nhập. Mặc định dùng Google Gemini API với endpoint tương thích OpenAI Chat Completions. Lấy API key trong Google AI Studio rồi đặt `AI_API_KEY` trong `.env.local`; giữ key phía server và không commit/chia sẻ key. Có thể tùy chỉnh `AI_BASE_URL` và `AI_MODEL`. Nếu thiếu khóa, trợ lý trả thông báo cấu hình thay vì gọi mô hình. Mỗi lượt hỏi, server tìm kiếm đệ quy các tệp `.md`, `.markdown`, `.txt` và `.csv` trong `docs/`, chia theo tiêu đề/đoạn, xếp hạng từ khóa và chỉ gửi tối đa 5 đoạn liên quan (tối đa 1.800 ký tự mỗi đoạn) cho Gemini; lời nhắc tiếp nối ngắn sử dụng thêm các câu hỏi gần nhất để giữ chủ đề. Hiện có `docs/HUONG-DAN-SU-DUNG.md`, trong đó mô tả quy trình đơn về sớm và ra ngoài. Nếu không tìm thấy đoạn phù hợp, AI phải nói rõ thay vì tự suy đoán. Tệp PDF/Word chưa được parser trong MVP. Trợ lý cũng tra cứu hạn mức/trạng thái đơn nghỉ phép cá nhân. Dữ liệu truy vấn giới hạn theo ID tài khoản hiện tại; không gửi lý do, chữ ký, tệp hồ sơ hoặc dữ liệu đơn của người khác. Bản MVP chỉ trả lời, không tạo/sửa/duyệt/hủy đơn. Tổng ngày dùng/giữ chỗ chỉ tính các đơn có toàn bộ khoảng ngày nằm trong năm hiện tại; đơn bắc qua năm được loại trừ và được thông báo rõ để tránh tính sai.
 
 ### Tạo database mới và khởi tạo một lần
 

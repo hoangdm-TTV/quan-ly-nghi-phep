@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { SafeUser } from "@/lib/types/user";
 import AppSidebar from "./app-sidebar";
 import AppHeader from "./app-header";
+import AssistantWidget from "@/components/assistant/assistant-widget";
 
 interface DashboardShellProps {
   user: SafeUser;
@@ -71,6 +72,7 @@ export default function DashboardShell({
           {children}
         </main>
       </div>
+      <AssistantWidget />
     </div>
   );
 }
