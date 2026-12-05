@@ -56,8 +56,12 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
 
 export default function LeaveForm({
   holidays,
+  minimumLeaveStartDate,
+  noticeExceptionDates,
 }: {
   holidays: { start_date: string; end_date: string }[];
+  minimumLeaveStartDate: string;
+  noticeExceptionDates: string[];
 }) {
   const initialState: LeaveActionState = {};
   const [state, formAction] = useFormState(
@@ -96,6 +100,12 @@ export default function LeaveForm({
     Boolean(endDate) &&
     calculatedDays <= 0 &&
     !isSundayOnlyRequest;
+  const hasNoticeException = noticeExceptionDates.includes(startDate);
+  const isNoticePeriodBlocked =
+    Boolean(startDate) &&
+    startDate < minimumLeaveStartDate &&
+    !hasNoticeException;
+  const isSubmitBlocked = isInvalidWorkingRange || isNoticePeriodBlocked;
 
   useEffect(() => {
     if (state.error) confirmedRef.current = false;
@@ -108,6 +118,7 @@ export default function LeaveForm({
     }
 
     event.preventDefault();
+    if (isSubmitBlocked) return;
     const data = new FormData(event.currentTarget);
     setReviewData({
       startDate: String(data.get("startDate") || ""),
@@ -139,6 +150,17 @@ export default function LeaveForm({
           <div className="flex items-center p-3 text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-xl">
             <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0" />{" "}
             <span>{state.error}</span>
+          </div>
+        )}
+
+        {isNoticePeriodBlocked && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            <p>
+              Đơn nghỉ phép cần gửi trước ít nhất 3 ngày. Ngày bắt đầu sớm nhất
+              được gửi là {formatDate(minimumLeaveStartDate)}. Nếu có việc đột
+              xuất, vui lòng liên hệ Giám đốc để xin mở ngoại lệ cho ngày này.
+            </p>
           </div>
         )}
 
@@ -326,9 +348,7 @@ export default function LeaveForm({
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> Quay lại danh sách
           </Link>
-          <SubmitButton
-            disabled={isInvalidWorkingRange}
-          />
+          <SubmitButton disabled={isSubmitBlocked} />
         </div>
       </form>
 

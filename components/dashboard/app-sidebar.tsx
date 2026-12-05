@@ -28,6 +28,7 @@ import {
   CalendarCheck,
   FolderOpen,
   UsersRound,
+  ShieldCheck,
 } from "lucide-react";
 import BrandLogo from "@/components/brand/brand-logo";
 import UserAvatar from "@/components/profile/user-avatar";
@@ -145,6 +146,12 @@ export default function AppSidebar({
           icon: CheckSquare,
           show: canApprove,
           badge: approvalCounts.leave,
+        },
+        {
+          name: "Ngoại lệ báo trước",
+          href: "/approvals/leave/exceptions",
+          icon: ShieldCheck,
+          show: user.role === "DIRECTOR",
         },
       ],
     },

@@ -16,6 +16,11 @@ import {
 } from "@/lib/db/queries/users";
 import { calculateLeaveDurationWithHolidays } from "./calculator";
 import { getLegacyLeaveDayPart } from "./day-part";
+import {
+  getMinimumLeaveStartDate,
+  getVietnamDateOnly,
+  isWithinLeaveNoticePeriod,
+} from "./notice-period";
 import { requiresDirectorApprovalForLeave } from "./monthly-approval";
 import {
   evaluateLeaveApproval,
@@ -128,6 +133,90 @@ export type LeaveActionState = {
   success?: boolean;
   error?: string;
 };
+
+export type LeaveNoticeExceptionActionState = {
+  success?: string;
+  error?: string;
+};
+
+const leaveNoticeExceptionSchema = z.object({
+  employeeId: z.string().uuid("Nhân viên không hợp lệ."),
+  leaveStartDate: z
+    .string()
+    .refine(isRealDate, "Ngày nghỉ không hợp lệ (YYYY-MM-DD)."),
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Lý do ngoại lệ cần ít nhất 5 ký tự.")
+    .max(1000, "Lý do ngoại lệ không được vượt quá 1000 ký tự."),
+});
+
+export async function grantLeaveNoticeExceptionAction(
+  _prevState: LeaveNoticeExceptionActionState | null,
+  formData: FormData,
+): Promise<LeaveNoticeExceptionActionState> {
+  const director = await requireAuth();
+  if (director.role !== "DIRECTOR") {
+    return { error: "Chỉ Giám đốc mới có quyền mở ngoại lệ báo trước." };
+  }
+
+  const parsed = leaveNoticeExceptionSchema.safeParse({
+    employeeId: formData.get("employeeId"),
+    leaveStartDate: formData.get("leaveStartDate"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    return {
+      error: parsed.error.errors[0]?.message || "Thông tin ngoại lệ không hợp lệ.",
+    };
+  }
+
+  const { employeeId, leaveStartDate, reason } = parsed.data;
+  if (leaveStartDate < getVietnamDateOnly()) {
+    return { error: "Không thể mở ngoại lệ cho ngày nghỉ đã qua." };
+  }
+  if (!isWithinLeaveNoticePeriod(leaveStartDate)) {
+    return {
+      error: `Ngày nghỉ này đã đủ thời hạn báo trước. Chỉ mở ngoại lệ cho ngày trước ${getMinimumLeaveStartDate()}.`,
+    };
+  }
+
+  const employee = await pool.query(
+    `SELECT id
+       FROM users
+      WHERE id = $1
+        AND id <> $2
+        AND is_active = TRUE
+        AND employment_status = 'ACTIVE'
+        AND role NOT IN ('ADMIN', 'DIRECTOR')`,
+    [employeeId, director.id],
+  );
+  if (employee.rowCount === 0) {
+    return { error: "Không tìm thấy nhân viên đang hoạt động để cấp ngoại lệ." };
+  }
+
+  const grant = await pool.query(
+    `INSERT INTO leave_notice_exceptions
+       (employee_id, leave_start_date, granted_by, reason, expires_at)
+     VALUES (
+       $1, $2, $3, $4,
+       (($2::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+     )
+     ON CONFLICT (employee_id, leave_start_date) WHERE used_at IS NULL
+     DO NOTHING
+     RETURNING id`,
+    [employeeId, leaveStartDate, director.id, reason],
+  );
+  if (grant.rowCount === 0) {
+    return {
+      error: "Đã có ngoại lệ đang mở cho nhân viên này và ngày nghỉ đã chọn.",
+    };
+  }
+
+  revalidatePath("/approvals/leave/exceptions");
+  revalidatePath("/leave/new");
+  return { success: "Đã mở quyền nộp một đơn cho nhân viên và ngày nghỉ đã chọn." };
+}
 
 const MAX_LEAVE_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_LEAVE_PDF_SIZE = 50 * 1024 * 1024;
@@ -412,12 +501,34 @@ export async function createLeaveRequestAction(
   // 4. Kiểm tra trùng + ghi đơn trong cùng transaction để chống race condition
   const client = await pool.connect();
   let requestId: string | undefined;
+  let noticeExceptionId: string | undefined;
   try {
     await client.query("BEGIN");
     // Serialize submissions by employee so concurrent requests cannot both pass the overlap check.
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
       currentUser.id,
     ]);
+    if (isWithinLeaveNoticePeriod(startDate)) {
+      const noticeException = await client.query<{ id: string }>(
+        `SELECT id
+           FROM leave_notice_exceptions
+          WHERE employee_id = $1
+            AND leave_start_date = $2
+            AND used_at IS NULL
+            AND expires_at > NOW()
+          FOR UPDATE`,
+        [currentUser.id, startDate],
+      );
+      if (!noticeException.rows[0]) {
+        await client.query("ROLLBACK");
+        return {
+          error:
+            "Đơn nghỉ phép cần được gửi trước ít nhất 3 ngày. Hãy liên hệ Giám đốc để xin mở ngoại lệ cho ngày nghỉ này.",
+        };
+      }
+      noticeExceptionId = noticeException.rows[0].id;
+    }
+
     const overlapCheck = await client.query(
       `SELECT id FROM leave_requests
        WHERE employee_id = $1
@@ -503,6 +614,14 @@ export async function createLeaveRequestAction(
       ],
     );
     requestId = insertResult.rows[0]?.id;
+    if (noticeExceptionId && requestId) {
+      await client.query(
+        `UPDATE leave_notice_exceptions
+            SET used_at = NOW(), used_request_id = $1
+          WHERE id = $2 AND used_at IS NULL`,
+        [requestId, noticeExceptionId],
+      );
+    }
     await client.query(
       `INSERT INTO request_change_history
         (request_type, request_id, actor_id, action, after_data)
@@ -891,6 +1010,30 @@ export async function updatePendingLeaveRequestAction(
       await client.query("ROLLBACK");
       return { error: "Chỉ có thể sửa đơn đang chờ duyệt của chính bạn." };
     }
+    let noticeExceptionId: string | undefined;
+    if (
+      startDate !== current.start_date &&
+      isWithinLeaveNoticePeriod(startDate)
+    ) {
+      const noticeException = await client.query<{ id: string }>(
+        `SELECT id
+           FROM leave_notice_exceptions
+          WHERE employee_id = $1
+            AND leave_start_date = $2
+            AND used_at IS NULL
+            AND expires_at > NOW()
+          FOR UPDATE`,
+        [user.id, startDate],
+      );
+      if (!noticeException.rows[0]) {
+        await client.query("ROLLBACK");
+        return {
+          error:
+            "Ngày bắt đầu mới phải được báo trước ít nhất 3 ngày. Hãy liên hệ Giám đốc để xin mở ngoại lệ cho ngày nghỉ này.",
+        };
+      }
+      noticeExceptionId = noticeException.rows[0].id;
+    }
     const overlap = await client.query(
       `SELECT 1 FROM leave_requests
         WHERE employee_id = $1 AND id <> $2 AND status NOT IN ('REJECTED', 'CANCELLED')
@@ -954,6 +1097,14 @@ export async function updatePendingLeaveRequestAction(
         requestId,
       ],
     );
+    if (noticeExceptionId) {
+      await client.query(
+        `UPDATE leave_notice_exceptions
+            SET used_at = NOW(), used_request_id = $1
+          WHERE id = $2 AND used_at IS NULL`,
+        [requestId, noticeExceptionId],
+      );
+    }
     await refreshApplicantSignature(client, "LEAVE", requestId, user.id);
     await client.query(
       `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)

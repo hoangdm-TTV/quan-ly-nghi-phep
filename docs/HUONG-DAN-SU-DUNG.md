@@ -18,6 +18,7 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | Tạo đơn nghỉ phép, đơn ra ngoài | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
 | Xem đơn của người khác | – | Trong team | Trong phòng ban | Toàn công ty | Toàn công ty | Chỉ đơn chờ xác nhận ra | Toàn công ty |
 | Duyệt đơn nghỉ phép, đơn ra ngoài/về sớm | – | – | ✓ | – | ✓ | – | Mọi đơn đang chờ, trừ đơn của mình |
+| Mở ngoại lệ thời hạn báo trước đơn nghỉ phép | – | – | – | – | ✓ | – | – |
 | Nhận thông báo khai báo đi muộn | – | – | Quản lý được gán* | – | Giám đốc dự phòng* | – | Chỉ nếu được gán quản lý trực tiếp |
 | Xác nhận giờ rời công ty (ra ngoài/về sớm) | – | – | – | – | – | ✓ | ✓ |
 | Xác nhận nhân viên đã về (chỉ đơn ra ngoài) | – | – | Chỉ khi là người duyệt thay cho Kế toán duy nhất | ✓, trừ đơn của mình | Chỉ khi là người duyệt thay cho Kế toán duy nhất | – | Mọi đơn Bảo vệ đã xác nhận ra |
@@ -49,7 +50,7 @@ Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạ
 | Mục | Dùng để |
 | --- | --- |
 | **Tổng quan** | Xem số liệu trong phạm vi bạn được xem. Người có quyền xem báo cáo có thể chọn kiểu xem ngày, tuần, tháng, năm hoặc khoảng tùy chọn, đồng thời lọc riêng trạng thái nghỉ phép và ra ngoài; các báo cáo tự cập nhật khi thay đổi lựa chọn. Bấm vào số liệu để mở danh sách chi tiết tương ứng. |
-| **Nghỉ phép** | Đơn nghỉ phép của bạn; đơn của người khác và mục duyệt đơn nếu vai trò của bạn có quyền. |
+| **Nghỉ phép** | Đơn nghỉ phép của bạn; đơn của người khác và mục duyệt đơn nếu vai trò của bạn có quyền. Giám đốc có thêm mục **Ngoại lệ báo trước** để mở quyền nộp đơn đột xuất. |
 | **Ra ngoài** | Đơn ra ngoài, khai báo đi muộn và đơn về sớm; Bảo vệ xác nhận thời điểm rời công ty, Kế toán xác nhận đã về đối với đơn ra ngoài. |
 | **Danh bạ nhân sự** | Tra cứu đồng nghiệp trong phạm vi bạn được xem; có ô tìm kiếm và bộ lọc phòng ban, team. |
 | **Hồ sơ tài khoản** | Đổi mật khẩu, đổi ảnh đại diện. |
@@ -93,7 +94,7 @@ Tài khoản Kế toán không có mục này; cần đổi mật khẩu thì li
 ### B1. Tạo đơn nghỉ phép
 
 1. Bấm nút tạo đơn nghỉ phép trên thanh đầu trang.
-2. Chọn **Từ ngày** và **Đến ngày**.
+2. Chọn **Từ ngày** và **Đến ngày**. Ngày bắt đầu nghỉ phải cách ngày gửi đơn ít nhất **3 ngày dương lịch**, tính theo ngày tại Việt Nam (không tính theo giờ làm việc). Ví dụ: hôm nay ngày 5 thì ngày bắt đầu sớm nhất có thể chọn là ngày 8. Ngày nghỉ Chủ Nhật hoặc ngày lễ không bị trừ phép nhưng vẫn phải tuân thủ thời hạn báo trước.
 3. Chọn **Buổi bắt đầu nghỉ** và **Buổi kết thúc nghỉ**:
    - Chỉ nghỉ sáng: chọn sáng ở cả hai mục = **0,5 ngày**.
    - Chỉ nghỉ chiều: chọn chiều ở cả hai mục = **0,5 ngày**.
@@ -103,6 +104,8 @@ Tài khoản Kế toán không có mục này; cần đổi mật khẩu thì li
 5. Nếu cần, nhập **Ghi chú bàn giao**.
 6. Ký vào ô **Chữ ký người làm đơn** (có thể dùng chữ ký mẫu đã lưu).
 7. Bấm **Ký và gửi đơn nghỉ phép**, xem lại thông tin trong bảng kiểm tra rồi xác nhận gửi.
+
+Nếu ngày bắt đầu nghỉ còn chưa đủ 3 ngày báo trước, ứng dụng sẽ báo ngày sớm nhất được gửi và khóa nút gửi. Hãy liên hệ Giám đốc để xin mở ngoại lệ cho đúng ngày nghỉ; sau khi được cấp, tải lại trang tạo đơn rồi gửi như bình thường. Ngoại lệ chỉ cho phép **nộp một đơn** đúng ngày bắt đầu đã chọn, không đồng nghĩa với việc đơn được duyệt.
 
 Cách tính số ngày nghỉ:
 
@@ -137,6 +140,7 @@ Tổng nghỉ tháng tính theo ngày làm việc trong từng tháng, gồm cá
 
 - **Xem đơn:** vào **Nghỉ phép → Đơn của tôi**, bấm vào một dòng để mở chi tiết. Cuối trang chi tiết có lịch sử: ai tạo, sửa, duyệt, từ chối và lúc nào.
 - **Sửa đơn:** chỉ khi đơn còn **Chờ duyệt**. Trong trang chi tiết, ở phần **Chỉnh sửa hoặc hủy đơn**, sửa ngày, buổi nghỉ, số điện thoại hoặc lý do rồi bấm **Lưu thay đổi**.
+- Nếu sửa **ngày bắt đầu nghỉ** sang ngày còn dưới 3 ngày báo trước, bạn cũng cần được Giám đốc mở ngoại lệ cho ngày mới. Sửa các thông tin khác hoặc giữ nguyên ngày bắt đầu không cần xin ngoại lệ mới.
 - **Huỷ đơn:** chỉ khi đơn còn **Chờ duyệt**. Bấm **Hủy đơn nghỉ phép** trong cùng phần đó rồi xác nhận. Đơn đã huỷ bị **xoá vĩnh viễn**, không còn trong danh sách và không khôi phục được; cần thì tạo đơn mới. Số ngày phép đã giữ chỗ được trả lại.
 - **Nộp giấy đã ký:** chỉ cần với đơn cũ chưa có chữ ký điện tử, đang ở trạng thái **Chờ nộp giấy đã ký**. Mở chi tiết đơn, chọn ảnh hoặc PDF giấy xin nghỉ đã ký rồi bấm **Nộp giấy đã ký**.
   - Ảnh PNG/JPEG: ứng dụng tự thu nhỏ, tối đa 5 MB sau khi nén.
@@ -256,6 +260,14 @@ Dùng Phần A và Phần B, cộng thêm:
 
 **Đơn của chính Giám đốc:** Giám đốc vẫn tạo đơn như Phần B. Đơn do người được gán làm quản lý trực tiếp của Giám đốc duyệt một lần; Giám đốc không tự duyệt đơn của mình.
 
+**Mở ngoại lệ thời hạn báo trước:** khi nhân viên có việc đột xuất và cần gửi đơn nghỉ trong vòng 3 ngày, vào **Nghỉ phép → Ngoại lệ báo trước**:
+
+1. Chọn đúng nhân viên và **ngày bắt đầu nghỉ** của đơn.
+2. Nhập lý do mở ngoại lệ (ít nhất 5 ký tự), rồi bấm **Mở quyền nộp một đơn**.
+3. Báo nhân viên tải lại trang tạo đơn. Nhân viên cần gửi đơn trong ngày nghỉ đã được mở; quyền tự hết hạn vào cuối ngày đó.
+
+Mỗi ngoại lệ chỉ dùng được một lần cho đúng nhân viên và ngày bắt đầu đã chọn. Ứng dụng lưu người cấp, thời điểm và lý do. Đơn sau khi gửi vẫn theo luồng duyệt thông thường; Giám đốc không thể dùng chức năng này để tự duyệt đơn. Chỉ tài khoản có vai trò **Giám đốc** mới thấy và sử dụng mục này.
+
 ### C6. Admin
 
 Dùng Phần A và Phần B, cộng thêm:
@@ -302,6 +314,9 @@ Những điều cần nhớ khi quản trị nhân sự:
 
 **Tôi không tạo được đơn, ứng dụng báo "chưa được gán người duyệt hợp lệ".**
 Tài khoản của bạn chưa có quản lý trực tiếp, hoặc người đó đã bị khoá. Liên hệ Admin.
+
+**Ứng dụng báo đơn nghỉ phép phải gửi trước 3 ngày.**
+Đây là thời hạn báo trước theo ngày dương lịch tại Việt Nam. Nếu có việc đột xuất, liên hệ Giám đốc để mở ngoại lệ cho đúng ngày bắt đầu nghỉ; sau đó tải lại trang tạo đơn. Ngoại lệ không thay thế bước duyệt đơn.
 
 **Tôi không nhận được thông báo trên điện thoại.**
 Kiểm tra lần lượt: đã bấm **Bật thông báo** trên chính thiết bị đó chưa; trình duyệt có đang chặn thông báo không; trên iPhone đã thêm ứng dụng ra màn hình chính chưa (xem mục A3). Thông báo trong chuông thì luôn có, kể cả khi chưa bật thông báo đẩy.

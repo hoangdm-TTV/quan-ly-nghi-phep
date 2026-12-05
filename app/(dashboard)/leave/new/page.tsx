@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import LeaveForm from "@/components/leave/leave-form";
 import { getEmployeeLeaveBalance } from "@/lib/admin/queries";
 import { getAllHolidays } from "@/lib/holidays/queries";
+import { getAvailableLeaveNoticeExceptionDates } from "@/lib/leave/notice-exceptions";
+import { getMinimumLeaveStartDate } from "@/lib/leave/notice-period";
 
 export const metadata = {
   title: "Tạo đơn nghỉ phép | Tri Thức Việt",
@@ -25,9 +27,10 @@ export default async function NewLeavePage() {
       year: "numeric",
     }).format(new Date()),
   );
-  const [leaveBalance, holidayRows] = await Promise.all([
+  const [leaveBalance, holidayRows, noticeExceptionDates] = await Promise.all([
     getEmployeeLeaveBalance(user.id, currentYear),
     getAllHolidays(),
+    getAvailableLeaveNoticeExceptionDates(user.id),
   ]);
   const holidays = holidayRows
     .filter((holiday) => holiday.is_active)
@@ -78,7 +81,11 @@ export default async function NewLeavePage() {
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90">
-        <LeaveForm holidays={holidays} />
+        <LeaveForm
+          holidays={holidays}
+          minimumLeaveStartDate={getMinimumLeaveStartDate()}
+          noticeExceptionDates={noticeExceptionDates}
+        />
       </div>
     </div>
   );
