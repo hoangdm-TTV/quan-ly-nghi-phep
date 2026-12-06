@@ -23,4 +23,5 @@
 - Migrations có 2 file `006_*`, thiếu `008` (chỉ ghi chú, không đổi tên file cũ).
 - Đợt 2–3 chưa chạy `ui-check` (thiếu `UI_SESSION_ID`): kiểm tra trang chủ dashboard, admin/hr, holidays (thêm/xoá), approvals/* (4 trang), leave, dashboard/details, modal xác nhận gửi đơn, bộ lọc kỳ báo cáo.
 - Modal mới: Esc giờ đóng được cả 4 dialog (trước chỉ một số); holiday-form không đóng khi bấm nền.
+- DB-01: kiểm tra giao diện trang tổng quan Bảo vệ/Kế toán (banner + danh sách đơn chờ xác nhận) ở 375/768/1440.
 - Nhiều thay đổi chưa commit (gồm cả thay đổi có sẵn từ trước UI-01).

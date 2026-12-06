@@ -317,7 +317,7 @@ export async function getPendingOutOfficeDepartureConfirmations(
 export async function getPendingOutOfficeDepartureConfirmationCount(user: SafeUser): Promise<number> {
   if (!canConfirmOutOfficeDepartures(user.role)) return 0;
   const result = await query<{ count: number }>(
-    "SELECT COUNT(*)::int AS count FROM out_office_requests WHERE status = 'APPROVED' AND actual_departure_at IS NULL AND employee_id <> $1",
+    "SELECT COUNT(*)::int AS count FROM out_office_requests WHERE status = 'APPROVED' AND request_kind IN ('OUTING', 'EARLY_DEPARTURE') AND actual_departure_at IS NULL AND employee_id <> $1",
     [user.id],
   );
   return Number(result.rows[0]?.count || 0);

@@ -28,11 +28,17 @@ import {
 import {
   getPendingOutOfficeApprovalSummary,
   getPendingOutOfficeRequestsForApprover,
+  getPendingOutOfficeDepartureConfirmations,
+  getPendingOutOfficeDepartureConfirmationCount,
+  getPendingOutOfficeReturnConfirmations,
+  getPendingOutOfficeReturnConfirmationCount,
 } from "@/lib/out-office/queries";
 import {
   canApproveWorkflowRequests,
   canApproveOutOfficeRequests,
   canSubmitPersonalRequests,
+  canConfirmOutOfficeDepartures,
+  canConfirmOutOfficeReturns,
 } from "@/lib/auth/roles";
 import { getAbsenceCalendar } from "@/lib/dashboard/calendar";
 import AbsenceCalendar from "@/components/dashboard/absence-calendar";
@@ -146,6 +152,8 @@ export default async function DashboardPage({
   const isTeamLead = user.role === "TEAM_LEAD";
   const isApprover = canApproveWorkflowRequests(user.role);
   const isOutOfficeApprover = canApproveOutOfficeRequests(user.role);
+  const isDepartureConfirmer = canConfirmOutOfficeDepartures(user.role);
+  const isReturnConfirmer = canConfirmOutOfficeReturns(user.role);
   const canSubmit = canSubmitPersonalRequests(user.role);
   const hasPersonalDashboard = canSubmit;
   const needsReport =
@@ -172,6 +180,10 @@ export default async function DashboardPage({
     advancedReport,
     absenceItems,
     trend,
+    pendingDepartures,
+    pendingDepartureCount,
+    pendingReturns,
+    pendingReturnCount,
   ] = await Promise.all([
     hasPersonalDashboard
       ? getDashboardStats(user)
@@ -203,6 +215,18 @@ export default async function DashboardPage({
     needsReport
       ? getAbsenceTrend(user, reportFrom, reportTo, groupBy, statusFilters)
       : Promise.resolve([] as AbsenceTrendItem[]),
+    isDepartureConfirmer
+      ? getPendingOutOfficeDepartureConfirmations(user, { limit: 3, offset: 0 })
+      : Promise.resolve([]),
+    isDepartureConfirmer
+      ? getPendingOutOfficeDepartureConfirmationCount(user)
+      : Promise.resolve(0),
+    isReturnConfirmer
+      ? getPendingOutOfficeReturnConfirmations(user, { limit: 3, offset: 0 })
+      : Promise.resolve([]),
+    isReturnConfirmer
+      ? getPendingOutOfficeReturnConfirmationCount(user)
+      : Promise.resolve(0),
   ]);
 
   const roleDescription = isAccountant
@@ -269,6 +293,8 @@ export default async function DashboardPage({
       <ApprovalNotice
         leaveCount={pendingLeaveSummary.total}
         outOfficeCount={pendingOutOfficeSummary.total}
+        departureCount={pendingDepartureCount}
+        returnCount={pendingReturnCount}
       />
 
       {isAccountant && (
@@ -321,10 +347,15 @@ export default async function DashboardPage({
       )}
 
       {/* Approvals Queue if approver */}
-      {(isApprover || isOutOfficeApprover) && (
+      {(isApprover ||
+        isOutOfficeApprover ||
+        isDepartureConfirmer ||
+        isReturnConfirmer) && (
         <ApprovalQueue
           leaveRequests={pendingLeaves}
           outOfficeRequests={pendingOutOffices}
+          departureRequests={pendingDepartures}
+          returnRequests={pendingReturns}
         />
       )}
 

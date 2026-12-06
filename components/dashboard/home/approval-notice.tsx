@@ -2,13 +2,52 @@ import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 
 export default function ApprovalNotice({
-  leaveCount,
-  outOfficeCount,
+  leaveCount = 0,
+  outOfficeCount = 0,
+  departureCount = 0,
+  returnCount = 0,
 }: {
-  leaveCount: number;
-  outOfficeCount: number;
+  leaveCount?: number;
+  outOfficeCount?: number;
+  departureCount?: number;
+  returnCount?: number;
 }) {
-  const total = leaveCount + outOfficeCount;
+  const items = [
+    {
+      key: "leave",
+      count: leaveCount,
+      summary: "nghỉ phép",
+      href: "/approvals/leave",
+      label: "Duyệt nghỉ phép",
+      buttonClass: "bg-[#005a3c] hover:bg-[#044e3f]",
+    },
+    {
+      key: "out-office",
+      count: outOfficeCount,
+      summary: "ra ngoài",
+      href: "/approvals/out-office",
+      label: "Duyệt ra ngoài",
+      buttonClass: "bg-slate-800 hover:bg-slate-900",
+    },
+    {
+      key: "departures",
+      count: departureCount,
+      summary: "chờ xác nhận ra",
+      href: "/approvals/out-office/departures",
+      label: "Xác nhận ra ngoài",
+      buttonClass: "bg-amber-600 hover:bg-amber-700",
+    },
+    {
+      key: "returns",
+      count: returnCount,
+      summary: "chờ xác nhận về",
+      href: "/approvals/out-office/returns",
+      label: "Xác nhận đã về",
+      buttonClass: "bg-teal-700 hover:bg-teal-800",
+    },
+  ].filter((item) => item.count > 0);
+
+  const total = items.reduce((sum, item) => sum + item.count, 0);
   if (total === 0) return null;
 
   return (
@@ -23,29 +62,20 @@ export default function ApprovalNotice({
             Có {total} đơn cần bạn xử lý
           </p>
           <p className="text-sm text-amber-800">
-            {leaveCount > 0 && `${leaveCount} nghỉ phép`}
-            {leaveCount > 0 && outOfficeCount > 0 && " · "}
-            {outOfficeCount > 0 && `${outOfficeCount} ra ngoài`}
+            {items.map((item) => `${item.count} ${item.summary}`).join(" · ")}
           </p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {leaveCount > 0 && (
+        {items.map((item) => (
           <Link
-            href="/approvals/leave"
-            className="rounded-lg bg-[#005a3c] px-3 py-2 text-sm font-bold text-white hover:bg-[#044e3f]"
+            key={item.key}
+            href={item.href}
+            className={`rounded-lg px-3 py-2 text-sm font-bold text-white ${item.buttonClass}`}
           >
-            Duyệt nghỉ phép
+            {item.label}
           </Link>
-        )}
-        {outOfficeCount > 0 && (
-          <Link
-            href="/approvals/out-office"
-            className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-bold text-white hover:bg-slate-900"
-          >
-            Duyệt ra ngoài
-          </Link>
-        )}
+        ))}
       </div>
     </section>
   );
