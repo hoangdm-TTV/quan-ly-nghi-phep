@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Upload } from "lucide-react";
 import LeaveDocumentForm from "@/components/leave/leave-document-form";
+import Modal from "@/components/shared/modal";
 
 export default function LeaveDocumentDialog({
   requestId,
@@ -10,6 +11,7 @@ export default function LeaveDocumentDialog({
   requestId: string;
 }) {
   const [open, setOpen] = useState(false);
+  const titleId = `leave-document-title-${requestId}`;
 
   return (
     <>
@@ -22,46 +24,34 @@ export default function LeaveDocumentDialog({
         Nộp giấy
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center whitespace-normal bg-slate-950/50 p-4 text-left"
-          // Popup nằm trong hàng bảng bấm được: chặn click lan lên để không mở trang chi tiết.
-          onClick={(event) => event.stopPropagation()}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setOpen(false);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`leave-document-title-${requestId}`}
-            className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        size="md"
+        labelledBy={titleId}
+        overlayClassName="whitespace-normal text-left"
+        bodyClassName="p-5 sm:p-6"
+      >
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <h2 id={titleId} className="text-base font-bold text-slate-900">
+              Nộp giấy nghỉ phép đã ký
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Chọn ảnh hoặc PDF để hoàn tất đơn nghỉ phép.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Đóng popup"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 sm:h-9 sm:w-9"
           >
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                <h2
-                  id={`leave-document-title-${requestId}`}
-                  className="text-base font-bold text-slate-900"
-                >
-                  Nộp giấy nghỉ phép đã ký
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Chọn ảnh hoặc PDF để hoàn tất đơn nghỉ phép.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Đóng popup"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 sm:h-9 sm:w-9"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <LeaveDocumentForm requestId={requestId} compact />
-          </section>
+            <X className="h-4 w-4" />
+          </button>
         </div>
-      )}
+        <LeaveDocumentForm requestId={requestId} compact />
+      </Modal>
     </>
   );
 }

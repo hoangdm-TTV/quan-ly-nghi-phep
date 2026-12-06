@@ -9,7 +9,7 @@ import {
 } from "@/lib/leave/actions";
 
 const MAX_IMAGE_EDGE = 2200;
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const TARGET_IMAGE_SIZE = 4.5 * 1024 * 1024;
 const JPEG_QUALITIES = [0.82, 0.76, 0.7, 0.64, 0.58, 0.52];
 
@@ -111,7 +111,14 @@ export default function LeaveDocumentForm({
 
     const form = event.currentTarget;
     const file = fileInputRef.current?.files?.[0];
-    if (!file || file.type === "application/pdf") return;
+    if (!file) return;
+    if (file.type === "application/pdf") {
+      if (file.size > MAX_FILE_SIZE) {
+        event.preventDefault();
+        setLocalError("Tệp PDF không được vượt quá 5 MB.");
+      }
+      return;
+    }
 
     event.preventDefault();
     setCompressing(true);
@@ -119,7 +126,7 @@ export default function LeaveDocumentForm({
     let shouldSubmit = false;
     try {
       const optimizedFile = await optimizeImage(file);
-      if (optimizedFile.size > MAX_IMAGE_SIZE) {
+      if (optimizedFile.size > MAX_FILE_SIZE) {
         setLocalError("Ảnh không thể nén xuống dưới 5 MB. Vui lòng chọn ảnh có độ phân giải thấp hơn hoặc chụp lại giấy ở khoảng cách gần hơn.");
         return;
       }
@@ -129,7 +136,7 @@ export default function LeaveDocumentForm({
       setSelectedFileName(optimizedFile.name);
       shouldSubmit = true;
     } catch {
-      if (file.size > MAX_IMAGE_SIZE) {
+      if (file.size > MAX_FILE_SIZE) {
         setLocalError("Thiết bị không thể nén ảnh này xuống dưới 5 MB. Vui lòng chọn ảnh khác.");
         return;
       }
@@ -177,7 +184,7 @@ export default function LeaveDocumentForm({
         <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
           <Sparkles className="h-3 w-3 text-teal-600" />
           Ảnh sẽ tự thu nhỏ và chuyển sang JPEG; dung lượng sau nén tối đa 5 MB.
-          PDF được giữ nguyên và tối đa 50 MB.
+          PDF được giữ nguyên và tối đa 5 MB.
         </p>
         {selectedFileName && (
           <p className="mt-1 truncate text-[11px] font-medium text-teal-700">

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { requireAuth, canAccessUserData } from "@/lib/auth/permissions";
+import { isUuid } from "@/lib/validation/uuid";
 import {
   getLeaveRequestById,
   getLeaveApprovalHistory,
@@ -20,14 +21,10 @@ import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
 import Link from "next/link";
 import {
-  Calendar,
   Clock,
-  User,
-  Building2,
   FileText,
   ArrowLeft,
   CheckCircle,
-  AlertTriangle,
   ShieldAlert,
 } from "lucide-react";
 
@@ -41,6 +38,7 @@ export default async function LeaveDetailPage({
   params: { id: string };
 }) {
   const currentUser = await requireAuth();
+  if (!isUuid(params.id)) notFound();
   const request = await getLeaveRequestById(params.id);
 
   if (!request) {

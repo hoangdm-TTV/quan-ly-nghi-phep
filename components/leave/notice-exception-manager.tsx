@@ -208,7 +208,36 @@ export default function NoticeExceptionManager({
             Hiện không có ngoại lệ nào đang chờ sử dụng.
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
+          <>
+          <ul className="mt-4 divide-y divide-slate-100 md:hidden">
+            {grants.map((grant) => (
+              <li key={`m-${grant.id}`} className="py-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-slate-800">{grant.employee_name}</p>
+                    {grant.employee_code && (
+                      <p className="text-xs text-slate-500">{grant.employee_code}</p>
+                    )}
+                  </div>
+                  <div className="shrink-0 text-right text-xs">
+                    <p className="whitespace-nowrap font-semibold text-slate-700">
+                      Nghỉ {formatDate(grant.leave_start_date)}
+                    </p>
+                    <p className="whitespace-nowrap text-slate-500">
+                      Hết hạn {formatDate(grant.expires_at)}
+                    </p>
+                  </div>
+                </div>
+                {grant.reason && (
+                  <p className="mt-1.5 line-clamp-2 whitespace-pre-wrap text-xs text-slate-600">
+                    {grant.reason}
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-slate-400">Người mở: {grant.granted_by_name}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                 <tr>
@@ -243,6 +272,7 @@ export default function NoticeExceptionManager({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

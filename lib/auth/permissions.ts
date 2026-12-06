@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getSessionIdFromCookie, getSession } from "./session";
 import { getSafeUserById } from "@/lib/db/queries/users";
-import { SafeUser, UserRole } from "@/lib/types/user";
+import { SafeUser } from "@/lib/types/user";
 
 /**
  * Lấy thông tin người dùng hiện tại từ session cookie
@@ -35,62 +35,6 @@ export async function requireAuth(): Promise<SafeUser> {
     redirect("/login");
   }
   return user;
-}
-
-/**
- * Bắt buộc người dùng phải có vai trò phù hợp
- * Nếu vai trò không nằm trong danh sách cho phép -> ném lỗi cấm truy cập (Forbidden)
- */
-export async function requireRole(allowedRoles: UserRole[]): Promise<SafeUser> {
-  const user = await requireAuth();
-  if (!allowedRoles.includes(user.role)) {
-    throw new Error(
-      "Access denied: You do not have permission to perform this action.",
-    );
-  }
-  return user;
-}
-
-/**
- * Kiểm tra quyền truy cập theo phòng ban
- */
-export function canAccessDepartment(
-  currentUser: SafeUser,
-  targetDepartmentId: string | null,
-): boolean {
-  if (currentUser.role === "ADMIN") return true;
-  if (!targetDepartmentId) return false;
-  if (currentUser.role === "DIRECTOR") {
-    return true;
-  }
-  return (
-    currentUser.role === "MANAGER" &&
-    currentUser.department_id === targetDepartmentId
-  );
-}
-
-/**
- * Kiểm tra quyền truy cập theo nhóm (team)
- */
-export function canAccessTeam(
-  currentUser: SafeUser,
-  targetTeamId: string | null,
-  targetDepartmentId?: string | null,
-): boolean {
-  if (currentUser.role === "ADMIN") return true;
-  if (!targetTeamId) return false;
-  if (currentUser.role === "DIRECTOR") {
-    return true;
-  }
-  if (currentUser.role === "MANAGER") {
-    return Boolean(
-      currentUser.department_id &&
-      targetDepartmentId === currentUser.department_id,
-    );
-  }
-  return (
-    currentUser.role === "TEAM_LEAD" && currentUser.team_id === targetTeamId
-  );
 }
 
 /**

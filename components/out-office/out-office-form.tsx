@@ -288,7 +288,7 @@ export default function OutOfficeForm() {
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
               Mục đích / loại lý do
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <label
                 className={`flex items-center gap-2.5 p-3.5 border rounded-xl cursor-pointer transition-all ${reasonType === "WORK" ? "bg-emerald-50 border-[#005a3c] text-[#005a3c] font-bold shadow-2xs" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
               >

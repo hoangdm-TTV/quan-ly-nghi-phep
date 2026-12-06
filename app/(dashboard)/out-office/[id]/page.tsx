@@ -1,11 +1,11 @@
 import { notFound, redirect } from "next/navigation";
-import { requireAuth, canAccessUserData } from "@/lib/auth/permissions";
+import { requireAuth } from "@/lib/auth/permissions";
+import { isUuid } from "@/lib/validation/uuid";
 import {
   getOutOfficeRequestById,
   getOutOfficeApprovalHistory,
-  canConfirmOutOfficeReturn,
+  getOutOfficeViewAccess,
 } from "@/lib/out-office/queries";
-import { canConfirmOutOfficeDepartures } from "@/lib/auth/roles";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { evaluateOutOfficeApproval } from "@/lib/out-office/workflow";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
@@ -18,8 +18,6 @@ import { getRequestChangeHistory } from "@/lib/admin/queries";
 import { formatDateTimeVN } from "@/lib/date-time";
 import Link from "next/link";
 import {
-  Calendar,
-  Clock,
   ArrowLeft,
   CheckCircle,
   ShieldAlert,
@@ -38,6 +36,7 @@ export default async function OutOfficeDetailPage({
   params: { id: string };
 }) {
   const currentUser = await requireAuth();
+  if (!isUuid(params.id)) notFound();
   const request = await getOutOfficeRequestById(params.id);
 
   if (!request) {
@@ -49,25 +48,9 @@ export default async function OutOfficeDetailPage({
     notFound();
   }
 
-  const canConfirmReturn =
-    request.status === "APPROVED" &&
-    Boolean(request.actual_departure_at) &&
-    (await canConfirmOutOfficeReturn(
-      currentUser,
-      request,
-      applicant.role,
-    ));
-  const canConfirmDeparture =
-    canConfirmOutOfficeDepartures(currentUser.role) &&
-    currentUser.id !== request.employee_id &&
-    request.status === "APPROVED" &&
-    !request.actual_departure_at;
-
-  // Chủ đơn, người quản lý trong phạm vi và người được xác nhận đều có thể xem.
-  const isOwner = currentUser.id === request.employee_id;
-  const hasManagerialAccess = canAccessUserData(currentUser, applicant);
-
-  if (!isOwner && !hasManagerialAccess && !canConfirmReturn && !canConfirmDeparture) {
+  const { isOwner, canConfirmReturn, canConfirmDeparture, canView } =
+    await getOutOfficeViewAccess(currentUser, request, applicant);
+  if (!canView) {
     redirect("/out-office");
   }
 

@@ -59,17 +59,6 @@ export function calculateWorkingDays(
   return workingDays;
 }
 
-/**
- * Tính số ngày làm việc thực tế, tự động lấy ngày lễ từ database
- */
-export async function calculateWorkingDaysWithHolidays(
-  startDateStr: string,
-  endDateStr: string,
-): Promise<number> {
-  const holidays = await getActiveHolidaysInRange(startDateStr, endDateStr);
-  return calculateWorkingDays(startDateStr, endDateStr, holidays);
-}
-
 export async function calculateLeaveDurationWithHolidays(
   startDateStr: string,
   endDateStr: string,

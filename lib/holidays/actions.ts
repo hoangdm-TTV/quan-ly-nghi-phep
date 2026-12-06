@@ -86,8 +86,9 @@ export async function updateHolidayAction(
     return { error: "Bạn không có quyền quản lý ngày lễ." };
   }
 
-  const id = formData.get("id") as string;
-  if (!id) return { error: "Thiếu mã ngày lễ." };
+  const parsedId = z.string().uuid().safeParse(formData.get("id"));
+  if (!parsedId.success) return { error: "Thiếu mã ngày lễ." };
+  const id = parsedId.data;
 
   const validated = holidaySchema.safeParse({
     name: formData.get("name"),
@@ -137,8 +138,9 @@ export async function deleteHolidayAction(
     return { error: "Bạn không có quyền quản lý ngày lễ." };
   }
 
-  const id = formData.get("id") as string;
-  if (!id) return { error: "Thiếu mã ngày lễ." };
+  const parsedId = z.string().uuid().safeParse(formData.get("id"));
+  if (!parsedId.success) return { error: "Thiếu mã ngày lễ." };
+  const id = parsedId.data;
 
   try {
     const result = await pool.query("DELETE FROM holidays WHERE id = $1", [id]);

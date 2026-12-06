@@ -80,7 +80,53 @@ export default function HolidayListClient({
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Mobile: dạng thẻ */}
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {holidays.map((h) => (
+              <li key={h.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-semibold text-slate-900">
+                    <FileText className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{h.name}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    <span className="whitespace-nowrap">
+                      {formatDate(h.start_date)} → {formatDate(h.end_date)}
+                    </span>{" "}
+                    <span className="whitespace-nowrap text-slate-500">
+                      · {dayCount(h.start_date, h.end_date)} ngày
+                    </span>
+                  </p>
+                  <span
+                    className={`mt-1.5 inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${
+                      h.is_active
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-slate-200 bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {h.is_active ? "Đang áp dụng" : "Tạm tắt"}
+                  </span>
+                </div>
+                {canManage && (
+                  <div className="flex shrink-0 items-center">
+                    <button
+                      onClick={() => {
+                        setEditTarget(h);
+                        setShowForm(true);
+                      }}
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                      title="Chỉnh sửa"
+                      aria-label={`Chỉnh sửa ${h.name}`}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <DeleteHolidayButton holidayId={h.id} holidayName={h.name} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
               <thead className="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider">
                 <tr>

@@ -11,8 +11,8 @@ const nextConfig = {
   // 3. Cấu hình cho Server Actions
   experimental: {
     serverActions: {
-      // Chừa thêm dung lượng cho multipart/form-data ngoài file tối đa 50MB.
-      bodySizeLimit: "55mb",
+      // Tệp lớn nhất là ảnh đại diện / giấy cũ 5MB; chừa thêm cho multipart/form-data.
+      bodySizeLimit: "6mb",
       // BẮT BUỘC: Cho phép Server Actions chấp nhận request từ Dev Tunnel & Localhost
       allowedOrigins: [
         "*.devtunnels.ms",

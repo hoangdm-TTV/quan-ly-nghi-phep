@@ -1,15 +1,25 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { DashboardDateFilterSelection } from "@/lib/dashboard/report-filter-options";
 import {
-  dashboardDateViewOptions,
-  isDashboardDateView,
-  type DashboardDateFilterSelection,
-} from "@/lib/dashboard/report-filter-options";
-import DateFilterInput from "@/components/date-filter-input";
+  PeriodRangeFields,
+  PeriodValueField,
+  PeriodViewField,
+  type PeriodFieldRenderer,
+} from "@/components/shared/period-fields";
 
 const scopeFilterControlClassName =
-  "h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm";
+  "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm";
+
+const renderScopeField: PeriodFieldRenderer = ({ id, label, control }) => (
+  <div className="min-w-0">
+    <label htmlFor={id} className="mb-1.5 block text-xs font-bold text-slate-700">
+      {label}
+    </label>
+    {control}
+  </div>
+);
 
 type Option = { id: string; name: string };
 type UserOption = { id: string; full_name: string; role: string };
@@ -89,117 +99,44 @@ export default function ScopeFilterForm({
           <input type="hidden" name="status" value={status} />
         )}
 
-        <div className="min-w-0">
-          <label
-            htmlFor={`${basePath}-view`}
-            className="mb-1.5 block text-xs font-bold text-slate-700"
-          >
-            Kiểu xem
-          </label>
-          <select
-            id={`${basePath}-view`}
-            name="view"
-            value={selectedView}
-            onChange={(event) => {
-              if (isDashboardDateView(event.target.value)) {
-                setSelectedView(event.target.value);
-                submitAfterChange();
-              }
-            }}
-            className={scopeFilterControlClassName}
-          >
-            {dashboardDateViewOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <PeriodViewField
+          id={`${basePath}-view`}
+          view={selectedView}
+          onViewChange={(view) => {
+            setSelectedView(view);
+            submitAfterChange();
+          }}
+          controlClassName={scopeFilterControlClassName}
+          renderField={renderScopeField}
+        />
 
-        {selectedView === "day" && (
-          <div className="min-w-0">
-            <label
-              htmlFor={`${basePath}-day-date`}
-              className="mb-1.5 block text-xs font-bold text-slate-700"
-            >
-              Ngày
-            </label>
-            <DateFilterInput
-              id={`${basePath}-day-date`}
-              name="dayDate"
-              value={dayDate}
-              onChange={(value) => {
-                setDayDate(value);
-                submitAfterChange();
-              }}
-              className={scopeFilterControlClassName}
-            />
-          </div>
-        )}
-
-        {selectedView === "week" && (
-          <div className="min-w-0">
-            <label
-              htmlFor={`${basePath}-week-date`}
-              className="mb-1.5 block text-xs font-bold text-slate-700"
-            >
-              Ngày trong tuần
-            </label>
-            <DateFilterInput
-              id={`${basePath}-week-date`}
-              name="weekDate"
-              value={weekDate}
-              onChange={(value) => {
-                setWeekDate(value);
-                submitAfterChange();
-              }}
-              className={scopeFilterControlClassName}
-            />
-          </div>
-        )}
-
-        {selectedView === "month" && (
-          <div className="min-w-0">
-            <label
-              htmlFor={`${basePath}-month`}
-              className="mb-1.5 block text-xs font-bold text-slate-700"
-            >
-              Tháng
-            </label>
-            <input
-              id={`${basePath}-month`}
-              name="month"
-              type="month"
-              min="1900-01"
-              max="9999-12"
-              defaultValue={dateFilter.month}
-              onChange={submitAfterChange}
-              className={scopeFilterControlClassName}
-            />
-          </div>
-        )}
-
-        {selectedView === "year" && (
-          <div className="min-w-0">
-            <label
-              htmlFor={`${basePath}-year`}
-              className="mb-1.5 block text-xs font-bold text-slate-700"
-            >
-              Năm
-            </label>
-            <input
-              id={`${basePath}-year`}
-              name="year"
-              type="number"
-              min="1900"
-              max="9999"
-              step="1"
-              defaultValue={dateFilter.year}
-              onChange={submitAfterChange}
-              className={scopeFilterControlClassName}
-            />
-          </div>
-        )}
+        <PeriodValueField
+          view={selectedView}
+          ids={{
+            dayDate: `${basePath}-day-date`,
+            weekDate: `${basePath}-week-date`,
+            month: `${basePath}-month`,
+            year: `${basePath}-year`,
+          }}
+          dayDate={{
+            value: dayDate,
+            onChange: (value) => {
+              setDayDate(value);
+              submitAfterChange();
+            },
+          }}
+          weekDate={{
+            value: weekDate,
+            onChange: (value) => {
+              setWeekDate(value);
+              submitAfterChange();
+            },
+          }}
+          month={{ defaultValue: dateFilter.month, onChange: submitAfterChange }}
+          year={{ defaultValue: dateFilter.year, onChange: submitAfterChange }}
+          controlClassName={scopeFilterControlClassName}
+          renderField={renderScopeField}
+        />
 
         <div className="min-w-0">
           <label
@@ -283,46 +220,17 @@ export default function ScopeFilterForm({
         </div>
 
         {selectedView === "range" && (
-          <>
-            <div className="min-w-0">
-              <label
-                htmlFor={`${basePath}-from`}
-                className="mb-1.5 block text-xs font-bold text-slate-700"
-              >
-                Từ ngày
-              </label>
-              <DateFilterInput
-                id={`${basePath}-from`}
-                name="from"
-                value={rangeFrom}
-                onChange={(nextFrom) => {
-                  setRangeFrom(nextFrom);
-                  if (nextFrom && nextFrom > rangeTo) setRangeTo(nextFrom);
-                  submitAfterChange();
-                }}
-                className={scopeFilterControlClassName}
-              />
-            </div>
-            <div className="min-w-0">
-              <label
-                htmlFor={`${basePath}-to`}
-                className="mb-1.5 block text-xs font-bold text-slate-700"
-              >
-                Đến ngày
-              </label>
-              <DateFilterInput
-                id={`${basePath}-to`}
-                name="to"
-                value={rangeTo}
-                onChange={(nextTo) => {
-                  setRangeTo(nextTo);
-                  if (nextTo && nextTo < rangeFrom) setRangeFrom(nextTo);
-                  submitAfterChange();
-                }}
-                className={scopeFilterControlClassName}
-              />
-            </div>
-          </>
+          <PeriodRangeFields
+            ids={{ from: `${basePath}-from`, to: `${basePath}-to` }}
+            range={{ fromDate: rangeFrom, toDate: rangeTo }}
+            onRangeChange={(range) => {
+              setRangeFrom(range.fromDate);
+              setRangeTo(range.toDate);
+              submitAfterChange();
+            }}
+            controlClassName={scopeFilterControlClassName}
+            renderField={renderScopeField}
+          />
         )}
         <div className="flex items-end">
           {hasFilters && (

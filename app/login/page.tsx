@@ -22,6 +22,7 @@ export default async function LoginPage() {
             subtitle="Quản lý Nghỉ phép & Đơn ra ngoài"
             showBadge={true}
             href="/login"
+            centerOnMobile
             className="flex-col sm:flex-row text-center sm:text-left items-center justify-center"
           />
         </div>

@@ -23,7 +23,3 @@ export const ROLE_BADGE_COLORS: Record<UserRole, string> = {
 export function getRoleLabel(role: UserRole): string {
   return ROLE_LABELS[role] || role;
 }
-
-export function getRoleBadgeClass(role: UserRole): string {
-  return ROLE_BADGE_COLORS[role] || "bg-slate-100 text-slate-700";
-}

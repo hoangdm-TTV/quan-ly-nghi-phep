@@ -57,19 +57,3 @@ export async function query<T extends QueryResultRow = any>(
     throw new Error("Database query failed.");
   }
 }
-
-/**
- * Kiểm tra kết nối tới PostgreSQL thực tế
- */
-export async function testConnection(): Promise<{
-  ok: boolean;
-  version?: string;
-  error?: string;
-}> {
-  try {
-    const res = await query("SELECT version() AS ver");
-    return { ok: true, version: res.rows[0]?.ver };
-  } catch (err: any) {
-    return { ok: false, error: err.message };
-  }
-}

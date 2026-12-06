@@ -1,10 +1,8 @@
 import { requireAuth } from "@/lib/auth/permissions";
 import { getAllHolidays } from "@/lib/holidays/queries";
 import { redirect } from "next/navigation";
-import HolidayForm from "@/components/holidays/holiday-form";
-import DeleteHolidayButton from "@/components/holidays/delete-holiday-button";
 import HolidayListClient from "@/components/holidays/holiday-list-client";
-import { Calendar, Plus, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { canManageHolidays } from "@/lib/auth/roles";
 
 export const metadata = {

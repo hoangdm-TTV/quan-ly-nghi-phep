@@ -110,7 +110,13 @@ export async function loginAction(
       return { error: "Tên đăng nhập hoặc mật khẩu không chính xác" };
     }
 
-    // 2. Kiểm tra tài khoản có bị vô hiệu hóa không
+    // 2. Xác minh mật khẩu trước để người ngoài không dò được tình trạng tài khoản
+    const isPasswordValid = await verifyPassword(password, user.password_hash);
+    if (!isPasswordValid) {
+      return { error: "Tên đăng nhập hoặc mật khẩu không chính xác" };
+    }
+
+    // 3. Kiểm tra tài khoản có bị vô hiệu hóa không
     if (!user.is_active || user.employment_status !== "ACTIVE") {
       return {
         error:
@@ -118,12 +124,6 @@ export async function loginAction(
             ? "Tài khoản đã được đánh dấu nghỉ việc."
             : "Tài khoản đang bị tạm khóa.",
       };
-    }
-
-    // 3. Xác minh mật khẩu băm
-    const isPasswordValid = await verifyPassword(password, user.password_hash);
-    if (!isPasswordValid) {
-      return { error: "Tên đăng nhập hoặc mật khẩu không chính xác" };
     }
 
     await query("DELETE FROM login_rate_limits WHERE rate_key = $1", [rateKey]);

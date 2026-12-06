@@ -9,6 +9,8 @@ import ReturnConfirmationActions from "@/components/out-office/return-confirmati
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Clock } from "lucide-react";
+import SimplePagination from "@/components/shared/simple-pagination";
+import { ConfirmationQueueHeader } from "@/components/requests/queue-page-header";
 
 export const metadata = {
   title: "Xác nhận nhân viên đã về | Tri Thức Việt",
@@ -39,22 +41,11 @@ export default async function OutOfficeReturnConfirmationsPage({
 
   return (
     <div className="space-y-6">
-      <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-              Giấy ra ngoài chờ xác nhận
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Xác nhận khi nhân viên đã quay lại làm việc. Có thể thêm ghi chú
-              tùy chọn.
-            </p>
-          </div>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
-            {total} đơn chờ xác nhận
-          </span>
-        </div>
-      </header>
+      <ConfirmationQueueHeader
+        title="Giấy ra ngoài chờ xác nhận"
+        description="Xác nhận khi nhân viên đã quay lại làm việc. Có thể thêm ghi chú tùy chọn."
+        badge={<>{total} đơn chờ xác nhận</>}
+      />
 
       {pendingRequests.length === 0 ? (
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
@@ -133,29 +124,12 @@ export default async function OutOfficeReturnConfirmationsPage({
         </section>
       )}
 
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
-        <span className="text-slate-600">
-          Trang {pageNumber} · {total} đơn chờ xác nhận
-        </span>
-        <div className="flex gap-2">
-          {pageNumber > 1 && (
-            <Link
-              href={`/approvals/out-office/returns?page=${pageNumber - 1}`}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs"
-            >
-              Trước
-            </Link>
-          )}
-          {hasNextPage && (
-            <Link
-              href={`/approvals/out-office/returns?page=${pageNumber + 1}`}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs"
-            >
-              Tiếp
-            </Link>
-          )}
-        </div>
-      </div>
+      <SimplePagination
+        page={pageNumber}
+        hasNext={hasNextPage}
+        hrefFor={(p) => `/approvals/out-office/returns?page=${p}`}
+        summary={<>Trang {pageNumber} · {total} đơn chờ xác nhận</>}
+      />
     </div>
   );
 }

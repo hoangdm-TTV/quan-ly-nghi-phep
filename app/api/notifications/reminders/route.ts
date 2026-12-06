@@ -3,6 +3,7 @@ import { timingSafeEqual } from "crypto";
 import { pool } from "@/lib/db/pool";
 import { sendPushToUsers } from "@/lib/notifications/push";
 import { createInAppNotifications } from "@/lib/notifications/in-app";
+import { cleanupExpiredSessions } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
 
@@ -31,6 +32,10 @@ function authorized(request: NextRequest) {
 export async function GET(request: NextRequest) {
   if (!authorized(request))
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Route cron chạy định kỳ nên dọn luôn session hết hạn để bảng không phình.
+  await cleanupExpiredSessions().catch((error) =>
+    console.error("[Session Cleanup Error]", error),
+  );
   const date = localDate();
   const [leaveRows, outOfficeRows, returnConfirmationRows] = await Promise.all([
     pool.query<{ request_id: string; status: string; recipients: string[] }>(
@@ -38,16 +43,12 @@ export async function GET(request: NextRequest) {
          FROM leave_requests lr
          JOIN users applicant ON applicant.id = lr.employee_id
          JOIN users recipient ON recipient.is_active = TRUE AND recipient.employment_status = 'ACTIVE' AND recipient.id <> applicant.id
+          -- Cùng quy tắc với notifyLeaveApprovers: người duyệt là manager_id; Giám đốc khi đơn cần cấp 2.
           AND (
             (lr.status = 'APPROVED_BY_LEAD' AND recipient.role = 'DIRECTOR')
             OR (lr.status = 'PENDING' AND (
-              (applicant.role = 'MANAGER' AND recipient.role = 'DIRECTOR')
-              OR (applicant.role IN ('STAFF','TEAM_LEAD','ACCOUNTANT') AND recipient.role = 'MANAGER' AND recipient.department_id = applicant.department_id AND applicant.department_id IS NOT NULL)
-              OR (applicant.role IN ('STAFF','TEAM_LEAD','ACCOUNTANT') AND recipient.role = 'DIRECTOR' AND (
-                applicant.department_id IS NULL OR NOT EXISTS (
-                  SELECT 1 FROM users manager WHERE manager.role = 'MANAGER' AND manager.is_active = TRUE AND manager.department_id = applicant.department_id
-                )
-              ))
+              recipient.id = applicant.manager_id
+              OR (lr.requires_director_approval AND applicant.role <> 'DIRECTOR' AND recipient.role = 'DIRECTOR')
             ))
           )
         WHERE lr.status IN ('PENDING','APPROVED_BY_LEAD') AND lr.updated_at < NOW() - INTERVAL '24 hours'
@@ -60,14 +61,8 @@ export async function GET(request: NextRequest) {
          FROM out_office_requests oo
          JOIN users applicant ON applicant.id = oo.employee_id
          JOIN users recipient ON recipient.is_active = TRUE AND recipient.employment_status = 'ACTIVE' AND recipient.id <> applicant.id
-          AND (
-            (applicant.role = 'STAFF' AND recipient.role = 'TEAM_LEAD' AND recipient.team_id = applicant.team_id AND applicant.team_id IS NOT NULL)
-            OR (applicant.role = 'STAFF' AND recipient.role = 'MANAGER' AND recipient.department_id = applicant.department_id AND applicant.department_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM users tl WHERE tl.role = 'TEAM_LEAD' AND tl.is_active = TRUE AND tl.employment_status = 'ACTIVE' AND tl.team_id = applicant.team_id))
-            OR (applicant.role = 'STAFF' AND recipient.role = 'DIRECTOR' AND NOT EXISTS (SELECT 1 FROM users tl WHERE tl.role = 'TEAM_LEAD' AND tl.is_active = TRUE AND tl.employment_status = 'ACTIVE' AND tl.team_id = applicant.team_id) AND NOT EXISTS (SELECT 1 FROM users m WHERE m.role = 'MANAGER' AND m.is_active = TRUE AND m.employment_status = 'ACTIVE' AND m.department_id = applicant.department_id))
-            OR (applicant.role IN ('TEAM_LEAD','ACCOUNTANT') AND recipient.role = 'MANAGER' AND recipient.department_id = applicant.department_id AND applicant.department_id IS NOT NULL)
-            OR (applicant.role IN ('TEAM_LEAD','ACCOUNTANT') AND recipient.role = 'DIRECTOR' AND NOT EXISTS (SELECT 1 FROM users m WHERE m.role = 'MANAGER' AND m.is_active = TRUE AND m.employment_status = 'ACTIVE' AND m.department_id = applicant.department_id))
-            OR (applicant.role = 'MANAGER' AND recipient.role = 'DIRECTOR')
-          )
+          -- Cùng quy tắc với notifyOutOfficeApprovers: đơn ra ngoài gán cho manager_id.
+          AND recipient.id = applicant.manager_id
         WHERE oo.status = 'PENDING' AND oo.updated_at < NOW() - INTERVAL '24 hours'
           AND NOT EXISTS (SELECT 1 FROM reminder_dispatches rd WHERE rd.request_type = 'OUT_OFFICE' AND rd.request_id = oo.id AND rd.reminder_date = $1::date)
         GROUP BY oo.id ORDER BY MIN(oo.created_at) LIMIT 1000`,

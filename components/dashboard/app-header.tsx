@@ -47,7 +47,7 @@ export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpe
           <Menu className="h-5 w-5" />
         </button>
         <BrandLogo size="sm" subtitle="" showBadge={false} logoOnly />
-        <span className="max-w-[150px] text-xs font-bold leading-tight text-slate-800">
+        <span className="line-clamp-2 min-w-0 max-w-[150px] text-xs font-bold leading-tight text-slate-800">
           Quản lý nghỉ phép &amp; đơn ra ngoài
         </span>
       </div>

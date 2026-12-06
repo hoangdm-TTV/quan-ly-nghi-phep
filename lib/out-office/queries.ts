@@ -7,6 +7,7 @@ import {
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
+import { canAccessUserData } from "@/lib/auth/permissions";
 import { OutOfficeStatus, OutOfficeReasonType, OutOfficeRequestKind } from "./workflow";
 
 export interface OutOfficeDetail {
@@ -539,4 +540,33 @@ export async function getScopedOutOfficeRequests(
 
   const res = await query<OutOfficeDetail>(sql, params);
   return res.rows;
+}
+
+/**
+ * Quyền xem đơn ra ngoài, dùng chung cho trang chi tiết và trang in:
+ * chủ đơn, quản lý trong phạm vi và người đang được xác nhận ra/về.
+ */
+export async function getOutOfficeViewAccess(
+  user: SafeUser,
+  request: OutOfficeDetail,
+  applicant: SafeUser,
+) {
+  const isOwner = user.id === request.employee_id;
+  const hasManagerialAccess = canAccessUserData(user, applicant);
+  const canConfirmReturn =
+    request.status === "APPROVED" &&
+    Boolean(request.actual_departure_at) &&
+    (await canConfirmOutOfficeReturn(user, request, applicant.role));
+  const canConfirmDeparture =
+    canConfirmOutOfficeDepartures(user.role) &&
+    !isOwner &&
+    request.status === "APPROVED" &&
+    !request.actual_departure_at;
+  return {
+    isOwner,
+    hasManagerialAccess,
+    canConfirmReturn,
+    canConfirmDeparture,
+    canView: isOwner || hasManagerialAccess || canConfirmReturn || canConfirmDeparture,
+  };
 }

@@ -6,6 +6,7 @@ import { getScopedLeaveRequests } from "@/lib/leave/queries";
 import { getScopedOutOfficeRequests } from "@/lib/out-office/queries";
 import LeaveStatusBadge from "@/components/leave/leave-status-badge";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
+import SimplePagination from "@/components/shared/simple-pagination";
 
 function validDate(value?: string): string | undefined {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
@@ -104,7 +105,22 @@ export default async function DashboardDetailsPage({
           <p className="mt-1 text-sm text-slate-600">Lịch sử thao tác được tính trong phạm vi {getUserDataScopeLabel(user)}{dateDescription}.</p>
         </header>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <div className="overflow-x-auto">
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {rows.slice(0, 25).map((row) => (
+              <li key={row.id}>
+                <Link href={row.request_type === "LEAVE" ? `/leave/${row.request_id}` : `/out-office/${row.request_id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-slate-900">{row.employee_name}</p>
+                    <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"} · {row.request_type === "LEAVE" ? "Nghỉ phép" : "Ra ngoài"} · {row.request_date}</p>
+                    <p className="mt-1 text-xs text-slate-700">{actionLabels[row.action] || row.action}</p>
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-emerald-800">{Number(row.elapsed_hours || 0).toFixed(1)} giờ →</span>
+                </Link>
+              </li>
+            ))}
+            {rows.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-500">Chưa có lịch sử xử lý trong kỳ và phạm vi này.</li>}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600">
                 <tr>
@@ -141,10 +157,7 @@ export default async function DashboardDetailsPage({
               </tbody>
             </table>
           </div>
-          <footer className="flex justify-end gap-2 border-t border-slate-100 px-4 py-3">
-            {pageNumber > 1 && <Link href={pageHref(pageNumber - 1)} className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold sm:h-8 sm:px-3 sm:text-xs">Trước</Link>}
-            {hasNext && <Link href={pageHref(pageNumber + 1)} className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold sm:h-8 sm:px-3 sm:text-xs">Tiếp</Link>}
-          </footer>
+          <SimplePagination variant="footer" page={pageNumber} hasNext={hasNext} hrefFor={pageHref} />
         </section>
       </main>
     );
@@ -214,7 +227,23 @@ export default async function DashboardDetailsPage({
           <p className="mt-1 text-sm text-slate-600">Phạm vi: {scope === "mine" ? "Đơn cá nhân của tôi" : getUserDataScopeLabel(user)}{dateDescription}</p>
         </header>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <div className="overflow-x-auto">
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {requests.map((row) => (
+              <li key={row.id}>
+                <Link href={`/leave/${row.id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <div className="min-w-0">
+                    {scope !== "mine" && <p className="truncate font-semibold text-slate-900">{row.employee_name}</p>}
+                    {scope !== "mine" && <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>}
+                    <p className="mt-1 text-sm text-slate-800"><span className="whitespace-nowrap">{row.start_date} → {row.end_date}</span> <span className="whitespace-nowrap text-slate-500">· {row.duration_days} ngày</span></p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
+                  </div>
+                  <div className="shrink-0"><LeaveStatusBadge status={row.status} /></div>
+                </Link>
+              </li>
+            ))}
+            {requests.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</li>}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600">
                 <tr>
@@ -243,10 +272,7 @@ export default async function DashboardDetailsPage({
               </tbody>
             </table>
           </div>
-          <footer className="flex justify-end gap-2 border-t border-slate-100 px-4 py-3">
-            {pageNumber > 1 && <Link href={listHref(pageNumber - 1)} className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold sm:h-8 sm:px-3 sm:text-xs">Trước</Link>}
-            {hasNext && <Link href={listHref(pageNumber + 1)} className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold sm:h-8 sm:px-3 sm:text-xs">Tiếp</Link>}
-          </footer>
+          <SimplePagination variant="footer" page={pageNumber} hasNext={hasNext} hrefFor={listHref} />
         </section>
       </main>
     );
@@ -278,7 +304,25 @@ export default async function DashboardDetailsPage({
         {actualTracking && <p className="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900">Thời điểm ghi nhận là lúc Kế toán xác nhận nhân viên đã về hoặc lúc nộp giấy ở quy trình cũ; giờ hẹn được lấy từ đơn đăng ký.</p>}
       </header>
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div className="overflow-x-auto">
+        <ul className="divide-y divide-slate-100 md:hidden">
+          {requests.map((row) => (
+            <li key={row.id}>
+              <Link href={`/out-office/${row.id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                <div className="min-w-0">
+                  {scope !== "mine" && <p className="truncate font-semibold text-slate-900">{row.employee_name}</p>}
+                  {scope !== "mine" && <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>}
+                  <p className="mt-1 text-sm text-slate-800">{lateEarlyOnly && <span className="font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"} · </span>}<span className="whitespace-nowrap">{row.request_date}</span> <span className="whitespace-nowrap text-slate-500">· {row.start_time}–{row.end_time}</span></p>
+                  {(lateReturn || actualTracking) && <p className="text-xs text-slate-600">Xác nhận về: {row.actual_return_at || "—"}</p>}
+                  {actualTracking && <p className="text-xs">{Number(row.return_delta_minutes || 0) > 0 ? <span className="font-semibold text-rose-700">Muộn {Math.floor(Number(row.return_delta_minutes) / 60) ? `${Math.floor(Number(row.return_delta_minutes) / 60)} giờ ` : ""}{Number(row.return_delta_minutes) % 60} phút</span> : <span className="font-semibold text-emerald-800">Đúng/trước giờ</span>}</p>}
+                  <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
+                </div>
+                <div className="shrink-0"><OutOfficeStatusBadge status={row.status} /></div>
+              </Link>
+            </li>
+          ))}
+          {requests.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</li>}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600">
               <tr>
@@ -315,10 +359,7 @@ export default async function DashboardDetailsPage({
             </tbody>
           </table>
         </div>
-        <footer className="flex justify-end gap-2 border-t border-slate-100 px-4 py-3">
-          {pageNumber > 1 && <Link href={listHref(pageNumber - 1)} className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold sm:h-8 sm:px-3 sm:text-xs">Trước</Link>}
-          {hasNext && <Link href={listHref(pageNumber + 1)} className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold sm:h-8 sm:px-3 sm:text-xs">Tiếp</Link>}
-        </footer>
+        <SimplePagination variant="footer" page={pageNumber} hasNext={hasNext} hrefFor={listHref} />
       </section>
     </main>
   );

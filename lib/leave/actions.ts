@@ -219,7 +219,7 @@ export async function grantLeaveNoticeExceptionAction(
 }
 
 const MAX_LEAVE_IMAGE_SIZE = 5 * 1024 * 1024;
-const MAX_LEAVE_PDF_SIZE = 50 * 1024 * 1024;
+const MAX_LEAVE_PDF_SIZE = 5 * 1024 * 1024;
 
 /** Chủ đơn nộp giấy đã ký sau khi được duyệt; tệp và trạng thái được lưu cùng một transaction. */
 export async function uploadLeaveDocumentAction(
@@ -251,7 +251,7 @@ export async function uploadLeaveDocumentAction(
   if (file.size <= 0 || file.size > maxSize) {
     return {
       error: file.type === "application/pdf"
-        ? "Tệp PDF phải có dung lượng lớn hơn 0 và không vượt quá 50 MB."
+        ? "Tệp PDF phải có dung lượng lớn hơn 0 và không vượt quá 5 MB."
         : "Ảnh phải có dung lượng lớn hơn 0 và không vượt quá 5 MB sau khi nén.",
     };
   }

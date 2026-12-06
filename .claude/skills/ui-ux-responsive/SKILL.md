@@ -1,0 +1,36 @@
+---
+name: ui-ux-responsive
+description: Quy chuẩn giao diện và responsive cho web Quản lý nghỉ phép (Next.js 14 + Tailwind). Dùng khi tạo/sửa trang, component, form, bảng, modal hoặc khi người dùng nói "giao diện", "responsive", "mobile", "điện thoại", "đẹp hơn", "bị vỡ", "bị tràn".
+---
+
+# UI/UX Responsive – Quản lý nghỉ phép
+
+Mục tiêu: đẹp, chuyên nghiệp, dùng tốt trên điện thoại (375px) lẫn máy tính (1440px).
+
+## Nhận diện
+- Màu chủ đạo `#005a3c` (hover `#044e3f`); nền trang `#f1f5f9`; viền `slate-200`; chữ phụ `slate-500`.
+- Thẻ/khối: `rounded-2xl border border-slate-200 bg-white shadow-xs p-5 sm:p-6`.
+- Nút chính: `bg-[#005a3c] text-white rounded-lg font-semibold`; nút phụ: `border border-slate-300 bg-white`.
+- Icon: `lucide-react`. Không thêm thư viện UI mới khi chưa được duyệt.
+- Nhãn trạng thái dùng component sẵn có: `LeaveStatusBadge`, `OutOfficeStatusBadge`.
+
+## Breakpoint & bố cục
+- Mobile-first. Sidebar cố định từ `lg` (`lg:pl-72`), dưới `lg` là menu trượt.
+- Lưới: luôn bắt đầu 1 cột, tăng dần: `grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4`. Tránh `grid-cols-2/3` trần nếu nội dung có chữ dài.
+- Flex hàng ngang chứa chữ: thêm `min-w-0` cho phần tử co giãn và `truncate`/`line-clamp-2` cho chữ; phần cố định dùng `shrink-0`.
+- Cụm không được ngắt (khoảng ngày, giờ, "x ngày"): bọc `whitespace-nowrap`, để icon cùng cụm.
+
+## Quy tắc bắt buộc (bài học đã gặp)
+1. **Ô nhập trên mobile bị ép 16px** (`app/globals.css`, chống iOS zoom). Không dùng `h-10` + `py-*` cho `input/select` → chữ bị cắt. Dùng `min-h-10 py-2`.
+2. **Nút "Trợ lý AI" nổi góc phải dưới**: vùng `main` đã có `pb-24 lg:pb-8`. Nội dung cuối trang/pagination không được đặt `fixed bottom` đè lên.
+3. **Bảng trên mobile**: dưới `md` hiển thị danh sách thẻ (`<ul className="divide-y md:hidden">`), bảng bọc `hidden overflow-x-auto md:block`. Thẻ: tên đậm + dòng phụ `text-xs text-slate-500` + badge/số liệu bên phải `shrink-0`.
+4. **Vùng chạm** ≥ 44px trên mobile (`h-11 w-11` cho nút icon, có thể `sm:h-9 sm:w-9`), có `aria-label` cho nút chỉ có icon.
+5. Modal/menu thả: `w-[min(18rem,calc(100vw-1.5rem))]`, `max-h-[85vh] overflow-y-auto`.
+6. Không đặt độ rộng cố định lớn (`w-[36rem]`, `min-w-[640px]`) ngoài vùng `overflow-x-auto`.
+7. Trang in `app/(print)/` có layout riêng — không áp quy tắc responsive ở đây.
+
+## Quy trình khi sửa giao diện
+1. Đọc đúng component cần sửa, tìm component tương tự để tái sử dụng (xem skill `clean-code-architecture`).
+2. Sửa bằng class Tailwind, không đổi logic/dữ liệu nếu không được yêu cầu.
+3. Kiểm tra bằng skill `performance-testing` (tsc + `scripts/ui-check.mjs` ở 375/768/1440) và **xem ảnh chụp**, không chỉ dựa vào số đo.
+4. Báo lại: lỗi gì, sửa ở file nào, ảnh trước/sau ở đâu.

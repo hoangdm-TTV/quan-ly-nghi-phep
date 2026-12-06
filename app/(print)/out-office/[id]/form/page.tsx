@@ -1,6 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { requireAuth, canAccessUserData } from "@/lib/auth/permissions";
-import { getOutOfficeRequestById } from "@/lib/out-office/queries";
+import { requireAuth } from "@/lib/auth/permissions";
+import {
+  getOutOfficeRequestById,
+  getOutOfficeViewAccess,
+} from "@/lib/out-office/queries";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { getRoleLabel } from "@/lib/auth/role-labels";
 import { getRequestSignatures } from "@/lib/signatures/server";
@@ -63,10 +66,8 @@ export default async function OutOfficeFormPage({
   if (!request) notFound();
   const applicant = await getSafeUserById(request.employee_id);
   if (!applicant) notFound();
-  if (
-    currentUser.id !== request.employee_id &&
-    !canAccessUserData(currentUser, applicant)
-  ) {
+  const { canView } = await getOutOfficeViewAccess(currentUser, request, applicant);
+  if (!canView) {
     redirect("/out-office");
   }
 

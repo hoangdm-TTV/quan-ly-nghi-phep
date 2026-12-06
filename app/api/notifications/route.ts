@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import { query } from "@/lib/db/pool";
+import { isUuid } from "@/lib/validation/uuid";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -36,7 +37,7 @@ export async function PATCH(request: NextRequest) {
       "UPDATE notifications SET read_at = COALESCE(read_at, NOW()) WHERE user_id = $1",
       [user.id],
     );
-  } else if (typeof body?.id === "string") {
+  } else if (isUuid(body?.id)) {
     await query(
       "UPDATE notifications SET read_at = COALESCE(read_at, NOW()) WHERE id = $1 AND user_id = $2",
       [body.id, user.id],

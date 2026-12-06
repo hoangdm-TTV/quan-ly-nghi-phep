@@ -15,12 +15,11 @@ import { formatLeavePeriod } from "@/lib/leave/day-part";
 import Link from "next/link";
 import {
   CheckSquare,
-  Calendar,
-  User,
-  Clock,
   ArrowRight,
-  ShieldCheck,
 } from "lucide-react";
+import SimplePagination from "@/components/shared/simple-pagination";
+import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
+import QueueEmptyState from "@/components/requests/queue-empty-state";
 
 export const metadata = {
   title: "Duyệt đơn nghỉ phép | Tri Thức Việt",
@@ -57,33 +56,19 @@ export default async function ApprovalsLeavePage({
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Hàng đợi duyệt đơn nghỉ phép
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-              {needsActionCount} đơn cần xử lý
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            {user.role === "ADMIN"
-              ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ, trừ đơn của chính mình."
-              : "Các đơn chưa được xử lý sẽ được ưu tiên hiển thị tại đây. Bạn chỉ nhìn thấy những đơn đang đến đúng bước duyệt của mình."}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/approvals/out-office"
-            className="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
-          >
-            Chuyển sang duyệt Ra ngoài →
-          </Link>
-        </div>
-      </div>
+      <ApprovalQueueHeader
+        title="Hàng đợi duyệt đơn nghỉ phép"
+        badge={<>{needsActionCount} đơn cần xử lý</>}
+        description={
+          user.role === "ADMIN"
+            ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ, trừ đơn của chính mình."
+            : "Các đơn chưa được xử lý sẽ được ưu tiên hiển thị tại đây. Bạn chỉ nhìn thấy những đơn đang đến đúng bước duyệt của mình."
+        }
+        switchLink={{
+          href: "/approvals/out-office",
+          label: "Chuyển sang duyệt Ra ngoài →",
+        }}
+      />
 
       {needsActionCount > 0 && (
         <div
@@ -137,18 +122,11 @@ export default async function ApprovalsLeavePage({
       )}
 
       {pendingRequests.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#005a3c] border border-emerald-200 mx-auto flex items-center justify-center">
-            <CheckSquare className="w-7 h-7" />
-          </div>
-          <h3 className="text-base font-bold text-slate-800">
-            Không có đơn chưa duyệt
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
-            Tuyệt vời! Bạn đã hoàn tất tất cả các yêu cầu phê duyệt đơn nghỉ
-            phép thuộc thẩm quyền của mình.
-          </p>
-        </div>
+        <QueueEmptyState
+          icon={CheckSquare}
+          title="Không có đơn chưa duyệt"
+          description="Tuyệt vời! Bạn đã hoàn tất tất cả các yêu cầu phê duyệt đơn nghỉ phép thuộc thẩm quyền của mình."
+        />
       ) : (
         <div className="space-y-4">
           {pendingRequests.map((req) => (
@@ -267,29 +245,12 @@ export default async function ApprovalsLeavePage({
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
-        <span className="text-slate-600">
-          Trang {pageNumber} · {needsActionCount} đơn thuộc hàng đợi
-        </span>
-        <div className="flex gap-2">
-          {pageNumber > 1 && (
-            <Link
-              href={`/approvals/leave?page=${pageNumber - 1}`}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs"
-            >
-              Trước
-            </Link>
-          )}
-          {hasNextPage && (
-            <Link
-              href={`/approvals/leave?page=${pageNumber + 1}`}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs"
-            >
-              Tiếp
-            </Link>
-          )}
-        </div>
-      </div>
+      <SimplePagination
+        page={pageNumber}
+        hasNext={hasNextPage}
+        hrefFor={(p) => `/approvals/leave?page=${p}`}
+        summary={<>Trang {pageNumber} · {needsActionCount} đơn thuộc hàng đợi</>}
+      />
     </div>
   );
 }

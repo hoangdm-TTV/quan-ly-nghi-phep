@@ -31,9 +31,9 @@ import {
   FileText,
   ArrowRight,
   Calendar,
-  Filter,
   Download,
 } from "lucide-react";
+import SimplePagination from "@/components/shared/simple-pagination";
 
 export const metadata = {
   title: "Đơn nghỉ phép | Tri Thức Việt",
@@ -295,11 +295,12 @@ export default async function LeaveListPage({
                     </div>
                   )}
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-slate-900">
-                    <Calendar className="w-3.5 h-3.5 shrink-0 text-[#005a3c]" />
-                    <span>{r.start_date}</span>
-                    <span className="text-slate-400">→</span>
-                    <span>{r.end_date}</span>
-                    <span className="font-medium text-slate-500">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <Calendar className="w-3.5 h-3.5 shrink-0 text-[#005a3c]" />
+                      {r.start_date}{" "}
+                      <span className="text-slate-400">→</span> {r.end_date}
+                    </span>
+                    <span className="whitespace-nowrap font-medium text-slate-500">
                       · {r.duration_days} ngày
                     </span>
                   </p>
@@ -451,29 +452,12 @@ export default async function LeaveListPage({
         </div>
       )}
       </div>
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
-        <span className="text-slate-600">
-          Trang {pageNumber} · tối đa {pageSize} đơn mỗi trang
-        </span>
-        <div className="flex gap-2">
-          {pageNumber > 1 && (
-            <Link
-              href={pageHref(pageNumber - 1)}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs"
-            >
-              Trước
-            </Link>
-          )}
-          {hasNextPage && (
-            <Link
-              href={pageHref(pageNumber + 1)}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs"
-            >
-              Tiếp
-            </Link>
-          )}
-        </div>
-      </div>
+      <SimplePagination
+        page={pageNumber}
+        hasNext={hasNextPage}
+        hrefFor={pageHref}
+        summary={<>Trang {pageNumber} · tối đa {pageSize} đơn mỗi trang</>}
+      />
     </div>
   );
 }

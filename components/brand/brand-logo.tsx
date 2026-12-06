@@ -8,6 +8,8 @@ interface BrandLogoProps {
   href?: string;
   className?: string;
   logoOnly?: boolean;
+  /** Canh giữa nhãn + phụ đề trên mobile (dùng cho trang đăng nhập) */
+  centerOnMobile?: boolean;
 }
 
 export default function BrandLogo({
@@ -17,12 +19,13 @@ export default function BrandLogo({
   href = "/",
   className = "",
   logoOnly = false,
+  centerOnMobile = false,
 }: BrandLogoProps) {
   const isSm = size === "sm";
   const isLg = size === "lg";
 
   const content = (
-    <div className={`flex items-center gap-2.5 sm:gap-3 ${className}`}>
+    <div className={`flex min-w-0 items-center gap-2.5 sm:gap-3 ${className}`}>
       <div
         className={`relative bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-center shrink-0 overflow-hidden ${
           isSm
@@ -42,7 +45,7 @@ export default function BrandLogo({
         />
       </div>
 
-      {!logoOnly && <div className="flex min-w-0 flex-col">
+      {!logoOnly && <div className={`flex min-w-0 flex-col ${centerOnMobile ? "items-center sm:items-start" : ""}`}>
         {showBadge && (
           <span className="mb-1 inline-flex w-fit items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#e0f2fe] text-[#0284c7] border border-[#bae6fd] tracking-wide leading-none">
             NỘI BỘ
@@ -50,7 +53,7 @@ export default function BrandLogo({
         )}
         {subtitle && (
           <p
-            className={`text-slate-500 font-normal leading-normal truncate mt-0.5 sm:mt-1 ${
+            className={`text-slate-500 font-normal leading-snug line-clamp-2 mt-0.5 sm:mt-1 ${
               isSm ? "text-[10px]" : isLg ? "text-sm" : "text-xs sm:text-[13px]"
             }`}
           >
@@ -63,7 +66,7 @@ export default function BrandLogo({
 
   if (href) {
     return (
-      <Link href={href} className="group hover:opacity-90 transition-opacity">
+      <Link href={href} className="group min-w-0 hover:opacity-90 transition-opacity">
         {content}
       </Link>
     );

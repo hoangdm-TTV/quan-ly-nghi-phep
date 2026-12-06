@@ -205,14 +205,16 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
       type: "LEAVE_APPROVAL",
     }).catch((error) => console.error("[In-App Notification Error]", error)),
   ]);
-  console.info("[Leave Push Dispatch]", {
-    requestId,
-    recipients: recipientIds.length,
-    subscriptions: dispatch.subscriptions,
-    sent: dispatch.sent,
-    failureStatus: dispatch.failureStatus,
-    failureCode: dispatch.failureCode,
-  });
+  if (dispatch.failureStatus || dispatch.failureCode) {
+    console.warn("[Leave Push Dispatch]", {
+      requestId,
+      recipients: recipientIds.length,
+      subscriptions: dispatch.subscriptions,
+      sent: dispatch.sent,
+      failureStatus: dispatch.failureStatus,
+      failureCode: dispatch.failureCode,
+    });
+  }
 }
 
 export async function notifyOutOfficeApprovers(
@@ -253,14 +255,16 @@ export async function notifyOutOfficeApprovers(
       type: "OUT_OFFICE_APPROVAL",
     }).catch((error) => console.error("[In-App Notification Error]", error)),
   ]);
-  console.info("[Out Office Push Dispatch]", {
-    requestId,
-    recipients: approvers.rows.length,
-    subscriptions: dispatch.subscriptions,
-    sent: dispatch.sent,
-    failureStatus: dispatch.failureStatus,
-    failureCode: dispatch.failureCode,
-  });
+  if (dispatch.failureStatus || dispatch.failureCode) {
+    console.warn("[Out Office Push Dispatch]", {
+      requestId,
+      recipients: approvers.rows.length,
+      subscriptions: dispatch.subscriptions,
+      sent: dispatch.sent,
+      failureStatus: dispatch.failureStatus,
+      failureCode: dispatch.failureCode,
+    });
+  }
 }
 
 export async function notifyLeaveRequester(

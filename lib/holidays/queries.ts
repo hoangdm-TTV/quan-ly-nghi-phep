@@ -47,21 +47,3 @@ export async function getActiveHolidaysInRange(
   ]);
   return res.rows;
 }
-
-export async function getHolidayById(id: string): Promise<Holiday | null> {
-  const sql = `
-    SELECT 
-      id,
-      name,
-      TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date,
-      TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date,
-      is_active,
-      created_at,
-      updated_at
-    FROM holidays
-    WHERE id = $1
-    LIMIT 1
-  `;
-  const res = await query<Holiday>(sql, [id]);
-  return res.rows[0] || null;
-}

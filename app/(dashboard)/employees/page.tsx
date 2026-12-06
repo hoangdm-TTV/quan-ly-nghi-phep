@@ -304,7 +304,7 @@ export default async function EmployeesPage({
                         <p className="mt-1 text-[11px] text-slate-400">{employee.employee_code || "Chưa có mã nhân viên"}</p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs">
+                    <div className="grid grid-cols-1 gap-3 rounded-xl bg-slate-50 p-3 text-xs min-[420px]:grid-cols-2">
                       <div>
                         <p className="text-slate-400">Vai trò / chức vụ</p>
                         <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-[11px] font-bold ring-1 ring-inset ${getRoleStyle(employee.role)}`}>{roleLabels[employee.role] || employee.role}</span>
@@ -315,7 +315,7 @@ export default async function EmployeesPage({
                         <p className={`mt-1 font-semibold ${employee.department_name ? "text-teal-900" : "text-orange-900"}`}>{employee.department_name || "Chưa phân phòng ban"}</p>
                         <p className={`mt-1 font-semibold ${employee.team_name ? "text-indigo-900" : "text-orange-900"}`}>{employee.team_name || "Chưa phân team"}</p>
                       </div>
-                      <div className="col-span-2"><p className="text-slate-400">Quản lý trực tiếp</p><p className="mt-1 font-semibold text-slate-700">{employee.manager_name || "Chưa phân công"}</p></div>
+                      <div className="min-[420px]:col-span-2"><p className="text-slate-400">Quản lý trực tiếp</p><p className="mt-1 font-semibold text-slate-700">{employee.manager_name || "Chưa phân công"}</p></div>
                     </div>
                   </article>
                 );

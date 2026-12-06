@@ -6,18 +6,28 @@ import type {
   DashboardOutOfficeStatus,
 } from "@/lib/dashboard/queries";
 import {
-  dashboardDateViewOptions,
-  isDashboardDateView,
   isDashboardLeaveStatus,
   isDashboardOutOfficeStatus,
   leaveReportStatusOptions,
   outOfficeReportStatusOptions,
   type DashboardDateView,
 } from "@/lib/dashboard/report-filter-options";
-import DateFilterInput from "@/components/date-filter-input";
+import {
+  PeriodRangeFields,
+  PeriodValueField,
+  PeriodViewField,
+  type PeriodFieldRenderer,
+} from "@/components/shared/period-fields";
 
 const filterControlClassName =
   "mt-1 block h-10 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-1.5 py-2 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:px-2.5 sm:text-sm";
+
+const renderReportField: PeriodFieldRenderer = ({ label, control }) => (
+  <label className="block min-w-0 text-xs font-bold text-slate-700">
+    {label}
+    {control}
+  </label>
+);
 
 export default function ReportFilterForm({
   view,
@@ -112,134 +122,59 @@ export default function ReportFilterForm({
         if (yearSubmitTimer.current) clearTimeout(yearSubmitTimer.current);
         yearSubmitTimer.current = null;
       }}
-      className="grid w-full grid-flow-col auto-cols-[minmax(136px,1fr)] items-end gap-3 overflow-x-auto sm:grid-flow-row sm:auto-cols-auto sm:grid-cols-3 sm:overflow-visible xl:max-w-5xl xl:grid-cols-5"
+      className="grid w-full grid-flow-row grid-cols-2 items-end gap-2 sm:grid-cols-3 sm:gap-3 xl:max-w-5xl xl:grid-cols-5"
       aria-label="Lọc kỳ và trạng thái báo cáo trên trang tổng quan"
     >
-      <label className="block min-w-0 text-xs font-bold text-slate-700">
-        Kiểu xem
-        <select
-          name="view"
-          value={selectedView}
-          onChange={(event) => {
-            if (isDashboardDateView(event.target.value)) {
-              setSelectedView(event.target.value);
+      <PeriodViewField
+        view={selectedView}
+        onViewChange={setSelectedView}
+        controlClassName={filterControlClassName}
+        renderField={renderReportField}
+      />
+
+      <PeriodValueField
+        view={selectedView}
+        ids={{ dayDate: "dashboard-day-date", weekDate: "dashboard-week-date" }}
+        dayDate={{ value: dayDate, onChange: setDayDate }}
+        weekDate={{ value: weekDate, onChange: setWeekDate }}
+        month={{
+          value: month,
+          onChange: (event) => setMonth(event.target.value),
+        }}
+        year={{
+          value: year,
+          onChange: (event) => {
+            const nextYear = event.target.value;
+            setYear(nextYear);
+            if (yearSubmitTimer.current) {
+              clearTimeout(yearSubmitTimer.current);
             }
-          }}
-          className={filterControlClassName}
-        >
-          {dashboardDateViewOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {selectedView === "day" && (
-        <label className="block min-w-0 text-xs font-bold text-slate-700">
-          Ngày
-          <DateFilterInput
-            id="dashboard-day-date"
-            name="dayDate"
-            value={dayDate}
-            onChange={setDayDate}
-            className={filterControlClassName}
-          />
-        </label>
-      )}
-
-      {selectedView === "week" && (
-        <label className="block min-w-0 text-xs font-bold text-slate-700">
-          Ngày trong tuần
-          <DateFilterInput
-            id="dashboard-week-date"
-            name="weekDate"
-            value={weekDate}
-            onChange={setWeekDate}
-            className={filterControlClassName}
-          />
-        </label>
-      )}
-
-      {selectedView === "month" && (
-        <label className="block min-w-0 text-xs font-bold text-slate-700">
-          Tháng
-          <input
-            type="month"
-            name="month"
-            min="1900-01"
-            max="9999-12"
-            value={month}
-            onChange={(event) => setMonth(event.target.value)}
-            className={filterControlClassName}
-          />
-        </label>
-      )}
-
-      {selectedView === "year" && (
-        <label className="block min-w-0 text-xs font-bold text-slate-700">
-          Năm
-          <input
-            type="number"
-            name="year"
-            min="1900"
-            max="9999"
-            step="1"
-            value={year}
-            onChange={(event) => {
-              const nextYear = event.target.value;
-              setYear(nextYear);
-              if (yearSubmitTimer.current) {
-                clearTimeout(yearSubmitTimer.current);
-              }
-              if (/^\d{4}$/.test(nextYear) && Number(nextYear) >= 1900) {
-                yearSubmitTimer.current = setTimeout(
-                  () => {
-                    yearSubmitTimer.current = null;
-                    formRef.current?.requestSubmit();
-                  },
-                  400,
-                );
-              }
-            }}
-            className={filterControlClassName}
-          />
-        </label>
-      )}
+            if (/^\d{4}$/.test(nextYear) && Number(nextYear) >= 1900) {
+              yearSubmitTimer.current = setTimeout(
+                () => {
+                  yearSubmitTimer.current = null;
+                  formRef.current?.requestSubmit();
+                },
+                400,
+              );
+            }
+          },
+        }}
+        controlClassName={filterControlClassName}
+        renderField={renderReportField}
+      />
 
       {selectedView === "range" && (
-        <>
-          <label className="block min-w-0 text-xs font-bold text-slate-700">
-            Từ ngày
-            <DateFilterInput
-              id="dashboard-from-date"
-              name="from"
-              value={fromDate}
-              onChange={(nextFromDate) => {
-                setFromDate(nextFromDate);
-                if (nextFromDate && nextFromDate > toDate) {
-                  setToDate(nextFromDate);
-                }
-              }}
-              className={filterControlClassName}
-            />
-          </label>
-          <label className="block min-w-0 text-xs font-bold text-slate-700">
-            Đến ngày
-            <DateFilterInput
-              id="dashboard-to-date"
-              name="to"
-              value={toDate}
-              onChange={(nextToDate) => {
-                setToDate(nextToDate);
-                if (nextToDate && nextToDate < fromDate) {
-                  setFromDate(nextToDate);
-                }
-              }}
-              className={filterControlClassName}
-            />
-          </label>
-        </>
+        <PeriodRangeFields
+          ids={{ from: "dashboard-from-date", to: "dashboard-to-date" }}
+          range={{ fromDate, toDate }}
+          onRangeChange={(range) => {
+            setFromDate(range.fromDate);
+            setToDate(range.toDate);
+          }}
+          controlClassName={filterControlClassName}
+          renderField={renderReportField}
+        />
       )}
 
       <label className="block min-w-0 text-xs font-bold text-slate-700">

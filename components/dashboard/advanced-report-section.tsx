@@ -447,7 +447,7 @@ export default function AdvancedReportSection({
             </div>
             <Link
               href={longLeaveDetailsHref()}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-800 hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-emerald-800 hover:underline"
             >
               Xem danh sách <CalendarDays className="h-4 w-4 text-amber-600" />
             </Link>
@@ -618,7 +618,39 @@ export default function AdvancedReportSection({
             Không có lượt về muộn trong kỳ.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile: dạng thẻ */}
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {report.lateOutOfficeDetails.map((item) => (
+              <li key={item.id} className="py-3">
+                <Link
+                  href={outOfficeRequestDetailsHref(item.id)}
+                  className="flex items-start justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-slate-800">
+                      {item.employeeName}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {item.departmentName} · {item.requestDate}
+                    </p>
+                    <p className="mt-1 text-xs tabular-nums text-slate-600">
+                      Hẹn {item.scheduledEndTime} · Ghi nhận {item.actualReturnAt}
+                    </p>
+                  </div>
+                  <p className="shrink-0 whitespace-nowrap text-right">
+                    <span className="text-base font-black tabular-nums text-rose-700">
+                      {formatNumber(item.delayMinutes)}
+                    </span>
+                    <span className="ml-1 text-xs font-semibold text-slate-500">
+                      phút
+                    </span>
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
@@ -666,6 +698,7 @@ export default function AdvancedReportSection({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

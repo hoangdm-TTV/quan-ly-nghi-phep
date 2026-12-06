@@ -58,7 +58,7 @@ export default function LoginForm() {
             type="text"
             autoComplete="username"
             required
-            placeholder="Tên đăng nhập của bạn (ví dụ: hoangdm)"
+            placeholder="Ví dụ: hoangdm"
             className="block w-full pl-12 pr-4 py-3.5 sm:py-3 border border-slate-300 rounded-2xl sm:rounded-xl text-base sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
           />
         </div>
