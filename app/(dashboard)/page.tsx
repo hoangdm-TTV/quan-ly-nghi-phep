@@ -196,10 +196,7 @@ function SectionHeading({
 function getTrendGrouping(
   dateFilter: ReturnType<typeof getDashboardDateFilterSelection>,
 ): AbsenceTrendGrouping {
-  if (
-    dateFilter.view === "day" ||
-    dateFilter.view === "week"
-  ) {
+  if (dateFilter.view === "day" || dateFilter.view === "week") {
     return "day";
   }
   if (dateFilter.view === "month") return "week";
@@ -385,11 +382,7 @@ function ReportSection({
   );
 }
 
-function PersonalSummary({
-  stats,
-}: {
-  stats: DashboardStats;
-}) {
+function PersonalSummary({ stats }: { stats: DashboardStats }) {
   return (
     <section className="space-y-4">
       <SectionHeading
@@ -440,10 +433,16 @@ function PersonalSummary({
           <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200">
-<span className="mr-1 text-base font-black tabular-nums">{stats.myLeavePending}</span> đang chờ
+                <span className="mr-1 text-base font-black tabular-nums">
+                  {stats.myLeavePending}
+                </span>{" "}
+                đang chờ
               </span>
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-sm font-bold bg-emerald-50 text-[#005a3c] border border-emerald-200">
-                <span className="mr-1 text-base font-black tabular-nums">{stats.myLeaveApproved}</span> đã duyệt
+                <span className="mr-1 text-base font-black tabular-nums">
+                  {stats.myLeaveApproved}
+                </span>{" "}
+                đã duyệt
               </span>
             </div>
             <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#005a3c] group-hover:translate-x-1 transition-all" />
@@ -482,13 +481,22 @@ function PersonalSummary({
           <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200">
-<span className="mr-1 text-base font-black tabular-nums">{stats.myOutOfficePending}</span> đang chờ
+                <span className="mr-1 text-base font-black tabular-nums">
+                  {stats.myOutOfficePending}
+                </span>{" "}
+                đang chờ
               </span>
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-sm font-bold bg-emerald-50 text-[#005a3c] border border-emerald-200">
-                <span className="mr-1 text-base font-black tabular-nums">{stats.myOutOfficeCompleted}</span> hoàn tất
+                <span className="mr-1 text-base font-black tabular-nums">
+                  {stats.myOutOfficeCompleted}
+                </span>{" "}
+                hoàn tất
               </span>
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-sm font-bold bg-violet-50 text-violet-700 border border-violet-200">
-                <span className="mr-1 text-base font-black tabular-nums">{stats.myOutOfficeRecorded}</span> đã ghi nhận
+                <span className="mr-1 text-base font-black tabular-nums">
+                  {stats.myOutOfficeRecorded}
+                </span>{" "}
+                đã ghi nhận
               </span>
             </div>
             <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-700 group-hover:translate-x-1 transition-all" />
@@ -835,13 +843,13 @@ export default async function DashboardPage({
     ? "Theo dõi toàn công ty · Xác nhận nhân viên đã quay lại sau khi ra ngoài"
     : user.role === "SECURITY"
       ? "Xác nhận thời điểm nhân viên bắt đầu ra ngoài"
-    : isAdmin
-      ? "Toàn quyền hệ thống · Quản trị nhân sự và xử lý đơn toàn công ty"
-      : isDirector
-        ? "Giám sát toàn công ty · Theo dõi và tạo đơn cá nhân"
-        : isManager
-          ? `Quản lý phê duyệt & Đơn phòng ban ${user.department_name || ""}`
-          : "Cổng thông tin gửi đơn nghỉ phép & đơn ra ngoài cá nhân";
+      : isAdmin
+        ? "Toàn quyền hệ thống · Quản trị nhân sự và xử lý đơn toàn công ty"
+        : isDirector
+          ? "Giám sát toàn công ty · Theo dõi và tạo đơn cá nhân"
+          : isManager
+            ? `Quản lý phê duyệt & Đơn phòng ban ${user.department_name || ""}`
+            : "Cổng thông tin gửi đơn nghỉ phép & đơn ra ngoài cá nhân";
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -881,7 +889,7 @@ export default async function DashboardPage({
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-800/80 text-white border border-emerald-400/40 font-bold text-sm sm:text-base hover:bg-emerald-800 transition-all"
               >
                 <Clock className="w-4 h-4" />
-                <span>Tạo khai báo / đơn</span>
+                <span>Ra ngoài / Đi muộn / Về sớm</span>
               </Link>
             </div>
           )}

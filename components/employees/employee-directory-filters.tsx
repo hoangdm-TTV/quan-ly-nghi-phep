@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 import type {
   EmployeeDirectoryDepartment,
   EmployeeDirectoryTeam,
@@ -30,10 +32,12 @@ export default function EmployeeDirectoryFilters({
   teams,
 }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
+  const pathname = usePathname();
   const [selectedDepartment, setSelectedDepartment] = useState(departmentId);
   const [selectedTeam, setSelectedTeam] = useState(teamId);
   const [search, setSearch] = useState(q);
-  const initialSearch = useRef(q);
+  const lastSubmittedSearch = useRef(q);
   const availableTeams = selectedDepartment
     ? teams.filter((team) => team.department_id === selectedDepartment)
     : teams;
@@ -53,10 +57,21 @@ export default function EmployeeDirectoryFilters({
   };
 
   useEffect(() => {
-    if (search === initialSearch.current) return;
-    const timeout = window.setTimeout(() => formRef.current?.requestSubmit(), 400);
+    const normalizedSearch = search.trim();
+    if (normalizedSearch === lastSubmittedSearch.current) return;
+
+    const timeout = window.setTimeout(() => {
+      lastSubmittedSearch.current = normalizedSearch;
+      const params = new URLSearchParams(window.location.search);
+      if (normalizedSearch) params.set("q", normalizedSearch);
+      else params.delete("q");
+      params.delete("page");
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    }, 250);
+
     return () => window.clearTimeout(timeout);
-  }, [search]);
+  }, [pathname, router, search]);
 
   return (
     <form
@@ -150,7 +165,14 @@ export default function EmployeeDirectoryFilters({
         Thiếu phòng ban hoặc team
       </label>
       <div className="flex gap-2 self-end">
-          {hasFilters && (
+        <button
+          type="submit"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-900"
+        >
+          <Search className="h-4 w-4" />
+          Tìm
+        </button>
+        {hasFilters && (
           <a
             href="/employees"
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-700"

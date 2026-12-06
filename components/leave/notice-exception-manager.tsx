@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useFormState } from "react-dom";
 import {
   grantLeaveNoticeExceptionAction,
@@ -32,6 +33,15 @@ function formatDate(value: string | Date) {
   }).format(new Date(value));
 }
 
+function normalizeSearch(value: string) {
+  return value
+    .toLocaleLowerCase("vi")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .trim();
+}
+
 export default function NoticeExceptionManager({
   employees,
   grants,
@@ -45,6 +55,17 @@ export default function NoticeExceptionManager({
     LeaveNoticeExceptionActionState | null,
     FormData
   >(grantLeaveNoticeExceptionAction, {});
+  const [employeeSearch, setEmployeeSearch] = useState("");
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+  const [employeeError, setEmployeeError] = useState("");
+  const normalizedSearch = normalizeSearch(employeeSearch);
+  const matchingEmployees = normalizedSearch
+    ? employees.filter((employee) =>
+        normalizeSearch(
+          `${employee.full_name} ${employee.employee_code || ""}`,
+        ).includes(normalizedSearch),
+      )
+    : [];
 
   return (
     <div className="space-y-6">
@@ -57,25 +78,78 @@ export default function NoticeExceptionManager({
           hết hạn vào cuối ngày nghỉ đã chọn và không thay đổi bước duyệt đơn.
         </p>
 
-        <form action={action} className="mt-5 grid gap-4 sm:grid-cols-2">
+        <form
+          action={action}
+          onSubmit={(event) => {
+            if (!selectedEmployeeId) {
+              event.preventDefault();
+              setEmployeeError("Hãy chọn một nhân viên trong danh sách gợi ý.");
+            }
+          }}
+          className="mt-5 grid gap-4 sm:grid-cols-2"
+        >
           <label className="text-xs font-semibold text-slate-700">
             Nhân viên
-            <select
-              name="employeeId"
-              required
-              defaultValue=""
+            <input type="hidden" name="employeeId" value={selectedEmployeeId} />
+            <input
+              type="search"
+              value={employeeSearch}
+              onChange={(event) => {
+                setEmployeeSearch(event.target.value);
+                setSelectedEmployeeId("");
+                setEmployeeError("");
+              }}
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={matchingEmployees.length > 0}
+              aria-controls="notice-exception-employee-options"
+              aria-autocomplete="list"
+              disabled={employees.length === 0}
+              placeholder="Gõ tên hoặc mã nhân viên..."
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"
-            >
-              <option value="" disabled>
-                Chọn nhân viên
-              </option>
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.full_name}
-                  {employee.employee_code ? ` · ${employee.employee_code}` : ""}
-                </option>
-              ))}
-            </select>
+            />
+            {selectedEmployeeId ? (
+              <p className="mt-1 text-xs font-medium text-emerald-700">
+                Đã chọn: {employees.find((employee) => employee.id === selectedEmployeeId)?.full_name}
+              </p>
+            ) : normalizedSearch ? (
+              <div
+                id="notice-exception-employee-options"
+                role="listbox"
+                className="mt-1 max-h-52 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm"
+              >
+                {matchingEmployees.length > 0 ? (
+                  matchingEmployees.slice(0, 50).map((employee) => (
+                    <button
+                      key={employee.id}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onClick={() => {
+                        setSelectedEmployeeId(employee.id);
+                        setEmployeeSearch(
+                          `${employee.full_name}${employee.employee_code ? ` · ${employee.employee_code}` : ""}`,
+                        );
+                        setEmployeeError("");
+                      }}
+                      className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm last:border-0 hover:bg-emerald-50"
+                    >
+                      <span className="font-medium text-slate-800">{employee.full_name}</span>
+                      {employee.employee_code && (
+                        <span className="ml-2 text-xs text-slate-500">{employee.employee_code}</span>
+                      )}
+                    </button>
+                  ))
+                ) : (
+                  <p className="px-3 py-2 text-sm text-slate-500">Không tìm thấy nhân viên phù hợp.</p>
+                )}
+              </div>
+            ) : (
+              <p className="mt-1 text-xs text-slate-500">Nhập tên hoặc mã nhân viên để tìm nhanh.</p>
+            )}
+            {employeeError && (
+              <p role="alert" className="mt-1 text-xs text-rose-700">{employeeError}</p>
+            )}
           </label>
 
           <label className="text-xs font-semibold text-slate-700">

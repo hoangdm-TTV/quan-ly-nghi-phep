@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import OutOfficeForm from "@/components/out-office/out-office-form";
 
 export const metadata = {
-  title: "Tạo khai báo / đơn trong giờ làm | Tri Thức Việt",
+  title: "Tạo đơn Ra ngoài / Đi muộn / Về sớm | Tri Thức Việt",
 };
 
 export default async function NewOutOfficePage() {
@@ -23,7 +23,7 @@ export default async function NewOutOfficePage() {
     <div className="space-y-6 max-w-4xl">
       <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90">
         <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          Tạo khai báo / đơn trong giờ làm
+          Ra ngoài / Đi muộn / Về sớm
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
           Chọn đi muộn (chỉ ghi nhận), về sớm hoặc ra ngoài. Về sớm và ra ngoài
