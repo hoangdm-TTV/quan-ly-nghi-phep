@@ -45,6 +45,9 @@ export async function getRequestChangeHistory(
       | "CREATED"
       | "UPDATED"
       | "CANCELLED"
+      | "REVISED"
+      | "REVISION_REJECTED"
+      | "REVISION_CANCELLED"
       | "RETURN_DOCUMENT_UPLOADED"
       | "LEAVE_DOCUMENT_UPLOADED";
     actor_name: string | null;

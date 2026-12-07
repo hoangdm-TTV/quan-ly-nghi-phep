@@ -27,6 +27,8 @@ export interface LeaveRequestDetail {
   approver_id: string | null;
   approver_name: string | null;
   rejection_reason: string | null;
+  /** Đơn đã hoàn tất đang được cập nhật và chờ duyệt lại. */
+  is_revision: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -75,6 +77,7 @@ export async function getVisibleLeaveRequests(
       lr.approver_id,
       app.full_name AS approver_name,
       lr.rejection_reason,
+      (lr.approved_snapshot IS NOT NULL) AS is_revision,
       lr.created_at,
       lr.updated_at
     FROM leave_requests lr
@@ -135,6 +138,7 @@ export async function getLeaveRequestById(
       lr.approver_id,
       app.full_name AS approver_name,
       lr.rejection_reason,
+      (lr.approved_snapshot IS NOT NULL) AS is_revision,
       lr.created_at,
       lr.updated_at
     FROM leave_requests lr
@@ -253,6 +257,7 @@ export async function getPendingLeaveRequestsForApprover(
       lr.approver_id,
       app.full_name AS approver_name,
       lr.rejection_reason,
+      (lr.approved_snapshot IS NOT NULL) AS is_revision,
       lr.created_at,
       lr.updated_at
     FROM leave_requests lr
@@ -408,6 +413,7 @@ export async function getScopedLeaveRequests(
       lr.approver_id,
       app.full_name AS approver_name,
       lr.rejection_reason,
+      (lr.approved_snapshot IS NOT NULL) AS is_revision,
       lr.created_at,
       lr.updated_at
     FROM leave_requests lr

@@ -10,7 +10,7 @@ import {
 } from "@/lib/leave/queries";
 import LeaveStatusBadge from "@/components/leave/leave-status-badge";
 import ApprovalActions from "@/components/leave/approval-actions";
-import { formatDateTimeVN } from "@/lib/date-time";
+import { formatDateTimeVN, formatIsoDateRangeVN } from "@/lib/date-time";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
 import Link from "next/link";
 import {
@@ -173,6 +173,14 @@ export default async function ApprovalsLeavePage({
                         ? "Admin duyệt trực tiếp"
                         : "Chưa duyệt cấp 2"}
                   </span>
+                  {req.is_revision && (
+                    <span
+                      className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-800"
+                      title="Đơn đã duyệt trước đó, người nộp vừa cập nhật"
+                    >
+                      Đơn cập nhật
+                    </span>
+                  )}
                   <LeaveStatusBadge status={req.status} />
                   <Link
                     href={`/leave/${req.id}`}
@@ -192,7 +200,7 @@ export default async function ApprovalsLeavePage({
                     Thời gian nghỉ:
                   </span>
                   <span className="font-bold text-slate-900">
-                    {req.start_date} → {req.end_date}
+                    {formatIsoDateRangeVN(req.start_date, req.end_date)}
                   </span>
                   <span className="mt-1 block text-slate-600">
                     {formatLeavePeriod(

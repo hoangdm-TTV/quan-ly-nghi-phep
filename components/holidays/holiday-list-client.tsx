@@ -4,6 +4,7 @@ import { useState } from "react";
 import HolidayForm from "./holiday-form";
 import DeleteHolidayButton from "./delete-holiday-button";
 import { Plus, Calendar, Pencil, FileText } from "lucide-react";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 interface HolidayItem {
   id: string;
@@ -25,10 +26,7 @@ export default function HolidayListClient({
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<HolidayItem | null>(null);
 
-  const formatDate = (d: string) => {
-    const [y, m, day] = d.split("-");
-    return `${day}/${m}/${y}`;
-  };
+  const formatDate = formatIsoDateVN;
 
   const dayCount = (start: string, end: string) => {
     const diff =

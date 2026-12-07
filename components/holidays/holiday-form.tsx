@@ -9,6 +9,7 @@ import {
 } from "@/lib/holidays/actions";
 import { Calendar, AlertCircle, Loader2, Send, X } from "lucide-react";
 import Modal from "@/components/shared/modal";
+import DateInput from "@/components/shared/date-input";
 
 interface HolidayFormProps {
   mode: "create" | "edit";
@@ -129,13 +130,12 @@ export default function HolidayForm({
             >
               Từ ngày
             </label>
-            <input
+            <DateInput
               id="startDate"
               name="startDate"
-              type="date"
               required
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={setStartDate}
               className="block w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
@@ -146,14 +146,13 @@ export default function HolidayForm({
             >
               Đến ngày
             </label>
-            <input
+            <DateInput
               id="endDate"
               name="endDate"
-              type="date"
               required
               min={startDate}
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={setEndDate}
               className="block w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>

@@ -30,7 +30,7 @@ export async function getLeaveNoticeExceptionManagerData() {
       employee_name: string;
       employee_code: string | null;
       leave_start_date: string;
-      reason: string;
+      reason: string | null;
       granted_by_name: string;
       created_at: Date;
       expires_at: Date;

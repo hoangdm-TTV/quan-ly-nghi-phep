@@ -6,6 +6,8 @@ import {
   grantLeaveNoticeExceptionAction,
   LeaveNoticeExceptionActionState,
 } from "@/lib/leave/actions";
+import DateInput from "@/components/shared/date-input";
+import { formatDateVN as formatDate } from "@/lib/date-time";
 
 type EmployeeOption = {
   id: string;
@@ -18,20 +20,11 @@ type ActiveGrant = {
   employee_name: string;
   employee_code: string | null;
   leave_start_date: string;
-  reason: string;
+  reason: string | null;
   granted_by_name: string;
   created_at: Date;
   expires_at: Date;
 };
-
-function formatDate(value: string | Date) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(value));
-}
 
 function normalizeSearch(value: string) {
   return value
@@ -154,21 +147,19 @@ export default function NoticeExceptionManager({
 
           <label className="text-xs font-semibold text-slate-700">
             Ngày bắt đầu nghỉ
-            <input
+            <DateInput
               name="leaveStartDate"
-              type="date"
               required
               min={today}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+              wrapperClassName="mt-1"
+              className="block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal"
             />
           </label>
 
           <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
-            Lý do mở ngoại lệ
+            Lý do mở ngoại lệ <span className="font-normal text-slate-500">(không bắt buộc)</span>
             <textarea
               name="reason"
-              required
-              minLength={5}
               maxLength={1000}
               rows={3}
               className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
@@ -263,7 +254,7 @@ export default function NoticeExceptionManager({
                       {formatDate(grant.leave_start_date)}
                     </td>
                     <td className="max-w-xs whitespace-pre-wrap py-3 pr-4 text-slate-600">
-                      {grant.reason}
+                      {grant.reason || "—"}
                     </td>
                     <td className="py-3 pr-4">{grant.granted_by_name}</td>
                     <td className="py-3">{formatDate(grant.expires_at)}</td>

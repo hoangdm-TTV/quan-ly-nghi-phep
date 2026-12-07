@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { Clock, ArrowRight } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ConfirmationQueueHeader } from "@/components/requests/queue-page-header";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 export const metadata = { title: "Xác nhận nhân viên bắt đầu ra | Tri Thức Việt" };
 
@@ -32,7 +33,7 @@ export default async function OutOfficeDepartureConfirmationsPage({ searchParams
       <section className="space-y-4">{requests.map((request) => <article key={request.id} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold text-slate-900">{request.employee_name}</h2><p className="mt-1 text-xs text-slate-500">{request.department_name || "Chưa phân bổ"}{request.team_name ? ` · ${request.team_name}` : ""}</p><p className="mt-1 text-xs font-bold text-emerald-800">{request.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}</p></div><OutOfficeStatusBadge status={request.status} requestKind={request.request_kind}/></div>
         <div className={`grid gap-3 rounded-xl bg-slate-50 p-4 text-xs ${request.request_kind === "OUTING" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-          <p><span className="block font-semibold text-slate-500">Ngày áp dụng</span><b>{request.request_date}</b></p>
+          <p><span className="block font-semibold text-slate-500">Ngày áp dụng</span><b>{formatIsoDateVN(request.request_date)}</b></p>
           <p><span className="block font-semibold text-slate-500">Khung giờ dự kiến</span><b>{request.start_time}–{request.end_time}</b></p>
           {request.request_kind === "OUTING" && (
             <p>

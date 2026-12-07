@@ -1,5 +1,5 @@
 import { History } from "lucide-react";
-import { formatDateTimeVN } from "@/lib/date-time";
+import { formatDateTimeVN, formatIsoDateVN } from "@/lib/date-time";
 
 type ChangeHistoryEntry = {
   id: string;
@@ -7,6 +7,9 @@ type ChangeHistoryEntry = {
     | "CREATED"
     | "UPDATED"
     | "CANCELLED"
+    | "REVISED"
+    | "REVISION_REJECTED"
+    | "REVISION_CANCELLED"
     | "RETURN_DOCUMENT_UPLOADED"
     | "LEAVE_DOCUMENT_UPLOADED";
   actor_name: string | null;
@@ -86,6 +89,13 @@ function displayValue(key: string, value: unknown) {
   if (key === "actual_return_at" || key === "document_uploaded_at")
     return formatDateTimeVN(String(value));
   if (
+    key === "start_date" ||
+    key === "end_date" ||
+    key === "request_date" ||
+    key === "leave_start_date"
+  )
+    return formatIsoDateVN(String(value));
+  if (
     key === "day_part" ||
     key === "start_day_part" ||
     key === "end_day_part"
@@ -137,6 +147,9 @@ function getEventTitle(event: TimelineEvent) {
     CREATED: "Đã tạo đơn",
     UPDATED: "Đã chỉnh sửa đơn",
     CANCELLED: "Đã hủy đơn",
+    REVISED: "Đã gửi cập nhật đơn đã duyệt (chờ duyệt lại)",
+    REVISION_REJECTED: "Bản cập nhật bị từ chối – giữ nguyên đơn đã duyệt",
+    REVISION_CANCELLED: "Đã huỷ cập nhật – giữ nguyên đơn đã duyệt",
     RETURN_DOCUMENT_UPLOADED: "Đã nộp giấy xác nhận khi về",
     LEAVE_DOCUMENT_UPLOADED: "Đã nộp giấy nghỉ phép",
   }[event.entry.action];
@@ -212,7 +225,11 @@ function getEventDetails(event: TimelineEvent): TimelineDetail[] {
     ].filter((item): item is TimelineDetail => item !== null);
   }
 
-  if (action === "CANCELLED") return [];
+  if (action === "CANCELLED") {
+    return [detail("Lý do huỷ", after.cancel_reason)].filter(
+      (item): item is TimelineDetail => item !== null,
+    );
+  }
   if (action === "RETURN_DOCUMENT_UPLOADED") {
     return [
       detail("Giấy xác nhận", after.return_document_file_name),

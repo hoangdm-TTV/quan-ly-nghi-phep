@@ -8,6 +8,7 @@ import {
   updatePendingOutOfficeRequestAction,
 } from "@/lib/out-office/actions";
 import type { OutOfficeReasonType } from "@/lib/out-office/workflow";
+import DateInput from "@/components/shared/date-input";
 
 function SaveButton() {
   const { pending } = useFormStatus();
@@ -63,12 +64,12 @@ export default function PendingOutOfficeEditor({
         <input type="hidden" name="requestId" value={request.id} />
         <label className="text-xs font-semibold text-slate-700">
           Ngày
-          <input
+          <DateInput
             required
-            type="date"
             name="requestDate"
             defaultValue={request.request_date}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+            wrapperClassName="mt-1"
+            className="block w-full rounded-lg border border-slate-300 bg-white p-2 font-normal"
           />
         </label>
         {request.request_kind === "OUTING" ? (

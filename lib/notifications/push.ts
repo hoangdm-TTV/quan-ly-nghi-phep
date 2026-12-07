@@ -4,6 +4,7 @@ import webpush from "web-push";
 import { query } from "@/lib/db/pool";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
 import { createInAppNotifications } from "@/lib/notifications/in-app";
+import { formatIsoDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 
 type PushPayload = { title: string; body: string; url: string };
 export type PushDispatchResult = {
@@ -127,9 +128,11 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
     manager_id: string | null;
     status: string;
     requires_director_approval: boolean;
+    is_revision: boolean;
   }>(
     `SELECT lr.employee_id, u.role AS employee_role, u.manager_id, lr.status,
-            lr.requires_director_approval
+            lr.requires_director_approval,
+            (lr.approved_snapshot IS NOT NULL) AS is_revision
        FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE lr.id = $1`,
     [requestId],
   );
@@ -197,6 +200,13 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
         url: `/leave/${requestId}`,
       };
     }
+  }
+  if (request.is_revision) {
+    notification = {
+      ...notification,
+      title: `[Đơn cập nhật] ${notification.title}`,
+      body: "Đơn đã duyệt trước đó vừa được người nộp cập nhật và cần duyệt lại.",
+    };
   }
   const [dispatch] = await Promise.all([
     sendPushToUsers(recipientIds, notification),
@@ -269,7 +279,12 @@ export async function notifyOutOfficeApprovers(
 
 export async function notifyLeaveRequester(
   requestId: string,
-  status: "WAITING_FOR_DOC" | "APPROVED_BY_LEAD" | "COMPLETED" | "REJECTED",
+  status:
+    | "WAITING_FOR_DOC"
+    | "APPROVED_BY_LEAD"
+    | "COMPLETED"
+    | "REJECTED"
+    | "REVISION_REJECTED",
 ) {
   const result = await query<{ employee_id: string }>(
     "SELECT employee_id FROM leave_requests WHERE id = $1",
@@ -294,6 +309,10 @@ export async function notifyLeaveRequester(
       "Đơn nghỉ phép bị từ chối",
       "Mở chi tiết đơn để xem lý do từ chối.",
     ],
+    REVISION_REJECTED: [
+      "Bản cập nhật đơn nghỉ phép bị từ chối",
+      "Đơn được giữ nguyên như bản đã duyệt trước đó. Mở chi tiết để xem lý do.",
+    ],
   } as const;
   const notification = {
     title: messages[status][0],
@@ -305,6 +324,36 @@ export async function notifyLeaveRequester(
     createInAppNotifications([employeeId], {
       ...notification,
       type: "LEAVE_STATUS",
+    }).catch((error) => console.error("[In-App Notification Error]", error)),
+  ]);
+}
+
+/** Báo người nộp khi Kế toán huỷ đơn đã hoàn tất. */
+export async function notifyRequestCancelled(
+  requestType: "LEAVE" | "OUT_OFFICE",
+  requestId: string,
+  reason: string,
+) {
+  const table = requestType === "LEAVE" ? "leave_requests" : "out_office_requests";
+  const result = await query<{ employee_id: string }>(
+    `SELECT employee_id FROM ${table} WHERE id = $1`,
+    [requestId],
+  );
+  const employeeId = result.rows[0]?.employee_id;
+  if (!employeeId) return;
+  const notification = {
+    title:
+      requestType === "LEAVE"
+        ? "Đơn nghỉ phép đã bị Kế toán huỷ"
+        : "Đơn ra ngoài đã bị Kế toán huỷ",
+    body: `Lý do: ${reason}`.slice(0, 200),
+    url: `/${requestType === "LEAVE" ? "leave" : "out-office"}/${requestId}`,
+  };
+  await Promise.all([
+    sendPushToUsers([employeeId], notification),
+    createInAppNotifications([employeeId], {
+      ...notification,
+      type: requestType === "LEAVE" ? "LEAVE_STATUS" : "OUT_OFFICE_STATUS",
     }).catch((error) => console.error("[In-App Notification Error]", error)),
   ]);
 }
@@ -404,7 +453,7 @@ export async function notifyOutOfficeLateArrival(requestId: string): Promise<voi
 
   const notification = {
     title: `${request.employee_name} khai báo đi muộn`,
-    body: `Giờ đến làm ${request.end_time}, ngày ${request.request_date}. Chỉ để nắm thông tin, không cần duyệt.`,
+    body: `Giờ đến làm ${request.end_time}, ngày ${formatIsoDateVN(request.request_date)}. Chỉ để nắm thông tin, không cần duyệt.`,
     url: `/out-office/${requestId}`,
   };
   await Promise.all([
@@ -539,10 +588,11 @@ export async function notifyDirectorsOfNewLeave(
   if (!recipientIds.length) return;
 
   const duration = String(request.duration_days).replace(".", ",");
-  const period =
-    request.start_date === request.end_date
-      ? request.start_date
-      : `${request.start_date} – ${request.end_date}`;
+  const period = formatIsoDateRangeVN(
+    request.start_date,
+    request.end_date,
+    " – ",
+  );
   const leavePeriod = formatLeavePeriod(
     request.start_date,
     request.end_date,
@@ -594,7 +644,7 @@ export async function notifyDirectorsOfNewOutOffice(
 
   const notification = {
     title: `${request.full_name} vừa tạo đơn ra ngoài`,
-    body: `${request.start_time}–${request.end_time}, ${request.request_date}`,
+    body: `${request.start_time}–${request.end_time}, ${formatIsoDateVN(request.request_date)}`,
     url: `/out-office/${requestId}`,
   };
   await Promise.all([

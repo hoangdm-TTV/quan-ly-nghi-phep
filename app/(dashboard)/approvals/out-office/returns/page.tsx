@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Clock } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ConfirmationQueueHeader } from "@/components/requests/queue-page-header";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 export const metadata = {
   title: "Xác nhận nhân viên đã về | Tri Thức Việt",
@@ -80,7 +81,7 @@ export default async function OutOfficeReturnConfirmationsPage({
                     Ngày ra ngoài
                   </span>
                   <span className="font-bold text-slate-900">
-                    {request.request_date}
+                    {formatIsoDateVN(request.request_date)}
                   </span>
                 </p>
                 <p>

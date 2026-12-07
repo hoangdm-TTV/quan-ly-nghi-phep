@@ -15,7 +15,13 @@ import DepartureConfirmationActions from "@/components/out-office/departure-conf
 import PendingOutOfficeEditor from "@/components/out-office/pending-request-editor";
 import RequestHistoryTimeline from "@/components/requests/request-history-timeline";
 import { getRequestChangeHistory } from "@/lib/admin/queries";
-import { formatDateTimeVN } from "@/lib/date-time";
+import CancelCompletedRequest from "@/components/requests/cancel-completed-request";
+import CancelledRequestNotice from "@/components/requests/cancelled-request-notice";
+import {
+  canCancelCompletedRequest,
+  getRequestCancellation,
+} from "@/lib/requests/cancel-completed";
+import { formatDateTimeVN, formatIsoDateVN } from "@/lib/date-time";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -54,9 +60,12 @@ export default async function OutOfficeDetailPage({
     redirect("/out-office");
   }
 
-  const [history, changeHistory] = await Promise.all([
+  const [history, changeHistory, cancellation] = await Promise.all([
     getOutOfficeApprovalHistory(request.id),
     getRequestChangeHistory("OUT_OFFICE", request.id),
+    request.status === "CANCELLED"
+      ? getRequestCancellation("OUT_OFFICE", request.id)
+      : Promise.resolve(null),
   ]);
 
   const approvalEval = evaluateOutOfficeApproval(
@@ -92,7 +101,7 @@ export default async function OutOfficeDetailPage({
             </p>
             {request.actual_departure_at && (
               <p className="text-xs text-slate-600 mt-1">
-                Bảo vệ xác nhận thời điểm rời công ty lúc {request.actual_departure_at}
+                Bảo vệ xác nhận thời điểm rời công ty lúc {formatIsoDateVN(request.actual_departure_at)}
                 {request.departure_confirmer_name
                   ? ` · ${request.departure_confirmer_name}`
                   : ""}
@@ -136,6 +145,10 @@ export default async function OutOfficeDetailPage({
             Đã ghi nhận giờ đến làm lúc {request.end_time}. Không cần phê duyệt; quản lý đã được thông báo.
           </div>
         )}
+        {request.status === "CANCELLED" && (
+          <CancelledRequestNotice cancellation={cancellation} />
+        )}
+
         {request.status === "REJECTED" && (
           <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg space-y-1">
             <div className="flex items-center gap-2 text-rose-800 font-semibold text-sm">
@@ -185,7 +198,7 @@ export default async function OutOfficeDetailPage({
                 {hasReturnConfirmation
                   ? "Thời điểm Kế toán xác nhận:"
                   : "Thời điểm nộp giấy / giờ về được ghi nhận:"}{" "}
-                {request.actual_return_at}
+                {formatIsoDateVN(request.actual_return_at)}
               </p>
             )}
             {request.return_document_file_name && (
@@ -241,7 +254,7 @@ export default async function OutOfficeDetailPage({
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Ngày áp dụng:</span>
                 <span className="font-semibold text-slate-900">
-                  {request.request_date}
+                  {formatIsoDateVN(request.request_date)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -299,6 +312,9 @@ export default async function OutOfficeDetailPage({
             reason: request.reason,
           }}
         />
+      )}
+      {canCancelCompletedRequest(currentUser, "OUT_OFFICE", request) && (
+        <CancelCompletedRequest requestType="OUT_OFFICE" requestId={request.id} />
       )}
       <RequestHistoryTimeline changes={changeHistory} approvals={history} />
     </div>

@@ -27,7 +27,12 @@ import {
   notifyOutOfficeAccountantsOfReturnConfirmation,
   notifyOutOfficeApprovers,
   notifyOutOfficeRequester,
+  notifyRequestCancelled,
 } from "@/lib/notifications/push";
+import {
+  cancelCompletedInputSchema,
+  cancelCompletedRequest,
+} from "@/lib/requests/cancel-completed";
 import {
   recordRequestSignature,
   refreshApplicantSignature,
@@ -35,7 +40,7 @@ import {
 } from "@/lib/signatures/server";
 
 const createOutOfficeSchema = z.object({
-  requestDate: z.string().refine(isRealDate, "Ngày không hợp lệ (YYYY-MM-DD)"),
+  requestDate: z.string().refine(isRealDate, "Ngày không hợp lệ (dd/mm/yyyy)"),
   requestKind: z.enum(["OUTING", "LATE_ARRIVAL", "EARLY_DEPARTURE"]),
   startTime: z
     .string()
@@ -854,5 +859,37 @@ export async function cancelPendingOutOfficeRequestAction(
   revalidatePath(`/out-office/${requestId}`);
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
+  return { success: true };
+}
+
+/** Kế toán huỷ đơn ra ngoài / đi muộn / về sớm đã hoàn tất (chuyển sang "Đã huỷ"). */
+export async function cancelCompletedOutOfficeRequestAction(
+  _prevState: OutOfficeActionState | null,
+  formData: FormData,
+): Promise<OutOfficeActionState> {
+  const user = await requireAuth();
+  const parsed = cancelCompletedInputSchema.safeParse({
+    requestId: formData.get("requestId"),
+    cancelReason: formData.get("cancelReason"),
+  });
+  if (!parsed.success)
+    return {
+      error: parsed.error.errors[0]?.message || "Thông tin huỷ đơn không hợp lệ.",
+    };
+  const { requestId, cancelReason } = parsed.data;
+  const result = await cancelCompletedRequest(
+    user,
+    "OUT_OFFICE",
+    requestId,
+    cancelReason,
+  );
+  if (result.error) return { error: result.error };
+  revalidatePath("/out-office");
+  revalidatePath(`/out-office/${requestId}`);
+  revalidatePath(`/out-office/${requestId}/form`);
+  revalidatePath("/");
+  await notifyRequestCancelled("OUT_OFFICE", requestId, cancelReason).catch(
+    (error) => console.error("[Out-office Cancelled Push Error]", error),
+  );
   return { success: true };
 }

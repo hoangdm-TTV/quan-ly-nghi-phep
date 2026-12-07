@@ -32,6 +32,7 @@ import {
   Briefcase,
   Download,
 } from "lucide-react";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 export const metadata = {
   title: "Đơn ra ngoài | Tri Thức Việt",
@@ -300,7 +301,7 @@ export default async function OutOfficeListPage({
                   )}
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-slate-900">
                     <Calendar className="w-3.5 h-3.5 shrink-0 text-[#005a3c]" />
-                    <span>{r.request_date}</span>
+                    <span>{formatIsoDateVN(r.request_date)}</span>
                     <span className="text-slate-400">·</span>
                     <Clock className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                     <span className="font-medium text-slate-800">
@@ -403,7 +404,7 @@ export default async function OutOfficeListPage({
                     <td className="px-5 py-4 font-semibold text-slate-900 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-[#005a3c]" />
-                        <span>{r.request_date}</span>
+                        <span>{formatIsoDateVN(r.request_date)}</span>
                       </div>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap font-medium text-slate-800">

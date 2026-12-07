@@ -38,6 +38,11 @@ export function canConfirmOutOfficeReturns(role: UserRole): boolean {
   return role === "ACCOUNTANT" || role === "ADMIN";
 }
 
+/** Accountant can cancel completed requests of other employees (keeps an audit trail). */
+export function canCancelCompletedRequests(role: UserRole): boolean {
+  return role === "ACCOUNTANT";
+}
+
 /** Director, Accountant, and ADMIN can view the whole company. */
 export function canViewAllRequests(role: UserRole): boolean {
   return role === "DIRECTOR" || role === "ACCOUNTANT" || role === "ADMIN";

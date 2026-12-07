@@ -20,14 +20,11 @@ import {
   formatLeavePeriod,
 } from "@/lib/leave/day-part";
 import type { LeavePeriod } from "@/lib/leave/day-part";
+import DateInput from "@/components/shared/date-input";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 function formatDate(value: string) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
+  return formatIsoDateVN(value) || "—";
 }
 
 function SubmitButton({ disabled }: { disabled: boolean }) {
@@ -171,13 +168,12 @@ export default function LeaveForm({
               Từ ngày
             </label>
             <div className="relative">
-              <input
+              <DateInput
                 id="startDate"
                 name="startDate"
-                type="date"
                 required
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={setStartDate}
                 className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
               />
             </div>
@@ -190,14 +186,13 @@ export default function LeaveForm({
               Đến ngày
             </label>
             <div className="relative">
-              <input
+              <DateInput
                 id="endDate"
                 name="endDate"
-                type="date"
                 required
                 min={startDate}
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={setEndDate}
                 className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
               />
             </div>

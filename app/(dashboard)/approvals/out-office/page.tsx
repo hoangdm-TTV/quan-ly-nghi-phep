@@ -15,6 +15,7 @@ import { Clock, ArrowRight, Briefcase, UserCheck } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
 import QueueEmptyState from "@/components/requests/queue-empty-state";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 export const metadata = {
   title: "Duyệt đơn ra ngoài | Tri Thức Việt",
@@ -121,7 +122,7 @@ export default async function ApprovalsOutOfficePage({
                     Ngày ra ngoài:
                   </span>
                   <span className="font-bold text-slate-900">
-                    {req.request_date}
+                    {formatIsoDateVN(req.request_date)}
                   </span>
                 </div>
                 <div>

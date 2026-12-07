@@ -139,6 +139,67 @@ export async function refreshApplicantSignature(
   );
 }
 
+export type SignatureSnapshot = {
+  signer_role: SignerRole;
+  signer_id: string;
+  signer_name: string;
+  signature_data: string | null;
+  signed_at: string;
+};
+
+/**
+ * Khi đơn đã duyệt được gửi duyệt lại: chụp lại toàn bộ chữ ký hiện có (để
+ * khôi phục nếu bản cập nhật không được duyệt) rồi gỡ dấu duyệt của người duyệt.
+ */
+export async function takeRequestSignaturesForRevision(
+  client: PoolClient,
+  requestType: SignatureRequestType,
+  requestId: string,
+): Promise<SignatureSnapshot[]> {
+  const result = await client.query<SignatureSnapshot>(
+    `SELECT signer_role, signer_id, signer_name, signature_data,
+            to_char(signed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS signed_at
+       FROM request_signatures
+      WHERE request_type = $1 AND request_id = $2`,
+    [requestType, requestId],
+  );
+  await client.query(
+    `DELETE FROM request_signatures
+      WHERE request_type = $1 AND request_id = $2 AND signer_role <> 'APPLICANT'`,
+    [requestType, requestId],
+  );
+  return result.rows;
+}
+
+/** Khôi phục đúng bộ chữ ký đã chụp, thay cho mọi chữ ký hiện có của đơn. */
+export async function restoreRequestSignatures(
+  client: PoolClient,
+  requestType: SignatureRequestType,
+  requestId: string,
+  signatures: SignatureSnapshot[],
+): Promise<void> {
+  await client.query(
+    `DELETE FROM request_signatures WHERE request_type = $1 AND request_id = $2`,
+    [requestType, requestId],
+  );
+  for (const item of signatures) {
+    await client.query(
+      `INSERT INTO request_signatures
+         (request_type, request_id, signer_role, signer_id, signer_name, signature_data, signed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        requestType,
+        requestId,
+        item.signer_role,
+        item.signer_id,
+        item.signer_name,
+        item.signature_data ?? "",
+        item.signed_at,
+      ],
+    );
+  }
+}
+
 export async function hasApplicantSignature(
   client: PoolClient,
   requestType: SignatureRequestType,

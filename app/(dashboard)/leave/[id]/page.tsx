@@ -14,10 +14,19 @@ import {
 import LeaveStatusBadge from "@/components/leave/leave-status-badge";
 import LeaveDocumentForm from "@/components/leave/leave-document-form";
 import ApprovalActions from "@/components/leave/approval-actions";
-import PendingLeaveEditor from "@/components/leave/pending-request-editor";
+import PendingLeaveEditor, {
+  type LeaveEditorMode,
+} from "@/components/leave/pending-request-editor";
+import { getVietnamDateOnly } from "@/lib/leave/notice-period";
+import CancelCompletedRequest from "@/components/requests/cancel-completed-request";
+import CancelledRequestNotice from "@/components/requests/cancelled-request-notice";
+import {
+  canCancelCompletedRequest,
+  getRequestCancellation,
+} from "@/lib/requests/cancel-completed";
 import RequestHistoryTimeline from "@/components/requests/request-history-timeline";
 import { getRequestChangeHistory } from "@/lib/admin/queries";
-import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
+import { formatDateTimeVN, formatDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
 import Link from "next/link";
 import {
@@ -59,9 +68,12 @@ export default async function LeaveDetailPage({
   }
 
   const documentMetadata = await getLeaveDocumentMetadataById(request.id);
-  const [history, changeHistory] = await Promise.all([
+  const [history, changeHistory, cancellation] = await Promise.all([
     getLeaveApprovalHistory(request.id),
     getRequestChangeHistory("LEAVE", request.id),
+    request.status === "CANCELLED"
+      ? getRequestCancellation("LEAVE", request.id)
+      : Promise.resolve(null),
   ]);
 
   // Kế toán chỉ xem (chỉ đọc), không duyệt.
@@ -80,6 +92,19 @@ export default async function LeaveDetailPage({
         directorDirectApproval,
       );
   const canApproveNow = approvalEvaluation.allowed;
+  // Chủ đơn: sửa/huỷ đơn chờ duyệt, hoặc cập nhật đơn đã hoàn tất khi ngày nghỉ chưa bắt đầu.
+  const editorMode: LeaveEditorMode | null = !isOwner
+    ? null
+    : request.is_revision &&
+        (request.status === "PENDING" || request.status === "APPROVED_BY_LEAD")
+      ? "REVISION_PENDING"
+      : request.status === "PENDING"
+        ? "PENDING"
+        : (request.status === "COMPLETED" ||
+              request.status === "WAITING_FOR_DOC") &&
+            request.start_date > getVietnamDateOnly()
+          ? "REVISE"
+          : null;
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -131,6 +156,24 @@ export default async function LeaveDetailPage({
         </div>
 
         {/* Thông báo trạng thái đặc biệt */}
+        {request.is_revision && (
+          <div className="p-4 bg-sky-50 border border-sky-200 rounded-lg space-y-1">
+            <div className="flex items-center gap-2 text-sky-900 font-semibold text-sm">
+              <Clock className="w-4 h-4 text-sky-600" />
+              Đơn cập nhật – đang chờ duyệt lại
+            </div>
+            <p className="text-xs text-sky-800">
+              Đơn này đã được duyệt trước đó và vừa được người nộp cập nhật. Nếu
+              bản cập nhật bị từ chối, đơn sẽ được giữ nguyên như bản đã duyệt.
+              Xem phần lịch sử để so sánh nội dung trước và sau khi cập nhật.
+            </p>
+          </div>
+        )}
+
+        {request.status === "CANCELLED" && (
+          <CancelledRequestNotice cancellation={cancellation} />
+        )}
+
         {request.status === "REJECTED" && (
           <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg space-y-1">
             <div className="flex items-center gap-2 text-rose-800 font-semibold text-sm">
@@ -241,7 +284,7 @@ export default async function LeaveDetailPage({
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Khoảng thời gian:</span>
                 <span className="font-semibold text-slate-900">
-                  {request.start_date} → {request.end_date}
+                  {formatIsoDateRangeVN(request.start_date, request.end_date)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -301,8 +344,11 @@ export default async function LeaveDetailPage({
         </div>
       </div>
 
-      {isOwner && request.status === "PENDING" && (
+      {editorMode && (
         <PendingLeaveEditor
+          key={editorMode}
+          mode={editorMode}
+          canEdit={editorMode === "REVISE" || request.status === "PENDING"}
           request={{
             id: request.id,
             start_date: request.start_date,
@@ -313,6 +359,9 @@ export default async function LeaveDetailPage({
             reason: request.reason,
           }}
         />
+      )}
+      {canCancelCompletedRequest(currentUser, "LEAVE", request) && (
+        <CancelCompletedRequest requestType="LEAVE" requestId={request.id} />
       )}
       <RequestHistoryTimeline changes={changeHistory} approvals={history} />
     </div>

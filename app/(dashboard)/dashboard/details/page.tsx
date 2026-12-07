@@ -7,6 +7,7 @@ import { getScopedOutOfficeRequests } from "@/lib/out-office/queries";
 import LeaveStatusBadge from "@/components/leave/leave-status-badge";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
 import SimplePagination from "@/components/shared/simple-pagination";
+import { formatIsoDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 
 function validDate(value?: string): string | undefined {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
@@ -111,7 +112,7 @@ export default async function DashboardDetailsPage({
                 <Link href={row.request_type === "LEAVE" ? `/leave/${row.request_id}` : `/out-office/${row.request_id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-slate-50">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-slate-900">{row.employee_name}</p>
-                    <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"} · {row.request_type === "LEAVE" ? "Nghỉ phép" : "Ra ngoài"} · {row.request_date}</p>
+                    <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"} · {row.request_type === "LEAVE" ? "Nghỉ phép" : "Ra ngoài"} · {formatIsoDateVN(row.request_date)}</p>
                     <p className="mt-1 text-xs text-slate-700">{actionLabels[row.action] || row.action}</p>
                   </div>
                   <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-emerald-800">{Number(row.elapsed_hours || 0).toFixed(1)} giờ →</span>
@@ -140,7 +141,7 @@ export default async function DashboardDetailsPage({
                       <span className="block text-xs font-normal text-slate-500">{row.department_name || "Chưa phân bổ"}</span>
                     </td>
                     <td className="px-4 py-3">{row.request_type === "LEAVE" ? "Nghỉ phép" : "Ra ngoài"}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{row.request_date}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{formatIsoDateVN(row.request_date)}</td>
                     <td className="px-4 py-3">{actionLabels[row.action] || row.action}</td>
                     <td className="px-4 py-3">{Number(row.elapsed_hours || 0).toFixed(1)} giờ</td>
                     <td className="px-4 py-3">
@@ -234,7 +235,7 @@ export default async function DashboardDetailsPage({
                   <div className="min-w-0">
                     {scope !== "mine" && <p className="truncate font-semibold text-slate-900">{row.employee_name}</p>}
                     {scope !== "mine" && <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>}
-                    <p className="mt-1 text-sm text-slate-800"><span className="whitespace-nowrap">{row.start_date} → {row.end_date}</span> <span className="whitespace-nowrap text-slate-500">· {row.duration_days} ngày</span></p>
+                    <p className="mt-1 text-sm text-slate-800"><span className="whitespace-nowrap">{formatIsoDateRangeVN(row.start_date, row.end_date)}</span> <span className="whitespace-nowrap text-slate-500">· {row.duration_days} ngày</span></p>
                     <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
                   </div>
                   <div className="shrink-0"><LeaveStatusBadge status={row.status} /></div>
@@ -261,7 +262,7 @@ export default async function DashboardDetailsPage({
                   <tr key={row.id} className="hover:bg-slate-50">
                     {scope !== "mine" && <td className="px-4 py-3 font-semibold text-slate-900">{row.employee_name}</td>}
                     {scope !== "mine" && <td className="px-4 py-3">{row.department_name || "Chưa phân bổ"}</td>}
-                    <td className="whitespace-nowrap px-4 py-3">{row.start_date} → {row.end_date}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{formatIsoDateRangeVN(row.start_date, row.end_date)}</td>
                     <td className="px-4 py-3">{row.duration_days} ngày</td>
                     <td className="px-4 py-3" title={row.reason || ""}><div className="max-w-[12rem] truncate sm:max-w-xs">{row.reason || "—"}</div></td>
                     <td className="px-4 py-3"><LeaveStatusBadge status={row.status} /></td>
@@ -311,7 +312,7 @@ export default async function DashboardDetailsPage({
                 <div className="min-w-0">
                   {scope !== "mine" && <p className="truncate font-semibold text-slate-900">{row.employee_name}</p>}
                   {scope !== "mine" && <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>}
-                  <p className="mt-1 text-sm text-slate-800">{lateEarlyOnly && <span className="font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"} · </span>}<span className="whitespace-nowrap">{row.request_date}</span> <span className="whitespace-nowrap text-slate-500">· {row.start_time}–{row.end_time}</span></p>
+                  <p className="mt-1 text-sm text-slate-800">{lateEarlyOnly && <span className="font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"} · </span>}<span className="whitespace-nowrap">{formatIsoDateVN(row.request_date)}</span> <span className="whitespace-nowrap text-slate-500">· {row.start_time}–{row.end_time}</span></p>
                   {(lateReturn || actualTracking) && <p className="text-xs text-slate-600">Xác nhận về: {row.actual_return_at || "—"}</p>}
                   {actualTracking && <p className="text-xs">{Number(row.return_delta_minutes || 0) > 0 ? <span className="font-semibold text-rose-700">Muộn {Math.floor(Number(row.return_delta_minutes) / 60) ? `${Math.floor(Number(row.return_delta_minutes) / 60)} giờ ` : ""}{Number(row.return_delta_minutes) % 60} phút</span> : <span className="font-semibold text-emerald-800">Đúng/trước giờ</span>}</p>}
                   <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
@@ -345,7 +346,7 @@ export default async function DashboardDetailsPage({
                   {scope !== "mine" && <td className="px-4 py-3 font-semibold text-slate-900">{row.employee_name}</td>}
                   {scope !== "mine" && <td className="px-4 py-3">{row.department_name || "Chưa phân bổ"}</td>}
                   {lateEarlyOnly && <td className="px-4 py-3 font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"}</td>}
-                  <td className="whitespace-nowrap px-4 py-3">{row.request_date}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{formatIsoDateVN(row.request_date)}</td>
                   <td className="whitespace-nowrap px-4 py-3">{row.start_time}–{row.end_time}</td>
                   {(lateReturn || actualTracking) && <td className="whitespace-nowrap px-4 py-3">{row.actual_return_at || "—"}</td>}
                   {actualTracking && <td className="whitespace-nowrap px-4 py-3">{Number(row.return_delta_minutes || 0) > 0 ? <span className="font-semibold text-rose-700">Muộn {Math.floor(Number(row.return_delta_minutes) / 60) ? `${Math.floor(Number(row.return_delta_minutes) / 60)} giờ ` : ""}{Number(row.return_delta_minutes) % 60} phút</span> : <span className="font-semibold text-emerald-800">Đúng/trước giờ</span>}</td>}

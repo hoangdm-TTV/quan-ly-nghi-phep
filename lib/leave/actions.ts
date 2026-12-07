@@ -14,6 +14,11 @@ import {
   getSafeUserById,
   hasActiveManagerForDepartment,
 } from "@/lib/db/queries/users";
+import { formatIsoDateVN } from "@/lib/date-time";
+import {
+  cancelCompletedInputSchema,
+  cancelCompletedRequest,
+} from "@/lib/requests/cancel-completed";
 import { calculateLeaveDurationWithHolidays } from "./calculator";
 import { getLegacyLeaveDayPart } from "./day-part";
 import {
@@ -31,21 +36,80 @@ import {
   notifyDirectorsOfNewLeave,
   notifyLeaveApprovers,
   notifyLeaveRequester,
+  notifyRequestCancelled,
 } from "@/lib/notifications/push";
 import {
   hasApplicantSignature,
   recordRequestSignature,
   refreshApplicantSignature,
   resolveSignerSignature,
+  restoreRequestSignatures,
+  takeRequestSignaturesForRevision,
+  type SignatureSnapshot,
 } from "@/lib/signatures/server";
+
+/** Trạng thái đơn đã hoàn tất mà người nộp có thể gửi cập nhật để duyệt lại. */
+const REVISABLE_LEAVE_STATUSES = ["COMPLETED", "WAITING_FOR_DOC"];
+
+/** Bản đã duyệt được lưu lại khi đơn gửi cập nhật, để khôi phục nếu cần. */
+type LeaveApprovedSnapshot = {
+  status: LeaveStatus;
+  approver_id: string | null;
+  start_date: string;
+  end_date: string;
+  duration_days: number;
+  day_part: string;
+  start_day_part: string;
+  end_day_part: string;
+  requires_director_approval: boolean;
+  contact_phone: string | null;
+  reason: string;
+  signatures: SignatureSnapshot[];
+};
+
+async function restoreApprovedLeaveSnapshot(
+  client: PoolClient,
+  requestId: string,
+  snapshot: LeaveApprovedSnapshot,
+): Promise<void> {
+  await client.query(
+    `UPDATE leave_requests
+        SET status = $1, approver_id = $2, start_date = $3, end_date = $4,
+            duration_days = $5, day_part = $6, start_day_part = $7, end_day_part = $8,
+            requires_director_approval = $9, contact_phone = $10, reason = $11,
+            rejection_reason = NULL, approved_snapshot = NULL, updated_at = NOW()
+      WHERE id = $12`,
+    [
+      snapshot.status,
+      snapshot.approver_id,
+      snapshot.start_date,
+      snapshot.end_date,
+      snapshot.duration_days,
+      snapshot.day_part,
+      snapshot.start_day_part,
+      snapshot.end_day_part,
+      snapshot.requires_director_approval,
+      snapshot.contact_phone,
+      snapshot.reason,
+      requestId,
+    ],
+  );
+  await restoreRequestSignatures(client, "LEAVE", requestId, snapshot.signatures);
+}
+
+/** Phần thông tin đơn ghi vào lịch sử (không kèm chữ ký). */
+function leaveSnapshotDetails(snapshot: LeaveApprovedSnapshot) {
+  const { signatures: _signatures, ...details } = snapshot;
+  return details;
+}
 
 const createLeaveSchema = z.object({
   startDate: z
     .string()
-    .refine(isRealDate, "Ngày bắt đầu không hợp lệ (YYYY-MM-DD)"),
+    .refine(isRealDate, "Ngày bắt đầu không hợp lệ (dd/mm/yyyy)"),
   endDate: z
     .string()
-    .refine(isRealDate, "Ngày kết thúc không hợp lệ (YYYY-MM-DD)"),
+    .refine(isRealDate, "Ngày kết thúc không hợp lệ (dd/mm/yyyy)"),
   startDayPart: z.enum(["MORNING", "AFTERNOON"]).default("MORNING"),
   endDayPart: z.enum(["MORNING", "AFTERNOON"]).default("AFTERNOON"),
   replacementUserId: z.string().uuid().optional().or(z.literal("")),
@@ -94,10 +158,10 @@ const editLeaveSchema = z.object({
   requestId: z.string().uuid("Mã đơn không hợp lệ."),
   startDate: z
     .string()
-    .refine(isRealDate, "Ngày bắt đầu không hợp lệ (YYYY-MM-DD)"),
+    .refine(isRealDate, "Ngày bắt đầu không hợp lệ (dd/mm/yyyy)"),
   endDate: z
     .string()
-    .refine(isRealDate, "Ngày kết thúc không hợp lệ (YYYY-MM-DD)"),
+    .refine(isRealDate, "Ngày kết thúc không hợp lệ (dd/mm/yyyy)"),
   startDayPart: z.enum(["MORNING", "AFTERNOON"]).default("MORNING"),
   endDayPart: z.enum(["MORNING", "AFTERNOON"]).default("AFTERNOON"),
   contactPhone: z
@@ -132,6 +196,8 @@ function isRealDate(value: string): boolean {
 export type LeaveActionState = {
   success?: boolean;
   error?: string;
+  /** Huỷ bản cập nhật: đơn được khôi phục (không bị xoá). */
+  revisionCancelled?: boolean;
 };
 
 export type LeaveNoticeExceptionActionState = {
@@ -143,12 +209,12 @@ const leaveNoticeExceptionSchema = z.object({
   employeeId: z.string().uuid("Nhân viên không hợp lệ."),
   leaveStartDate: z
     .string()
-    .refine(isRealDate, "Ngày nghỉ không hợp lệ (YYYY-MM-DD)."),
+    .refine(isRealDate, "Ngày nghỉ không hợp lệ (dd/mm/yyyy)."),
   reason: z
     .string()
     .trim()
-    .min(5, "Lý do ngoại lệ cần ít nhất 5 ký tự.")
-    .max(1000, "Lý do ngoại lệ không được vượt quá 1000 ký tự."),
+    .max(1000, "Lý do ngoại lệ không được vượt quá 1000 ký tự.")
+    .transform((value) => value || null),
 });
 
 export async function grantLeaveNoticeExceptionAction(
@@ -163,7 +229,7 @@ export async function grantLeaveNoticeExceptionAction(
   const parsed = leaveNoticeExceptionSchema.safeParse({
     employeeId: formData.get("employeeId"),
     leaveStartDate: formData.get("leaveStartDate"),
-    reason: formData.get("reason"),
+    reason: formData.get("reason") ?? "",
   });
   if (!parsed.success) {
     return {
@@ -177,7 +243,7 @@ export async function grantLeaveNoticeExceptionAction(
   }
   if (!isWithinLeaveNoticePeriod(leaveStartDate)) {
     return {
-      error: `Ngày nghỉ này đã đủ thời hạn báo trước. Chỉ mở ngoại lệ cho ngày trước ${getMinimumLeaveStartDate()}.`,
+      error: `Ngày nghỉ này đã đủ thời hạn báo trước. Chỉ mở ngoại lệ cho ngày trước ${formatIsoDateVN(getMinimumLeaveStartDate())}.`,
     };
   }
 
@@ -763,7 +829,12 @@ export async function approveLeaveRequestAction(
     // 3. Cập nhật trạng thái đơn nghỉ phép
     await client.query(
       `UPDATE leave_requests
-       SET status = $1, approver_id = $2, updated_at = NOW()
+       SET status = $1, approver_id = $2, updated_at = NOW(),
+           -- Duyệt xong bản cập nhật thì bỏ bản đã duyệt cũ đang lưu.
+           approved_snapshot = CASE
+             WHEN $1::varchar IN ('COMPLETED', 'WAITING_FOR_DOC') THEN NULL
+             ELSE approved_snapshot
+           END
        WHERE id = $3`,
       [nextStatus, currentUser.id, requestId],
     );
@@ -843,15 +914,19 @@ export async function rejectLeaveRequestAction(
   const { requestId, rejectionReason } = input.data;
 
   const client = await pool.connect();
+  let revisionRejected = false;
 
   try {
     await client.query("BEGIN");
 
     // 1. Khóa hàng FOR UPDATE
     const selectRes = await client.query(
-      `SELECT id, employee_id, status, requires_director_approval
-       FROM leave_requests 
-       WHERE id = $1 
+      `SELECT id, employee_id, status, requires_director_approval, approved_snapshot,
+              start_date::text AS start_date, end_date::text AS end_date,
+              duration_days::float AS duration_days, day_part, start_day_part,
+              end_day_part, contact_phone, reason
+       FROM leave_requests
+       WHERE id = $1
        FOR UPDATE`,
       [requestId],
     );
@@ -890,13 +965,39 @@ export async function rejectLeaveRequestAction(
       };
     }
 
-    // 3. Cập nhật trạng thái thành REJECTED
-    await client.query(
-      `UPDATE leave_requests 
-       SET status = 'REJECTED', approver_id = $1, rejection_reason = $2, updated_at = NOW() 
-       WHERE id = $3`,
-      [currentUser.id, rejectionReason, requestId],
-    );
+    const snapshot = leaveRequest.approved_snapshot as LeaveApprovedSnapshot | null;
+    if (snapshot) {
+      // 3a. Từ chối bản cập nhật: giữ nguyên đơn như bản đã duyệt trước đó.
+      revisionRejected = true;
+      await restoreApprovedLeaveSnapshot(client, requestId, snapshot);
+      await client.query(
+        `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
+         VALUES ('LEAVE', $1, $2, 'REVISION_REJECTED', $3::jsonb, $4::jsonb)`,
+        [
+          requestId,
+          currentUser.id,
+          JSON.stringify({
+            start_date: leaveRequest.start_date,
+            end_date: leaveRequest.end_date,
+            duration_days: leaveRequest.duration_days,
+            day_part: leaveRequest.day_part,
+            start_day_part: leaveRequest.start_day_part,
+            end_day_part: leaveRequest.end_day_part,
+            contact_phone: leaveRequest.contact_phone,
+            reason: leaveRequest.reason,
+          }),
+          JSON.stringify(leaveSnapshotDetails(snapshot)),
+        ],
+      );
+    } else {
+      // 3. Cập nhật trạng thái thành REJECTED
+      await client.query(
+        `UPDATE leave_requests
+         SET status = 'REJECTED', approver_id = $1, rejection_reason = $2, updated_at = NOW()
+         WHERE id = $3`,
+        [currentUser.id, rejectionReason, requestId],
+      );
+    }
 
     // 4. Ghi nhận vào lịch sử phê duyệt
     await client.query(
@@ -919,8 +1020,13 @@ export async function rejectLeaveRequestAction(
   }
 
   revalidatePath("/approvals/leave");
+  revalidatePath("/leave");
   revalidatePath(`/leave/${requestId}`);
-  await notifyLeaveRequester(requestId, "REJECTED").catch((error) =>
+  revalidatePath(`/leave/${requestId}/form`);
+  await notifyLeaveRequester(
+    requestId,
+    revisionRejected ? "REVISION_REJECTED" : "REJECTED",
+  ).catch((error) =>
     console.error("[Leave Requester Push Error]", error),
   );
   return { success: true };
@@ -997,18 +1103,41 @@ export async function updatePendingLeaveRequestAction(
     const currentResult = await client.query(
       `SELECT id, employee_id, status, start_date::text AS start_date, end_date::text AS end_date,
               duration_days::float AS duration_days, day_part, start_day_part, end_day_part,
-              contact_phone, reason
+              contact_phone, reason, approver_id, requires_director_approval
          FROM leave_requests WHERE id = $1 FOR UPDATE`,
       [requestId],
     );
     const current = currentResult.rows[0];
+    const isRevision =
+      Boolean(current) && REVISABLE_LEAVE_STATUSES.includes(current.status);
     if (
       !current ||
       current.employee_id !== user.id ||
-      current.status !== "PENDING"
+      (current.status !== "PENDING" && !isRevision)
     ) {
       await client.query("ROLLBACK");
-      return { error: "Chỉ có thể sửa đơn đang chờ duyệt của chính bạn." };
+      return {
+        error:
+          "Chỉ có thể sửa đơn đang chờ duyệt hoặc cập nhật đơn đã hoàn tất của chính bạn.",
+      };
+    }
+    if (isRevision && current.start_date <= getVietnamDateOnly()) {
+      await client.query("ROLLBACK");
+      return {
+        error: "Chỉ cập nhật được đơn đã hoàn tất khi ngày nghỉ chưa bắt đầu.",
+      };
+    }
+    if (
+      isRevision &&
+      current.start_date === startDate &&
+      current.end_date === endDate &&
+      current.start_day_part === startDayPart &&
+      current.end_day_part === endDayPart &&
+      (current.contact_phone || "") === (contactPhone || "") &&
+      (current.reason || "").trim() === reason.trim()
+    ) {
+      await client.query("ROLLBACK");
+      return { error: "Bạn chưa thay đổi nội dung nào của đơn." };
     }
     let noticeExceptionId: string | undefined;
     if (
@@ -1078,6 +1207,35 @@ export async function updatePendingLeaveRequestAction(
         error: `Hạn mức nghỉ phép năm ${year} không đủ cho khoảng ngày mới.`,
       };
     }
+    if (isRevision) {
+      // Lưu bản đã duyệt (kèm chữ ký) rồi đưa đơn về chờ duyệt lại từ đầu.
+      const signatures = await takeRequestSignaturesForRevision(
+        client,
+        "LEAVE",
+        requestId,
+      );
+      const snapshot: LeaveApprovedSnapshot = {
+        status: current.status,
+        approver_id: current.approver_id,
+        start_date: current.start_date,
+        end_date: current.end_date,
+        duration_days: current.duration_days,
+        day_part: current.day_part,
+        start_day_part: current.start_day_part,
+        end_day_part: current.end_day_part,
+        requires_director_approval: current.requires_director_approval,
+        contact_phone: current.contact_phone,
+        reason: current.reason,
+        signatures,
+      };
+      await client.query(
+        `UPDATE leave_requests
+            SET status = 'PENDING', approver_id = NULL, rejection_reason = NULL,
+                approved_snapshot = $2::jsonb
+          WHERE id = $1`,
+        [requestId, JSON.stringify(snapshot)],
+      );
+    }
     await client.query(
       `UPDATE leave_requests
           SET start_date = $1, end_date = $2, duration_days = $3, day_part = $4,
@@ -1108,10 +1266,11 @@ export async function updatePendingLeaveRequestAction(
     await refreshApplicantSignature(client, "LEAVE", requestId, user.id);
     await client.query(
       `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
-       VALUES ('LEAVE', $1, $2, 'UPDATED', $3::jsonb, $4::jsonb)`,
+       VALUES ('LEAVE', $1, $2, $3, $4::jsonb, $5::jsonb)`,
       [
         requestId,
         user.id,
+        isRevision ? "REVISED" : "UPDATED",
         JSON.stringify(current),
         JSON.stringify({
           start_date: startDate,
@@ -1138,6 +1297,7 @@ export async function updatePendingLeaveRequestAction(
   }
   revalidatePath("/leave");
   revalidatePath(`/leave/${requestId}`);
+  revalidatePath(`/leave/${requestId}/form`);
   revalidatePath("/approvals/leave");
   revalidatePath("/");
   await notifyLeaveApprovers(requestId).catch((error) =>
@@ -1155,46 +1315,74 @@ export async function cancelPendingLeaveRequestAction(
   if (!parsedId.success) return { error: "Mã đơn không hợp lệ." };
   const requestId = parsedId.data;
   const client = await pool.connect();
+  let revisionCancelled = false;
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [user.id]);
     const selected = await client.query(
       `SELECT id, employee_id, status, start_date::text AS start_date, end_date::text AS end_date,
-              duration_days::float AS duration_days, reason
+              duration_days::float AS duration_days, day_part, start_day_part,
+              end_day_part, contact_phone, reason, approved_snapshot
          FROM leave_requests WHERE id = $1 FOR UPDATE`,
       [requestId],
     );
     const current = selected.rows[0];
-    if (
-      !current ||
-      current.employee_id !== user.id ||
-      current.status !== "PENDING"
-    ) {
+    if (!current || current.employee_id !== user.id) {
       await client.query("ROLLBACK");
       return { error: "Chỉ có thể hủy đơn đang chờ duyệt của chính bạn." };
     }
-    // Hủy = xóa hẳn đơn cùng dữ liệu liên quan; các bảng này không có khóa ngoại tới đơn.
-    await client.query(
-      "DELETE FROM request_change_history WHERE request_type = 'LEAVE' AND request_id = $1",
-      [requestId],
-    );
-    await client.query(
-      "DELETE FROM approval_history WHERE request_type = 'LEAVE' AND request_id = $1",
-      [requestId],
-    );
-    await client.query(
-      "DELETE FROM reminder_dispatches WHERE request_type = 'LEAVE' AND request_id = $1",
-      [requestId],
-    );
-    await client.query("DELETE FROM notifications WHERE url = $1", [
-      `/leave/${requestId}`,
-    ]);
-    await client.query(
-      "DELETE FROM request_signatures WHERE request_type = 'LEAVE' AND request_id = $1",
-      [requestId],
-    );
-    await client.query("DELETE FROM leave_requests WHERE id = $1", [requestId]);
-    await client.query("COMMIT");
+    const snapshot = current.approved_snapshot as LeaveApprovedSnapshot | null;
+    if (
+      snapshot &&
+      (current.status === "PENDING" || current.status === "APPROVED_BY_LEAD")
+    ) {
+      // Huỷ bản cập nhật: khôi phục đơn đã duyệt, không xoá đơn.
+      revisionCancelled = true;
+      await restoreApprovedLeaveSnapshot(client, requestId, snapshot);
+      const {
+        approved_snapshot: _snapshot,
+        employee_id: _employeeId,
+        id: _id,
+        ...revised
+      } = current;
+      await client.query(
+        `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
+         VALUES ('LEAVE', $1, $2, 'REVISION_CANCELLED', $3::jsonb, $4::jsonb)`,
+        [
+          requestId,
+          user.id,
+          JSON.stringify(revised),
+          JSON.stringify(leaveSnapshotDetails(snapshot)),
+        ],
+      );
+      await client.query("COMMIT");
+    } else if (current.status !== "PENDING") {
+      await client.query("ROLLBACK");
+      return { error: "Chỉ có thể hủy đơn đang chờ duyệt của chính bạn." };
+    } else {
+      // Hủy = xóa hẳn đơn cùng dữ liệu liên quan; các bảng này không có khóa ngoại tới đơn.
+      await client.query(
+        "DELETE FROM request_change_history WHERE request_type = 'LEAVE' AND request_id = $1",
+        [requestId],
+      );
+      await client.query(
+        "DELETE FROM approval_history WHERE request_type = 'LEAVE' AND request_id = $1",
+        [requestId],
+      );
+      await client.query(
+        "DELETE FROM reminder_dispatches WHERE request_type = 'LEAVE' AND request_id = $1",
+        [requestId],
+      );
+      await client.query("DELETE FROM notifications WHERE url = $1", [
+        `/leave/${requestId}`,
+      ]);
+      await client.query(
+        "DELETE FROM request_signatures WHERE request_type = 'LEAVE' AND request_id = $1",
+        [requestId],
+      );
+      await client.query("DELETE FROM leave_requests WHERE id = $1", [requestId]);
+      await client.query("COMMIT");
+    }
   } catch (error) {
     try {
       await client.query("ROLLBACK");
@@ -1206,7 +1394,35 @@ export async function cancelPendingLeaveRequestAction(
   }
   revalidatePath("/leave");
   revalidatePath(`/leave/${requestId}`);
+  revalidatePath(`/leave/${requestId}/form`);
   revalidatePath("/approvals/leave");
   revalidatePath("/");
+  return { success: true, revisionCancelled };
+}
+
+/** Kế toán huỷ đơn nghỉ phép đã hoàn tất (chuyển sang "Đã huỷ", không xoá). */
+export async function cancelCompletedLeaveRequestAction(
+  _prevState: LeaveActionState | null,
+  formData: FormData,
+): Promise<LeaveActionState> {
+  const user = await requireAuth();
+  const parsed = cancelCompletedInputSchema.safeParse({
+    requestId: formData.get("requestId"),
+    cancelReason: formData.get("cancelReason"),
+  });
+  if (!parsed.success)
+    return {
+      error: parsed.error.errors[0]?.message || "Thông tin huỷ đơn không hợp lệ.",
+    };
+  const { requestId, cancelReason } = parsed.data;
+  const result = await cancelCompletedRequest(user, "LEAVE", requestId, cancelReason);
+  if (result.error) return { error: result.error };
+  revalidatePath("/leave");
+  revalidatePath(`/leave/${requestId}`);
+  revalidatePath(`/leave/${requestId}/form`);
+  revalidatePath("/");
+  await notifyRequestCancelled("LEAVE", requestId, cancelReason).catch((error) =>
+    console.error("[Leave Cancelled Push Error]", error),
+  );
   return { success: true };
 }

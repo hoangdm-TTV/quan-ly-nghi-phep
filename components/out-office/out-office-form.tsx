@@ -22,6 +22,8 @@ import {
 import Link from "next/link";
 import RequestReviewModal from "@/components/requests/request-review-modal";
 import SignatureField from "@/components/signature/signature-field";
+import DateInput from "@/components/shared/date-input";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 function calculateHoursClient(start: string, end: string): number {
   if (
@@ -35,12 +37,7 @@ function calculateHoursClient(start: string, end: string): number {
 }
 
 function formatDate(value: string) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
+  return formatIsoDateVN(value) || "—";
 }
 
 function SubmitButton({
@@ -204,13 +201,12 @@ export default function OutOfficeForm() {
           >
             Ngày áp dụng
           </label>
-          <input
+          <DateInput
             id="requestDate"
             name="requestDate"
-            type="date"
             required
             value={requestDate}
-            onChange={(e) => setRequestDate(e.target.value)}
+            onChange={setRequestDate}
             className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
           />
         </div>

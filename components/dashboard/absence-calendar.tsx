@@ -4,13 +4,10 @@ import { useMemo, useState } from "react";
 import { CalendarDays, Clock3, Search, Users } from "lucide-react";
 import type { AbsenceCalendarItem } from "@/lib/dashboard/calendar";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
+  return formatIsoDateVN(value);
 }
 
 export default function AbsenceCalendar({

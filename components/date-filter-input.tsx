@@ -1,5 +1,7 @@
 "use client";
 
+import DateInput from "@/components/shared/date-input";
+
 type Props = {
   id: string;
   name: string;
@@ -8,22 +10,6 @@ type Props = {
   className: string;
 };
 
-export default function DateFilterInput({
-  id,
-  name,
-  value,
-  onChange,
-  className,
-}: Props) {
-  return (
-    <input
-      id={id}
-      name={name}
-      type="date"
-      lang="vi"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className={className}
-    />
-  );
+export default function DateFilterInput(props: Props) {
+  return <DateInput {...props} />;
 }

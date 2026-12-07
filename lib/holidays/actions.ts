@@ -15,10 +15,10 @@ const holidaySchema = z.object({
     .max(255, "Tên quá dài"),
   startDate: z
     .string()
-    .refine(isRealDate, "Ngày bắt đầu không hợp lệ (YYYY-MM-DD)"),
+    .refine(isRealDate, "Ngày bắt đầu không hợp lệ (dd/mm/yyyy)"),
   endDate: z
     .string()
-    .refine(isRealDate, "Ngày kết thúc không hợp lệ (YYYY-MM-DD)"),
+    .refine(isRealDate, "Ngày kết thúc không hợp lệ (dd/mm/yyyy)"),
   isActive: z.string().optional(),
 });
 

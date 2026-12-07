@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, AlertCircle } from "lucide-react";
+import { formatIsoDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 
 type LeaveQueueItem = {
   id: string;
@@ -50,7 +51,7 @@ function toOutOfficeRows(
     id: r.id,
     href: `/out-office/${r.id}`,
     employeeName: r.employee_name,
-    detail: `${outOfficeKindLabel(r.request_kind)}: ${r.request_date} (${r.start_time} - ${r.end_time})`,
+    detail: `${outOfficeKindLabel(r.request_kind)}: ${formatIsoDateVN(r.request_date)} (${r.start_time} - ${r.end_time})`,
     accentClass,
   }));
 }
@@ -76,7 +77,7 @@ export default function ApprovalQueue({
         id: r.id,
         href: `/leave/${r.id}`,
         employeeName: r.employee_name,
-        detail: `Nghỉ phép: ${r.start_date} → ${r.end_date} (${r.duration_days} ngày)`,
+        detail: `Nghỉ phép: ${formatIsoDateRangeVN(r.start_date, r.end_date)} (${r.duration_days} ngày)`,
         accentClass: "text-[#005a3c]",
       })),
     },

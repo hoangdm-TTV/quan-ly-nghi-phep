@@ -34,6 +34,7 @@ import {
   Download,
 } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
+import { formatIsoDateVN } from "@/lib/date-time";
 
 export const metadata = {
   title: "Đơn nghỉ phép | Tri Thức Việt",
@@ -297,8 +298,8 @@ export default async function LeaveListPage({
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-slate-900">
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                       <Calendar className="w-3.5 h-3.5 shrink-0 text-[#005a3c]" />
-                      {r.start_date}{" "}
-                      <span className="text-slate-400">→</span> {r.end_date}
+                      {formatIsoDateVN(r.start_date)}{" "}
+                      <span className="text-slate-400">→</span> {formatIsoDateVN(r.end_date)}
                     </span>
                     <span className="whitespace-nowrap font-medium text-slate-500">
                       · {r.duration_days} ngày
@@ -401,9 +402,9 @@ export default async function LeaveListPage({
                     <td className="px-5 py-4 font-medium text-slate-900 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-[#005a3c]" />
-                        <span className="font-semibold">{r.start_date}</span>
+                        <span className="font-semibold">{formatIsoDateVN(r.start_date)}</span>
                         <span className="text-slate-400">→</span>
-                        <span className="font-semibold">{r.end_date}</span>
+                        <span className="font-semibold">{formatIsoDateVN(r.end_date)}</span>
                       </div>
                       <p className="mt-1 text-xs font-medium text-slate-500">
                         {formatLeavePeriod(

@@ -22,6 +22,7 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | Nhận thông báo khai báo đi muộn | – | – | Quản lý được gán* | – | Giám đốc dự phòng* | – | Chỉ nếu được gán quản lý trực tiếp |
 | Xác nhận giờ rời công ty (ra ngoài/về sớm) | – | – | – | – | – | ✓ | ✓ |
 | Xác nhận nhân viên đã về (chỉ đơn ra ngoài) | – | – | Chỉ khi là người duyệt thay cho Kế toán duy nhất | ✓, trừ đơn của mình | Chỉ khi là người duyệt thay cho Kế toán duy nhất | – | Mọi đơn Bảo vệ đã xác nhận ra |
+| Huỷ đơn đã hoàn tất (chuyển sang "Đã huỷ") | – | – | – | ✓, trừ đơn của mình | – | – | – |
 | Quản lý ngày lễ | – | – | – | – | – | – | ✓ |
 | Quản trị nhân sự | – | – | – | – | – | – | ✓ |
 
@@ -142,6 +143,11 @@ Tổng nghỉ tháng tính theo ngày làm việc trong từng tháng, gồm cá
 - **Sửa đơn:** chỉ khi đơn còn **Chờ duyệt**. Trong trang chi tiết, ở phần **Chỉnh sửa hoặc hủy đơn**, sửa ngày, buổi nghỉ, số điện thoại hoặc lý do rồi bấm **Lưu thay đổi**.
 - Nếu sửa **ngày bắt đầu nghỉ** sang ngày còn dưới 3 ngày báo trước, bạn cũng cần được Giám đốc mở ngoại lệ cho ngày mới. Sửa các thông tin khác hoặc giữ nguyên ngày bắt đầu không cần xin ngoại lệ mới.
 - **Huỷ đơn:** chỉ khi đơn còn **Chờ duyệt**. Bấm **Hủy đơn nghỉ phép** trong cùng phần đó rồi xác nhận. Đơn đã huỷ bị **xoá vĩnh viễn**, không còn trong danh sách và không khôi phục được; cần thì tạo đơn mới. Số ngày phép đã giữ chỗ được trả lại.
+- **Cập nhật đơn đã duyệt:** với đơn nghỉ phép đã **Hoàn tất** (hoặc **Chờ nộp giấy đã ký**) mà **ngày nghỉ chưa bắt đầu**, trang chi tiết có phần **Cập nhật đơn đã duyệt**. Bấm **Cập nhật đơn**, sửa thông tin rồi bấm **Gửi cập nhật để duyệt lại**.
+  - Đơn quay về **Chờ duyệt** (gắn nhãn **Đơn cập nhật**) và được duyệt lại từ đầu theo đúng luồng như đơn mới.
+  - Nếu bản cập nhật **bị từ chối**, đơn tự trở lại như bản đã duyệt trước đó, không bị mất.
+  - Khi chưa ai duyệt bản cập nhật, bạn có thể sửa tiếp. Muốn thôi, bấm **Huỷ cập nhật, giữ bản đã duyệt**; nút này **không** xoá đơn.
+  - Đổi ngày bắt đầu sang ngày còn dưới 3 ngày báo trước vẫn cần Giám đốc mở ngoại lệ.
 - **Nộp giấy đã ký:** chỉ cần với đơn cũ chưa có chữ ký điện tử, đang ở trạng thái **Chờ nộp giấy đã ký**. Mở chi tiết đơn, chọn ảnh hoặc PDF giấy xin nghỉ đã ký rồi bấm **Nộp giấy đã ký**.
   - Ảnh PNG/JPEG: ứng dụng tự thu nhỏ, tối đa 5 MB sau khi nén.
   - PDF: tối đa 50 MB.
@@ -237,6 +243,10 @@ Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
 - Với đơn đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với thời điểm xác nhận (hoặc giờ nộp giấy của hồ sơ cũ).
 - Không thể tự xác nhận đơn ra ngoài của chính mình. Nếu công ty chỉ có một Kế toán đang hoạt động, người đã duyệt đơn đó xác nhận thay.
 - Danh bạ nhân sự hiển thị toàn công ty.
+- **Huỷ đơn đã hoàn tất:** khi đơn không còn đúng thực tế (ví dụ đã xin nghỉ nhưng vẫn đi làm), mở chi tiết đơn nghỉ phép **Hoàn tất**/**Chờ nộp giấy đã ký**, hoặc đơn ra ngoài/đi muộn/về sớm **Hoàn tất**. Ở phần **Huỷ đơn đã hoàn tất**, bấm **Huỷ đơn**, nhập lý do (ít nhất 5 ký tự) rồi **Xác nhận huỷ đơn**.
+  - Đơn chuyển sang **Đã huỷ**, vẫn xem được, không tính vào ngày phép, lịch vắng và thống kê. Ngày phép đã dùng được trả lại.
+  - Người nộp nhận thông báo kèm lý do; trang chi tiết và lịch sử đơn ghi rõ ai huỷ, lúc nào, lý do.
+  - Không huỷ được đơn của chính mình, đơn chưa hoàn tất hoặc đã từ chối. Huỷ xong không hoàn tác được trên giao diện.
 
 ### C5. Giám đốc
 
@@ -263,7 +273,7 @@ Dùng Phần A và Phần B, cộng thêm:
 **Mở ngoại lệ thời hạn báo trước:** khi nhân viên có việc đột xuất và cần gửi đơn nghỉ trong vòng 3 ngày, vào **Nghỉ phép → Ngoại lệ báo trước**:
 
 1. Chọn đúng nhân viên và **ngày bắt đầu nghỉ** của đơn.
-2. Nhập lý do mở ngoại lệ (ít nhất 5 ký tự), rồi bấm **Mở quyền nộp một đơn**.
+2. Nhập lý do mở ngoại lệ nếu cần (không bắt buộc), rồi bấm **Mở quyền nộp một đơn**.
 3. Báo nhân viên tải lại trang tạo đơn. Nhân viên cần gửi đơn trong ngày nghỉ đã được mở; quyền tự hết hạn vào cuối ngày đó.
 
 Mỗi ngoại lệ chỉ dùng được một lần cho đúng nhân viên và ngày bắt đầu đã chọn. Ứng dụng lưu người cấp, thời điểm và lý do. Đơn sau khi gửi vẫn theo luồng duyệt thông thường; Giám đốc không thể dùng chức năng này để tự duyệt đơn. Chỉ tài khoản có vai trò **Giám đốc** mới thấy và sử dụng mục này.
@@ -322,7 +332,7 @@ Tài khoản của bạn chưa có quản lý trực tiếp, hoặc người đ�
 Kiểm tra lần lượt: đã bấm **Bật thông báo** trên chính thiết bị đó chưa; trình duyệt có đang chặn thông báo không; trên iPhone đã thêm ứng dụng ra màn hình chính chưa (xem mục A3). Thông báo trong chuông thì luôn có, kể cả khi chưa bật thông báo đẩy.
 
 **Tôi muốn sửa đơn nhưng không thấy phần chỉnh sửa.**
-Chỉ sửa hoặc huỷ được khi đơn còn **Chờ duyệt**. Nếu đơn đã được duyệt hoặc đã qua cấp Quản lý, hãy trao đổi trực tiếp với người duyệt.
+Chỉ sửa hoặc huỷ được khi đơn còn **Chờ duyệt**. Đơn nghỉ phép đã hoàn tất thì dùng **Cập nhật đơn đã duyệt** (chỉ khi ngày nghỉ chưa bắt đầu); đơn sẽ được duyệt lại theo luồng. Đơn đang ở giữa luồng duyệt (đã qua cấp Quản lý nhưng chưa hoàn tất) thì hãy trao đổi trực tiếp với người duyệt.
 
 **Đơn nghỉ phép đã được duyệt nhưng đang "Chờ nộp giấy đã ký".**
 Đây thường là hồ sơ cũ chưa có chữ ký điện tử. Chủ đơn cần nộp ảnh hoặc PDF giấy xin nghỉ đã ký (mục B3); đơn mới có chữ ký điện tử sẽ tự hoàn tất sau khi được duyệt đầy đủ.
