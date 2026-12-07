@@ -15,7 +15,7 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tổng quan, Danh bạ nhân sự, chuông thông báo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Hồ sơ tài khoản (đổi mật khẩu, ảnh đại diện) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
-| Tạo đơn nghỉ phép, đơn ra ngoài | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| Tạo đơn nghỉ phép, đơn ra ngoài | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Xem đơn của người khác | – | Trong team | Trong phòng ban | Toàn công ty | Toàn công ty | Chỉ đơn chờ xác nhận ra | Toàn công ty |
 | Duyệt đơn nghỉ phép, đơn ra ngoài/về sớm | – | – | ✓ | – | ✓ | – | Mọi đơn đang chờ, trừ đơn của mình |
 | Mở ngoại lệ thời hạn báo trước đơn nghỉ phép | – | – | – | – | ✓ | – | – |
@@ -88,7 +88,7 @@ Tài khoản Kế toán không có mục này; cần đổi mật khẩu thì li
 
 ## Phần B – Dùng chung cho người được tạo đơn
 
-Áp dụng cho mọi vai trò, gồm Admin.
+Áp dụng cho mọi vai trò, gồm cả Admin và Bảo vệ.
 
 Điều kiện: đơn nghỉ phép và đơn ra ngoài/về sớm cần được gán **quản lý trực tiếp**. Khai báo đi muộn không cần người duyệt nên có thể gửi dù chưa được gán quản lý. Nếu ứng dụng báo "Bạn chưa được gán người duyệt hợp lệ", hãy liên hệ Admin.
 
@@ -290,12 +290,6 @@ Dùng Phần A và Phần B, cộng thêm:
 - **Quản trị nhân sự và ngày lễ:** dùng các mục quản trị để cập nhật nhân sự, phòng ban, team, hạn mức nghỉ và ngày lễ. Việc cấp vai trò Admin vẫn giới hạn theo chính sách tài khoản hệ thống.
 - Đơn cá nhân của Admin vẫn cần được gán **quản lý trực tiếp**; đơn đó do người khác duyệt theo quy trình, Admin không tự duyệt.
 
-### C7. Bảo vệ
-
-- Khi được thông báo đơn đã duyệt, vào **Ra ngoài → Xác nhận bắt đầu ra**.
-- Đối chiếu đơn nhân viên xuất trình với người đang ra khỏi công ty, sau đó bấm xác nhận tại thời điểm thực tế rời đi. Hệ thống tự lưu giờ và tài khoản Bảo vệ; không xác nhận trước hoặc thay cho người khác.
-- Đơn ra ngoài/về sớm đã được Quản lý/Giám đốc duyệt mới xuất hiện. Sau khi xác nhận đơn ra ngoài, đơn chuyển sang hàng đợi **Xác nhận đã về** của Kế toán; đơn về sớm tự hoàn tất và không chuyển qua Kế toán. Admin cũng có thể xử lý các bước xác nhận này.
-
 **Quản lý ngày lễ** (mục **Quản lý ngày lễ**):
 
 - Thêm ngày lễ: nhập **Tên ngày lễ**, **Từ ngày**, **Đến ngày** rồi lưu.
@@ -316,6 +310,16 @@ Những điều cần nhớ khi quản trị nhân sự:
 - Một người không thể là quản lý trực tiếp của chính mình.
 - Không cấp hoặc đổi vai trò Giám đốc từ trang này.
 - Không tự khoá, tự xoá, tự đổi vai trò tài khoản đang đăng nhập. Đổi mật khẩu của chính mình thì vào **Hồ sơ tài khoản**.
+
+### C7. Bảo vệ
+
+Dùng Phần A và Phần B (Bảo vệ được tạo đơn nghỉ phép, đơn ra ngoài/về sớm và khai báo đi muộn như nhân viên), cộng thêm:
+
+- Khi được thông báo đơn đã duyệt, vào **Ra ngoài → Xác nhận bắt đầu ra**.
+- Đối chiếu đơn nhân viên xuất trình với người đang ra khỏi công ty, sau đó bấm xác nhận tại thời điểm thực tế rời đi. Hệ thống tự lưu giờ và tài khoản Bảo vệ; không xác nhận trước hoặc thay cho người khác.
+- Đơn ra ngoài/về sớm đã được Quản lý/Giám đốc duyệt mới xuất hiện. Sau khi xác nhận đơn ra ngoài, đơn chuyển sang hàng đợi **Xác nhận đã về** của Kế toán; đơn về sớm tự hoàn tất và không chuyển qua Kế toán. Admin cũng có thể xử lý các bước xác nhận này.
+- Bảo vệ không tự xác nhận giờ ra cho đơn của chính mình.
+- Bảo vệ không xem được danh sách đơn của người khác ngoài hàng đợi xác nhận, không duyệt đơn và không quản lý ngày lễ.
 
 ---
 

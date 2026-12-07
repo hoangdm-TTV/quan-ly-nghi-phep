@@ -27,11 +27,17 @@ export default function AssistantWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: nextMessages }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Không gửi được câu hỏi.");
-      setMessages((current) => [...current, { role: "assistant" as const, content: data.answer }].slice(-8));
+      const data = await response.json().catch(() => null) as { answer?: string; error?: string } | null;
+      if (!response.ok || !data?.answer) {
+        throw new Error(data?.error || (response.status >= 500 ? "Máy chủ trợ lý đang bận hoặc phản hồi quá lâu. Vui lòng thử lại." : "Không gửi được câu hỏi."));
+      }
+      const answer = data.answer;
+      setMessages((current) => [...current, { role: "assistant" as const, content: answer }].slice(-8));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
+      // Bỏ câu hỏi lỗi khỏi lịch sử (tránh 2 tin "user" liên tiếp) và trả lại ô nhập để gửi lại.
+      setMessages(messages);
+      setInput(content);
+      setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
     } finally {
       setBusy(false);
     }

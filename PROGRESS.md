@@ -2,9 +2,10 @@
 
 ## Đang làm
 - CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong, chờ Đợt 4 (hội thoại mới).
+- AI-02: code xong thống kê theo quyền + FAQ theo role; chờ test widget.
 
 ## Việc tiếp theo
-- Restart dev/production server để `bodySizeLimit: 6mb` có hiệu lực.
+- Restart production server (`bodySizeLimit: 6mb`, `.env` AI mới); test widget AI với 7 role, nhất là STAFF/TEAM_LEAD/DIRECTOR hỏi "tuần này bao nhiêu người nghỉ".
 - Thử trên môi trường test: đăng nhập tài khoản bị khoá (S1), route `/api/notifications/reminders` (S3).
 - Đợt 4+: tách `lib/` (lõi duyệt/từ chối/huỷ dùng chung, `leave/actions.ts`, `dashboard/queries.ts`, `push.ts`); gom validation vào `lib/validation/`.
 
@@ -15,6 +16,9 @@
 - Nhắc duyệt dùng `manager_id` giống workflow và `push.ts`.
 - Quyền xem đơn ra ngoài dùng chung `getOutOfficeViewAccess` (trang chi tiết + trang in).
 - Kiểm tra id dạng uuid bằng `lib/validation/uuid.ts` (`isUuid`).
+- AI: model chính `gemini-3.5-flash` + chuỗi dự phòng `AI_FALLBACK_MODELS`, mỗi model 20s, cả chuỗi 55s.
+- Knowledge base AI = `docs/HUONG-DAN-SU-DUNG.md` + `docs/faq/<role>.md` (định dạng `**H:**`/`**Đ:**`, tiêu đề ghi tên role); tìm kiếm chỉ lấy FAQ đúng role người hỏi.
+- AI thống kê: `lib/assistant/scope-stats.ts` dùng `buildReportDataScope`; kỳ hôm nay/tuần (T2–CN)/tháng; liệt kê ≤30 tên; STAFF/SECURITY/chưa gán team-phòng ban → không có số liệu tổng hợp.
 
 ## Vấn đề còn treo
 - Trang chi tiết đơn nghỉ: dòng "Quy trình duyệt" hơi chật trên mobile.
@@ -25,3 +29,5 @@
 - Modal mới: Esc giờ đóng được cả 4 dialog (trước chỉ một số); holiday-form không đóng khi bấm nền.
 - DB-01: kiểm tra giao diện trang tổng quan Bảo vệ/Kế toán (banner + danh sách đơn chờ xác nhận) ở 375/768/1440.
 - Nhiều thay đổi chưa commit (gồm cả thay đổi có sẵn từ trước UI-01).
+- HUONG-DAN mục A4 chưa nhắc chữ ký mẫu (FAQ đã có).
+- Dự án chưa có cấu hình ESLint (`next lint` hỏi cấu hình) → chưa lint được.

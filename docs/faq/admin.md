@@ -1,0 +1,193 @@
+# FAQ Admin
+
+Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai trò ADMIN). Admin xem toàn công ty, duyệt mọi đơn đang chờ, xác nhận ra/về, quản trị nhân sự, phòng ban, team, hạn mức nghỉ và ngày lễ. Admin cũng tạo đơn cá nhân như nhân viên (xem docs/faq/staff.md).
+
+## Admin – Quyền và phạm vi
+
+**H:** Admin được làm những gì?
+**Đ:** Xem toàn công ty; duyệt/từ chối mọi đơn đang chờ (trừ đơn của mình); xác nhận giờ ra và đã về; quản trị nhân sự, phòng ban, team, hạn mức nghỉ phép; quản lý ngày lễ; tạo đơn cá nhân.
+
+**H:** Menu của Admin có gì?
+**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty, Duyệt đơn nghỉ phép); Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty, Duyệt đơn ra ngoài, Xác nhận bắt đầu ra, Xác nhận đã về); Quản lý ngày lễ; Danh bạ nhân sự; Quản trị nhân sự; Hồ sơ tài khoản.
+
+**H:** Admin có mở ngoại lệ báo trước không?
+**Đ:** Không. Chỉ Giám đốc mở ngoại lệ báo trước.
+
+**H:** Admin có huỷ đơn đã hoàn tất không?
+**Đ:** Không. Chỉ Kế toán có chức năng huỷ đơn đã hoàn tất.
+
+**H:** Ai được có vai trò Admin?
+**Đ:** Chỉ tài khoản quản trị hệ thống được chỉ định. Ứng dụng báo "Chỉ tài khoản quản trị hệ thống được chỉ định mới có vai trò ADMIN" nếu cấp cho người khác.
+
+## Admin – Duyệt và xác nhận đơn
+
+**H:** Admin duyệt đơn nghỉ phép thế nào?
+**Đ:** **Nghỉ phép → Duyệt đơn nghỉ phép**, mở đơn và phê duyệt hoặc từ chối. Admin duyệt trực tiếp, bỏ qua cấp duyệt thông thường; đơn có chữ ký điện tử chuyển **Đã hoàn tất**.
+
+**H:** Admin duyệt được đơn ở trạng thái nào?
+**Đ:** Đơn **Chờ duyệt** và **Chờ Giám đốc duyệt**.
+
+**H:** Admin có tự duyệt đơn của mình không?
+**Đ:** Không. Đơn của Admin do quản lý trực tiếp được gán duyệt theo quy trình.
+
+**H:** Admin duyệt đơn ra ngoài ở đâu?
+**Đ:** **Ra ngoài → Duyệt đơn ra ngoài**; Admin duyệt/từ chối mọi đơn đang chờ trừ đơn của mình.
+
+**H:** Admin xác nhận giờ ra ở đâu?
+**Đ:** **Ra ngoài → Xác nhận bắt đầu ra**, xử lý đơn của người khác như Bảo vệ.
+
+**H:** Admin xác nhận đã về ở đâu?
+**Đ:** **Ra ngoài → Xác nhận đã về**; xử lý mọi đơn ra ngoài Bảo vệ đã xác nhận ra; có thể ghi chú.
+
+**H:** Admin có tự xác nhận ra/về cho đơn của mình không?
+**Đ:** Không.
+
+## Admin – Quản trị nhân viên
+
+**H:** Quản trị nhân sự ở đâu?
+**Đ:** Mục **Quản trị nhân sự** trong menu, gồm ba phần: **Nhân viên**, **Phòng ban & team**, **Hạn mức nghỉ phép**.
+
+**H:** Tạo tài khoản nhân viên mới thế nào?
+**Đ:** Trong **Quản trị nhân sự → Nhân viên**, tạo hồ sơ: họ tên, email, tên đăng nhập, mã nhân viên, vai trò, chức vụ, phòng ban, team, quản lý trực tiếp, trạng thái và mật khẩu khởi tạo (ít nhất 6 ký tự).
+
+**H:** Mật khẩu khởi tạo yêu cầu gì?
+**Đ:** Từ 6 ký tự trở lên, tối đa 72 byte.
+
+**H:** Ứng dụng báo "Tên tài khoản đăng nhập đã được sử dụng"?
+**Đ:** Tên đăng nhập trùng với tài khoản khác. Chọn tên khác.
+
+**H:** Các vai trò có thể chọn khi tạo nhân viên?
+**Đ:** Nhân viên, Trưởng nhóm, Trưởng phòng (Quản lý), Kế toán, Bảo vệ, Quản trị hệ thống (chỉ tài khoản được chỉ định). Giám đốc không cấp từ trang này.
+
+**H:** Cấp vai trò Giám đốc được không?
+**Đ:** Không. Ứng dụng báo "Không thể cấp vai trò Giám đốc từ trang quản trị nhân sự".
+
+**H:** Đổi vai trò của Giám đốc sang vai trò khác được không?
+**Đ:** Không. Ứng dụng báo "Không thể đổi vai trò Giám đốc từ trang quản trị nhân sự".
+
+**H:** Trạng thái nhân sự có những loại nào?
+**Đ:** **Đang làm việc**, **Tạm khóa**, **Nghỉ việc**. Chỉ Đang làm việc mới đăng nhập và tạo đơn được.
+
+**H:** Khoá tài khoản nhân viên thế nào?
+**Đ:** Sửa hồ sơ, chuyển trạng thái sang **Tạm khóa** (hoặc **Nghỉ việc**). Phiên đăng nhập của người đó bị đăng xuất ngay.
+
+**H:** Nhân viên nghỉ việc thì làm gì?
+**Đ:** Chuyển trạng thái **Nghỉ việc**. Người đó không đăng nhập được; dữ liệu đơn cũ vẫn giữ. Nhớ đổi quản lý trực tiếp cho những người đang do họ duyệt.
+
+**H:** Đặt lại mật khẩu cho nhân viên quên mật khẩu?
+**Đ:** Sửa hồ sơ nhân viên, nhập mật khẩu mới (ít nhất 6 ký tự) rồi lưu. Phiên đăng nhập cũ của họ bị đăng xuất; báo họ đăng nhập và tự đổi lại trong Hồ sơ tài khoản (Kế toán không có trang này).
+
+**H:** Admin đổi mật khẩu của chính mình ở trang quản trị được không?
+**Đ:** Không. Ứng dụng báo "Hãy đổi mật khẩu của chính bạn trong trang Hồ sơ tài khoản".
+
+**H:** Gán quản lý trực tiếp ở đâu?
+**Đ:** Trong hồ sơ nhân viên, ô **quản lý trực tiếp**. Người này quyết định ai duyệt đơn của nhân viên.
+
+**H:** Nhân viên chưa có quản lý trực tiếp thì sao?
+**Đ:** Không tạo được đơn nghỉ phép/ra ngoài (khai báo đi muộn vẫn gửi được). Gán quản lý trực tiếp để mở khoá.
+
+**H:** Ứng dụng báo "Nhân viên không thể là quản lý trực tiếp của chính mình"?
+**Đ:** Bạn chọn chính người đó làm quản lý trực tiếp. Chọn người khác.
+
+**H:** Ứng dụng báo "Quản lý trực tiếp không tồn tại hoặc đã bị khóa"?
+**Đ:** Người được chọn đã bị khoá hoặc nghỉ việc. Chọn quản lý đang hoạt động.
+
+**H:** Nên gán ai làm quản lý trực tiếp?
+**Đ:** Người có quyền duyệt: Quản lý (Trưởng phòng) hoặc Giám đốc. Trưởng nhóm không có quyền duyệt nên không nên gán.
+
+**H:** Đổi quản lý trực tiếp thì đơn đang chờ thế nào?
+**Đ:** Đơn đang chờ chuyển sang người duyệt mới (quyền duyệt kiểm tra theo quản lý trực tiếp hiện tại).
+
+**H:** Ứng dụng báo "Team đã chọn không thuộc phòng ban này"?
+**Đ:** Team phải thuộc phòng ban đã chọn. Chọn lại phòng ban hoặc team cho khớp.
+
+**H:** Xoá nhân viên được không?
+**Đ:** Chỉ xoá được nhân viên chưa phát sinh dữ liệu (chưa có đơn, lịch sử duyệt, hạn mức, chưa là quản lý của ai). Người đã có dữ liệu thì chuyển trạng thái **Nghỉ việc**.
+
+**H:** Admin tự khoá, tự xoá hoặc tự đổi vai trò mình được không?
+**Đ:** Không. Ứng dụng chặn tự khoá, tự xoá và tự đổi vai trò tài khoản đang đăng nhập.
+
+**H:** Đổi email tài khoản quản trị hệ thống được không?
+**Đ:** Không. Ứng dụng báo "Không thể đổi email tài khoản quản trị hệ thống".
+
+**H:** Tìm nhân viên trong trang quản trị?
+**Đ:** Ô tìm kiếm theo tên, email, mã nhân viên và bộ lọc; bấm **Xóa bộ lọc** để bỏ.
+
+**H:** Nhân viên đăng nhập báo sai mật khẩu dù nhập đúng?
+**Đ:** Kiểm tra tên đăng nhập/email và trạng thái tài khoản; nếu cần, đặt lại mật khẩu cho họ.
+
+## Admin – Phòng ban và team
+
+**H:** Thêm phòng ban thế nào?
+**Đ:** **Quản trị nhân sự → Phòng ban & team**, nhập tên phòng ban (2–255 ký tự) rồi thêm.
+
+**H:** Ứng dụng báo "Tên phòng ban đã tồn tại"?
+**Đ:** Đã có phòng ban cùng tên. Đặt tên khác.
+
+**H:** Thêm team thế nào?
+**Đ:** Trong **Phòng ban & team**, nhập tên team và chọn phòng ban chứa team.
+
+**H:** Đổi tên phòng ban/team?
+**Đ:** Sửa trực tiếp trong **Phòng ban & team** rồi lưu.
+
+**H:** Xoá phòng ban được không?
+**Đ:** Chỉ khi không còn nhân sự hay team bên trong. Ứng dụng báo "Chuyển nhân sự và team ra khỏi phòng ban trước khi xóa".
+
+**H:** Xoá team được không?
+**Đ:** Chỉ khi không còn nhân sự trong team. Ứng dụng báo "Chuyển nhân sự ra khỏi team trước khi xóa".
+
+**H:** Chuyển nhân viên sang phòng/team khác?
+**Đ:** Sửa hồ sơ nhân viên, đổi phòng ban/team. Phạm vi xem của Quản lý/Trưởng nhóm cập nhật theo phòng/team mới.
+
+## Admin – Hạn mức nghỉ phép
+
+**H:** Đặt số ngày phép năm cho nhân viên ở đâu?
+**Đ:** **Quản trị nhân sự → Hạn mức nghỉ phép**: chọn nhân viên, năm và số ngày phép.
+
+**H:** Hạn mức dùng để làm gì?
+**Đ:** Ứng dụng kiểm tra hạn mức khi nhân viên tạo hoặc sửa đơn; đơn vượt số ngày còn khả dụng không gửi được.
+
+**H:** Nhân viên báo "Số ngày còn khả dụng ... Đơn này cần ... ngày"?
+**Đ:** Hạn mức năm đó không đủ. Kiểm tra và cập nhật hạn mức nếu chưa đúng.
+
+**H:** Đầu năm mới cần làm gì với hạn mức?
+**Đ:** Đặt hạn mức cho từng nhân viên của năm mới; ứng dụng không tự cộng dồn phép năm cũ.
+
+**H:** Ứng dụng báo "Thông tin hạn mức nghỉ phép không hợp lệ"?
+**Đ:** Năm hoặc số ngày nhập sai định dạng. Nhập lại.
+
+## Admin – Quản lý ngày lễ
+
+**H:** Thêm ngày lễ thế nào?
+**Đ:** Vào **Quản lý ngày lễ**, nhập **Tên ngày lễ** (ít nhất 2 ký tự), **Từ ngày**, **Đến ngày** rồi lưu.
+
+**H:** Sửa hoặc xoá ngày lễ?
+**Đ:** Trong danh sách **Quản lý ngày lễ**, chọn sửa hoặc xoá ngày lễ tương ứng.
+
+**H:** Ngày lễ ảnh hưởng gì?
+**Đ:** Ngày lễ đang hoạt động không bị trừ vào ngày phép khi nhân viên tạo đơn.
+
+**H:** Ứng dụng báo "Ngày kết thúc không được nhỏ hơn ngày bắt đầu"?
+**Đ:** Đến ngày sớm hơn Từ ngày. Chọn lại.
+
+**H:** Thêm ngày lễ có tính lại đơn đã gửi không?
+**Đ:** Ngày lễ áp dụng khi tạo hoặc sửa đơn. Đơn đã gửi trước đó cần nhân viên sửa (nếu còn chờ) để tính lại.
+
+**H:** Ai được quản lý ngày lễ?
+**Đ:** Chỉ Admin.
+
+## Admin – Báo cáo và dữ liệu toàn công ty
+
+**H:** Tuần này công ty có bao nhiêu người nghỉ phép, bao nhiêu đơn?
+**Đ:** **Tổng quan** chọn kiểu xem **Tuần**, lọc trạng thái nghỉ phép; bấm số liệu để xem chi tiết.
+
+**H:** Xuất dữ liệu đơn toàn công ty?
+**Đ:** **Toàn bộ đơn công ty** (Nghỉ phép hoặc Ra ngoài), lọc rồi bấm **Xuất CSV (mở bằng Excel)**.
+
+**H:** Xem lịch sử thay đổi hồ sơ nhân viên?
+**Đ:** Ứng dụng có ghi nhật ký thay đổi nhân sự ở máy chủ; chưa có màn hình xem trên giao diện.
+
+## Admin – Đơn của chính Admin
+
+**H:** Admin có tạo đơn được không?
+**Đ:** Có, như nhân viên. Đơn của Admin cần được gán quản lý trực tiếp và do người khác duyệt.

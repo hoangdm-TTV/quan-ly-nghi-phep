@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import type { UserRole } from "@/lib/types/user";
 
 const KNOWLEDGE_DIR = path.join(process.cwd(), "docs");
 const SUPPORTED_EXTENSIONS = new Set([".md", ".markdown", ".txt", ".csv"]);
@@ -11,6 +12,19 @@ const STOP_WORDS = new Set([
   "xin", "lam", "giup", "voi", "nhe", "a", "o", "di", "em", "anh", "chi", "boi", "vi",
   "tai", "trong", "tren", "duoi", "sau", "truoc", "them", "hay", "la", "du", "roi",
 ]);
+
+const FAQ_PREFIX = "docs/faq/";
+/** Điểm cộng cho FAQ đúng vai trò để ưu tiên câu trả lời theo quyền của người hỏi. */
+const OWN_ROLE_FAQ_BONUS = 6;
+const ROLE_FAQ_FILES: Record<UserRole, string> = {
+  STAFF: "staff.md",
+  TEAM_LEAD: "team-lead.md",
+  MANAGER: "manager.md",
+  ACCOUNTANT: "accountant.md",
+  ADMIN: "admin.md",
+  DIRECTOR: "director.md",
+  SECURITY: "security.md",
+};
 
 type KnowledgeChunk = {
   source: string;
@@ -133,7 +147,7 @@ function rankChunk(chunk: KnowledgeChunk, terms: string[], queryPhrases: string[
 }
 
 /** Retrieves only the best matching text passages from docs/ for a given user question. */
-export async function searchInternalKnowledgeBase(question: string): Promise<string> {
+export async function searchInternalKnowledgeBase(question: string, role?: UserRole): Promise<string> {
   const terms = searchTerms(question);
   if (terms.length === 0) return "Không tìm thấy từ khóa nghiệp vụ đủ cụ thể để truy xuất tài liệu.";
 
@@ -146,8 +160,14 @@ export async function searchInternalKnowledgeBase(question: string): Promise<str
     return splitDocument(source, await readFile(filePath, "utf8"));
   }))).flat();
 
+  // FAQ của vai trò khác bị loại để không hướng dẫn thao tác người hỏi không có quyền.
+  const ownFaq = role ? `${FAQ_PREFIX}${ROLE_FAQ_FILES[role]}` : null;
   const ranked = chunks
-    .map((chunk) => ({ chunk, score: rankChunk(chunk, terms, queryPhrases) }))
+    .filter((chunk) => !role || !chunk.source.startsWith(FAQ_PREFIX) || chunk.source === ownFaq)
+    .map((chunk) => {
+      const score = rankChunk(chunk, terms, queryPhrases);
+      return { chunk, score: score > 0 && chunk.source === ownFaq ? score + OWN_ROLE_FAQ_BONUS : score };
+    })
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score || a.chunk.source.localeCompare(b.chunk.source, "vi"))
     .slice(0, MAX_RESULTS);
