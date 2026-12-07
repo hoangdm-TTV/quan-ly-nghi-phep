@@ -46,16 +46,39 @@ export default function AdvancedReportSection({
     statusFilters.outOfficeStatus === "ALL"
       ? "COMPLETED"
       : statusFilters.outOfficeStatus;
-  const leaveEmployeesForDepartment = (department: ScopeReport["departments"][number]) =>
+  // Dùng chung cho từng phòng ban và dòng tổng (scopeReport.totals)
+  const leaveEmployeesForDepartment = (
+    department: Pick<ScopeReport["totals"], "leaveEmployees" | "leaveFilteredEmployees">,
+  ) =>
     statusFilters.leaveStatus === "ALL"
       ? department.leaveEmployees
       : department.leaveFilteredEmployees;
   const outOfficeEmployeesForDepartment = (
-    department: ScopeReport["departments"][number],
+    department: Pick<
+      ScopeReport["totals"],
+      "outOfficeEmployees" | "outOfficeFilteredEmployees"
+    >,
   ) =>
     statusFilters.outOfficeStatus === "ALL"
       ? department.outOfficeEmployees
       : department.outOfficeFilteredEmployees;
+  // Số đơn tương ứng (cùng điều kiện trạng thái với số người, khớp trang chi tiết)
+  type RequestCountSource = Pick<
+    ScopeReport["totals"],
+    | "leaveApproved"
+    | "leaveFilteredRequests"
+    | "outOfficeApproved"
+    | "outOfficeCompleted"
+    | "outOfficeTotal"
+  >;
+  const leaveRequestsOf = (item: RequestCountSource) =>
+    statusFilters.leaveStatus === "ALL"
+      ? item.leaveApproved
+      : item.leaveFilteredRequests;
+  const outOfficeRequestsOf = (item: RequestCountSource) =>
+    statusFilters.outOfficeStatus === "ALL"
+      ? item.outOfficeApproved + item.outOfficeCompleted
+      : item.outOfficeTotal;
   const maxTrendEmployees = Math.max(
     1,
     ...trend.map((item) =>
@@ -314,6 +337,8 @@ export default function AdvancedReportSection({
           ) : (
             <div className="space-y-4">
               {departments.map((department) => {
+                const leaveRequests = leaveRequestsOf(department);
+                const outOfficeRequests = outOfficeRequestsOf(department);
                 const leaveEmployees =
                   leaveEmployeesForDepartment(department);
                 const outOfficeEmployees =
@@ -362,6 +387,10 @@ export default function AdvancedReportSection({
                         </Link>
                       </span>
                     </div>
+                    <p className="-mt-1 mb-1 text-right text-xs tabular-nums text-slate-500">
+                      {formatNumber(leaveRequests)} đơn nghỉ phép ·{" "}
+                      {formatNumber(outOfficeRequests)} đơn ra ngoài
+                    </p>
                     <div className="space-y-1">
                       {/* Thanh chỉ để minh hoạ; link nằm ở 2 số liệu phía trên (vùng chạm đủ lớn) */}
                       <div
@@ -391,38 +420,46 @@ export default function AdvancedReportSection({
                 );
               })}
               {/* Dòng tổng = cộng các phòng ban ở trên */}
-              <div className="flex items-center justify-between gap-2 border-t border-slate-200 pt-3 text-sm">
-                <span className="font-bold uppercase tracking-wide text-slate-700">
-                  Tổng
-                </span>
-                <span className="flex shrink-0 items-center gap-1 text-xl font-black tabular-nums">
-                  <Link
-                    href={leaveDetailsHref()}
-                    aria-label="Xem tất cả đơn nghỉ phép trong kỳ"
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(totalLeaveEmployees, "text-emerald-800")}`}
-                  >
-                    {formatNumber(totalLeaveEmployees)}
-                  </Link>
-                  <span className="font-normal text-slate-300">/</span>
-                  <Link
-                    href={outOfficeDetailsHref(outOfficeDetailStatus)}
-                    aria-label="Xem tất cả đơn ra ngoài trong kỳ"
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(totalOutOfficeEmployees, "text-blue-700")}`}
-                  >
-                    {formatNumber(totalOutOfficeEmployees)}
-                  </Link>
-                  <span className="ml-1 text-sm font-semibold text-slate-500">
-                    người
+              <div className="border-t border-slate-200 pt-3">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-bold uppercase tracking-wide text-slate-700">
+                    Tổng
                   </span>
-                </span>
+                  <span className="flex shrink-0 items-center gap-1 text-xl font-black tabular-nums">
+                    <Link
+                      href={leaveDetailsHref()}
+                      aria-label="Xem tất cả đơn nghỉ phép trong kỳ"
+                      className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(totalLeaveEmployees, "text-emerald-800")}`}
+                    >
+                      {formatNumber(totalLeaveEmployees)}
+                    </Link>
+                    <span className="font-normal text-slate-300">/</span>
+                    <Link
+                      href={outOfficeDetailsHref(outOfficeDetailStatus)}
+                      aria-label="Xem tất cả đơn ra ngoài trong kỳ"
+                      className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(totalOutOfficeEmployees, "text-blue-700")}`}
+                    >
+                      {formatNumber(totalOutOfficeEmployees)}
+                    </Link>
+                    <span className="ml-1 text-sm font-semibold text-slate-500">
+                      người
+                    </span>
+                  </span>
+                </div>
+                <p className="-mt-1 text-right text-xs tabular-nums text-slate-500">
+                  {formatNumber(leaveRequestsOf(scopeReport.totals))} đơn nghỉ
+                  phép ·{" "}
+                  {formatNumber(outOfficeRequestsOf(scopeReport.totals))} đơn
+                  ra ngoài
+                </p>
               </div>
             </div>
           )}
           <p className="mt-5 text-xs text-slate-400">
             {statusFilters.leaveStatus === "ALL" &&
             statusFilters.outOfficeStatus === "ALL"
-              ? "Nhân viên có đơn đã duyệt trong kỳ."
-              : "Số người được lọc theo trạng thái đơn đã chọn."}
+              ? "Số to: số người có đơn đã duyệt trong kỳ (bấm để xem đơn). Dòng nhỏ: tổng số đơn — một người có thể có nhiều đơn."
+              : "Số to: số người có đơn theo trạng thái đã chọn (bấm để xem đơn). Dòng nhỏ: tổng số đơn — một người có thể có nhiều đơn."}
           </p>
         </section>
       </div>
