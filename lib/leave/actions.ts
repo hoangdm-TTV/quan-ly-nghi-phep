@@ -37,6 +37,8 @@ import {
   notifyLeaveApprovers,
   notifyLeaveRequester,
   notifyRequestCancelled,
+  getLeaveTeamLeadInfo,
+  notifyTeamLeadsOfLeave,
 } from "@/lib/notifications/push";
 import {
   hasApplicantSignature,
@@ -739,6 +741,9 @@ export async function createLeaveRequestAction(
     await notifyDirectorsOfNewLeave(requestId).catch((error) => {
       console.error("[Leave Director Notification Error]", error);
     });
+    await notifyTeamLeadsOfLeave(requestId, "CREATED").catch((error) => {
+      console.error("[Leave Team Lead Notification Error]", error);
+    });
   }
   revalidatePath("/leave");
   redirect("/leave");
@@ -1303,6 +1308,9 @@ export async function updatePendingLeaveRequestAction(
   await notifyLeaveApprovers(requestId).catch((error) =>
     console.error("[Leave Updated Request Push Error]", error),
   );
+  await notifyTeamLeadsOfLeave(requestId, "UPDATED").catch((error) =>
+    console.error("[Leave Team Lead Notification Error]", error),
+  );
   return { success: true };
 }
 
@@ -1314,6 +1322,8 @@ export async function cancelPendingLeaveRequestAction(
   const parsedId = z.string().uuid().safeParse(formData.get("requestId"));
   if (!parsedId.success) return { error: "Mã đơn không hợp lệ." };
   const requestId = parsedId.data;
+  // Lấy trước thông tin báo Trưởng nhóm vì hủy đơn chờ duyệt sẽ xoá hẳn đơn.
+  const teamLeadInfo = await getLeaveTeamLeadInfo(requestId).catch(() => null);
   const client = await pool.connect();
   let revisionCancelled = false;
   try {
@@ -1397,6 +1407,11 @@ export async function cancelPendingLeaveRequestAction(
   revalidatePath(`/leave/${requestId}/form`);
   revalidatePath("/approvals/leave");
   revalidatePath("/");
+  // Hủy bản cập nhật: đọc lại đơn đã khôi phục; hủy hẳn: dùng thông tin lấy trước.
+  await notifyTeamLeadsOfLeave(
+    revisionCancelled ? requestId : teamLeadInfo,
+    revisionCancelled ? "REVISION_CANCELLED" : "CANCELLED_BY_EMPLOYEE",
+  ).catch((error) => console.error("[Leave Team Lead Notification Error]", error));
   return { success: true, revisionCancelled };
 }
 
@@ -1423,6 +1438,9 @@ export async function cancelCompletedLeaveRequestAction(
   revalidatePath("/");
   await notifyRequestCancelled("LEAVE", requestId, cancelReason).catch((error) =>
     console.error("[Leave Cancelled Push Error]", error),
+  );
+  await notifyTeamLeadsOfLeave(requestId, "CANCELLED_BY_ACCOUNTANT").catch(
+    (error) => console.error("[Leave Team Lead Notification Error]", error),
   );
   return { success: true };
 }

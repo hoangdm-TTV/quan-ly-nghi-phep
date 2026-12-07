@@ -7,6 +7,7 @@
 ## Việc tiếp theo
 - Restart production server (`bodySizeLimit: 6mb`, `.env` AI mới); test widget AI với 7 role, nhất là STAFF/TEAM_LEAD/DIRECTOR hỏi "tuần này bao nhiêu người nghỉ".
 - Thử trên môi trường test: đăng nhập tài khoản bị khoá (S1), route `/api/notifications/reminders` (S3).
+- NT-01: test thông báo Trưởng nhóm (STAFF + TEAM_LEAD cùng team): tạo/sửa/huỷ đơn nghỉ phép và ra ngoài, xem chuông TEAM_LEAD.
 - Đợt 4+: tách `lib/` (lõi duyệt/từ chối/huỷ dùng chung, `leave/actions.ts`, `dashboard/queries.ts`, `push.ts`); gom validation vào `lib/validation/`.
 
 ## Quyết định đã chốt
@@ -19,6 +20,7 @@
 - AI: model chính `gemini-3.5-flash` + chuỗi dự phòng `AI_FALLBACK_MODELS`, mỗi model 20s, cả chuỗi 55s.
 - Knowledge base AI = `docs/HUONG-DAN-SU-DUNG.md` + `docs/faq/<role>.md` (định dạng `**H:**`/`**Đ:**`, tiêu đề ghi tên role); tìm kiếm chỉ lấy FAQ đúng role người hỏi.
 - AI thống kê: `lib/assistant/scope-stats.ts` dùng `buildReportDataScope`; kỳ hôm nay/tuần (T2–CN)/tháng; liệt kê ≤30 tên; STAFF/SECURITY/chưa gán team-phòng ban → không có số liệu tổng hợp.
+- NT-01: TEAM_LEAD cùng `team_id` nhận thông báo khi thành viên tạo/sửa/huỷ đơn nghỉ phép & ra ngoài (`notifyTeamLeadsOf*` trong `push.ts`, type `LEAVE_TEAM`/`OUT_OFFICE_TEAM`); tạo/sửa bỏ qua nếu TEAM_LEAD là `manager_id`; nhân viên huỷ đơn chờ duyệt → lấy dữ liệu trước khi xoá, link về `/`.
 
 ## Vấn đề còn treo
 - Trang chi tiết đơn nghỉ: dòng "Quy trình duyệt" hơi chật trên mobile.

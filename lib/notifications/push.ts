@@ -655,3 +655,182 @@ export async function notifyDirectorsOfNewOutOffice(
     }).catch((error) => console.error("[In-App Notification Error]", error)),
   ]);
 }
+
+/* ------------------------------------------------------------------ */
+/* Thông báo để Trưởng nhóm nắm được thành viên nào nghỉ / ra ngoài.   */
+/* ------------------------------------------------------------------ */
+
+export type TeamLeadEvent =
+  | "CREATED"
+  | "UPDATED"
+  | "CANCELLED_BY_EMPLOYEE"
+  | "REVISION_CANCELLED"
+  | "CANCELLED_BY_ACCOUNTANT";
+
+/** Trưởng nhóm cùng team với nhân viên (trừ chính nhân viên và các id loại trừ). */
+async function getTeamLeadIds(
+  employeeId: string,
+  excludeIds: Array<string | null>,
+): Promise<string[]> {
+  const result = await query<{ id: string }>(
+    `SELECT tl.id
+       FROM users e
+       JOIN users tl ON tl.team_id = e.team_id
+      WHERE e.id = $1 AND e.team_id IS NOT NULL
+        AND tl.role = 'TEAM_LEAD' AND tl.is_active = TRUE
+        AND tl.employment_status = 'ACTIVE' AND tl.id <> e.id`,
+    [employeeId],
+  );
+  return result.rows.map(({ id }) => id).filter((id) => !excludeIds.includes(id));
+}
+
+async function sendTeamLeadNotification(
+  info: { employee_id: string; manager_id: string | null },
+  event: TeamLeadEvent,
+  notification: PushPayload,
+  type: string,
+): Promise<void> {
+  // Tạo/sửa đơn: Quản lý trực tiếp đã nhận thông báo "cần duyệt", không gửi trùng.
+  const exclude =
+    event === "CREATED" || event === "UPDATED" ? [info.manager_id] : [];
+  const recipientIds = await getTeamLeadIds(info.employee_id, exclude);
+  if (!recipientIds.length) return;
+  await Promise.all([
+    sendPushToUsers(recipientIds, notification),
+    createInAppNotifications(recipientIds, { ...notification, type }).catch(
+      (error) => console.error("[In-App Notification Error]", error),
+    ),
+  ]);
+}
+
+export type LeaveTeamLeadInfo = {
+  id: string;
+  employee_id: string;
+  manager_id: string | null;
+  full_name: string;
+  duration_days: number;
+  start_date: string;
+  end_date: string;
+  start_day_part: "MORNING" | "AFTERNOON";
+  end_day_part: "MORNING" | "AFTERNOON";
+};
+
+/** Đọc thông tin đơn nghỉ phép để báo Trưởng nhóm (gọi trước khi xoá đơn nếu cần). */
+export async function getLeaveTeamLeadInfo(
+  requestId: string,
+): Promise<LeaveTeamLeadInfo | null> {
+  const result = await query<LeaveTeamLeadInfo>(
+    `SELECT lr.id, lr.employee_id, u.manager_id, u.full_name,
+            lr.duration_days::float AS duration_days,
+            to_char(lr.start_date, 'DD/MM/YYYY') AS start_date,
+            to_char(lr.end_date, 'DD/MM/YYYY') AS end_date,
+            lr.start_day_part, lr.end_day_part
+       FROM leave_requests lr JOIN users u ON u.id = lr.employee_id
+      WHERE lr.id = $1`,
+    [requestId],
+  );
+  return result.rows[0] || null;
+}
+
+export async function notifyTeamLeadsOfLeave(
+  requestOrInfo: string | LeaveTeamLeadInfo | null,
+  event: TeamLeadEvent,
+): Promise<void> {
+  const info =
+    typeof requestOrInfo === "string"
+      ? await getLeaveTeamLeadInfo(requestOrInfo)
+      : requestOrInfo;
+  if (!info) return;
+
+  const duration = String(info.duration_days).replace(".", ",");
+  const leavePeriod = formatLeavePeriod(
+    info.start_date,
+    info.end_date,
+    info.start_day_part,
+    info.end_day_part,
+  );
+  const period = formatIsoDateRangeVN(info.start_date, info.end_date, " – ");
+  const detail = `${duration} ngày (${leavePeriod}), ${period}`;
+  const name = info.full_name;
+  const titles: Record<TeamLeadEvent, string> = {
+    CREATED: `${name} vừa tạo đơn nghỉ phép`,
+    UPDATED: `${name} vừa cập nhật đơn nghỉ phép`,
+    CANCELLED_BY_EMPLOYEE: `${name} đã hủy đơn nghỉ phép`,
+    REVISION_CANCELLED: `${name} đã hủy bản cập nhật đơn nghỉ phép`,
+    CANCELLED_BY_ACCOUNTANT: `Đơn nghỉ phép của ${name} đã bị Kế toán hủy`,
+  };
+  const body =
+    event === "REVISION_CANCELLED" ? `Giữ nguyên đơn đã duyệt: ${detail}` : detail;
+  // Nhân viên hủy đơn chờ duyệt = xoá hẳn đơn, không còn trang chi tiết để mở.
+  const url = event === "CANCELLED_BY_EMPLOYEE" ? "/" : `/leave/${info.id}`;
+  await sendTeamLeadNotification(
+    info,
+    event,
+    { title: titles[event], body, url },
+    "LEAVE_TEAM",
+  );
+}
+
+export type OutOfficeTeamLeadInfo = {
+  id: string;
+  employee_id: string;
+  manager_id: string | null;
+  full_name: string;
+  request_kind: string;
+  request_date: string;
+  start_time: string;
+  end_time: string;
+};
+
+/** Đọc thông tin đơn ra ngoài để báo Trưởng nhóm (gọi trước khi xoá đơn nếu cần). */
+export async function getOutOfficeTeamLeadInfo(
+  requestId: string,
+): Promise<OutOfficeTeamLeadInfo | null> {
+  const result = await query<OutOfficeTeamLeadInfo>(
+    `SELECT oo.id, oo.employee_id, u.manager_id, u.full_name, oo.request_kind,
+            to_char(oo.request_date, 'DD/MM/YYYY') AS request_date,
+            to_char(oo.start_time, 'HH24:MI') AS start_time,
+            to_char(oo.end_time, 'HH24:MI') AS end_time
+       FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id
+      WHERE oo.id = $1`,
+    [requestId],
+  );
+  return result.rows[0] || null;
+}
+
+export async function notifyTeamLeadsOfOutOffice(
+  requestOrInfo: string | OutOfficeTeamLeadInfo | null,
+  event: TeamLeadEvent,
+): Promise<void> {
+  const info =
+    typeof requestOrInfo === "string"
+      ? await getOutOfficeTeamLeadInfo(requestOrInfo)
+      : requestOrInfo;
+  if (!info) return;
+
+  const label =
+    info.request_kind === "LATE_ARRIVAL"
+      ? "khai báo đi muộn"
+      : info.request_kind === "EARLY_DEPARTURE"
+        ? "đơn về sớm"
+        : "đơn ra ngoài";
+  const name = info.full_name;
+  const titles: Record<TeamLeadEvent, string> = {
+    CREATED: `${name} vừa tạo ${label}`,
+    UPDATED: `${name} vừa cập nhật ${label}`,
+    CANCELLED_BY_EMPLOYEE: `${name} đã hủy ${label}`,
+    REVISION_CANCELLED: `${name} đã hủy bản cập nhật ${label}`,
+    CANCELLED_BY_ACCOUNTANT: `${label.charAt(0).toUpperCase()}${label.slice(1)} của ${name} đã bị Kế toán hủy`,
+  };
+  const url = event === "CANCELLED_BY_EMPLOYEE" ? "/" : `/out-office/${info.id}`;
+  await sendTeamLeadNotification(
+    info,
+    event,
+    {
+      title: titles[event],
+      body: `${info.start_time}–${info.end_time}, ${formatIsoDateVN(info.request_date)}`,
+      url,
+    },
+    "OUT_OFFICE_TEAM",
+  );
+}

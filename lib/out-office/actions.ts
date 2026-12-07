@@ -28,6 +28,8 @@ import {
   notifyOutOfficeApprovers,
   notifyOutOfficeRequester,
   notifyRequestCancelled,
+  getOutOfficeTeamLeadInfo,
+  notifyTeamLeadsOfOutOffice,
 } from "@/lib/notifications/push";
 import {
   cancelCompletedInputSchema,
@@ -280,6 +282,9 @@ export async function createOutOfficeRequestAction(
         console.error("[Out Office Director Notification Error]", error);
       });
     }
+    await notifyTeamLeadsOfOutOffice(requestId, "CREATED").catch((error) => {
+      console.error("[Out Office Team Lead Notification Error]", error);
+    });
   }
   revalidatePath("/out-office");
   redirect("/out-office");
@@ -791,6 +796,9 @@ export async function updatePendingOutOfficeRequestAction(
   await notifyOutOfficeApprovers(requestId).catch((error) =>
     console.error("[Out Office Updated Request Push Error]", error),
   );
+  await notifyTeamLeadsOfOutOffice(requestId, "UPDATED").catch((error) =>
+    console.error("[Out Office Team Lead Notification Error]", error),
+  );
   return { success: true };
 }
 
@@ -802,6 +810,8 @@ export async function cancelPendingOutOfficeRequestAction(
   const parsedId = z.string().uuid().safeParse(formData.get("requestId"));
   if (!parsedId.success) return { error: "Mã đơn không hợp lệ." };
   const requestId = parsedId.data;
+  // Lấy trước thông tin báo Trưởng nhóm vì hủy đơn chờ duyệt sẽ xoá hẳn đơn.
+  const teamLeadInfo = await getOutOfficeTeamLeadInfo(requestId).catch(() => null);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -859,6 +869,9 @@ export async function cancelPendingOutOfficeRequestAction(
   revalidatePath(`/out-office/${requestId}`);
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
+  await notifyTeamLeadsOfOutOffice(teamLeadInfo, "CANCELLED_BY_EMPLOYEE").catch(
+    (error) => console.error("[Out Office Team Lead Notification Error]", error),
+  );
   return { success: true };
 }
 
@@ -890,6 +903,9 @@ export async function cancelCompletedOutOfficeRequestAction(
   revalidatePath("/");
   await notifyRequestCancelled("OUT_OFFICE", requestId, cancelReason).catch(
     (error) => console.error("[Out-office Cancelled Push Error]", error),
+  );
+  await notifyTeamLeadsOfOutOffice(requestId, "CANCELLED_BY_ACCOUNTANT").catch(
+    (error) => console.error("[Out Office Team Lead Notification Error]", error),
   );
   return { success: true };
 }
