@@ -3,7 +3,12 @@ import {
   getVisibleLeaveRequests,
   getScopedLeaveRequests,
   ScopedLeaveFilter,
+  type LeaveRequestDetail,
 } from "@/lib/leave/queries";
+import { evaluateLeaveApproval } from "@/lib/leave/workflow";
+import type { SafeUser } from "@/lib/types/user";
+import QuickApproveButton from "@/components/requests/quick-approve-button";
+import QuickRejectButton from "@/components/requests/quick-reject-button";
 import {
   canSubmitPersonalRequests,
   canApproveWorkflowRequests,
@@ -122,6 +127,23 @@ export default async function LeaveListPage({
 
   const hasNextPage = requests.length > pageSize;
   requests = requests.slice(0, pageSize);
+
+  // Hiện nút "Duyệt" khi người xem được duyệt đơn này theo đúng quy tắc của
+  // trang chi tiết; server vẫn kiểm tra lại khi bấm duyệt.
+  const canQuickApprove = (r: LeaveRequestDetail) =>
+    activeTab === "scope" &&
+    canApproveWorkflowRequests(user.role) &&
+    (r.status === "PENDING" || r.status === "APPROVED_BY_LEAD") &&
+    evaluateLeaveApproval(
+      user,
+      {
+        id: r.employee_id,
+        role: r.applicant_role,
+        manager_id: r.applicant_manager_id,
+      } as SafeUser,
+      r.status,
+      r.requires_director_approval,
+    ).allowed;
 
   const buildTabUrl = (tab: string) => {
     const params = new URLSearchParams();
@@ -323,6 +345,20 @@ export default async function LeaveListPage({
                 {r.status === "WAITING_FOR_DOC" && r.employee_id === user.id && (
                   <LeaveDocumentDialog requestId={r.id} />
                 )}
+                {canQuickApprove(r) && (
+                <>
+                  <QuickApproveButton
+                    requestType="LEAVE"
+                    requestId={r.id}
+                    employeeName={r.employee_name}
+                  />
+                  <QuickRejectButton
+                    requestType="LEAVE"
+                    requestId={r.id}
+                    employeeName={r.employee_name}
+                  />
+                </>
+                )}
                 <Link
                   href={`/leave/${r.id}`}
                   className="inline-flex min-h-11 items-center rounded-lg border border-emerald-200 bg-emerald-50 px-4 text-sm font-bold text-[#005a3c] transition-colors hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
@@ -369,16 +405,16 @@ export default async function LeaveListPage({
               <thead className="bg-slate-50/90 text-slate-700 font-bold uppercase text-[11px] tracking-wider">
                 <tr>
                   {activeTab === "scope" && (
-                    <th className="px-5 py-3.5">Nhân viên</th>
+                    <th className="px-3 py-3.5">Nhân viên</th>
                   )}
                   {activeTab === "scope" && (
-                    <th className="px-5 py-3.5">Phòng ban</th>
+                    <th className="px-3 py-3.5">Phòng ban</th>
                   )}
-                  <th className="px-5 py-3.5">Thời gian nghỉ</th>
-                  <th className="px-5 py-3.5">Số ngày</th>
-                  <th className="px-5 py-3.5">Lý do</th>
-                  <th className="px-5 py-3.5">Trạng thái</th>
-                  <th className="px-5 py-3.5 text-right">Thao tác</th>
+                  <th className="px-3 py-3.5">Thời gian nghỉ</th>
+                  <th className="px-3 py-3.5">Số ngày</th>
+                  <th className="px-3 py-3.5">Lý do</th>
+                  <th className="px-3 py-3.5">Trạng thái</th>
+                  <th className="px-3 py-3.5 text-right sticky right-0 z-10 bg-slate-50 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -387,19 +423,19 @@ export default async function LeaveListPage({
                     key={r.id}
                     href={`/leave/${r.id}`}
                     label={`Mở chi tiết đơn nghỉ phép của ${r.employee_name || user.full_name}`}
-                    className="hover:bg-slate-50/80 transition-colors"
+                    className="group hover:bg-slate-50/80 transition-colors"
                   >
                     {activeTab === "scope" && (
-                      <td className="px-5 py-4 font-bold text-slate-900 whitespace-nowrap">
+                      <td className="px-3 py-4 font-bold text-slate-900 whitespace-nowrap">
                         {r.employee_name}
                       </td>
                     )}
                     {activeTab === "scope" && (
-                      <td className="px-5 py-4 text-slate-600 whitespace-nowrap font-medium">
+                      <td className="px-3 py-4 text-slate-600 whitespace-nowrap font-medium">
                         {r.department_name || "—"}
                       </td>
                     )}
-                    <td className="px-5 py-4 font-medium text-slate-900 whitespace-nowrap">
+                    <td className="px-3 py-4 font-medium text-slate-900 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-[#005a3c]" />
                         <span className="font-semibold">{formatIsoDateVN(r.start_date)}</span>
@@ -415,27 +451,41 @@ export default async function LeaveListPage({
                         )}
                       </p>
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <span className="font-bold text-slate-900 text-sm">
                         {r.duration_days}
                       </span>{" "}
                       ngày
                     </td>
                     <td
-                      className="px-5 py-4 text-slate-600 font-medium"
+                      className="px-3 py-4 text-slate-600 font-medium"
                       title={r.reason || ""}
                     >
-                      <div className="max-w-[12rem] truncate sm:max-w-xs">{r.reason || "—"}</div>
+                      <div className="min-w-[10rem] max-w-[15rem] whitespace-normal break-words line-clamp-2">{r.reason || "—"}</div>
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <LeaveStatusBadge status={r.status} />
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap sticky right-0 z-10 bg-white shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)] group-hover:bg-slate-50">
                       <div className="flex items-center justify-end gap-2">
                         {r.status === "WAITING_FOR_DOC" &&
                           r.employee_id === user.id && (
                             <LeaveDocumentDialog requestId={r.id} />
                           )}
+                        {canQuickApprove(r) && (
+                        <>
+                          <QuickApproveButton
+                            requestType="LEAVE"
+                            requestId={r.id}
+                            employeeName={r.employee_name}
+                          />
+                          <QuickRejectButton
+                            requestType="LEAVE"
+                            requestId={r.id}
+                            employeeName={r.employee_name}
+                          />
+                        </>
+                        )}
                         <Link
                           href={`/leave/${r.id}`}
                           className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#005a3c] transition-colors hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"

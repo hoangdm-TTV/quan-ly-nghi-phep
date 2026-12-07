@@ -1,5 +1,5 @@
 import { query } from "@/lib/db/pool";
-import { SafeUser } from "@/lib/types/user";
+import { SafeUser, UserRole } from "@/lib/types/user";
 import {
   canApproveOutOfficeRequests,
   canConfirmOutOfficeReturns,
@@ -29,6 +29,9 @@ export interface OutOfficeDetail {
   approver_id: string | null;
   approver_name: string | null;
   rejection_reason: string | null;
+  /** Chỉ có ở danh sách theo phạm vi: vai trò hệ thống và quản lý trực tiếp của người nộp. */
+  applicant_role?: UserRole;
+  applicant_manager_id?: string | null;
   created_at: Date;
   updated_at: Date;
   actual_return_at?: string | null;
@@ -518,6 +521,8 @@ export async function getScopedOutOfficeRequests(
       oo.approver_id,
       app.full_name AS approver_name,
       oo.rejection_reason,
+      u.role AS applicant_role,
+      u.manager_id AS applicant_manager_id,
       oo.created_at,
       oo.updated_at,
       TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,

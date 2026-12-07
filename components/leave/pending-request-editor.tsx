@@ -8,6 +8,7 @@ import {
   updatePendingLeaveRequestAction,
 } from "@/lib/leave/actions";
 import DateInput from "@/components/shared/date-input";
+import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 /**
  * - PENDING: đơn mới đang chờ duyệt — sửa hoặc huỷ (xoá) đơn.
@@ -209,24 +210,25 @@ export default function PendingLeaveEditor({
         </form>
       )}
       {mode !== "REVISE" && (
-        <form
-          action={cancelAction}
-          onSubmit={(event) => {
-            const message = isRevisionPending
-              ? "Bản cập nhật sẽ bị huỷ và đơn trở lại như bản đã duyệt trước đó. Tiếp tục?"
-              : "Đơn sẽ bị xóa vĩnh viễn và không thể khôi phục. Bạn có chắc muốn hủy?";
-            if (!window.confirm(message)) event.preventDefault();
-          }}
-        >
+        <form action={cancelAction}>
           <input type="hidden" name="requestId" value={request.id} />
           {cancelState.error && (
             <p className="mb-2 text-xs text-rose-700">{cancelState.error}</p>
           )}
-          <button className="min-h-11 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 sm:min-h-0">
+          <ConfirmSubmitButton
+            className="min-h-11 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 sm:min-h-0"
+            title={isRevisionPending ? "Huỷ bản cập nhật?" : "Hủy đơn nghỉ phép?"}
+            message={
+              isRevisionPending
+                ? "Bản cập nhật sẽ bị huỷ và đơn trở lại như bản đã duyệt trước đó."
+                : "Đơn sẽ bị xóa vĩnh viễn và không thể khôi phục."
+            }
+            confirmLabel={isRevisionPending ? "Huỷ cập nhật" : "Hủy đơn"}
+          >
             {isRevisionPending
               ? "Huỷ cập nhật, giữ bản đã duyệt"
               : "Hủy đơn nghỉ phép"}
-          </button>
+          </ConfirmSubmitButton>
         </form>
       )}
     </section>

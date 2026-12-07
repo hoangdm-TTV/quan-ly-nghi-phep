@@ -119,7 +119,7 @@ Cách tính số ngày nghỉ:
 
 | Trường hợp | Người duyệt |
 | --- | --- |
-| Đơn tối đa 1 ngày và tổng nghỉ tháng không vượt 1 ngày | Quản lý trực tiếp duyệt một lần; trong nhánh dự phòng được hệ thống cho phép, Giám đốc có thể duyệt trực tiếp. |
+| Đơn tối đa 1 ngày và tổng nghỉ tháng không vượt 1 ngày | Quản lý trực tiếp duyệt một lần. Giám đốc cũng có thể duyệt thẳng (duyệt đè Quản lý). |
 | Đơn trên 1 ngày hoặc làm tổng nghỉ tháng vượt 1 ngày | Quản lý trực tiếp duyệt trước, sau đó Giám đốc duyệt lần cuối. Giám đốc cũng có thể duyệt thẳng mà không cần chờ Quản lý. |
 | Đơn của Giám đốc | Người được gán làm quản lý trực tiếp của Giám đốc duyệt một lần. |
 
@@ -265,6 +265,8 @@ Dùng Phần A và Phần B, cộng thêm:
 
 - Chờ Quản lý duyệt trước, rồi duyệt lần cuối khi đơn ở trạng thái **Chờ Giám đốc duyệt**.
 - Duyệt thẳng khi đơn còn **Chờ duyệt**; đơn sẽ bỏ qua bước Quản lý.
+
+**Duyệt đè Quản lý với mọi đơn nghỉ phép:** Giám đốc duyệt hoặc từ chối thẳng được **mọi** đơn nghỉ phép đang **Chờ duyệt** của nhân viên, kể cả đơn 1 ngày hoặc nửa ngày vốn chỉ cần Quản lý. Duyệt xong là đơn hoàn tất, Quản lý không cần duyệt nữa. Các đơn không cần Giám đốc **không** hiện trong hàng chờ duyệt của Giám đốc: mở từ **Nghỉ phép → Toàn bộ đơn công ty** (lọc **Chờ duyệt**) hoặc từ thông báo "để biết", rồi bấm duyệt ở trang chi tiết.
 
 **Duyệt đơn ra ngoài:** tại **Ra ngoài → Duyệt đơn ra ngoài**, Giám đốc có thể xem và duyệt hoặc từ chối mọi đơn đang chờ của nhân viên, kể cả đơn được gán cho Quản lý trực tiếp. Giám đốc không thể tự duyệt đơn của mình.
 

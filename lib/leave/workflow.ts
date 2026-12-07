@@ -23,7 +23,8 @@ export interface WorkflowEvaluation {
 
 /**
  * Các đơn cần Giám đốc theo quy tắc ngày nghỉ hoặc tổng tháng: Manager có thể
- * duyệt cấp 1 rồi chuyển Giám đốc; Giám đốc cũng có thể duyệt trực tiếp PENDING.
+ * duyệt cấp 1 rồi chuyển Giám đốc. Giám đốc duyệt trực tiếp được mọi đơn PENDING
+ * của nhân viên (kể cả đơn không cần Giám đốc), đơn hoàn tất ngay.
  * Đơn của chính Giám đốc do manager_id duyệt một lần.
  */
 export function evaluateLeaveApproval(
@@ -81,11 +82,9 @@ export function evaluateLeaveApproval(
     };
   }
 
-  if (
-    approver.role === "DIRECTOR" &&
-    applicant.role !== "DIRECTOR" &&
-    requiresDirectorApproval
-  ) {
+  // Giám đốc được duyệt đè Trưởng phòng với mọi đơn đang chờ duyệt (kể cả đơn
+  // từ 1 ngày trở xuống); duyệt xong là hoàn tất luôn.
+  if (approver.role === "DIRECTOR" && applicant.role !== "DIRECTOR") {
     return {
       allowed: true,
       nextStatus: "WAITING_FOR_DOC",

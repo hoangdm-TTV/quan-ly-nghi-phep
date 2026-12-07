@@ -9,6 +9,7 @@ import {
 } from "@/lib/out-office/actions";
 import type { OutOfficeReasonType } from "@/lib/out-office/workflow";
 import DateInput from "@/components/shared/date-input";
+import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 function SaveButton() {
   const { pending } = useFormStatus();
@@ -134,24 +135,19 @@ export default function PendingOutOfficeEditor({
           <SaveButton />
         </div>
       </form>
-      <form
-        action={cancelAction}
-        onSubmit={(event) => {
-          if (
-            !window.confirm(
-              "Đơn sẽ bị xóa vĩnh viễn và không thể khôi phục. Bạn có chắc muốn hủy?",
-            )
-          )
-            event.preventDefault();
-        }}
-      >
+      <form action={cancelAction}>
         <input type="hidden" name="requestId" value={request.id} />
         {cancelState.error && (
           <p className="mb-2 text-xs text-rose-700">{cancelState.error}</p>
         )}
-        <button className="min-h-11 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 sm:min-h-0">
+        <ConfirmSubmitButton
+          className="min-h-11 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 sm:min-h-0"
+          title="Hủy đơn ra ngoài?"
+          message="Đơn sẽ bị xóa vĩnh viễn và không thể khôi phục."
+          confirmLabel="Hủy đơn"
+        >
           Hủy đơn ra ngoài
-        </button>
+        </ConfirmSubmitButton>
       </form>
     </section>
   );

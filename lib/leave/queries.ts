@@ -1,5 +1,5 @@
 import { query } from "@/lib/db/pool";
-import { SafeUser } from "@/lib/types/user";
+import { SafeUser, UserRole } from "@/lib/types/user";
 import { canSubmitPersonalRequests } from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { LeaveStatus, ApprovalAction } from "./workflow";
@@ -29,6 +29,9 @@ export interface LeaveRequestDetail {
   rejection_reason: string | null;
   /** Đơn đã hoàn tất đang được cập nhật và chờ duyệt lại. */
   is_revision: boolean;
+  /** Vai trò hệ thống thật của người nộp (employee_role là chức danh hiển thị). */
+  applicant_role: UserRole;
+  applicant_manager_id: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -78,6 +81,8 @@ export async function getVisibleLeaveRequests(
       app.full_name AS approver_name,
       lr.rejection_reason,
       (lr.approved_snapshot IS NOT NULL) AS is_revision,
+      u.role AS applicant_role,
+      u.manager_id AS applicant_manager_id,
       lr.created_at,
       lr.updated_at
     FROM leave_requests lr
@@ -139,6 +144,8 @@ export async function getLeaveRequestById(
       app.full_name AS approver_name,
       lr.rejection_reason,
       (lr.approved_snapshot IS NOT NULL) AS is_revision,
+      u.role AS applicant_role,
+      u.manager_id AS applicant_manager_id,
       lr.created_at,
       lr.updated_at
     FROM leave_requests lr
@@ -258,6 +265,8 @@ export async function getPendingLeaveRequestsForApprover(
       app.full_name AS approver_name,
       lr.rejection_reason,
       (lr.approved_snapshot IS NOT NULL) AS is_revision,
+      u.role AS applicant_role,
+      u.manager_id AS applicant_manager_id,
       lr.created_at,
       lr.updated_at
     FROM leave_requests lr
@@ -414,6 +423,8 @@ export async function getScopedLeaveRequests(
       app.full_name AS approver_name,
       lr.rejection_reason,
       (lr.approved_snapshot IS NOT NULL) AS is_revision,
+      u.role AS applicant_role,
+      u.manager_id AS applicant_manager_id,
       lr.created_at,
       lr.updated_at
     FROM leave_requests lr

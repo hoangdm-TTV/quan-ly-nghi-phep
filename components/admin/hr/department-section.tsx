@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin/actions";
 import type { HrDepartment } from "@/lib/admin/queries";
 import Feedback from "@/components/admin/hr/feedback";
+import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 export function DepartmentForm() {
   const [state, action] = useFormState(createDepartmentAction, {});
@@ -54,16 +55,16 @@ export function DepartmentRow({ department }: { department: HrDepartment }) {
             <Feedback state={editState} />
           </div>
         </form>
-        <form
-          action={deleteAction}
-          onSubmit={(e) => {
-            if (!window.confirm("Xóa phòng ban này?")) e.preventDefault();
-          }}
-        >
+        <form action={deleteAction}>
           <input type="hidden" name="id" value={department.id} />
-          <button className="min-h-11 rounded border border-rose-300 px-3 py-2 text-sm text-rose-700 sm:min-h-0">
+          <ConfirmSubmitButton
+            className="min-h-11 rounded border border-rose-300 px-3 py-2 text-sm text-rose-700 sm:min-h-0"
+            title={`Xóa phòng ban "${department.name}"?`}
+            message="Chỉ xóa được khi phòng ban chưa được sử dụng."
+            confirmLabel="Xóa phòng ban"
+          >
             Xóa nếu chưa được sử dụng
-          </button>
+          </ConfirmSubmitButton>
           <Feedback state={deleteState} />
         </form>
       </div>

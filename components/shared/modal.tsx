@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 
@@ -73,7 +74,7 @@ export default function Modal({
   const showDefaultHeader = !header && title !== undefined;
   const titleId = labelledBy ?? (showDefaultHeader ? generatedTitleId : undefined);
 
-  return (
+  const dialog = (
     <div
       className={twMerge(
         "fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4",
@@ -136,4 +137,10 @@ export default function Modal({
       </div>
     </div>
   );
+
+  // Render ra body để không bị các lớp xếp chồng của phần tử cha (vd: cột
+  // Thao tác dính trong bảng) che mất. Sự kiện React vẫn đi theo cây component.
+  return typeof document === "undefined"
+    ? dialog
+    : createPortal(dialog, document.body);
 }

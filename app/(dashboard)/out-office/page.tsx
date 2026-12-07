@@ -7,6 +7,7 @@ import {
 import {
   canSubmitPersonalRequests,
   canApproveWorkflowRequests,
+  canApproveOutOfficeRequests,
   canViewRequestScope,
 } from "@/lib/auth/roles";
 import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
@@ -33,6 +34,11 @@ import {
   Download,
 } from "lucide-react";
 import { formatIsoDateVN } from "@/lib/date-time";
+import type { OutOfficeDetail } from "@/lib/out-office/queries";
+import { evaluateOutOfficeApproval } from "@/lib/out-office/workflow";
+import type { SafeUser } from "@/lib/types/user";
+import QuickApproveButton from "@/components/requests/quick-approve-button";
+import QuickRejectButton from "@/components/requests/quick-reject-button";
 
 export const metadata = {
   title: "Đơn ra ngoài | Tri Thức Việt",
@@ -126,6 +132,23 @@ export default async function OutOfficeListPage({
 
   const hasNextPage = requests.length > pageSize;
   requests = requests.slice(0, pageSize);
+
+  // Hiện nút "Duyệt" khi người xem được duyệt đơn này theo đúng quy tắc của
+  // trang chi tiết; server vẫn kiểm tra lại khi bấm duyệt.
+  const canQuickApprove = (r: OutOfficeDetail) =>
+    activeTab === "scope" &&
+    canApproveOutOfficeRequests(user.role) &&
+    r.status === "PENDING" &&
+    Boolean(r.applicant_role) &&
+    evaluateOutOfficeApproval(
+      user,
+      {
+        id: r.employee_id,
+        role: r.applicant_role,
+        manager_id: r.applicant_manager_id ?? null,
+      } as SafeUser,
+      r.status,
+    ).allowed;
 
   const buildTabUrl = (tab: string) => {
     const params = new URLSearchParams();
@@ -324,7 +347,21 @@ export default async function OutOfficeListPage({
                 )}
                 {r.reason || "—"}
               </p>
-              <div className="mt-3 flex justify-end">
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                {canQuickApprove(r) && (
+                <>
+                  <QuickApproveButton
+                    requestType="OUT_OFFICE"
+                    requestId={r.id}
+                    employeeName={r.employee_name}
+                  />
+                  <QuickRejectButton
+                    requestType="OUT_OFFICE"
+                    requestId={r.id}
+                    employeeName={r.employee_name}
+                  />
+                </>
+                )}
                 <Link
                   href={`/out-office/${r.id}`}
                   className="inline-flex min-h-11 items-center rounded-lg bg-emerald-50 px-4 text-sm font-bold text-[#005a3c] transition-all hover:bg-[#005a3c] hover:text-white"
@@ -371,16 +408,16 @@ export default async function OutOfficeListPage({
               <thead className="bg-slate-50/90 text-slate-700 font-bold uppercase text-[11px] tracking-wider">
                 <tr>
                   {activeTab === "scope" && (
-                    <th className="px-5 py-3.5">Nhân viên</th>
+                    <th className="px-3 py-3.5">Nhân viên</th>
                   )}
                   {activeTab === "scope" && (
-                    <th className="px-5 py-3.5">Phòng ban</th>
+                    <th className="px-3 py-3.5">Phòng ban</th>
                   )}
-                  <th className="px-5 py-3.5">Ngày ra ngoài</th>
-                  <th className="px-5 py-3.5">Khung giờ</th>
-                  <th className="px-5 py-3.5">Loại / lý do</th>
-                  <th className="px-5 py-3.5">Trạng thái</th>
-                  <th className="px-5 py-3.5 text-right">Thao tác</th>
+                  <th className="px-3 py-3.5">Ngày ra ngoài</th>
+                  <th className="px-3 py-3.5">Khung giờ</th>
+                  <th className="px-3 py-3.5">Loại / lý do</th>
+                  <th className="px-3 py-3.5">Trạng thái</th>
+                  <th className="px-3 py-3.5 text-right sticky right-0 z-10 bg-slate-50 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -389,25 +426,25 @@ export default async function OutOfficeListPage({
                     key={r.id}
                     href={`/out-office/${r.id}`}
                     label={`Mở chi tiết đơn ra ngoài của ${r.employee_name || user.full_name}`}
-                    className="hover:bg-slate-50/80 transition-colors"
+                    className="group hover:bg-slate-50/80 transition-colors"
                   >
                     {activeTab === "scope" && (
-                      <td className="px-5 py-4 font-bold text-slate-900 whitespace-nowrap">
+                      <td className="px-3 py-4 font-bold text-slate-900 whitespace-nowrap">
                         {r.employee_name}
                       </td>
                     )}
                     {activeTab === "scope" && (
-                      <td className="px-5 py-4 text-slate-600 whitespace-nowrap font-medium">
+                      <td className="px-3 py-4 text-slate-600 whitespace-nowrap font-medium">
                         {r.department_name || "—"}
                       </td>
                     )}
-                    <td className="px-5 py-4 font-semibold text-slate-900 whitespace-nowrap">
+                    <td className="px-3 py-4 font-semibold text-slate-900 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-[#005a3c]" />
                         <span>{formatIsoDateVN(r.request_date)}</span>
                       </div>
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap font-medium text-slate-800">
+                    <td className="px-3 py-4 whitespace-nowrap font-medium text-slate-800">
                       <div className="flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
                         <span>
@@ -416,24 +453,41 @@ export default async function OutOfficeListPage({
                       </div>
                     </td>
                     <td
-                      className="px-5 py-4 text-slate-600 font-medium"
+                      className="px-3 py-4 text-slate-600 font-medium"
                       title={r.reason || ""}
                     >
-                      <span className="flex max-w-[12rem] items-center gap-1 sm:max-w-xs">
-                        <Briefcase className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span className="shrink-0 font-semibold text-slate-700">
-                          {r.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : r.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : r.reason_type === "WORK"
-                            ? "Việc công"
-                            : "Việc riêng"}
-                          :
+                      <span className="flex min-w-[10rem] max-w-[15rem] items-start gap-1">
+                        <Briefcase className="mt-1 w-3 h-3 text-slate-400 shrink-0" />
+                        <span className="min-w-0 whitespace-normal break-words line-clamp-2">
+                          <span className="font-semibold text-slate-700">
+                            {r.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : r.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : r.reason_type === "WORK"
+                              ? "Việc công"
+                              : "Việc riêng"}
+                            :
+                          </span>{" "}
+                          {r.reason || "—"}
                         </span>
-                        <span className="min-w-0 truncate">{r.reason || "—"}</span>
                       </span>
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <OutOfficeStatusBadge status={r.status} requestKind={r.request_kind} />
                     </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                    <td className="px-3 py-4 text-right whitespace-nowrap sticky right-0 z-10 bg-white shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)] group-hover:bg-slate-50">
+                      <div className="flex items-center justify-end gap-2">
+                      {canQuickApprove(r) && (
+                      <>
+                        <QuickApproveButton
+                          requestType="OUT_OFFICE"
+                          requestId={r.id}
+                          employeeName={r.employee_name}
+                        />
+                        <QuickRejectButton
+                          requestType="OUT_OFFICE"
+                          requestId={r.id}
+                          employeeName={r.employee_name}
+                        />
+                      </>
+                      )}
                       <Link
                         href={`/out-office/${r.id}`}
                         className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold text-[#005a3c] bg-emerald-50 hover:bg-[#005a3c] hover:text-white transition-all"
@@ -441,6 +495,7 @@ export default async function OutOfficeListPage({
                         Chi tiết
                         <ArrowRight className="w-3.5 h-3.5 ml-1" />
                       </Link>
+                      </div>
                     </td>
                   </ClickableRequestRow>
                 ))}

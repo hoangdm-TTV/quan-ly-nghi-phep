@@ -5,16 +5,20 @@ import { useFormState, useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { cancelCompletedLeaveRequestAction } from "@/lib/leave/actions";
 import { cancelCompletedOutOfficeRequestAction } from "@/lib/out-office/actions";
+import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <button
+    <ConfirmSubmitButton
       disabled={pending}
       className="min-h-11 rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 sm:min-h-0"
+      title="Huỷ đơn đã hoàn tất?"
+      message="Đơn chuyển sang “Đã huỷ”, người nộp nhận thông báo kèm lý do. Không thể hoàn tác trên giao diện."
+      confirmLabel="Huỷ đơn"
     >
       {pending ? "Đang huỷ..." : "Xác nhận huỷ đơn"}
-    </button>
+    </ConfirmSubmitButton>
   );
 }
 
@@ -60,10 +64,6 @@ export default function CancelCompletedRequest({
       ) : (
         <form
           action={formAction}
-          onSubmit={(event) => {
-            if (!window.confirm("Bạn chắc chắn muốn huỷ đơn đã hoàn tất này?"))
-              event.preventDefault();
-          }}
           className="space-y-3"
         >
           <input type="hidden" name="requestId" value={requestId} />

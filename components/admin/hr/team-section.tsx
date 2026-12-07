@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin/actions";
 import type { HrDepartment, HrTeam } from "@/lib/admin/queries";
 import Feedback from "@/components/admin/hr/feedback";
+import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 export function TeamForm({ departments }: { departments: HrDepartment[] }) {
   const [state, action] = useFormState(createTeamAction, {});
@@ -84,16 +85,16 @@ export function TeamRow({
           </button>
           <Feedback state={editState} />
         </form>
-        <form
-          action={deleteAction}
-          onSubmit={(e) => {
-            if (!window.confirm("Xóa team này?")) e.preventDefault();
-          }}
-        >
+        <form action={deleteAction}>
           <input type="hidden" name="id" value={team.id} />
-          <button className="min-h-11 rounded border border-rose-300 px-3 py-2 text-sm text-rose-700 sm:min-h-0">
+          <ConfirmSubmitButton
+            className="min-h-11 rounded border border-rose-300 px-3 py-2 text-sm text-rose-700 sm:min-h-0"
+            title={`Xóa team "${team.name}"?`}
+            message="Chỉ xóa được khi team chưa có nhân sự."
+            confirmLabel="Xóa team"
+          >
             Xóa nếu chưa có nhân sự
-          </button>
+          </ConfirmSubmitButton>
           <Feedback state={deleteState} />
         </form>
       </div>

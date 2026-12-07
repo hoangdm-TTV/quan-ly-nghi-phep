@@ -264,7 +264,7 @@ export default async function DashboardDetailsPage({
                     {scope !== "mine" && <td className="px-4 py-3">{row.department_name || "Chưa phân bổ"}</td>}
                     <td className="whitespace-nowrap px-4 py-3">{formatIsoDateRangeVN(row.start_date, row.end_date)}</td>
                     <td className="px-4 py-3">{row.duration_days} ngày</td>
-                    <td className="px-4 py-3" title={row.reason || ""}><div className="max-w-[12rem] truncate sm:max-w-xs">{row.reason || "—"}</div></td>
+                    <td className="px-4 py-3" title={row.reason || ""}><div className="min-w-[10rem] max-w-[18rem] whitespace-normal break-words line-clamp-2">{row.reason || "—"}</div></td>
                     <td className="px-4 py-3"><LeaveStatusBadge status={row.status} /></td>
                     <td className="px-4 py-3"><Link href={`/leave/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                   </tr>
@@ -350,7 +350,7 @@ export default async function DashboardDetailsPage({
                   <td className="whitespace-nowrap px-4 py-3">{row.start_time}–{row.end_time}</td>
                   {(lateReturn || actualTracking) && <td className="whitespace-nowrap px-4 py-3">{row.actual_return_at || "—"}</td>}
                   {actualTracking && <td className="whitespace-nowrap px-4 py-3">{Number(row.return_delta_minutes || 0) > 0 ? <span className="font-semibold text-rose-700">Muộn {Math.floor(Number(row.return_delta_minutes) / 60) ? `${Math.floor(Number(row.return_delta_minutes) / 60)} giờ ` : ""}{Number(row.return_delta_minutes) % 60} phút</span> : <span className="font-semibold text-emerald-800">Đúng/trước giờ</span>}</td>}
-                  <td className="px-4 py-3" title={row.reason || ""}><div className="max-w-[12rem] truncate sm:max-w-xs">{row.reason || "—"}</div></td>
+                  <td className="px-4 py-3" title={row.reason || ""}><div className="min-w-[10rem] max-w-[18rem] whitespace-normal break-words line-clamp-2">{row.reason || "—"}</div></td>
                   {actualTracking && <td className="max-w-sm px-4 py-3 text-xs text-slate-600">{row.return_document_file_name || "Không có tệp đính kèm"}</td>}
                   <td className="px-4 py-3"><OutOfficeStatusBadge status={row.status} /></td>
                   <td className="px-4 py-3"><Link href={`/out-office/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
