@@ -18,6 +18,11 @@ export const dynamic = "force-dynamic";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+const APPROVER_SLOTS = [
+  { role: "LEAD", title: "Trưởng phòng" },
+  { role: "DIRECTOR", title: "Giám đốc" },
+] as const;
+
 function formatDay(value: string) {
   const [year, month, day] = value.split("-");
   return `${day}/${month}/${year}`;
@@ -49,6 +54,8 @@ export default async function LeaveFormPage({
     signatures.APPLICANT?.signed_at || request.created_at,
   );
   const duration = String(request.duration_days).replace(".", ",");
+  // Mỗi cấp đã duyệt có một dấu riêng, theo thứ tự Trưởng phòng → Giám đốc
+  const approverSlots = APPROVER_SLOTS.filter((slot) => signatures[slot.role]);
 
   const status =
     request.status === "COMPLETED" || request.status === "WAITING_FOR_DOC"
@@ -120,9 +127,21 @@ export default async function LeaveFormPage({
         {signedDate.year}
       </p>
 
-      <section className="mt-3 flex items-start gap-4 break-inside-avoid">
-        {/* Tờ đơn chỉ có chữ ký người làm đơn, nằm bên phải như mẫu giấy. */}
-        <div className="flex-1" aria-hidden />
+      <section className="mt-3 grid grid-cols-2 items-center gap-4 break-inside-avoid">
+        {/* Cột trái: dấu duyệt từng cấp xếp trên – dưới; cột phải: người làm đơn. */}
+        <div className="flex flex-col gap-6">
+          {approverSlots.length > 0 ? (
+            approverSlots.map((slot) => (
+              <SignatureBlock
+                key={slot.role}
+                title={slot.title}
+                signature={signatures[slot.role]}
+              />
+            ))
+          ) : (
+            <SignatureBlock title="Trưởng phòng" />
+          )}
+        </div>
         <SignatureBlock
           title="Người làm đơn"
           signature={signatures.APPLICANT}
