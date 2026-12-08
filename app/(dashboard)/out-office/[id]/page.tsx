@@ -22,6 +22,8 @@ import {
   getRequestCancellation,
 } from "@/lib/requests/cancel-completed";
 import { formatDateTimeVN, formatIsoDateVN } from "@/lib/date-time";
+import TimeDeviationBadge from "@/components/out-office/time-deviation-badge";
+import { formatMinutesVN } from "@/lib/out-office/time-deviation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -105,6 +107,8 @@ export default async function OutOfficeDetailPage({
                 {request.departure_confirmer_name
                   ? ` · ${request.departure_confirmer_name}`
                   : ""}
+                {" "}
+                <TimeDeviationBadge prefix="Ra" minutes={request.departure_delta_minutes} />
               </p>
             )}
             <Link
@@ -199,6 +203,21 @@ export default async function OutOfficeDetailPage({
                   ? "Thời điểm Kế toán xác nhận:"
                   : "Thời điểm nộp giấy / giờ về được ghi nhận:"}{" "}
                 {formatIsoDateVN(request.actual_return_at)}
+                {hasReturnConfirmation && (
+                  <>
+                    {" "}
+                    <TimeDeviationBadge prefix="Về" minutes={request.return_delta_minutes} />
+                  </>
+                )}
+              </p>
+            )}
+            {hasReturnConfirmation && (
+              <p className="text-xs font-semibold text-slate-700">
+                Kế toán chốt thời gian thực tế:{" "}
+                {request.actual_duration_minutes !== null &&
+                request.actual_duration_minutes !== undefined
+                  ? formatMinutesVN(request.actual_duration_minutes)
+                  : "— (thiếu giờ Bảo vệ xác nhận ra)"}
               </p>
             )}
             {request.return_document_file_name && (

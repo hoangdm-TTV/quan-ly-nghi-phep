@@ -78,9 +78,16 @@ export default function PersonalActivity({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {activities.map((item) => (
-                <tr key={`${item.type}-${item.id}`}>
+                <tr
+                  key={`${item.type}-${item.id}`}
+                  className="relative cursor-pointer transition-colors hover:bg-slate-50"
+                >
                   <td className="px-3 py-3 font-semibold text-slate-800">
-                    <Link href={item.link} className="hover:underline">
+                    {/* Lớp phủ after: phủ cả hàng → bấm chỗ nào trong hàng cũng mở đơn */}
+                    <Link
+                      href={item.link}
+                      className="rounded-sm after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-emerald-600"
+                    >
                       {item.type === "LEAVE" ? "Nghỉ phép" : "Ra ngoài"}
                     </Link>
                   </td>

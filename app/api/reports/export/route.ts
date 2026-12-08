@@ -16,6 +16,21 @@ function csvCell(value: unknown) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
+/** "YYYY-MM-DD HH:MI" → "HH:MI". */
+function timeOf(value?: string | null) {
+  return value ? value.slice(11, 16) : "";
+}
+
+/**
+ * "YYYY-MM-DD" → "DD/MM/YYYY" dạng chữ. Thêm ký tự tab ở đầu để Excel không tự
+ * đổi thành ngày theo định dạng tháng/ngày của máy (12/8 thay vì 8/12).
+ */
+function textDateVN(value?: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return value ?? "";
+  const [y, m, d] = value.split("-");
+  return `\t${d}/${m}/${y}`;
+}
+
 function validDate(value: string | null) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -72,9 +87,14 @@ export async function GET(request: NextRequest) {
           "Team",
           "Loại khai báo",
           "Ngày",
-          "Từ giờ",
-          "Đến giờ",
-          "Số giờ",
+          "Từ giờ (ĐK)",
+          "Đến giờ (ĐK)",
+          "Số giờ (ĐK)",
+          "Giờ ra thực tế (Bảo vệ)",
+          "Giờ về thực tế (Kế toán)",
+          "Số giờ thực tế (Kế toán chốt)",
+          "Lệch giờ ra (phút, + trễ / - sớm)",
+          "Lệch giờ về (phút, + trễ / - sớm)",
           "Mục đích",
           "Trạng thái",
           "Lý do",
@@ -106,8 +126,8 @@ export async function GET(request: NextRequest) {
       r.employee_email,
       r.department_name,
       r.team_name,
-      r.start_date,
-      r.end_date,
+      textDateVN(r.start_date),
+      textDateVN(r.end_date),
       r.start_day_part === "MORNING" ? "Buổi sáng" : "Buổi chiều",
       r.end_day_part === "MORNING" ? "Buổi sáng" : "Buổi chiều",
       r.duration_days,
@@ -145,10 +165,17 @@ export async function GET(request: NextRequest) {
         : r.request_kind === "EARLY_DEPARTURE"
           ? "Về sớm"
           : "Ra ngoài",
-      r.request_date,
+      textDateVN(r.request_date),
       r.start_time,
       r.end_time,
       r.estimated_hours,
+      timeOf(r.actual_departure_at),
+      timeOf(r.actual_return_at),
+      r.actual_duration_minutes == null
+        ? ""
+        : Math.round((Number(r.actual_duration_minutes) / 60) * 100) / 100,
+      r.departure_delta_minutes ?? "",
+      r.request_kind === "OUTING" ? (r.return_delta_minutes ?? "") : "",
       r.request_kind === "OUTING" ? r.reason_type : "",
       r.status,
       r.reason,

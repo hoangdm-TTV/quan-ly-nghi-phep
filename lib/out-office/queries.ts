@@ -9,6 +9,7 @@ import {
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { canAccessUserData } from "@/lib/auth/permissions";
 import { OutOfficeStatus, OutOfficeReasonType, OutOfficeRequestKind } from "./workflow";
+import { OUT_OFFICE_TIME_COLUMNS_SQL } from "./time-deviation";
 
 export interface OutOfficeDetail {
   id: string;
@@ -36,7 +37,12 @@ export interface OutOfficeDetail {
   updated_at: Date;
   actual_return_at?: string | null;
   return_document_file_name?: string | null;
-  return_delta_minutes?: number;
+  /** Lệch giờ về so với end_time (phút): > 0 trễ, < 0 sớm. */
+  return_delta_minutes?: number | null;
+  /** Lệch giờ ra so với start_time (phút): > 0 trễ, < 0 sớm. */
+  departure_delta_minutes?: number | null;
+  /** Thời gian thực tế Kế toán chốt = giờ xác nhận về − giờ xác nhận ra (phút). */
+  actual_duration_minutes?: number | null;
   actual_departure_at?: string | null;
   departure_confirmer_name?: string | null;
 }
@@ -90,7 +96,9 @@ export async function getVisibleOutOfficeRequests(
       oo.created_at,
       oo.updated_at,
       oo.return_document_file_name,
-      TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at
+      TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
+      TO_CHAR(oo.actual_departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_departure_at,
+      ${OUT_OFFICE_TIME_COLUMNS_SQL}
     FROM out_office_requests oo
     JOIN users u ON oo.employee_id = u.id
     LEFT JOIN departments d ON u.department_id = d.id
@@ -150,6 +158,7 @@ export async function getOutOfficeRequestById(
       oo.return_document_file_name,
       TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
       TO_CHAR(oo.actual_departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_departure_at,
+      ${OUT_OFFICE_TIME_COLUMNS_SQL},
       dep.full_name AS departure_confirmer_name
     FROM out_office_requests oo
     JOIN users u ON oo.employee_id = u.id
@@ -497,10 +506,6 @@ export async function getScopedOutOfficeRequests(
     conditions.push(`oo.request_date <= $${params.length}`);
   }
 
-  const trackingColumns = filter.actualTracking
-    ? `, ROUND(EXTRACT(EPOCH FROM ((oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') - (oo.request_date + oo.end_time))) / 60)::int AS return_delta_minutes`
-    : "";
-
   const sql = `
     SELECT 
       oo.id,
@@ -526,7 +531,9 @@ export async function getScopedOutOfficeRequests(
       oo.created_at,
       oo.updated_at,
       TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
-      oo.return_document_file_name${trackingColumns}
+      TO_CHAR(oo.actual_departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_departure_at,
+      oo.return_document_file_name,
+      ${OUT_OFFICE_TIME_COLUMNS_SQL}
     FROM out_office_requests oo
     JOIN users u ON oo.employee_id = u.id
     LEFT JOIN departments d ON u.department_id = d.id
