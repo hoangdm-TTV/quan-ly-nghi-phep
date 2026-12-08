@@ -68,7 +68,7 @@ export default function DashboardShell({
           onOpenSidebar={() => setSidebarOpen(true)}
         />
 
-        <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:px-8 lg:pb-8">
+        <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:px-8">
           {children}
         </main>
       </div>
