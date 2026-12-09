@@ -5,6 +5,7 @@
 - AI-02: code xong thống kê theo quyền + FAQ theo role; chờ test widget.
 
 ## Việc tiếp theo
+- HOL-01: test thêm/sửa/thêm trùng ngày lễ trên production (sau deploy).
 - OO-TIME: chạy ui-check trang chi tiết đơn ra ngoài và `/dashboard/details?type=out-office&actual=1` (375/768/1440).
 - Restart production server (`bodySizeLimit: 6mb`, `.env` AI mới); test widget AI với 7 role, nhất là STAFF/TEAM_LEAD/DIRECTOR hỏi "tuần này bao nhiêu người nghỉ".
 - Thử trên môi trường test: đăng nhập tài khoản bị khoá (S1), route `/api/notifications/reminders` (S3).
@@ -14,7 +15,8 @@
 ## Quyết định đã chốt
 - OO-TIME: Kế toán chốt = giờ Kế toán xác nhận về − giờ Bảo vệ xác nhận ra; lệch ra/về so với start/end_time chỉ để nhắc nhở; thống kê về trễ ở dashboard giữ nguyên.
 - Làm theo đợt, mỗi đợt một hội thoại; mỗi đợt chạy `npx tsc --noEmit` + `scripts/ui-check.mjs` (375/768/1440).
-- Login: kiểm tra mật khẩu trước rồi mới báo tài khoản khoá/nghỉ việc.
+- Ô mật khẩu dùng `components/ui/password-input.tsx` (có nút hiện/ẩn).
+- Thêm/sửa ngày lễ trả về `success` và tự đóng modal, không `redirect`; trùng (23505) báo "Ngày lễ này đã tồn tại".
 - Upload giấy đã bỏ với đơn mới (đơn ký điện tử → COMPLETED); chỉ còn cho đơn cũ, tối đa 5MB.
 - Nhắc duyệt dùng `manager_id` giống workflow và `push.ts`.
 - Quyền xem đơn ra ngoài dùng chung `getOutOfficeViewAccess` (trang chi tiết + trang in).
@@ -25,6 +27,7 @@
 - NT-01: TEAM_LEAD cùng `team_id` nhận thông báo khi thành viên tạo/sửa/huỷ đơn nghỉ phép & ra ngoài (`notifyTeamLeadsOf*` trong `push.ts`, type `LEAVE_TEAM`/`OUT_OFFICE_TEAM`); tạo/sửa bỏ qua nếu TEAM_LEAD là `manager_id`; nhân viên huỷ đơn chờ duyệt → lấy dữ liệu trước khi xoá, link về `/`.
 
 ## Vấn đề còn treo
+- PW-EYE chưa kiểm tra giao diện ở 375/768/1440.
 - Trang chi tiết đơn nghỉ: dòng "Quy trình duyệt" hơi chật trên mobile.
 - `buildUserDataScope` (lib/auth/data-scope.ts) không còn ai dùng.
 - Có thể xoá hẳn chức năng upload giấy (`uploadLeaveDocumentAction`, `leave-document-form/dialog`) sau khi xác nhận không còn đơn `WAITING_FOR_DOC`.

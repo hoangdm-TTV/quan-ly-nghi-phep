@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import {
   createHolidayAction,
@@ -55,6 +55,11 @@ export default function HolidayForm({
   const initialState: HolidayActionState = {};
   const [state, formAction] = useFormState(action, initialState);
   const titleId = useId();
+
+  // Lưu thành công → đóng modal; danh sách tự cập nhật nhờ revalidatePath.
+  useEffect(() => {
+    if (state.success) onCancel();
+  }, [state.success, onCancel]);
 
   const [name, setName] = useState(holiday?.name || "");
   const [startDate, setStartDate] = useState(holiday?.start_date || "");

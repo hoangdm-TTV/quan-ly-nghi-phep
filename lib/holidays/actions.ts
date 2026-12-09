@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { pool } from "@/lib/db/pool";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canManageHolidays } from "@/lib/auth/roles";
@@ -21,6 +20,12 @@ const holidaySchema = z.object({
     .refine(isRealDate, "Ngày kết thúc không hợp lệ (dd/mm/yyyy)"),
   isActive: z.string().optional(),
 });
+
+const DUPLICATE_ERROR = "Ngày lễ này đã tồn tại (trùng tên và ngày).";
+
+function isUniqueViolation(err: unknown): boolean {
+  return (err as { code?: string })?.code === "23505";
+}
 
 function isRealDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -69,12 +74,13 @@ export async function createHolidayAction(
       [name, startDate, endDate, isActive === "true"],
     );
   } catch (err: any) {
+    if (isUniqueViolation(err)) return { error: DUPLICATE_ERROR };
     console.error("[Create Holiday Error]", err.message);
     return { error: "Không thể tạo ngày lễ lúc này. Vui lòng thử lại sau." };
   }
 
   revalidatePath("/holidays");
-  redirect("/holidays");
+  return { success: true };
 }
 
 export async function updateHolidayAction(
@@ -119,6 +125,7 @@ export async function updateHolidayAction(
       return { error: "Không tìm thấy ngày lễ cần cập nhật." };
     }
   } catch (err: any) {
+    if (isUniqueViolation(err)) return { error: DUPLICATE_ERROR };
     console.error("[Update Holiday Error]", err.message);
     return {
       error: "Không thể cập nhật ngày lễ lúc này. Vui lòng thử lại sau.",
@@ -126,7 +133,7 @@ export async function updateHolidayAction(
   }
 
   revalidatePath("/holidays");
-  redirect("/holidays");
+  return { success: true };
 }
 
 export async function deleteHolidayAction(
