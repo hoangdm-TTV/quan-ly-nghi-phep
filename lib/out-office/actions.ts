@@ -25,6 +25,7 @@ import {
   notifyOutOfficeLateArrival,
   notifyOutOfficeSecurityOfApprovedRequest,
   notifyOutOfficeAccountantsOfReturnConfirmation,
+  notifyOutOfficeAccountantsOfReturnPhoto,
   notifyOutOfficeApprovers,
   notifyOutOfficeRequester,
   notifyRequestCancelled,
@@ -35,6 +36,14 @@ import {
   cancelCompletedInputSchema,
   cancelCompletedRequest,
 } from "@/lib/requests/cancel-completed";
+import { isUuid } from "@/lib/validation/uuid";
+import {
+  detectReturnPhotoType,
+  getReturnPhotoWarning,
+  MAX_RETURN_PHOTO_SIZE,
+  minutesBetweenDates,
+  readPhotoTakenAt,
+} from "./return-photo";
 import {
   recordRequestSignature,
   refreshApplicantSignature,
@@ -548,6 +557,7 @@ export async function confirmOutOfficeReturnAction(
       `UPDATE out_office_requests
           SET status = 'COMPLETED',
               actual_return_at = NOW(),
+              return_method = 'ACCOUNTANT',
               updated_at = NOW()
         WHERE id = $1 AND status = 'APPROVED'`,
       [requestId],
@@ -582,6 +592,126 @@ export async function confirmOutOfficeReturnAction(
   revalidatePath("/");
   await notifyOutOfficeRequester(requestId, "COMPLETED").catch((error) =>
     console.error("[Out Office Requester Push Error]", error),
+  );
+  return { success: true };
+}
+
+/**
+ * Server Action: Nhân viên tự xác nhận đã về bằng ảnh Timemark.
+ * Giờ về = giờ máy chủ lúc nhận ảnh; giờ chụp EXIF chỉ để tham khảo.
+ * Tải xong đơn tự hoàn tất và báo Kế toán.
+ */
+export async function confirmReturnByPhotoAction(
+  _prevState: OutOfficeActionState | null,
+  formData: FormData,
+): Promise<OutOfficeActionState> {
+  const currentUser = await requireAuth();
+  const requestId = formData.get("requestId");
+  if (typeof requestId !== "string" || !isUuid(requestId)) {
+    return { error: "Mã đơn không hợp lệ." };
+  }
+  const fileValue = formData.get("photo");
+  if (!fileValue || typeof fileValue === "string") {
+    return { error: "Vui lòng chọn ảnh Timemark." };
+  }
+  const file = fileValue as File;
+  if (file.size <= 0 || file.size > MAX_RETURN_PHOTO_SIZE) {
+    return { error: "Ảnh phải có dung lượng từ 1 byte đến 5MB." };
+  }
+  let photoBytes: Buffer;
+  try {
+    photoBytes = Buffer.from(await file.arrayBuffer());
+  } catch {
+    return { error: "Không đọc được ảnh. Vui lòng thử lại." };
+  }
+  const photoType = detectReturnPhotoType(photoBytes);
+  if (!photoType) {
+    return { error: "Chỉ nhận ảnh JPEG hoặc PNG." };
+  }
+  const takenAt = await readPhotoTakenAt(photoBytes);
+
+  let warning: string | null = null;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const requestResult = await client.query<{
+      employee_id: string;
+      status: OutOfficeStatus;
+      request_kind: string;
+      actual_departure_at: Date | null;
+    }>(
+      `SELECT employee_id, status, request_kind, actual_departure_at
+         FROM out_office_requests
+        WHERE id = $1
+        FOR UPDATE`,
+      [requestId],
+    );
+    const request = requestResult.rows[0];
+    if (!request) {
+      await client.query("ROLLBACK");
+      return { error: "Không tìm thấy đơn xin ra ngoài." };
+    }
+    if (request.employee_id !== currentUser.id) {
+      await client.query("ROLLBACK");
+      return { error: "Chỉ người tạo đơn mới được tải ảnh xác nhận về." };
+    }
+    if (request.request_kind !== "OUTING" || request.status !== "APPROVED") {
+      await client.query("ROLLBACK");
+      return { error: "Đơn này không còn chờ xác nhận đã quay lại." };
+    }
+    if (!request.actual_departure_at) {
+      await client.query("ROLLBACK");
+      return { error: "Bảo vệ cần xác nhận thời điểm ra ngoài trước khi bạn tải ảnh xác nhận về." };
+    }
+    const updateResult = await client.query<{ actual_return_at: Date }>(
+      `UPDATE out_office_requests
+          SET status = 'COMPLETED',
+              actual_return_at = NOW(),
+              return_method = 'PHOTO',
+              return_photo_data = $2,
+              return_photo_type = $3,
+              return_photo_taken_at = $4,
+              updated_at = NOW()
+        WHERE id = $1 AND status = 'APPROVED'
+        RETURNING actual_return_at`,
+      [requestId, photoBytes, photoType, takenAt],
+    );
+    const returnedAt = updateResult.rows[0]?.actual_return_at;
+    if (updateResult.rowCount !== 1 || !returnedAt) {
+      await client.query("ROLLBACK");
+      return { error: "Đơn đã được xử lý. Vui lòng tải lại trang." };
+    }
+    warning = getReturnPhotoWarning({
+      hasTakenAt: Boolean(takenAt),
+      takenBeforeDeparture: Boolean(
+        takenAt && takenAt < new Date(request.actual_departure_at),
+      ),
+      gapMinutes: takenAt ? minutesBetweenDates(new Date(returnedAt), takenAt) : null,
+    });
+    await client.query(
+      `INSERT INTO approval_history
+        (request_type, request_id, approver_id, action, comment)
+       VALUES ('OUT_OFFICE', $1, $2, 'RETURN_PHOTO', $3)`,
+      [requestId, currentUser.id, warning],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {}
+    console.error("[Confirm Out Office Return Photo Error]", error);
+    return { error: "Không thể tải ảnh lúc này. Vui lòng thử lại sau." };
+  } finally {
+    client.release();
+  }
+
+  revalidatePath("/out-office");
+  revalidatePath(`/out-office/${requestId}`);
+  revalidatePath("/approvals/out-office/returns");
+  revalidatePath("/approvals/out-office");
+  revalidatePath("/");
+  await notifyOutOfficeAccountantsOfReturnPhoto(requestId, warning).catch(
+    (error) => console.error("[Out Office Return Photo Push Error]", error),
   );
   return { success: true };
 }

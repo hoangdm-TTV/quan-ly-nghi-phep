@@ -469,11 +469,7 @@ export async function notifyOutOfficeLateArrival(requestId: string): Promise<voi
 export async function notifyOutOfficeAccountantsOfReturnConfirmation(
   requestId: string,
 ): Promise<void> {
-  const result = await query<{
-    employee_id: string;
-    employee_role: string;
-    approver_id: string | null;
-  }>(
+  const result = await query<ReturnRecipientSource>(
     `SELECT oo.employee_id, u.role AS employee_role, oo.approver_id
        FROM out_office_requests oo
        JOIN users u ON u.id = oo.employee_id
@@ -484,6 +480,71 @@ export async function notifyOutOfficeAccountantsOfReturnConfirmation(
   const request = result.rows[0];
   if (!request) return;
 
+  const recipientIds = await getReturnConfirmationRecipientIds(request);
+  if (!recipientIds.length) return;
+
+  const notification = {
+    title: "Đơn ra ngoài chờ Kế toán xác nhận đã về",
+    body: "Bảo vệ đã xác nhận nhân viên bắt đầu ra ngoài; vui lòng xác nhận khi nhân viên quay lại làm việc.",
+    url: `/out-office/${requestId}`,
+  };
+  await Promise.all([
+    sendPushToUsers(recipientIds, notification),
+    createInAppNotifications(recipientIds, {
+      ...notification,
+      type: "OUT_OFFICE_RETURN_CONFIRMATION",
+    }).catch((error) => console.error("[In-App Notification Error]", error)),
+  ]);
+}
+
+/** Báo Kế toán khi nhân viên tự xác nhận về bằng ảnh Timemark (đơn đã hoàn tất). */
+export async function notifyOutOfficeAccountantsOfReturnPhoto(
+  requestId: string,
+  warning: string | null,
+): Promise<void> {
+  const result = await query<ReturnRecipientSource & { employee_name: string }>(
+    `SELECT oo.employee_id, u.role AS employee_role, oo.approver_id,
+            u.full_name AS employee_name
+       FROM out_office_requests oo
+       JOIN users u ON u.id = oo.employee_id
+      WHERE oo.id = $1 AND oo.return_method = 'PHOTO'`,
+    [requestId],
+  );
+  const request = result.rows[0];
+  if (!request) return;
+
+  const recipientIds = await getReturnConfirmationRecipientIds(request);
+  if (!recipientIds.length) return;
+
+  const notification = {
+    title: "Nhân viên đã tải ảnh xác nhận về",
+    body: warning
+      ? `${request.employee_name} đã tải ảnh Timemark. Lưu ý: ${warning}`
+      : `${request.employee_name} đã tải ảnh Timemark; đơn ra ngoài đã tự hoàn tất.`,
+    url: `/out-office/${requestId}`,
+  };
+  await Promise.all([
+    sendPushToUsers(recipientIds, notification),
+    createInAppNotifications(recipientIds, {
+      ...notification,
+      type: "OUT_OFFICE_RETURN_PHOTO",
+    }).catch((error) => console.error("[In-App Notification Error]", error)),
+  ]);
+}
+
+type ReturnRecipientSource = {
+  employee_id: string;
+  employee_role: string;
+  approver_id: string | null;
+};
+
+/**
+ * Người nhận thông báo xác nhận về: Kế toán đang hoạt động (trừ chủ đơn).
+ * Chủ đơn là Kế toán duy nhất → gửi cho người duyệt (Quản lý/Giám đốc).
+ */
+async function getReturnConfirmationRecipientIds(
+  request: ReturnRecipientSource,
+): Promise<string[]> {
   const accountants = await query<{ id: string }>(
     `SELECT id FROM users
       WHERE role = 'ACCOUNTANT'
@@ -509,20 +570,7 @@ export async function notifyOutOfficeAccountantsOfReturnConfirmation(
     );
     recipientIds = fallbackApprover.rows.map(({ id }) => id);
   }
-  if (!recipientIds.length) return;
-
-  const notification = {
-    title: "Đơn ra ngoài chờ Kế toán xác nhận đã về",
-    body: "Bảo vệ đã xác nhận nhân viên bắt đầu ra ngoài; vui lòng xác nhận khi nhân viên quay lại làm việc.",
-    url: `/out-office/${requestId}`,
-  };
-  await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, {
-      ...notification,
-      type: "OUT_OFFICE_RETURN_CONFIRMATION",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  return recipientIds;
 }
 
 /** Giám đốc đang hoạt động, trừ các id đã nhận thông báo khác hoặc là chủ đơn. */

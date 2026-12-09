@@ -28,6 +28,7 @@ type ApprovalHistoryEntry = {
     | "APPROVED_ADMIN"
     | "REJECTED"
     | "RETURN_CONFIRMED"
+    | "RETURN_PHOTO"
     | "DEPARTURE_CONFIRMED";
   comment: string | null;
   created_at: Date;
@@ -134,6 +135,8 @@ function getEventTitle(event: TimelineEvent) {
       return event.entry.approver_role === "ADMIN"
         ? "Quản trị hệ thống xác nhận nhân viên đã về"
         : "Đã xác nhận nhân viên đã về";
+    if (event.entry.action === "RETURN_PHOTO")
+      return "Nhân viên tải ảnh Timemark xác nhận đã về";
     if (event.entry.action === "DEPARTURE_CONFIRMED")
       return "Bảo vệ xác nhận nhân viên bắt đầu ra ngoài";
     if (event.entry.action === "APPROVED_ADMIN")
