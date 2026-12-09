@@ -3,6 +3,7 @@
 import { useFormState, useFormStatus } from "react-dom";
 import { loginAction, ActionState } from "@/lib/auth/actions";
 import { Mail, Lock, Loader2, ArrowRight, AlertCircle } from "lucide-react";
+import PasswordInput from "@/components/ui/password-input";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -72,17 +73,16 @@ export default function LoginForm() {
           Mật khẩu
         </label>
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <div className="absolute inset-y-0 left-0 z-10 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <Lock className="w-5 h-5" />
           </div>
-          <input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="current-password"
             required
             placeholder="••••••••"
-            className="block w-full pl-12 pr-4 py-3.5 sm:py-3 border border-slate-300 rounded-2xl sm:rounded-xl text-base sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            className="block w-full pl-12 py-3.5 sm:py-3 border border-slate-300 rounded-2xl sm:rounded-xl text-base sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
           />
         </div>
       </div>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { saveEmployeeAction } from "@/lib/admin/actions";
 import type { HrDepartment, HrTeam, HrUserRow } from "@/lib/admin/queries";
 import Feedback from "@/components/admin/hr/feedback";
+import PasswordInput from "@/components/ui/password-input";
 
 export default function EmployeeForm({
   employee,
@@ -177,9 +178,8 @@ export default function EmployeeForm({
         {employee
           ? "Đặt mật khẩu mới (để trống nếu không đổi)"
           : "Mật khẩu khởi tạo"}
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           minLength={6}
           maxLength={72}
           required={!employee}

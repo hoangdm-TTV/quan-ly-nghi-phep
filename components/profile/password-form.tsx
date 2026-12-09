@@ -2,6 +2,7 @@
 
 import { useFormState, useFormStatus } from "react-dom";
 import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import PasswordInput from "@/components/ui/password-input";
 import {
   changePasswordAction,
   ProfileActionState,
@@ -43,37 +44,40 @@ export default function PasswordForm() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="text-xs font-bold text-slate-700 sm:col-span-2">
           Mật khẩu hiện tại
-          <input
-            name="currentPassword"
-            type="password"
-            autoComplete="current-password"
-            required
-            className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
-          />
+          <div className="mt-1.5">
+            <PasswordInput
+              name="currentPassword"
+              autoComplete="current-password"
+              required
+              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
+            />
+          </div>
         </label>
         <label className="text-xs font-bold text-slate-700">
           Mật khẩu mới
-          <input
-            name="newPassword"
-            type="password"
-            autoComplete="new-password"
-            minLength={6}
-            maxLength={72}
-            required
-            className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
-          />
+          <div className="mt-1.5">
+            <PasswordInput
+              name="newPassword"
+              autoComplete="new-password"
+              minLength={6}
+              maxLength={72}
+              required
+              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
+            />
+          </div>
         </label>
         <label className="text-xs font-bold text-slate-700">
           Nhập lại mật khẩu mới
-          <input
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            minLength={6}
-            maxLength={72}
-            required
-            className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
-          />
+          <div className="mt-1.5">
+            <PasswordInput
+              name="confirmPassword"
+              autoComplete="new-password"
+              minLength={6}
+              maxLength={72}
+              required
+              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
+            />
+          </div>
         </label>
       </div>
       <p className="text-xs text-slate-500">
