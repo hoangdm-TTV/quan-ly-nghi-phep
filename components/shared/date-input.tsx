@@ -77,14 +77,15 @@ export default function DateInput({
     commit(parseVNDateToIso(masked));
   }
 
+  // Máy tính: mở lịch bằng showPicker. Điện thoại: chạm thẳng vào ô date
+  // trong suốt nên trình duyệt tự mở lịch; lỗi showPicker được bỏ qua.
   function openPicker() {
     const picker = pickerRef.current;
     if (!picker || disabled) return;
     try {
-      picker.showPicker();
+      picker.showPicker?.();
     } catch {
-      picker.focus();
-      picker.click();
+      // Bỏ qua: thao tác chạm gốc vẫn mở lịch trên thiết bị di động.
     }
   }
 
@@ -104,15 +105,14 @@ export default function DateInput({
         onChange={(event) => handleTextChange(event.target.value)}
         className={`${className} pr-10`}
       />
-      <button
-        type="button"
-        onClick={openPicker}
-        disabled={disabled}
-        aria-label="Chọn ngày trên lịch"
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-700 disabled:cursor-not-allowed"
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-center ${
+          disabled ? "text-slate-300" : "text-slate-400"
+        }`}
       >
         <CalendarDays className="h-4 w-4" />
-      </button>
+      </span>
       <input
         ref={pickerRef}
         type="date"
@@ -123,9 +123,10 @@ export default function DateInput({
         required={required}
         disabled={disabled}
         tabIndex={-1}
-        aria-hidden="true"
+        aria-label="Chọn ngày trên lịch"
+        onClick={openPicker}
         onChange={(event) => commit(event.target.value)}
-        className="pointer-events-none absolute bottom-0 right-0 h-full w-10 opacity-0"
+        className="absolute inset-y-0 right-0 h-full w-10 cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
       />
     </div>
   );
