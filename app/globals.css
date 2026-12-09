@@ -40,6 +40,38 @@ textarea {
   }
 }
 
+/* iOS Safari: ô giờ/ngày gốc có nền xám, độ rộng tối thiểu riêng (tràn khung)
+   và bị co chiều cao khi chưa có giá trị. Đưa về giống các ô nhập khác. */
+input[type="time"],
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: #fff;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+/* Ô date của DateInput là lớp trong suốt theo chiều cao khung, nên chỉ đặt cho ô giờ. */
+input[type="time"] {
+  min-height: 2.75rem;
+}
+
+input[type="time"]::-webkit-date-and-time-value,
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5em;
+}
+
+input[type="time"]:disabled,
+input[type="date"]:disabled {
+  background-color: #f1f5f9;
+  color: #64748b;
+  -webkit-text-fill-color: #64748b;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
 /* Cỡ chữ dễ đọc hơn trên màn hình Windows; chỉ các thành phần có class
    font-semibold/bold/black mới được nhấn mạnh theo chủ ý của giao diện. */
 .text-xs {
