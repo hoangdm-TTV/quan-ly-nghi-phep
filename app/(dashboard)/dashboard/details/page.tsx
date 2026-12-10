@@ -365,7 +365,7 @@ export default async function DashboardDetailsPage({
                   {scope !== "mine" && <p className="truncate font-semibold text-slate-900">{row.employee_name}</p>}
                   {scope !== "mine" && <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>}
                   <p className="mt-1 text-sm text-slate-800">{lateEarlyOnly && <span className="font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"} · </span>}<span className="whitespace-nowrap">{formatIsoDateVN(row.request_date)}</span> <span className="whitespace-nowrap text-slate-500">· {row.start_time}–{row.end_time}</span></p>
-                  {(lateReturn || actualTracking) && <p className="text-xs text-slate-600">Giờ về: {row.effective_return_at || row.actual_return_at || "—"}</p>}
+                  {(lateReturn || actualTracking) && <p className="text-xs text-slate-600">Giờ về: {formatIsoDateVN(row.effective_return_at || row.actual_return_at) || "—"}</p>}
                   {lateReturn && <p className="text-xs font-bold text-rose-700">Trễ {delayText(row.return_delta_minutes)}</p>}
                   {actualTracking && <div className="mt-1 flex flex-wrap gap-1"><TimeDeviationBadge prefix="Ra" minutes={row.departure_delta_minutes} /><TimeDeviationBadge prefix="Về" minutes={row.return_delta_minutes} /><OvertimeBadges returnDeltaMinutes={row.return_delta_minutes} countedLate={row.return_counted_late} overtimeMinutes={row.overtime_minutes} overtimeCap={row.overtime_cap_minutes} /></div>}
                   {actualTracking && <p className="text-xs font-semibold text-slate-700">Kế toán chốt: {formatActualDuration(row.actual_duration_minutes)}</p>}
@@ -407,7 +407,7 @@ export default async function DashboardDetailsPage({
                   </td>
                   {(lateReturn || actualTracking) && (
                     <td className="whitespace-nowrap px-4 py-3">
-                      <p className="tabular-nums">{row.effective_return_at || row.actual_return_at || "—"}</p>
+                      <p className="tabular-nums">{formatIsoDateVN(row.effective_return_at || row.actual_return_at) || "—"}</p>
                       {lateReturn && <p className="text-xs font-bold text-rose-700">Trễ {delayText(row.return_delta_minutes)}</p>}
                       {actualTracking && (
                         <>

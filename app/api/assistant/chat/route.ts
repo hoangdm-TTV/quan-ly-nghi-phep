@@ -167,8 +167,8 @@ export async function POST(request: Request) {
         [user.id, year],
       ),
       query<{ start_date: string; end_date: string; duration_days: string; status: string }>(
-        `SELECT TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date,
-                TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date,
+        `SELECT TO_CHAR(start_date, 'DD/MM/YYYY') AS start_date,
+                TO_CHAR(end_date, 'DD/MM/YYYY') AS end_date,
                 duration_days::text, status
            FROM leave_requests
           WHERE employee_id = $1
@@ -217,7 +217,7 @@ export async function POST(request: Request) {
       ? userMessages.slice(-3).map((message) => message.content).join(" ")
       : latestQuestion;
     const knowledgeBase = await searchInternalKnowledgeBase(retrievalQuestion, user.role);
-    const systemPrompt = `Bạn là trợ lý hướng dẫn sử dụng và tra cứu trong ứng dụng nội bộ Quản lý nghỉ phép & ra ngoài. Trả lời bằng tiếng Việt tự nhiên, trực tiếp, ngắn gọn nhưng đủ bước để người dùng hành động được.
+    const systemPrompt = `Bạn là trợ lý hướng dẫn sử dụng và tra cứu trong ứng dụng nội bộ Quản lý nghỉ phép & ra ngoài. Trả lời bằng tiếng Việt tự nhiên, trực tiếp, ngắn gọn nhưng đủ bước để người dùng hành động được. Khi nêu thời điểm, luôn viết dạng HH:mm DD/MM/YYYY (chỉ có ngày thì DD/MM/YYYY).
 
 ƯU TIÊN NGUỒN: Các đoạn bên dưới là kết quả tìm kiếm theo từ khóa trong Knowledge Base, không phải toàn bộ tài liệu. Với câu hỏi về chức năng, quy trình, quy chế và hướng dẫn, dùng các đoạn phù hợp này trước. Không được kết luận rằng tính năng/quy trình không tồn tại nếu đoạn trích có mô tả. Trả lời trực tiếp, nêu rõ tên menu, loại đơn, điều kiện, người duyệt và bước tiếp theo nếu có trong đoạn trích. Nếu không có đoạn phù hợp, nói rõ chưa tìm thấy quy định liên quan và đề nghị hỏi Admin/HR; không tự suy đoán. Khi trả lời, có thể ghi nguồn ngắn gọn bằng tên file và mục được cung cấp.
 

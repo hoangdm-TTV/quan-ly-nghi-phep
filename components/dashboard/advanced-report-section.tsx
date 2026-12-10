@@ -8,6 +8,7 @@ import type {
   DashboardStatusFilters,
 } from "@/lib/dashboard/queries";
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
+import { formatIsoDateRangeVN, formatIsoDateVN } from "@/lib/date-time";
 
 function formatNumber(value: number, digits = 0) {
   return Number(value.toFixed(digits)).toLocaleString("vi-VN");
@@ -514,7 +515,7 @@ export default function AdvancedReportSection({
                         {item.departmentName}
                       </p>
                       <p className="mt-1 whitespace-nowrap text-xs tabular-nums text-slate-600">
-                        {item.startDate} – {item.endDate}
+                        {formatIsoDateRangeVN(item.startDate, item.endDate, " – ")}
                       </p>
                     </div>
                     <p className="shrink-0 whitespace-nowrap text-right text-base font-black tabular-nums text-slate-900">
@@ -546,7 +547,7 @@ export default function AdvancedReportSection({
                         {item.departmentName}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-600">
-                        {item.startDate} – {item.endDate}
+                        {formatIsoDateRangeVN(item.startDate, item.endDate, " – ")}
                       </td>
                       <td className="px-3 py-3 text-right text-base font-black tabular-nums text-slate-900">
                         {formatNumber(item.durationDays)}
@@ -729,10 +730,10 @@ export default function AdvancedReportSection({
                       {item.employeeName}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {item.departmentName} · {item.requestDate}
+                      {item.departmentName} · {formatIsoDateVN(item.requestDate)}
                     </p>
                     <p className="mt-1 text-xs tabular-nums text-slate-600">
-                      Hẹn {item.scheduledEndTime} · Ghi nhận {item.actualReturnAt}
+                      Hẹn {item.scheduledEndTime} · Ghi nhận {formatIsoDateVN(item.actualReturnAt)}
                     </p>
                   </div>
                   <p className="shrink-0 whitespace-nowrap text-right text-sm font-black tabular-nums text-rose-700">
@@ -776,7 +777,7 @@ export default function AdvancedReportSection({
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-600">
-                      <p>{item.requestDate}</p>
+                      <p>{formatIsoDateVN(item.requestDate)}</p>
                       <p className="text-xs text-slate-500 xl:hidden">
                         Hẹn {item.scheduledEndTime}
                       </p>
@@ -785,10 +786,10 @@ export default function AdvancedReportSection({
                       {item.scheduledStartTime}–{item.scheduledEndTime}
                     </td>
                     <td className="hidden whitespace-nowrap px-3 py-3 tabular-nums text-slate-600 xl:table-cell">
-                      {item.actualDepartureAt || "—"}
+                      {formatIsoDateVN(item.actualDepartureAt) || "—"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-600">
-                      {item.actualReturnAt}
+                      {formatIsoDateVN(item.actualReturnAt)}
                     </td>
                     <td
                       className="hidden px-3 py-3 text-slate-600 xl:table-cell"

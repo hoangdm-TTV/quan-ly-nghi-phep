@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Loader2 } from "lucide-react";
-import { VIETNAM_TIME_ZONE } from "@/lib/date-time";
+import { formatDateTimeVN } from "@/lib/date-time";
 
 type NotificationItem = {
   id: string;
@@ -14,16 +14,6 @@ type NotificationItem = {
   read_at: string | null;
   created_at: string;
 };
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    timeZone: VIETNAM_TIME_ZONE,
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
 
 export default function NotificationBell() {
   const router = useRouter();
@@ -154,7 +144,7 @@ export default function NotificationBell() {
                         {item.body}
                       </p>
                       <p className="mt-1 text-[10px] text-slate-400">
-                        {formatDate(item.created_at)}
+                        {formatDateTimeVN(item.created_at)}
                       </p>
                     </div>
                   </div>

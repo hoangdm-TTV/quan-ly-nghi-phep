@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { RecentActivityItem } from "@/lib/dashboard/queries";
 import { StatusBadge } from "@/components/dashboard/home/shared";
+import { formatDateTimeVN } from "@/lib/date-time";
 
 export default function PersonalActivity({
   activities,
@@ -53,13 +54,7 @@ export default function PersonalActivity({
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <StatusBadge status={item.status} />
                   <span className="whitespace-nowrap text-[11px] text-slate-400">
-                    {new Intl.DateTimeFormat("vi-VN", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: "Asia/Ho_Chi_Minh",
-                    }).format(new Date(item.createdAt))}
+                    {formatDateTimeVN(item.createdAt)}
                   </span>
                 </div>
               </Link>
@@ -101,13 +96,7 @@ export default function PersonalActivity({
                     <StatusBadge status={item.status} />
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-slate-500">
-                    {new Intl.DateTimeFormat("vi-VN", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: "Asia/Ho_Chi_Minh",
-                    }).format(new Date(item.createdAt))}
+                    {formatDateTimeVN(item.createdAt)}
                   </td>
                 </tr>
               ))}

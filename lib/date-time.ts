@@ -1,16 +1,20 @@
 const VIETNAM_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
+/** Định dạng ngày giờ thống nhất toàn app: "HH:mm DD/MM/YYYY" (giờ Việt Nam). */
 export function formatDateTimeVN(value: string | Date | number): string {
-  return new Intl.DateTimeFormat("vi-VN", {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: VIETNAM_TIME_ZONE,
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(new Date(value));
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const pick = (type: string) => parts.find((part) => part.type === type)?.value || "";
+  return `${pick("hour")}:${pick("minute")} ${pick("day")}/${pick("month")}/${pick("year")}`;
 }
 
 export function formatDateVN(value: string | Date | number): string {
@@ -26,14 +30,14 @@ const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/;
 
 /**
  * Đổi chuỗi ngày từ database ("yyyy-mm-dd" hoặc "yyyy-mm-dd HH:mm") sang
- * "dd/mm/yyyy" (kèm giờ nếu có) mà không qua Date để tránh lệch múi giờ.
+ * "DD/MM/YYYY", hoặc "HH:mm DD/MM/YYYY" nếu có giờ; không qua Date để tránh lệch múi giờ.
  */
 export function formatIsoDateVN(value: string | null | undefined): string {
   if (!value) return "";
   const match = ISO_DATE_PATTERN.exec(value);
   if (!match) return value;
   const [, year, month, day, time] = match;
-  return `${day}/${month}/${year}${time ? ` ${time}` : ""}`;
+  return `${time ? `${time} ` : ""}${day}/${month}/${year}`;
 }
 
 /** Hiển thị khoảng ngày "dd/mm/yyyy → dd/mm/yyyy" (gộp nếu trùng ngày). */

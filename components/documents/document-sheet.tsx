@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import PrintButton from "@/components/documents/print-button";
 import type { RequestSignature } from "@/lib/signatures/server";
-import { VIETNAM_TIME_ZONE } from "@/lib/date-time";
+import { formatDateTimeVN, VIETNAM_TIME_ZONE } from "@/lib/date-time";
 
 const DOTS = ".".repeat(40);
 
@@ -101,15 +101,7 @@ export function SignatureBlock({
   note?: ReactNode;
 }) {
   const signedAt = signature
-    ? new Intl.DateTimeFormat("vi-VN", {
-        timeZone: VIETNAM_TIME_ZONE,
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).format(new Date(signature.signed_at))
+    ? formatDateTimeVN(signature.signed_at)
     : null;
 
   return (
