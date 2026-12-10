@@ -47,7 +47,7 @@ export function getVietnamCurrentDate(): string {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function getWeekDateRange(anchorDate: string) {
+export function getWeekDateRange(anchorDate: string) {
   const monday = new Date(`${anchorDate}T00:00:00.000Z`);
   const dayOffset = (monday.getUTCDay() + 6) % 7;
   monday.setUTCDate(monday.getUTCDate() - dayOffset);

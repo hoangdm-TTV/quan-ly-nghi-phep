@@ -10,6 +10,7 @@ import {
   withRangeToDate,
   type PeriodDateRange,
 } from "@/lib/dashboard/period-range";
+import WeekSelect, { getWeekFieldLabel } from "@/components/shared/week-select";
 
 // Each form wraps a control in its own label layout, so layout is injected.
 export type PeriodFieldRenderer = (field: {
@@ -112,9 +113,9 @@ export function PeriodValueField({
       <>
         {renderField({
           id: ids.weekDate,
-          label: "Ngày trong tuần",
+          label: getWeekFieldLabel(weekDate.value),
           control: (
-            <DateFilterInput
+            <WeekSelect
               id={ids.weekDate}
               name="weekDate"
               value={weekDate.value}
