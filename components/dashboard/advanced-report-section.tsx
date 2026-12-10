@@ -735,6 +735,21 @@ export default function AdvancedReportSection({
               </tbody>
             </table>
           </div>
+          {report.lateOutOfficeReturns > report.lateOutOfficeDetails.length && (
+            <div className="mt-3 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-3 sm:flex-row">
+              <p className="text-xs text-slate-500">
+                Đang hiện {formatNumber(report.lateOutOfficeDetails.length)}/
+                {formatNumber(report.lateOutOfficeReturns)} lượt về muộn gần
+                nhất
+              </p>
+              <Link
+                href={outOfficeDetailsHref(completedOutOfficeDetailStatus, true)}
+                className="w-full rounded-lg border border-rose-200 px-4 py-2 text-center text-sm font-semibold text-rose-700 transition hover:bg-rose-50 sm:w-auto"
+              >
+                Xem tất cả ({formatNumber(report.lateOutOfficeReturns)})
+              </Link>
+            </div>
+          )}
           </>
         )}
       </section>
