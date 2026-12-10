@@ -4,6 +4,7 @@ import {
   getRecentActivities,
   getScopeReport,
   getHrAdvancedReport,
+  emptyHrAdvancedReport,
   getAbsenceTrend,
   type DashboardStats,
   type ScopeReport,
@@ -106,14 +107,7 @@ const emptyReport: ScopeReport = {
   },
 };
 
-const emptyAdvancedReport: HrAdvancedReport = {
-  topLeaveEmployees: [],
-  longLeaveCount: 0,
-  longLeaveRequests: [],
-  lateOutOfficeDetails: [],
-  lateOutOfficeReturns: 0,
-  actualTracking: { completedCount: 0, onTimeCount: 0, lateCount: 0 },
-};
+const emptyAdvancedReport: HrAdvancedReport = emptyHrAdvancedReport;
 
 export default async function DashboardPage({
   searchParams,

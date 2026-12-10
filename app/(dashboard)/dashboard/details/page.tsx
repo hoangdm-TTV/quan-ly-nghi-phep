@@ -8,7 +8,7 @@ import LeaveStatusBadge from "@/components/leave/leave-status-badge";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { formatIsoDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
-import TimeDeviationBadge from "@/components/out-office/time-deviation-badge";
+import TimeDeviationBadge, { OvertimeBadges } from "@/components/out-office/time-deviation-badge";
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
 import { getFilterOptionsInScope, getUsersInScope } from "@/lib/db/queries/users";
 import DetailsFilterForm from "@/components/dashboard/details-filter-form";
@@ -66,6 +66,7 @@ export default async function DashboardDetailsPage({
     late?: string;
     lateEarly?: string;
     actual?: string;
+    overtime?: string;
     long?: string;
     employeeId?: string;
     departmentId?: string;
@@ -191,6 +192,7 @@ export default async function DashboardDetailsPage({
   const lateReturn = type === "out-office" && searchParams?.late === "1";
   const lateEarlyOnly = type === "out-office" && searchParams?.lateEarly === "1";
   const actualTracking = type === "out-office" && searchParams?.actual === "1";
+  const overtimeOnly = actualTracking && searchParams?.overtime === "1";
   const employeeId =
     scope === "mine" ? user.id : validUuid(searchParams?.employeeId);
   const departmentId =
@@ -205,6 +207,7 @@ export default async function DashboardDetailsPage({
   if (lateReturn) baseParams.late = "1";
   if (lateEarlyOnly) baseParams.lateEarly = "1";
   if (actualTracking) baseParams.actual = "1";
+  if (overtimeOnly) baseParams.overtime = "1";
   if (longLeaveOnly) baseParams.long = "1";
   const listHref = (nextPage: number) => {
     const params = new URLSearchParams(baseParams);
@@ -330,6 +333,7 @@ export default async function DashboardDetailsPage({
       lateReturn,
       lateEarlyOnly,
       actualTracking,
+      overtimeOnly,
       requestId,
       employeeId,
       departmentId,
@@ -347,7 +351,7 @@ export default async function DashboardDetailsPage({
     <main className="mx-auto max-w-6xl space-y-5">
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <Link href="/" className="text-xs font-semibold text-emerald-800 hover:underline">← Quay lại tổng quan</Link>
-        <h1 className="mt-2 text-2xl font-black text-slate-900">{requestId ? title : actualTracking ? "Theo dõi thực tế đơn ra ngoài" : lateReturn ? "Chi tiết lượt ra ngoài về muộn" : lateEarlyOnly ? "Đơn đi muộn / về sớm" : title}</h1>
+        <h1 className="mt-2 text-2xl font-black text-slate-900">{requestId ? title : overtimeOnly ? "Đơn ra ngoài có tăng ca (sau 18:00)" : actualTracking ? "Theo dõi thực tế đơn ra ngoài" : lateReturn ? "Chi tiết lượt ra ngoài về muộn" : lateEarlyOnly ? "Đơn đi muộn / về sớm" : title}</h1>
         <p className="mt-1 text-sm text-slate-600">Phạm vi: {scope === "mine" ? "Đơn cá nhân của tôi" : getUserDataScopeLabel(user)}{dateDescription}</p>
         {actualTracking && <p className="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900">Thực tế (Kế toán chốt) = giờ Kế toán xác nhận về − giờ Bảo vệ xác nhận ra. Lệch lịch ra/về so với giờ đăng ký trên đơn, chỉ dùng để nhắc nhở.</p>}
       </header>
@@ -361,9 +365,9 @@ export default async function DashboardDetailsPage({
                   {scope !== "mine" && <p className="truncate font-semibold text-slate-900">{row.employee_name}</p>}
                   {scope !== "mine" && <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>}
                   <p className="mt-1 text-sm text-slate-800">{lateEarlyOnly && <span className="font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"} · </span>}<span className="whitespace-nowrap">{formatIsoDateVN(row.request_date)}</span> <span className="whitespace-nowrap text-slate-500">· {row.start_time}–{row.end_time}</span></p>
-                  {(lateReturn || actualTracking) && <p className="text-xs text-slate-600">Xác nhận về: {row.actual_return_at || "—"}</p>}
+                  {(lateReturn || actualTracking) && <p className="text-xs text-slate-600">Giờ về: {row.effective_return_at || row.actual_return_at || "—"}</p>}
                   {lateReturn && <p className="text-xs font-bold text-rose-700">Trễ {delayText(row.return_delta_minutes)}</p>}
-                  {actualTracking && <div className="mt-1 flex flex-wrap gap-1"><TimeDeviationBadge prefix="Ra" minutes={row.departure_delta_minutes} /><TimeDeviationBadge prefix="Về" minutes={row.return_delta_minutes} /></div>}
+                  {actualTracking && <div className="mt-1 flex flex-wrap gap-1"><TimeDeviationBadge prefix="Ra" minutes={row.departure_delta_minutes} /><TimeDeviationBadge prefix="Về" minutes={row.return_delta_minutes} /><OvertimeBadges returnDeltaMinutes={row.return_delta_minutes} countedLate={row.return_counted_late} overtimeMinutes={row.overtime_minutes} overtimeCap={row.overtime_cap_minutes} /></div>}
                   {actualTracking && <p className="text-xs font-semibold text-slate-700">Kế toán chốt: {formatActualDuration(row.actual_duration_minutes)}</p>}
                   <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
                 </div>
@@ -403,7 +407,7 @@ export default async function DashboardDetailsPage({
                   </td>
                   {(lateReturn || actualTracking) && (
                     <td className="whitespace-nowrap px-4 py-3">
-                      <p className="tabular-nums">{row.actual_return_at || "—"}</p>
+                      <p className="tabular-nums">{row.effective_return_at || row.actual_return_at || "—"}</p>
                       {lateReturn && <p className="text-xs font-bold text-rose-700">Trễ {delayText(row.return_delta_minutes)}</p>}
                       {actualTracking && (
                         <>
@@ -412,6 +416,12 @@ export default async function DashboardDetailsPage({
                             <div className="mt-1 flex flex-wrap gap-1">
                               <TimeDeviationBadge prefix="Ra" minutes={row.departure_delta_minutes} />
                               <TimeDeviationBadge prefix="Về" minutes={row.return_delta_minutes} />
+                              <OvertimeBadges
+                                returnDeltaMinutes={row.return_delta_minutes}
+                                countedLate={row.return_counted_late}
+                                overtimeMinutes={row.overtime_minutes}
+                                overtimeCap={row.overtime_cap_minutes}
+                              />
                             </div>
                           )}
                         </>

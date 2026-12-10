@@ -528,7 +528,10 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Quản lý trực tiếp; Giám đốc có thể duyệt đè. Chỉ ra ngoài sau khi đơn đã được duyệt.
 
 **H:** Quy trình đơn ra ngoài gồm những bước nào?
-**Đ:** 1) Quản lý/Giám đốc duyệt. 2) Khi rời công ty, xuất trình đơn cho Bảo vệ để xác nhận giờ ra thực tế. 3) Khi quay lại, Kế toán (hoặc Admin) xác nhận đã về để hoàn tất.
+**Đ:** 1) Quản lý/Giám đốc duyệt. 2) Khi rời công ty, xuất trình đơn cho Bảo vệ để xác nhận giờ ra thực tế. 3) Khi quay lại, mở đơn trong **Ra ngoài → Đơn của tôi**, bấm **Chọn ảnh Timemark** và tải ảnh vừa chụp; đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) xác nhận đã về.
+
+**H:** Tải ảnh Timemark xác nhận đã về thế nào?
+**Đ:** Khi về đến công ty, chụp ảnh bằng app Timemark, mở đơn ra ngoài đã được Bảo vệ xác nhận ra, bấm **Chọn ảnh Timemark** (JPEG/PNG, tối đa 5MB) rồi gửi. Đơn tự hoàn tất và Kế toán nhận thông báo. Giờ về lấy theo giờ chụp ảnh, nên hãy tải ngay sau khi chụp.
 
 **H:** Việc công và việc riêng khác nhau thế nào?
 **Đ:** Việc riêng bị giới hạn tối đa 4 giờ làm việc; việc công không giới hạn thời lượng.
@@ -583,6 +586,20 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 
 **H:** Tôi là Kế toán duy nhất, ai xác nhận tôi đã về?
 **Đ:** Quản lý hoặc Giám đốc đã duyệt đơn đó sẽ xác nhận thay.
+
+## Nhân viên – Tăng ca và về sau 18:00
+
+**H:** Về công ty sau 18:00 có bị tính về muộn không?
+**Đ:** Không. 18:00 là hết giờ hành chính. Về sau 18:00 thì đơn vẫn ghi giờ về và số phút lệch so với giờ đăng ký, nhưng không tính vào thống kê về muộn.
+
+**H:** Tăng ca được tính thế nào?
+**Đ:** Với đơn ra ngoài, thời gian ở ngoài sau 18:00 được tính là tăng ca, từ 18:00 (hoặc từ lúc ra nếu ra sau 18:00) đến giờ về. Nhân viên thường được tính tối đa 1 giờ; lái xe, tạp vụ, bảo vệ tối đa 3 giờ. Mức tối đa do HR/Admin cài cho từng người.
+
+**H:** Giờ về được lấy theo giờ nào?
+**Đ:** Nếu bạn tải ảnh Timemark, hệ thống lấy giờ chụp ảnh; ảnh không có giờ chụp thì lấy giờ tải lên. Nếu Kế toán xác nhận, lấy giờ Kế toán ghi nhận. Nên chụp và tải ảnh ngay khi về để giờ được ghi đúng.
+
+**H:** Đơn của tôi có nhãn "cần xem lại giờ" là sao?
+**Đ:** Ảnh Timemark không có giờ chụp, hoặc giờ chụp lệch giờ tải lên quá 30 phút. Kế toán sẽ đối chiếu khi chốt tăng ca.
 
 ## Nhân viên – Lỗi thường gặp và hỗ trợ
 

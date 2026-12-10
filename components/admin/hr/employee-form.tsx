@@ -97,6 +97,24 @@ export default function EmployeeForm({
         />
       </label>
       <label className="text-xs font-semibold text-slate-700">
+        Tăng ca tối đa (sau 18:00)
+        <select
+          name="overtimeCapMinutes"
+          defaultValue={String(employee?.overtime_cap_minutes ?? 60)}
+          className={field}
+        >
+          <option value="60">1 giờ (nhân viên thường)</option>
+          <option value="180">3 giờ (lái xe, tạp vụ, bảo vệ)</option>
+          <option value="0">Không tính tăng ca</option>
+          {employee &&
+            ![0, 60, 180].includes(employee.overtime_cap_minutes) && (
+              <option value={String(employee.overtime_cap_minutes)}>
+                {employee.overtime_cap_minutes} phút
+              </option>
+            )}
+        </select>
+      </label>
+      <label className="text-xs font-semibold text-slate-700">
         Trạng thái nhân sự
         <select
           name="employmentStatus"

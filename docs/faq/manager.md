@@ -156,7 +156,7 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **Đ:** Kế toán (hoặc Admin) xác nhận. Đơn chờ xác nhận quá 24 giờ được hệ thống nhắc lại.
 
 **H:** Khi nào Quản lý phải xác nhận "đã về" thay Kế toán?
-**Đ:** Khi người xin ra ngoài chính là Kế toán duy nhất đang hoạt động; Quản lý đã duyệt đơn đó vào **Ra ngoài → Xác nhận đã về** để hoàn tất.
+**Đ:** Khi người xin ra ngoài chính là Kế toán duy nhất đang hoạt động; Quản lý đã duyệt đơn đó vào **Ra ngoài → Xác nhận đã về** để hoàn tất (nhập **Giờ về thực tế** nếu xác nhận muộn, kèm lý do). Kế toán cũng có thể tự tải ảnh Timemark để hoàn tất.
 
 ## Quản lý – Xem đơn phòng ban
 

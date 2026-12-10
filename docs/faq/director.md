@@ -137,6 +137,9 @@ Câu hỏi thường gặp riêng của Giám đốc (vai trò DIRECTOR). Giám 
 **H:** Tuần này công ty có bao nhiêu người nghỉ phép, bao nhiêu đơn?
 **Đ:** **Tổng quan** chọn kiểu xem **Tuần**, lọc trạng thái nghỉ phép; báo cáo hiện số đơn, số người toàn công ty. Bấm số liệu để xem danh sách.
 
+**H:** Ô "về muộn" và "tăng ca" trên Tổng quan tính thế nào?
+**Đ:** Về muộn: đơn ra ngoài về sau giờ đăng ký và không muộn hơn 18:00 (về sau 18:00 chỉ ghi trong đơn). Tăng ca: thời gian ở ngoài sau 18:00, tối đa 1 giờ (lái xe, tạp vụ, bảo vệ 3 giờ). Bấm vào ô để xem danh sách.
+
 **H:** So sánh nghỉ phép giữa các phòng ban?
 **Đ:** Trên **Tổng quan** xem báo cáo theo kỳ; hoặc lọc từng phòng ban trong **Toàn bộ đơn công ty** và xuất CSV.
 

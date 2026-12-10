@@ -152,6 +152,7 @@ export default function AdvancedReportSection({
     toDate = reportTo,
     employeeId?: string,
     departmentId?: string | null,
+    overtime = false,
   ) => {
     const params = new URLSearchParams({
       type: "out-office",
@@ -159,7 +160,8 @@ export default function AdvancedReportSection({
       scope: "report",
     });
     if (late) params.set("late", "1");
-    if (actual) params.set("actual", "1");
+    if (actual || overtime) params.set("actual", "1");
+    if (overtime) params.set("overtime", "1");
     if (fromDate) params.set("from", fromDate);
     if (toDate) params.set("to", toDate);
     if (employeeId) params.set("employeeId", employeeId);
@@ -630,8 +632,8 @@ export default function AdvancedReportSection({
                 Theo dõi đơn ra ngoài
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Thời điểm ghi nhận là lúc Kế toán xác nhận đã về hoặc lúc nộp
-                giấy ở quy trình cũ.
+                Giờ về là giờ Kế toán ghi nhận hoặc giờ chụp ảnh Timemark. Về
+                sau 18:00 không tính về muộn mà tính tăng ca.
               </p>
             </div>
           </div>
@@ -676,6 +678,35 @@ export default function AdvancedReportSection({
                 {formatNumber(report.lateOutOfficeReturns)}
               </p>
               <p className="mt-1.5 text-[13px] text-slate-500">về muộn</p>
+          </Link>
+          <Link
+            href={outOfficeDetailsHref(
+              completedOutOfficeDetailStatus,
+              false,
+              true,
+              reportFrom,
+              reportTo,
+              undefined,
+              undefined,
+              true,
+            )}
+            className="rounded-lg px-2 py-1 transition sm:min-w-24 hover:bg-indigo-50"
+          >
+              <p
+                className={`text-3xl font-black leading-none tabular-nums tracking-tight ${numberTone(report.actualTracking.overtimeMinutes, "text-indigo-700")}`}
+              >
+                {report.actualTracking.overtimeMinutes
+                  ? formatMinutesVN(report.actualTracking.overtimeMinutes)
+                  : "0"}
+              </p>
+              <p className="mt-1.5 text-[13px] text-slate-500">
+                tăng ca ({formatNumber(report.actualTracking.overtimeCount)} đơn)
+              </p>
+              {report.actualTracking.returnWarningCount > 0 && (
+                <p className="mt-0.5 text-[11px] font-semibold text-amber-700">
+                  {formatNumber(report.actualTracking.returnWarningCount)} đơn ảnh cần xem lại giờ
+                </p>
+              )}
           </Link>
           </div>
         </div>

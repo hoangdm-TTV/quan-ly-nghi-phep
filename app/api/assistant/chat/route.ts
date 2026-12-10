@@ -3,7 +3,11 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import { query } from "@/lib/db/pool";
 import { searchInternalKnowledgeBase } from "@/lib/assistant/knowledge-base";
-import { getAssistantScopeStats } from "@/lib/assistant/scope-stats";
+import {
+  getAssistantScopeStats,
+  getPersonalOvertimeStats,
+  OVERTIME_RULE_NOTE,
+} from "@/lib/assistant/scope-stats";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -157,7 +161,7 @@ export async function POST(request: Request) {
   let stage = "load_user_data";
   try {
     const year = new Date().getFullYear();
-    const [entitlementResult, requestsResult, usageResult, scopeStats] = await Promise.all([
+    const [entitlementResult, requestsResult, usageResult, scopeStats, personalOvertime] = await Promise.all([
       query<{ entitled_days: string }>(
         `SELECT entitled_days::text FROM leave_entitlements WHERE user_id = $1 AND leave_year = $2 LIMIT 1`,
         [user.id, year],
@@ -185,6 +189,7 @@ export async function POST(request: Request) {
         [user.id, year],
       ),
       getAssistantScopeStats(user, statusLabels),
+      getPersonalOvertimeStats(user.id),
     ]);
 
     const requests = requestsResult.rows.map((item) => ({
@@ -201,6 +206,8 @@ export async function POST(request: Request) {
       estimated_remaining_days: entitlement === undefined ? null : Number((Number(entitlement) - reserved).toFixed(1)),
       note: "Phần tổng hợp ngày sử dụng chỉ bao gồm các đơn có toàn bộ khoảng ngày nằm trong năm hiện tại; đơn bắc qua năm không được cộng để tránh tính sai. Các đơn đang chờ được tính là đã giữ chỗ.",
       recent_personal_leave_requests: requests,
+      personal_overtime_and_late_return: personalOvertime,
+      overtime_note: OVERTIME_RULE_NOTE,
     };
 
     stage = "load_knowledge_base";
@@ -224,12 +231,12 @@ ${knowledgeBase}
 ${JSON.stringify(context)}
 </current_user_data_json>
 ${scopeStats ? `
-SỐ LIỆU THỐNG KÊ: Với câu hỏi kiểu "hôm nay/tuần này/tháng này bao nhiêu người nghỉ, ai đang nghỉ, bao nhiêu đơn chờ duyệt", trả lời bằng số liệu trong <scope_stats_json> và luôn nêu rõ phạm vi (trường "scope") cùng kỳ tính (trường "periods"). Chỉ có số liệu cho hôm nay, tuần này và tháng này; kỳ khác thì hướng dẫn xem Báo cáo trên trang Tổng quan. Không suy ra số liệu ngoài phạm vi này. Nếu danh sách bị cắt bớt (truncated = true) thì nói rõ chỉ liệt kê một phần.
+SỐ LIỆU THỐNG KÊ: Với câu hỏi kiểu "hôm nay/tuần này/tháng này bao nhiêu người nghỉ, ai đang nghỉ, bao nhiêu đơn chờ duyệt, bao nhiêu giờ tăng ca, ai tăng ca nhiều, bao nhiêu lượt về muộn", trả lời bằng số liệu trong <scope_stats_json> và luôn nêu rõ phạm vi (trường "scope") cùng kỳ tính (trường "periods"). Chỉ có số liệu cho hôm nay, tuần này và tháng này; kỳ khác thì hướng dẫn xem Báo cáo trên trang Tổng quan. Không suy ra số liệu ngoài phạm vi này. Nếu danh sách bị cắt bớt (truncated = true) thì nói rõ chỉ liệt kê một phần.
 
 <scope_stats_json>
 ${JSON.stringify(scopeStats)}
 </scope_stats_json>` : `
-SỐ LIỆU THỐNG KÊ: Người dùng này chỉ có quyền xem dữ liệu cá nhân. Nếu được hỏi số người nghỉ hay đơn của người khác, trả lời rằng tài khoản không có quyền xem số liệu đó và đề nghị hỏi Trưởng nhóm/Quản lý.`}`;
+SỐ LIỆU THỐNG KÊ: Người dùng này chỉ có quyền xem dữ liệu cá nhân. Câu hỏi về tăng ca/về muộn của chính họ thì trả lời bằng personal_overtime_and_late_return trong <current_user_data_json>. Nếu được hỏi số người nghỉ hay đơn của người khác, trả lời rằng tài khoản không có quyền xem số liệu đó và đề nghị hỏi Trưởng nhóm/Quản lý.`}`;
     const baseUrl = (process.env.AI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai").replace(/\/$/, "");
     const models = resolveModelChain();
     const chatMessages = [

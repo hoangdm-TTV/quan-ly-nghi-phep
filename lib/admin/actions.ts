@@ -29,6 +29,11 @@ const employeeSchema = z.object({
     "SECURITY",
   ]),
   position: z.string().trim().max(150).optional(),
+  overtimeCapMinutes: z.coerce
+    .number()
+    .int("Mức tăng ca không hợp lệ.")
+    .min(0, "Mức tăng ca không hợp lệ.")
+    .max(600, "Mức tăng ca tối đa 10 giờ."),
   departmentId: z.string().refine(isUuidOrEmpty),
   teamId: z.string().refine(isUuidOrEmpty),
   managerId: z.string().refine(isUuidOrEmpty),
@@ -56,6 +61,7 @@ export async function saveEmployeeAction(
     email: formData.get("email"),
     role: formData.get("role"),
     position: formData.get("position") || undefined,
+    overtimeCapMinutes: formData.get("overtimeCapMinutes") || 60,
     departmentId: formData.get("departmentId") || "",
     teamId: formData.get("teamId") || "",
     managerId: formData.get("managerId") || "",
@@ -186,13 +192,14 @@ export async function saveEmployeeAction(
         ? await hashPassword(data.password)
         : null;
       const before = await client.query(
-        "SELECT employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status FROM users WHERE id = $1 FOR UPDATE",
+        "SELECT employee_code, login_username, full_name, email, role, position, overtime_cap_minutes, department_id, team_id, manager_id, is_active, employment_status FROM users WHERE id = $1 FOR UPDATE",
         [employeeId],
       );
       await client.query(
         `UPDATE users SET employee_code = $1, login_username = $2, full_name = $3, email = $4, role = $5,
                 position = $6, department_id = $7, team_id = $8, manager_id = $9,
-                is_active = $10, employment_status = $11, password_hash = COALESCE($12, password_hash), updated_at = NOW()
+                is_active = $10, employment_status = $11, password_hash = COALESCE($12, password_hash),
+                overtime_cap_minutes = $14, updated_at = NOW()
           WHERE id = $13`,
         [
           data.employeeCode || null,
@@ -208,6 +215,7 @@ export async function saveEmployeeAction(
           data.employmentStatus,
           passwordHash,
           employeeId,
+          data.overtimeCapMinutes,
         ],
       );
       await client.query(
@@ -228,8 +236,8 @@ export async function saveEmployeeAction(
       }
     } else {
       const inserted = await client.query<{ id: string }>(
-        `INSERT INTO users (employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status, password_hash)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+        `INSERT INTO users (employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status, password_hash, overtime_cap_minutes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
         [
           data.employeeCode || null,
           loginUsername,
@@ -243,6 +251,7 @@ export async function saveEmployeeAction(
           data.employmentStatus === "ACTIVE",
           data.employmentStatus,
           await hashPassword(data.password!),
+          data.overtimeCapMinutes,
         ],
       );
       await client.query(

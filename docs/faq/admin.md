@@ -37,7 +37,7 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** **Ra ngoài → Xác nhận bắt đầu ra**, xử lý đơn của người khác như Bảo vệ.
 
 **H:** Admin xác nhận đã về ở đâu?
-**Đ:** **Ra ngoài → Xác nhận đã về**; xử lý mọi đơn ra ngoài Bảo vệ đã xác nhận ra; có thể ghi chú.
+**Đ:** **Ra ngoài → Xác nhận đã về**; xử lý mọi đơn ra ngoài Bảo vệ đã xác nhận ra. Có thể nhập **Giờ về thực tế** khi xác nhận muộn (lệch giờ bấm quá 5 phút phải ghi lý do).
 
 **H:** Admin có tự xác nhận ra/về cho đơn của mình không?
 **Đ:** Không.
@@ -116,6 +116,9 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **H:** Nhân viên đăng nhập báo sai mật khẩu dù nhập đúng?
 **Đ:** Kiểm tra tên đăng nhập/email và trạng thái tài khoản; nếu cần, đặt lại mật khẩu cho họ.
 
+**H:** Cài mức tăng ca tối đa cho nhân viên ở đâu?
+**Đ:** Trong form nhân viên, ô **Tăng ca tối đa (sau 18:00)**: 1 giờ (nhân viên thường), 3 giờ (lái xe, tạp vụ, bảo vệ) hoặc không tính tăng ca.
+
 ## Admin – Phòng ban và team
 
 **H:** Thêm phòng ban thế nào?
@@ -177,6 +180,9 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** Chỉ Admin.
 
 ## Admin – Báo cáo và dữ liệu toàn công ty
+
+**H:** Ô "về muộn" và "tăng ca" trên Tổng quan tính thế nào?
+**Đ:** Về muộn: đơn ra ngoài về sau giờ đăng ký và không muộn hơn 18:00. Tăng ca: thời gian ở ngoài sau 18:00, tối đa theo mức của từng nhân viên (1 giờ; lái xe, tạp vụ, bảo vệ 3 giờ). Bấm vào ô để xem danh sách đơn.
 
 **H:** Tuần này công ty có bao nhiêu người nghỉ phép, bao nhiêu đơn?
 **Đ:** **Tổng quan** chọn kiểu xem **Tuần**, lọc trạng thái nghỉ phép; bấm số liệu để xem chi tiết.

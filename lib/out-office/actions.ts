@@ -472,8 +472,12 @@ export async function confirmOutOfficeDepartureAction(
   return { success: true };
 }
 
+/** Giờ về Kế toán nhập lệch lúc bấm quá mức này thì bắt buộc ghi lý do. */
+const RETURN_TIME_EDIT_TOLERANCE_MS = 5 * 60_000;
+
 /**
  * Kế toán hoặc Admin xác nhận nhân viên đã quay lại sau khi đơn được duyệt.
+ * Có thể nhập giờ về thực tế (khi xác nhận muộn), bắt buộc kèm lý do.
  */
 export async function confirmOutOfficeReturnAction(
   _prevState: OutOfficeActionState | null,
@@ -491,7 +495,32 @@ export async function confirmOutOfficeReturnAction(
     };
   }
   const { requestId } = parsed.data;
-  const comment = parsed.data.comment || null;
+  let comment = parsed.data.comment || null;
+
+  // Kế toán có thể nhập giờ về thực tế (giờ VN) khi xác nhận muộn; bỏ trống = lúc bấm.
+  const returnTimeInput = String(formData.get("returnAt") || "").trim();
+  let returnAt: Date | null = null;
+  if (returnTimeInput) {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(returnTimeInput)) {
+      return { error: "Giờ về không hợp lệ." };
+    }
+    returnAt = new Date(`${returnTimeInput}:00+07:00`);
+    if (Number.isNaN(returnAt.getTime())) {
+      return { error: "Giờ về không hợp lệ." };
+    }
+    if (returnAt.getTime() > Date.now() + 60_000) {
+      return { error: "Giờ về không được muộn hơn thời điểm hiện tại." };
+    }
+    if (Date.now() - returnAt.getTime() > RETURN_TIME_EDIT_TOLERANCE_MS) {
+      if (!comment) {
+        return { error: "Vui lòng ghi lý do khi chỉnh giờ về khác thời điểm xác nhận." };
+      }
+      comment = `Giờ về được ghi nhận lúc ${returnTimeInput.replace("T", " ")}. Lý do: ${comment}`;
+    } else {
+      returnAt = null;
+    }
+  }
+
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -525,6 +554,10 @@ export async function confirmOutOfficeReturnAction(
       await client.query("ROLLBACK");
       return { error: "Bảo vệ cần xác nhận thời điểm ra ngoài trước khi xác nhận nhân viên đã về." };
     }
+    if (returnAt && returnAt.getTime() < new Date(request.actual_departure_at).getTime()) {
+      await client.query("ROLLBACK");
+      return { error: "Giờ về không được sớm hơn giờ Bảo vệ xác nhận ra." };
+    }
     const applicant = await getSafeUserById(request.employee_id);
     if (!applicant) {
       await client.query("ROLLBACK");
@@ -556,11 +589,11 @@ export async function confirmOutOfficeReturnAction(
     const updateResult = await client.query(
       `UPDATE out_office_requests
           SET status = 'COMPLETED',
-              actual_return_at = NOW(),
+              actual_return_at = COALESCE($2::timestamptz, NOW()),
               return_method = 'ACCOUNTANT',
               updated_at = NOW()
         WHERE id = $1 AND status = 'APPROVED'`,
-      [requestId],
+      [requestId, returnAt],
     );
     if (updateResult.rowCount !== 1) {
       await client.query("ROLLBACK");
@@ -598,7 +631,8 @@ export async function confirmOutOfficeReturnAction(
 
 /**
  * Server Action: Nhân viên tự xác nhận đã về bằng ảnh Timemark.
- * Giờ về = giờ máy chủ lúc nhận ảnh; giờ chụp EXIF chỉ để tham khảo.
+ * Lưu giờ máy chủ lúc nhận ảnh + giờ chụp EXIF; giờ về dùng để tính lấy giờ chụp EXIF
+ * nếu hợp lệ (xem RETURN_AT_SQL trong time-deviation.ts).
  * Tải xong đơn tự hoàn tất và báo Kế toán.
  */
 export async function confirmReturnByPhotoAction(

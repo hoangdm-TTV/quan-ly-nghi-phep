@@ -75,8 +75,9 @@ export default function ReturnPhotoUpload({ requestId }: { requestId: string }) 
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="requestId" value={requestId} />
       <p className="text-xs text-slate-600">
-        Khi đã quay lại công ty, chụp ảnh bằng app Timemark rồi tải lên. Đơn sẽ tự
-        hoàn tất, giờ về tính theo lúc tải ảnh lên.
+        Khi đã quay lại công ty, chụp ảnh bằng app Timemark rồi tải lên ngay. Đơn sẽ
+        tự hoàn tất; giờ về tính theo giờ chụp ảnh (ảnh không có giờ chụp thì theo
+        lúc tải lên). Về sau 18:00 được tính tăng ca.
       </p>
       <label
         htmlFor={inputId}

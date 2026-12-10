@@ -1,6 +1,11 @@
 import { query } from "@/lib/db/pool";
 import { buildReportDataScope, getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { SafeUser } from "@/lib/types/user";
+import {
+  IS_LATE_RETURN_SQL,
+  OVERTIME_MINUTES_SQL,
+  RETURN_TIME_WARNING_SQL,
+} from "@/lib/out-office/time-deviation";
 
 /** Số người tối đa liệt kê theo tên để gửi cho trợ lý AI. */
 const MAX_LISTED_EMPLOYEES = 30;
@@ -40,6 +45,15 @@ export interface AssistantScopeStats {
     requests_this_month: number;
     pending_approval_requests: number;
   };
+  /** Đơn ra ngoài đã hoàn tất có giờ về: về muộn (≤18:00) và tăng ca sau 18:00. */
+  overtime_and_late_return: OvertimeLateSummary;
+  overtime_by_employee_this_month: Array<{
+    full_name: string;
+    department: string;
+    overtime_minutes: number;
+    overtime_requests: number;
+  }>;
+  overtime_by_employee_this_month_truncated: boolean;
   employees_on_leave_this_week: Array<{
     full_name: string;
     department: string;
@@ -50,6 +64,60 @@ export interface AssistantScopeStats {
   }>;
   employees_on_leave_this_week_truncated: boolean;
   note: string;
+}
+
+export interface OvertimeLateSummary {
+  overtime_minutes_this_week: number;
+  overtime_requests_this_week: number;
+  overtime_minutes_this_month: number;
+  overtime_requests_this_month: number;
+  late_returns_this_week: number;
+  late_returns_this_month: number;
+  photo_return_time_warnings_this_month: number;
+}
+
+/** Đơn ra ngoài đã hoàn tất, có giờ về, trong tuần/tháng này (bảng oo, users u, CTE r). */
+const RETURNED_OUTING_IN_PERIOD_SQL = `oo.status = 'COMPLETED'
+         AND oo.request_kind = 'OUTING'
+         AND oo.actual_return_at IS NOT NULL
+         AND oo.request_date BETWEEN LEAST(r.week_start, r.month_start) AND GREATEST(r.week_end, r.month_end)`;
+
+const OVERTIME_LATE_SELECT_SQL = `
+         COALESCE(SUM(${OVERTIME_MINUTES_SQL}) FILTER (WHERE oo.request_date BETWEEN r.week_start AND r.week_end), 0)::int AS ot_week_min,
+         COUNT(*) FILTER (WHERE oo.request_date BETWEEN r.week_start AND r.week_end AND ${OVERTIME_MINUTES_SQL} > 0)::int AS ot_week_req,
+         COALESCE(SUM(${OVERTIME_MINUTES_SQL}) FILTER (WHERE oo.request_date BETWEEN r.month_start AND r.month_end), 0)::int AS ot_month_min,
+         COUNT(*) FILTER (WHERE oo.request_date BETWEEN r.month_start AND r.month_end AND ${OVERTIME_MINUTES_SQL} > 0)::int AS ot_month_req,
+         COUNT(*) FILTER (WHERE oo.request_date BETWEEN r.week_start AND r.week_end AND ${IS_LATE_RETURN_SQL})::int AS late_week,
+         COUNT(*) FILTER (WHERE oo.request_date BETWEEN r.month_start AND r.month_end AND ${IS_LATE_RETURN_SQL})::int AS late_month,
+         COUNT(*) FILTER (WHERE oo.request_date BETWEEN r.month_start AND r.month_end AND ${RETURN_TIME_WARNING_SQL})::int AS warn_month`;
+
+function toOvertimeLateSummary(row: Record<string, number> | undefined): OvertimeLateSummary {
+  return {
+    overtime_minutes_this_week: row?.ot_week_min || 0,
+    overtime_requests_this_week: row?.ot_week_req || 0,
+    overtime_minutes_this_month: row?.ot_month_min || 0,
+    overtime_requests_this_month: row?.ot_month_req || 0,
+    late_returns_this_week: row?.late_week || 0,
+    late_returns_this_month: row?.late_month || 0,
+    photo_return_time_warnings_this_month: row?.warn_month || 0,
+  };
+}
+
+export const OVERTIME_RULE_NOTE =
+  "Tăng ca chỉ tính cho đơn ra ngoài đã hoàn tất: thời gian ở ngoài sau 18:00, tối đa theo mức từng người (thường 60 phút; lái xe, tạp vụ, bảo vệ 180 phút). Về muộn = về sau giờ đăng ký và không muộn hơn 18:00. Số phút đổi sang giờ khi trả lời.";
+
+/** Tăng ca và về muộn của chính người hỏi trong tuần/tháng này. */
+export async function getPersonalOvertimeStats(userId: string): Promise<OvertimeLateSummary> {
+  const res = await query<Record<string, number>>(
+    `${PERIODS_CTE}
+     SELECT ${OVERTIME_LATE_SELECT_SQL}
+       FROM out_office_requests oo
+       JOIN users u ON u.id = oo.employee_id
+       CROSS JOIN r
+      WHERE oo.employee_id = $1 AND ${RETURNED_OUTING_IN_PERIOD_SQL}`,
+    [userId],
+  );
+  return toOvertimeLateSummary(res.rows[0]);
 }
 
 /** Chỉ các vai trò có phạm vi rộng hơn cá nhân mới nhận số liệu tổng hợp. */
@@ -70,7 +138,7 @@ export async function getAssistantScopeStats(
   const scope = buildReportDataScope(user, "u");
   const params = scope.params;
 
-  const [periodRes, leaveRes, outOfficeRes, pendingRes, listRes] = await Promise.all([
+  const [periodRes, leaveRes, outOfficeRes, pendingRes, listRes, overtimeRes, overtimeListRes] = await Promise.all([
     query<{ today: string; week: string; month: string }>(
       `${PERIODS_CTE}
        SELECT TO_CHAR(today, 'DD/MM/YYYY') AS today,
@@ -139,6 +207,34 @@ export async function getAssistantScopeStats(
         LIMIT ${MAX_LISTED_EMPLOYEES}`,
       params,
     ),
+    query<Record<string, number>>(
+      `${PERIODS_CTE}
+       SELECT ${OVERTIME_LATE_SELECT_SQL}
+         FROM out_office_requests oo
+         JOIN users u ON u.id = oo.employee_id
+         CROSS JOIN r
+        WHERE ${scope.whereSql} AND ${RETURNED_OUTING_IN_PERIOD_SQL}`,
+      params,
+    ),
+    query<{ full_name: string; department: string; overtime_minutes: number; overtime_requests: number; total: number }>(
+      `${PERIODS_CTE}
+       SELECT u.full_name,
+              COALESCE(d.name, 'Chưa phân bổ') AS department,
+              SUM(${OVERTIME_MINUTES_SQL})::int AS overtime_minutes,
+              COUNT(*)::int AS overtime_requests,
+              COUNT(*) OVER ()::int AS total
+         FROM out_office_requests oo
+         JOIN users u ON u.id = oo.employee_id
+         LEFT JOIN departments d ON d.id = u.department_id
+         CROSS JOIN r
+        WHERE ${scope.whereSql} AND ${RETURNED_OUTING_IN_PERIOD_SQL}
+          AND oo.request_date BETWEEN r.month_start AND r.month_end
+          AND ${OVERTIME_MINUTES_SQL} > 0
+        GROUP BY u.id, u.full_name, d.name
+        ORDER BY overtime_minutes DESC, u.full_name
+        LIMIT ${MAX_LISTED_EMPLOYEES}`,
+      params,
+    ),
   ]);
 
   const leave = leaveRes.rows[0] || {};
@@ -165,6 +261,15 @@ export async function getAssistantScopeStats(
       requests_this_month: outOffice.month_req || 0,
       pending_approval_requests: pending?.out_office_pending || 0,
     },
+    overtime_and_late_return: toOvertimeLateSummary(overtimeRes.rows[0]),
+    overtime_by_employee_this_month: overtimeListRes.rows.map((row) => ({
+      full_name: row.full_name,
+      department: row.department,
+      overtime_minutes: Number(row.overtime_minutes),
+      overtime_requests: Number(row.overtime_requests),
+    })),
+    overtime_by_employee_this_month_truncated:
+      (overtimeListRes.rows[0]?.total || 0) > MAX_LISTED_EMPLOYEES,
     employees_on_leave_this_week: listRes.rows.map((row) => ({
       full_name: row.full_name,
       department: row.department,
@@ -174,6 +279,6 @@ export async function getAssistantScopeStats(
       status: statusLabels[row.status] || row.status,
     })),
     employees_on_leave_this_week_truncated: listTotal > MAX_LISTED_EMPLOYEES,
-    note: "Số người nghỉ tính theo đơn nghỉ phép còn hiệu lực (gồm cả đơn đang chờ duyệt, không tính đơn bị từ chối/đã hủy) có khoảng ngày giao với kỳ. Đơn ra ngoài không tính đơn bị từ chối/đã hủy. Tuần bắt đầu từ thứ Hai.",
+    note: "Số người nghỉ tính theo đơn nghỉ phép còn hiệu lực (gồm cả đơn đang chờ duyệt, không tính đơn bị từ chối/đã hủy) có khoảng ngày giao với kỳ. Đơn ra ngoài không tính đơn bị từ chối/đã hủy. Tuần bắt đầu từ thứ Hai. " + OVERTIME_RULE_NOTE,
   };
 }

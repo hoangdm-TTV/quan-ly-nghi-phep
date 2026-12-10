@@ -169,7 +169,13 @@ Với cả ba loại, nhập nội dung lý do và ký vào ô **Chữ ký ngư�
 
 1. Quản lý trực tiếp duyệt đơn; Giám đốc có thể duyệt đè. Chỉ ra ngoài sau khi đơn đã được duyệt.
 2. Khi thực tế chuẩn bị rời công ty, xuất trình đơn đã duyệt cho Bảo vệ. Bảo vệ (hoặc Admin) vào **Ra ngoài → Xác nhận bắt đầu ra**; hệ thống lưu thời điểm thực tế và tài khoản xác nhận.
-3. Khi quay lại làm việc, Kế toán (hoặc Admin) vào **Ra ngoài → Xác nhận đã về** để hoàn tất; không cần nộp giấy. Nếu người xin là Kế toán duy nhất đang hoạt động, Quản lý/Giám đốc đã duyệt đơn có thể xác nhận thay.
+3. Khi quay lại làm việc, nhân viên mở đơn và tải **ảnh Timemark** vừa chụp (bấm **Chọn ảnh Timemark**); đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) vào **Ra ngoài → Xác nhận đã về** để hoàn tất; không cần nộp giấy. Nếu người xin là Kế toán duy nhất đang hoạt động, Quản lý/Giám đốc đã duyệt đơn có thể xác nhận thay.
+
+**Về sau 18:00 và tăng ca (đơn ra ngoài):**
+
+- 18:00 là hết giờ hành chính. Về sau 18:00 thì đơn vẫn ghi giờ về và số phút lệch so với giờ đăng ký, nhưng **không tính về muộn**.
+- Thời gian ở ngoài sau 18:00 là **tăng ca**: tối đa 1 giờ với nhân viên thường, 3 giờ với lái xe, tạp vụ, bảo vệ (HR/Admin cài cho từng người).
+- Giờ về: tải ảnh Timemark thì lấy giờ chụp ảnh (không có thì giờ tải); Kế toán xác nhận thì lấy giờ Kế toán ghi nhận.
 
 **Quy trình đơn về sớm:** sau khi được duyệt, xuất trình đơn cho Bảo vệ lúc rời công ty. Bảo vệ (hoặc Admin) xác nhận thời điểm thực tế tại **Xác nhận bắt đầu ra**; đơn tự chuyển sang **Hoàn tất**, không qua hàng đợi Kế toán.
 
@@ -238,9 +244,10 @@ Lưu ý: bạn chỉ nhận đơn của những người được gán bạn là
 Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
 
 - **Xem toàn bộ đơn công ty:** vào **Nghỉ phép → Toàn bộ đơn công ty** hoặc **Ra ngoài → Toàn bộ đơn công ty** để đối soát ngày nghỉ, giờ ra ngoài.
-- Vào **Ra ngoài → Xác nhận đã về** để xem và xác nhận các đơn ra ngoài đã duyệt của toàn công ty (không gồm đơn về sớm). Có thể thêm ghi chú tùy chọn.
+- Vào **Ra ngoài → Xác nhận đã về** để xem và xác nhận các đơn ra ngoài đã duyệt của toàn công ty (không gồm đơn về sớm). Có thể nhập **Giờ về thực tế** và ghi chú.
 - Sau khi Bảo vệ/Admin xác nhận giờ ra, Kế toán (hoặc Admin) nhận thông báo chờ xác nhận lúc nhân viên quay lại; đơn chờ quá 24 giờ được nhắc lại theo lịch hệ thống.
 - Với đơn đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với thời điểm xác nhận (hoặc giờ nộp giấy của hồ sơ cũ).
+- Khi xác nhận muộn, nhập **Giờ về thực tế**; nếu lệch giờ bấm quá 5 phút phải ghi lý do. Ô **tăng ca** trên Tổng quan cho tổng phút tăng ca sau 18:00 và số đơn ảnh cần xem lại giờ.
 - Không thể tự xác nhận đơn ra ngoài của chính mình. Nếu công ty chỉ có một Kế toán đang hoạt động, người đã duyệt đơn đó xác nhận thay.
 - Danh bạ nhân sự hiển thị toàn công ty.
 - **Huỷ đơn đã hoàn tất:** khi đơn không còn đúng thực tế (ví dụ đã xin nghỉ nhưng vẫn đi làm), mở chi tiết đơn nghỉ phép **Hoàn tất**/**Chờ nộp giấy đã ký**, hoặc đơn ra ngoài/đi muộn/về sớm **Hoàn tất**. Ở phần **Huỷ đơn đã hoàn tất**, bấm **Huỷ đơn**, nhập lý do (ít nhất 5 ký tự) rồi **Xác nhận huỷ đơn**.
@@ -286,7 +293,7 @@ Dùng Phần A và Phần B, cộng thêm:
 
 - **Xem toàn công ty:** xem danh bạ, báo cáo, đơn nghỉ phép và đơn ra ngoài trong toàn công ty.
 - **Duyệt hoặc từ chối mọi đơn đang chờ:** vào hàng đợi duyệt tương ứng. Admin có thể duyệt trực tiếp, bỏ qua cấp duyệt thông thường.
-- **Xác nhận giờ ra và đã về:** vào **Ra ngoài → Xác nhận bắt đầu ra** hoặc **Ra ngoài → Xác nhận đã về** để xử lý đơn của người khác; có thể ghi chú khi xác nhận đã về. Không thể tự duyệt hoặc tự xác nhận đơn của chính mình.
+- **Xác nhận giờ ra và đã về:** vào **Ra ngoài → Xác nhận bắt đầu ra** hoặc **Ra ngoài → Xác nhận đã về** để xử lý đơn của người khác; khi xác nhận đã về có thể nhập giờ về thực tế và ghi chú (lệch giờ bấm quá 5 phút phải ghi lý do). Không thể tự duyệt hoặc tự xác nhận đơn của chính mình.
 - **Quản trị nhân sự và ngày lễ:** dùng các mục quản trị để cập nhật nhân sự, phòng ban, team, hạn mức nghỉ và ngày lễ. Việc cấp vai trò Admin vẫn giới hạn theo chính sách tài khoản hệ thống.
 - Đơn cá nhân của Admin vẫn cần được gán **quản lý trực tiếp**; đơn đó do người khác duyệt theo quy trình, Admin không tự duyệt.
 

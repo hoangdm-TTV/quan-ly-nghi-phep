@@ -24,7 +24,7 @@ import {
   getRequestCancellation,
 } from "@/lib/requests/cancel-completed";
 import { formatDateTimeVN, formatIsoDateVN } from "@/lib/date-time";
-import TimeDeviationBadge from "@/components/out-office/time-deviation-badge";
+import TimeDeviationBadge, { OvertimeBadges } from "@/components/out-office/time-deviation-badge";
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
 import Link from "next/link";
 import {
@@ -238,6 +238,20 @@ export default async function OutOfficeDetailPage({
                   </>
                 )}
               </p>
+            )}
+            {(hasReturnConfirmation || isPhotoReturn) && request.effective_return_at && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
+                <span>
+                  Giờ về dùng để tính:{" "}
+                  <span className="font-semibold">{formatIsoDateVN(request.effective_return_at)}</span>
+                </span>
+                <OvertimeBadges
+                  returnDeltaMinutes={request.return_delta_minutes}
+                  countedLate={request.return_counted_late}
+                  overtimeMinutes={request.overtime_minutes}
+                  overtimeCap={request.overtime_cap_minutes}
+                />
+              </div>
             )}
             {(hasReturnConfirmation || isPhotoReturn) && (
               <p className="text-xs font-semibold text-slate-700">

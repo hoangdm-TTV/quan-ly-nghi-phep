@@ -91,10 +91,13 @@ export async function GET(request: NextRequest) {
           "Đến giờ (ĐK)",
           "Số giờ (ĐK)",
           "Giờ ra thực tế (Bảo vệ)",
-          "Giờ về thực tế (Kế toán)",
+          "Giờ về thực tế",
           "Số giờ thực tế (Kế toán chốt)",
           "Lệch giờ ra (phút, + trễ / - sớm)",
           "Lệch giờ về (phút, + trễ / - sớm)",
+          "Tính về muộn (về trễ trước 18:00)",
+          "Tăng ca sau 18:00 (phút)",
+          "Cảnh báo giờ ảnh Timemark",
           "Mục đích",
           "Trạng thái",
           "Lý do",
@@ -170,12 +173,19 @@ export async function GET(request: NextRequest) {
       r.end_time,
       r.estimated_hours,
       timeOf(r.actual_departure_at),
-      timeOf(r.actual_return_at),
+      timeOf(r.effective_return_at ?? r.actual_return_at),
       r.actual_duration_minutes == null
         ? ""
         : Math.round((Number(r.actual_duration_minutes) / 60) * 100) / 100,
       r.departure_delta_minutes ?? "",
       r.request_kind === "OUTING" ? (r.return_delta_minutes ?? "") : "",
+      r.request_kind === "OUTING" && r.return_delta_minutes != null
+        ? r.return_counted_late
+          ? "Có"
+          : "Không"
+        : "",
+      r.request_kind === "OUTING" ? (r.overtime_minutes ?? 0) : "",
+      r.return_time_warning ? "Cần xem lại" : "",
       r.request_kind === "OUTING" ? r.reason_type : "",
       r.status,
       r.reason,

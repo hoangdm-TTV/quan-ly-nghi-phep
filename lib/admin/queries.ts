@@ -8,6 +8,8 @@ export interface HrUserRow {
   email: string;
   role: "STAFF" | "TEAM_LEAD" | "MANAGER" | "ACCOUNTANT" | "ADMIN" | "DIRECTOR" | "SECURITY";
   position: string | null;
+  /** Số phút tăng ca tối đa mỗi đơn ra ngoài (60 thường, 180 lái xe/tạp vụ/bảo vệ). */
+  overtime_cap_minutes: number;
   department_id: string | null;
   department_name: string | null;
   team_id: string | null;
@@ -118,7 +120,7 @@ export async function getHrAdminData(
   const pageValues = [...values, pageSize + 1, (page - 1) * pageSize];
   const [users, departments, teams, managers] = await Promise.all([
     query<HrUserRow>(
-      `SELECT u.id, u.employee_code, u.login_username, u.full_name, u.email, u.role, u.position,
+      `SELECT u.id, u.employee_code, u.login_username, u.full_name, u.email, u.role, u.position, u.overtime_cap_minutes,
               u.department_id, d.name AS department_name, u.team_id, t.name AS team_name,
               u.manager_id, m.full_name AS manager_name, u.is_active, u.employment_status
          FROM users u

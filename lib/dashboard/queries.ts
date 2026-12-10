@@ -3,6 +3,14 @@ import { SafeUser } from "@/lib/types/user";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import type { LeaveStatus } from "@/lib/leave/workflow";
 import type { OutOfficeStatus } from "@/lib/out-office/workflow";
+import {
+  IS_LATE_RETURN_SQL,
+  IS_NOT_LATE_RETURN_SQL,
+  OVERTIME_MINUTES_SQL,
+  RETURN_AT_SQL,
+  RETURN_DELTA_SQL,
+  RETURN_TIME_WARNING_SQL,
+} from "@/lib/out-office/time-deviation";
 
 export type DashboardLeaveStatus = "ALL" | LeaveStatus;
 export type DashboardOutOfficeStatus = "ALL" | OutOfficeStatus;
@@ -683,16 +691,28 @@ export interface HrAdvancedReport {
     completedCount: number;
     onTimeCount: number;
     lateCount: number;
+    /** Số đơn có tăng ca và tổng phút tăng ca (sau 18:00). */
+    overtimeCount: number;
+    overtimeMinutes: number;
+    /** Đơn tải ảnh cần lưu ý giờ về (thiếu giờ chụp / lệch > 30 phút). */
+    returnWarningCount: number;
   };
 }
 
-const emptyHrAdvancedReport: HrAdvancedReport = {
+export const emptyHrAdvancedReport: HrAdvancedReport = {
   topLeaveEmployees: [],
   longLeaveCount: 0,
   longLeaveRequests: [],
   lateOutOfficeDetails: [],
   lateOutOfficeReturns: 0,
-  actualTracking: { completedCount: 0, onTimeCount: 0, lateCount: 0 },
+  actualTracking: {
+    completedCount: 0,
+    onTimeCount: 0,
+    lateCount: 0,
+    overtimeCount: 0,
+    overtimeMinutes: 0,
+    returnWarningCount: 0,
+  },
 };
 
 /** Báo cáo chuyên sâu cho HR/Director/Accountant trong đúng phạm vi dữ liệu. */
@@ -744,8 +764,7 @@ export async function getHrAdvancedReport(
   const lateDetailParams: any[] = [...scope.params];
   const lateDetailConditions = [
     scope.whereSql,
-    `oo.actual_return_at IS NOT NULL`,
-    `(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') > (oo.request_date + oo.end_time)`,
+    IS_LATE_RETURN_SQL,
   ];
   addReportStatusCondition(
     lateDetailParams,
@@ -786,12 +805,23 @@ export async function getHrAdvancedReport(
       `SELECT u.id AS employee_id, u.full_name AS employee_name, COALESCE(d.name, 'Chưa phân bổ') AS department_name, COALESCE(SUM(lr.duration_days), 0)::float AS leave_days, COUNT(*)::int AS leave_requests FROM leave_requests lr JOIN users u ON u.id = lr.employee_id LEFT JOIN departments d ON d.id = u.department_id WHERE ${topConditions.join(" AND ")} GROUP BY u.id, u.full_name, d.name ORDER BY leave_days DESC LIMIT 10`,
       topParams,
     ),
-    query<{ completed_count: number; on_time_count: number; late_count: number }>(
+    query<{
+      completed_count: number;
+      on_time_count: number;
+      late_count: number;
+      overtime_count: number;
+      overtime_minutes: number;
+      return_warning_count: number;
+    }>(
       `SELECT COUNT(*)::int AS completed_count,
-              (COUNT(*) FILTER (WHERE (oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') <= (oo.request_date + oo.end_time)))::int AS on_time_count,
-              (COUNT(*) FILTER (WHERE (oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') > (oo.request_date + oo.end_time)))::int AS late_count
+              (COUNT(*) FILTER (WHERE ${IS_NOT_LATE_RETURN_SQL}))::int AS on_time_count,
+              (COUNT(*) FILTER (WHERE ${IS_LATE_RETURN_SQL}))::int AS late_count,
+              (COUNT(*) FILTER (WHERE ${OVERTIME_MINUTES_SQL} > 0))::int AS overtime_count,
+              COALESCE(SUM(${OVERTIME_MINUTES_SQL}), 0)::int AS overtime_minutes,
+              (COUNT(*) FILTER (WHERE ${RETURN_TIME_WARNING_SQL}))::int AS return_warning_count
          FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id
-        WHERE ${lateConditions.join(" AND ")} AND oo.actual_return_at IS NOT NULL`,
+        WHERE ${lateConditions.join(" AND ")}
+          AND oo.request_kind = 'OUTING' AND oo.actual_return_at IS NOT NULL`,
       lateParams,
     ),
     query<{
@@ -835,9 +865,9 @@ export async function getHrAdvancedReport(
               TO_CHAR(oo.start_time, 'HH24:MI') AS scheduled_start_time,
               TO_CHAR(oo.end_time, 'HH24:MI') AS scheduled_end_time,
               TO_CHAR(oo.actual_departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_departure_at,
-              TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
+              TO_CHAR(${RETURN_AT_SQL} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
               oo.reason,
-              ROUND(EXTRACT(EPOCH FROM ((oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') - (oo.request_date + oo.end_time))) / 60)::int AS delay_minutes
+              ${RETURN_DELTA_SQL} AS delay_minutes
          FROM out_office_requests oo
          JOIN users u ON u.id = oo.employee_id
          LEFT JOIN departments d ON d.id = u.department_id
@@ -882,6 +912,9 @@ export async function getHrAdvancedReport(
       completedCount: Number(actualTracking.rows[0]?.completed_count || 0),
       onTimeCount: Number(actualTracking.rows[0]?.on_time_count || 0),
       lateCount: Number(actualTracking.rows[0]?.late_count || 0),
+      overtimeCount: Number(actualTracking.rows[0]?.overtime_count || 0),
+      overtimeMinutes: Number(actualTracking.rows[0]?.overtime_minutes || 0),
+      returnWarningCount: Number(actualTracking.rows[0]?.return_warning_count || 0),
     },
   };
 }

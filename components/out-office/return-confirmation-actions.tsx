@@ -46,10 +46,27 @@ export default function ReturnConfirmationActions({
       <input type="hidden" name="requestId" value={requestId} />
       <div>
         <label
+          htmlFor={`return-confirmation-time-${requestId}`}
+          className="mb-1 block text-xs font-medium text-slate-800"
+        >
+          Giờ về thực tế (bỏ trống = giờ hiện tại)
+        </label>
+        <input
+          id={`return-confirmation-time-${requestId}`}
+          type="datetime-local"
+          name="returnAt"
+          className="block min-h-11 w-full rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600 sm:min-h-0"
+        />
+        <p className="mt-1 text-[11px] text-slate-500">
+          Chỉ nhập khi xác nhận muộn; nhập giờ khác giờ hiện tại thì bắt buộc ghi lý do.
+        </p>
+      </div>
+      <div>
+        <label
           htmlFor={`return-confirmation-comment-${requestId}`}
           className="mb-1 block text-xs font-medium text-slate-800"
         >
-          Ghi chú (tùy chọn)
+          Ghi chú / lý do chỉnh giờ
         </label>
         <textarea
           id={`return-confirmation-comment-${requestId}`}

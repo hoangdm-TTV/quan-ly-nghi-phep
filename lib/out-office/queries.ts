@@ -9,7 +9,12 @@ import {
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { canAccessUserData } from "@/lib/auth/permissions";
 import { OutOfficeStatus, OutOfficeReasonType, OutOfficeRequestKind } from "./workflow";
-import { OUT_OFFICE_TIME_COLUMNS_SQL, RETURN_DELTA_SQL } from "./time-deviation";
+import {
+  IS_LATE_RETURN_SQL,
+  OUT_OFFICE_TIME_COLUMNS_SQL,
+  OVERTIME_MINUTES_SQL,
+  RETURN_DELTA_SQL,
+} from "./time-deviation";
 
 export interface OutOfficeDetail {
   id: string;
@@ -43,6 +48,15 @@ export interface OutOfficeDetail {
   departure_delta_minutes?: number | null;
   /** Thời gian thực tế Kế toán chốt = giờ xác nhận về − giờ xác nhận ra (phút). */
   actual_duration_minutes?: number | null;
+  /** Giờ về dùng để tính (giờ chụp EXIF hợp lệ hoặc giờ xác nhận), giờ VN. */
+  effective_return_at?: string | null;
+  /** Về trễ có tính vào thống kê (sau giờ đăng ký, không muộn hơn 18:00). */
+  return_counted_late?: boolean | null;
+  /** Phút tăng ca sau 18:00 (đã giới hạn theo mức tối đa của nhân viên). */
+  overtime_minutes?: number | null;
+  overtime_cap_minutes?: number | null;
+  /** Đơn tải ảnh thiếu giờ chụp hợp lệ hoặc lệch giờ tải > 30 phút. */
+  return_time_warning?: boolean | null;
   actual_departure_at?: string | null;
   departure_confirmer_name?: string | null;
   /** Chỉ có ở chi tiết đơn: cách xác nhận về (ACCOUNTANT | PHOTO). */
@@ -453,6 +467,8 @@ export interface ScopedOutOfficeFilter {
   lateReturn?: boolean;
   lateEarlyOnly?: boolean;
   actualTracking?: boolean;
+  /** Chỉ đơn ra ngoài đã hoàn tất có tăng ca sau 18:00. */
+  overtimeOnly?: boolean;
   employeeId?: string;
   departmentId?: string;
   teamId?: string;
@@ -485,15 +501,20 @@ export async function getScopedOutOfficeRequests(
   }
   if (filter.lateReturn) {
     conditions.push(
-      `oo.status = 'COMPLETED' AND oo.actual_return_at IS NOT NULL
-       AND (oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') > (oo.request_date + oo.end_time)`,
+      `oo.status = 'COMPLETED' AND ${IS_LATE_RETURN_SQL}`,
     );
   }
   if (filter.lateEarlyOnly) {
     conditions.push(`oo.request_kind IN ('LATE_ARRIVAL', 'EARLY_DEPARTURE')`);
   }
   if (filter.actualTracking) {
-    conditions.push("oo.status = 'COMPLETED'");
+    // Chỉ đơn ra ngoài đã ghi nhận giờ về (khớp ô "đã xác nhận về" trên Tổng quan).
+    conditions.push(
+      "oo.status = 'COMPLETED' AND oo.request_kind = 'OUTING' AND oo.actual_return_at IS NOT NULL",
+    );
+  }
+  if (filter.overtimeOnly) {
+    conditions.push(`oo.status = 'COMPLETED' AND ${OVERTIME_MINUTES_SQL} > 0`);
   }
   if (filter.employeeId) {
     params.push(filter.employeeId);
