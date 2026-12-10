@@ -7,6 +7,7 @@ import type {
   ScopeReport,
   DashboardStatusFilters,
 } from "@/lib/dashboard/queries";
+import { formatMinutesVN } from "@/lib/out-office/time-deviation";
 
 function formatNumber(value: number, digits = 0) {
   return Number(value.toFixed(digits)).toLocaleString("vi-VN");
@@ -494,7 +495,34 @@ export default function AdvancedReportSection({
               Chưa có đơn phù hợp trong kỳ.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Mobile: dạng thẻ */}
+            <ul className="divide-y divide-slate-100 md:hidden">
+              {report.longLeaveRequests.map((item) => (
+                <li key={item.id} className="py-3">
+                  <Link
+                    href={leaveRequestDetailsHref(item.id)}
+                    className="flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-800">
+                        {item.employeeName}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {item.departmentName}
+                      </p>
+                      <p className="mt-1 whitespace-nowrap text-xs tabular-nums text-slate-600">
+                        {item.startDate} – {item.endDate}
+                      </p>
+                    </div>
+                    <p className="shrink-0 whitespace-nowrap text-right text-base font-black tabular-nums text-slate-900">
+                      {formatNumber(item.durationDays)} ngày
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                   <tr>
@@ -526,6 +554,7 @@ export default function AdvancedReportSection({
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <p className="mt-4 text-xs text-slate-400">
             {statusFilters.leaveStatus === "ALL"
@@ -675,13 +704,8 @@ export default function AdvancedReportSection({
                       Hẹn {item.scheduledEndTime} · Ghi nhận {item.actualReturnAt}
                     </p>
                   </div>
-                  <p className="shrink-0 whitespace-nowrap text-right">
-                    <span className="text-base font-black tabular-nums text-rose-700">
-                      {formatNumber(item.delayMinutes)}
-                    </span>
-                    <span className="ml-1 text-xs font-semibold text-slate-500">
-                      phút
-                    </span>
+                  <p className="shrink-0 whitespace-nowrap text-right text-sm font-black tabular-nums text-rose-700">
+                    {formatMinutesVN(item.delayMinutes)}
                   </p>
                 </Link>
               </li>
@@ -692,43 +716,59 @@ export default function AdvancedReportSection({
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
                   <th className="px-3 py-2.5">Nhân viên</th>
-                  <th className="px-3 py-2.5">Phòng ban</th>
-                  <th className="px-3 py-2.5">Ngày</th>
-                  <th className="px-3 py-2.5">Giờ hẹn</th>
-                  <th className="px-3 py-2.5">Giờ ghi nhận</th>
+                  <th className="px-3 py-2.5">
+                    <span className="xl:hidden">Ngày / giờ hẹn</span>
+                    <span className="hidden xl:inline">Ngày</span>
+                  </th>
+                  <th className="hidden px-3 py-2.5 xl:table-cell">Khung giờ đăng ký</th>
+                  <th className="hidden px-3 py-2.5 xl:table-cell">Giờ ra thực tế</th>
+                  <th className="px-3 py-2.5">
+                    <span className="xl:hidden">Giờ ghi nhận</span>
+                    <span className="hidden xl:inline">Giờ ghi nhận về</span>
+                  </th>
+                  <th className="hidden px-3 py-2.5 xl:table-cell">Lý do</th>
                   <th className="px-3 py-2.5 text-right">Trễ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {report.lateOutOfficeDetails.map((item) => (
                   <tr key={item.id}>
-                    <td className="px-3 py-3 font-semibold text-slate-800">
+                    <td className="px-3 py-3">
                       <Link
                         href={outOfficeRequestDetailsHref(item.id)}
-                        className="hover:underline"
+                        className="font-semibold text-slate-800 hover:underline"
                       >
                         {item.employeeName}
                       </Link>
-                    </td>
-                    <td className="px-3 py-3 text-slate-500">
-                      {item.departmentName}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-600">
-                      {item.requestDate}
+                      <p className="text-xs text-slate-500">
+                        {item.departmentName}
+                      </p>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-600">
-                      {item.scheduledEndTime}
+                      <p>{item.requestDate}</p>
+                      <p className="text-xs text-slate-500 xl:hidden">
+                        Hẹn {item.scheduledEndTime}
+                      </p>
+                    </td>
+                    <td className="hidden whitespace-nowrap px-3 py-3 tabular-nums text-slate-600 xl:table-cell">
+                      {item.scheduledStartTime}–{item.scheduledEndTime}
+                    </td>
+                    <td className="hidden whitespace-nowrap px-3 py-3 tabular-nums text-slate-600 xl:table-cell">
+                      {item.actualDepartureAt || "—"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-600">
                       {item.actualReturnAt}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right">
-                      <span className="text-base font-black tabular-nums text-rose-700">
-                        {formatNumber(item.delayMinutes)}
-                      </span>
-                      <span className="ml-1 text-xs font-semibold text-slate-500">
-                        phút
-                      </span>
+                    <td
+                      className="hidden px-3 py-3 text-slate-600 xl:table-cell"
+                      title={item.reason || ""}
+                    >
+                      <div className="max-w-[16rem] break-words line-clamp-2">
+                        {item.reason || "—"}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right font-black tabular-nums text-rose-700">
+                      {formatMinutesVN(item.delayMinutes)}
                     </td>
                   </tr>
                 ))}

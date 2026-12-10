@@ -671,8 +671,11 @@ export interface HrAdvancedReport {
     employeeName: string;
     departmentName: string;
     requestDate: string;
+    scheduledStartTime: string;
     scheduledEndTime: string;
+    actualDepartureAt: string | null;
     actualReturnAt: string;
+    reason: string | null;
     delayMinutes: number;
   }>;
   lateOutOfficeReturns: number;
@@ -819,15 +822,21 @@ export async function getHrAdvancedReport(
       employee_name: string;
       department_name: string;
       request_date: string;
+      scheduled_start_time: string;
       scheduled_end_time: string;
+      actual_departure_at: string | null;
       actual_return_at: string;
+      reason: string | null;
       delay_minutes: number;
     }>(
       `SELECT oo.id, u.full_name AS employee_name,
               COALESCE(d.name, 'Chưa phân bổ') AS department_name,
               TO_CHAR(oo.request_date, 'YYYY-MM-DD') AS request_date,
+              TO_CHAR(oo.start_time, 'HH24:MI') AS scheduled_start_time,
               TO_CHAR(oo.end_time, 'HH24:MI') AS scheduled_end_time,
+              TO_CHAR(oo.actual_departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_departure_at,
               TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
+              oo.reason,
               ROUND(EXTRACT(EPOCH FROM ((oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh') - (oo.request_date + oo.end_time))) / 60)::int AS delay_minutes
          FROM out_office_requests oo
          JOIN users u ON u.id = oo.employee_id
@@ -861,8 +870,11 @@ export async function getHrAdvancedReport(
       employeeName: row.employee_name,
       departmentName: row.department_name,
       requestDate: row.request_date,
+      scheduledStartTime: row.scheduled_start_time,
       scheduledEndTime: row.scheduled_end_time,
+      actualDepartureAt: row.actual_departure_at,
       actualReturnAt: row.actual_return_at,
+      reason: row.reason,
       delayMinutes: Number(row.delay_minutes),
     })),
     lateOutOfficeReturns: Number(actualTracking.rows[0]?.late_count || 0),

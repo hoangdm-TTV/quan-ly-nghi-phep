@@ -53,21 +53,21 @@ export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpe
       </div>
 
       {/* Desktop: giữ nguyên tiêu đề hệ thống */}
-      <div className="hidden min-w-0 items-center gap-4 xl:flex">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-slate-800">
+      <div className="hidden min-w-0 items-center gap-4 2xl:flex">
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate whitespace-nowrap text-sm font-bold text-slate-800">
               Cổng Quản lý Nghỉ phép & Đơn ra ngoài
             </span>
-            <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#005a3c]">
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#005a3c]">
               TRI THỨC VIỆT
             </span>
           </div>
-          <p className="text-xs text-slate-500">Hệ thống quy trình nhân sự & phê duyệt trực tuyến</p>
+          <p className="truncate text-xs text-slate-500">Hệ thống quy trình nhân sự & phê duyệt trực tuyến</p>
         </div>
       </div>
 
-      <div className="ml-auto flex items-center gap-1.5 sm:gap-4">
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3 2xl:gap-4">
         {/* Web Push nằm trên desktop; mobile đưa vào menu avatar */}
         <div className="hidden lg:block">
           <PushNotificationSetup />
@@ -92,13 +92,13 @@ export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpe
         {user.role !== "ACCOUNTANT" && (
           <Link href="/profile" className="hidden items-center gap-2.5 rounded-xl border border-transparent p-1.5 transition-all hover:border-slate-200 hover:bg-slate-50 lg:flex" title="Xem hồ sơ tài khoản">
             <UserAvatar userId={user.id} name={user.full_name} className="h-8 w-8 rounded-full border border-emerald-200 bg-emerald-100 text-xs text-[#005a3c] shadow-2xs" />
-            <div className="hidden text-left xl:block">
-              <p className="leading-tight text-xs font-semibold text-slate-900">{user.full_name}</p>
+            <div className="hidden min-w-0 text-left xl:block">
+              <p className="max-w-[11rem] truncate whitespace-nowrap leading-tight text-xs font-semibold text-slate-900" title={user.full_name}>{user.full_name}</p>
               <div className="mt-0.5 flex items-center gap-1.5">
-                <span className={`inline-block rounded border px-1.5 py-0.5 text-[9px] font-semibold ${roleBadgeColors[user.role] || "bg-slate-100 text-slate-700 border-slate-200"}`}>
+                <span className={`inline-block max-w-[9rem] truncate whitespace-nowrap rounded border px-1.5 py-0.5 text-[9px] font-semibold ${roleBadgeColors[user.role] || "bg-slate-100 text-slate-700 border-slate-200"}`}>
                   {user.position || "Chưa cập nhật chức vụ"}
                 </span>
-                {user.department_name && <span className="max-w-[130px] truncate text-[11px] text-slate-500">• {user.department_name}</span>}
+                {user.department_name && <span className="hidden max-w-[130px] truncate whitespace-nowrap text-[11px] text-slate-500 2xl:inline">• {user.department_name}</span>}
               </div>
             </div>
           </Link>

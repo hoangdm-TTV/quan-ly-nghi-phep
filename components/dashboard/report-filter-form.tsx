@@ -20,7 +20,7 @@ import {
 } from "@/components/shared/period-fields";
 
 const filterControlClassName =
-  "mt-1 block h-10 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-1.5 py-2 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:px-2.5 sm:text-sm";
+  "mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-1.5 py-2 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:px-2.5 sm:text-sm";
 
 const renderReportField: PeriodFieldRenderer = ({ label, control }) => (
   <label className="block min-w-0 text-xs font-bold text-slate-700">

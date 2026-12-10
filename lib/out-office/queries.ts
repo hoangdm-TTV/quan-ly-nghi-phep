@@ -9,7 +9,7 @@ import {
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { canAccessUserData } from "@/lib/auth/permissions";
 import { OutOfficeStatus, OutOfficeReasonType, OutOfficeRequestKind } from "./workflow";
-import { OUT_OFFICE_TIME_COLUMNS_SQL } from "./time-deviation";
+import { OUT_OFFICE_TIME_COLUMNS_SQL, RETURN_DELTA_SQL } from "./time-deviation";
 
 export interface OutOfficeDetail {
   id: string;
@@ -458,6 +458,8 @@ export interface ScopedOutOfficeFilter {
   teamId?: string;
   fromDate?: string;
   toDate?: string;
+  /** "delay": trễ về nhiều nhất trước; mặc định: mới nhất trước. */
+  sort?: "latest" | "delay";
 }
 
 /**
@@ -554,7 +556,11 @@ export async function getScopedOutOfficeRequests(
     LEFT JOIN teams t ON u.team_id = t.id
     LEFT JOIN users app ON oo.approver_id = app.id
     WHERE ${conditions.join(" AND ")}
-    ORDER BY oo.request_date DESC, oo.created_at DESC
+    ORDER BY ${
+      filter.sort === "delay"
+        ? `${RETURN_DELTA_SQL} DESC NULLS LAST, oo.request_date DESC, oo.created_at DESC`
+        : "oo.request_date DESC, oo.created_at DESC"
+    }
     ${pagination ? `LIMIT $${params.length + 1} OFFSET $${params.length + 2}` : ""}
   `;
 

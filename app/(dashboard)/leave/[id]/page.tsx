@@ -304,9 +304,9 @@ export default async function LeaveDetailPage({
                   )}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Quy trình duyệt:</span>
-                <span className="text-slate-700">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <span className="shrink-0 text-slate-500">Quy trình duyệt:</span>
+                <span className="min-w-0 text-slate-700 sm:text-right">
                   {applicant.role === "DIRECTOR"
                     ? "manager_id duyệt một lần; không có bước Giám đốc tự duyệt"
                     : request.requires_director_approval

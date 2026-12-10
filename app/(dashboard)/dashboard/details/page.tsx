@@ -10,6 +10,8 @@ import SimplePagination from "@/components/shared/simple-pagination";
 import { formatIsoDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 import TimeDeviationBadge from "@/components/out-office/time-deviation-badge";
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
+import { getFilterOptionsInScope, getUsersInScope } from "@/lib/db/queries/users";
+import DetailsFilterForm from "@/components/dashboard/details-filter-form";
 
 const formatActualDuration = (minutes: number | null | undefined) =>
   minutes === null || minutes === undefined ? "—" : formatMinutesVN(minutes);
@@ -68,6 +70,7 @@ export default async function DashboardDetailsPage({
     employeeId?: string;
     departmentId?: string;
     requestId?: string;
+    sort?: string;
     page?: string;
   };
 }) {
@@ -194,20 +197,51 @@ export default async function DashboardDetailsPage({
     searchParams?.departmentId === "none"
       ? "none"
       : validUuid(searchParams?.departmentId);
+  // Sắp xếp "trễ nhiều nhất" chỉ có nghĩa với danh sách đơn ra ngoài.
+  const sort: "latest" | "delay" =
+    type === "out-office" && searchParams?.sort === "delay" ? "delay" : "latest";
+  // Tham số cố định của thống kê, giữ nguyên khi người dùng đổi bộ lọc.
+  const baseParams: Record<string, string> = { type, status, scope };
+  if (lateReturn) baseParams.late = "1";
+  if (lateEarlyOnly) baseParams.lateEarly = "1";
+  if (actualTracking) baseParams.actual = "1";
+  if (longLeaveOnly) baseParams.long = "1";
   const listHref = (nextPage: number) => {
-    const params = new URLSearchParams({ type, status, scope });
+    const params = new URLSearchParams(baseParams);
     if (fromDate) params.set("from", fromDate);
     if (toDate) params.set("to", toDate);
-    if (lateReturn) params.set("late", "1");
-    if (lateEarlyOnly) params.set("lateEarly", "1");
-    if (actualTracking) params.set("actual", "1");
-    if (longLeaveOnly) params.set("long", "1");
     if (scope !== "mine" && employeeId) params.set("employeeId", employeeId);
     if (departmentId) params.set("departmentId", departmentId);
     if (requestId) params.set("requestId", requestId);
+    if (sort === "delay") params.set("sort", "delay");
     if (nextPage > 1) params.set("page", String(nextPage));
     return `/dashboard/details?${params.toString()}`;
   };
+  const showEmployeeFilters = scope !== "mine";
+  const [filterUsers, filterOptions] =
+    requestId || !showEmployeeFilters
+      ? [[], { departments: [], teams: [] }]
+      : await Promise.all([
+          getUsersInScope(
+            user,
+            departmentId && departmentId !== "none" ? departmentId : undefined,
+          ),
+          getFilterOptionsInScope(user),
+        ]);
+  const filterForm = requestId ? null : (
+    <DetailsFilterForm
+      hiddenParams={baseParams}
+      fromDate={fromDate}
+      toDate={toDate}
+      departmentId={departmentId}
+      employeeId={scope === "mine" ? undefined : employeeId}
+      sort={sort}
+      showEmployeeFilters={showEmployeeFilters}
+      showSort={type === "out-office"}
+      departments={filterOptions.departments}
+      users={filterUsers}
+    />
+  );
 
   if (type === "leave") {
     const rows = await getScopedLeaveRequests(
@@ -232,6 +266,7 @@ export default async function DashboardDetailsPage({
           <h1 className="mt-2 text-2xl font-black text-slate-900">{title}</h1>
           <p className="mt-1 text-sm text-slate-600">Phạm vi: {scope === "mine" ? "Đơn cá nhân của tôi" : getUserDataScopeLabel(user)}{dateDescription}</p>
         </header>
+        {filterForm}
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
           <ul className="divide-y divide-slate-100 md:hidden">
             {requests.map((row) => (
@@ -254,10 +289,8 @@ export default async function DashboardDetailsPage({
               <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600">
                 <tr>
                   {scope !== "mine" && <th className="px-4 py-3">Nhân viên</th>}
-                  {scope !== "mine" && <th className="px-4 py-3">Phòng ban</th>}
                   <th className="px-4 py-3">Thời gian nghỉ</th>
-                  <th className="px-4 py-3">Số ngày</th>
-                  <th className="px-4 py-3">Lý do</th>
+                  <th className="hidden px-4 py-3 xl:table-cell">Lý do</th>
                   <th className="px-4 py-3">Trạng thái</th>
                   <th className="px-4 py-3">Chi tiết</th>
                 </tr>
@@ -265,16 +298,22 @@ export default async function DashboardDetailsPage({
               <tbody className="divide-y divide-slate-100">
                 {requests.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
-                    {scope !== "mine" && <td className="px-4 py-3 font-semibold text-slate-900">{row.employee_name}</td>}
-                    {scope !== "mine" && <td className="px-4 py-3">{row.department_name || "Chưa phân bổ"}</td>}
-                    <td className="whitespace-nowrap px-4 py-3">{formatIsoDateRangeVN(row.start_date, row.end_date)}</td>
-                    <td className="px-4 py-3">{row.duration_days} ngày</td>
-                    <td className="px-4 py-3" title={row.reason || ""}><div className="min-w-[10rem] max-w-[18rem] whitespace-normal break-words line-clamp-2">{row.reason || "—"}</div></td>
+                    {scope !== "mine" && (
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-900">{row.employee_name}</p>
+                        <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>
+                      </td>
+                    )}
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <p>{formatIsoDateRangeVN(row.start_date, row.end_date)}</p>
+                      <p className="text-xs text-slate-500">{row.duration_days} ngày</p>
+                    </td>
+                    <td className="hidden px-4 py-3 xl:table-cell" title={row.reason || ""}><div className="min-w-[10rem] max-w-[18rem] whitespace-normal break-words line-clamp-2">{row.reason || "—"}</div></td>
                     <td className="px-4 py-3"><LeaveStatusBadge status={row.status} /></td>
-                    <td className="px-4 py-3"><Link href={`/leave/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
+                    <td className="whitespace-nowrap px-4 py-3"><Link href={`/leave/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                   </tr>
                 ))}
-                {requests.length === 0 && <tr><td colSpan={scope === "mine" ? 5 : 7} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
+                {requests.length === 0 && <tr><td colSpan={100} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -296,11 +335,14 @@ export default async function DashboardDetailsPage({
       departmentId,
       fromDate,
       toDate,
+      sort,
     },
     pagination,
   );
   const hasNext = rows.length > 25;
   const requests = rows.slice(0, 25);
+  const delayText = (minutes: number | null | undefined) =>
+    minutes != null && minutes > 0 ? formatMinutesVN(minutes) : "—";
   return (
     <main className="mx-auto max-w-6xl space-y-5">
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
@@ -309,6 +351,7 @@ export default async function DashboardDetailsPage({
         <p className="mt-1 text-sm text-slate-600">Phạm vi: {scope === "mine" ? "Đơn cá nhân của tôi" : getUserDataScopeLabel(user)}{dateDescription}</p>
         {actualTracking && <p className="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900">Thực tế (Kế toán chốt) = giờ Kế toán xác nhận về − giờ Bảo vệ xác nhận ra. Lệch lịch ra/về so với giờ đăng ký trên đơn, chỉ dùng để nhắc nhở.</p>}
       </header>
+      {filterForm}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <ul className="divide-y divide-slate-100 md:hidden">
           {requests.map((row) => (
@@ -319,6 +362,7 @@ export default async function DashboardDetailsPage({
                   {scope !== "mine" && <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>}
                   <p className="mt-1 text-sm text-slate-800">{lateEarlyOnly && <span className="font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"} · </span>}<span className="whitespace-nowrap">{formatIsoDateVN(row.request_date)}</span> <span className="whitespace-nowrap text-slate-500">· {row.start_time}–{row.end_time}</span></p>
                   {(lateReturn || actualTracking) && <p className="text-xs text-slate-600">Xác nhận về: {row.actual_return_at || "—"}</p>}
+                  {lateReturn && <p className="text-xs font-bold text-rose-700">Trễ {delayText(row.return_delta_minutes)}</p>}
                   {actualTracking && <div className="mt-1 flex flex-wrap gap-1"><TimeDeviationBadge prefix="Ra" minutes={row.departure_delta_minutes} /><TimeDeviationBadge prefix="Về" minutes={row.return_delta_minutes} /></div>}
                   {actualTracking && <p className="text-xs font-semibold text-slate-700">Kế toán chốt: {formatActualDuration(row.actual_duration_minutes)}</p>}
                   <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
@@ -334,15 +378,11 @@ export default async function DashboardDetailsPage({
             <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600">
               <tr>
                 {scope !== "mine" && <th className="px-4 py-3">Nhân viên</th>}
-                {scope !== "mine" && <th className="px-4 py-3">Phòng ban</th>}
                 {lateEarlyOnly && <th className="px-4 py-3">Loại đơn</th>}
-                <th className="px-4 py-3">Ngày</th>
-                <th className="px-4 py-3">Giờ đăng ký</th>
-                {(lateReturn || actualTracking) && <th className="px-4 py-3">Thời điểm xác nhận / giờ về</th>}
-                {actualTracking && <th className="px-4 py-3">Lệch lịch (ra/về)</th>}
-                {actualTracking && <th className="px-4 py-3">Thực tế (Kế toán chốt)</th>}
-                <th className="px-4 py-3">Lý do</th>
-                {actualTracking && <th className="px-4 py-3">Giấy xác nhận</th>}
+                <th className="px-4 py-3">Ngày / giờ đăng ký</th>
+                {(lateReturn || actualTracking) && <th className="px-4 py-3">{lateReturn ? "Giờ về / trễ" : "Giờ về / thực tế"}</th>}
+                <th className="hidden px-4 py-3 xl:table-cell">Lý do</th>
+                {actualTracking && <th className="hidden px-4 py-3 xl:table-cell">Giấy xác nhận</th>}
                 <th className="px-4 py-3">Trạng thái</th>
                 <th className="px-4 py-3">Chi tiết</th>
               </tr>
@@ -350,21 +390,41 @@ export default async function DashboardDetailsPage({
             <tbody className="divide-y divide-slate-100">
               {requests.map((row) => (
                 <tr key={row.id} className="hover:bg-slate-50">
-                  {scope !== "mine" && <td className="px-4 py-3 font-semibold text-slate-900">{row.employee_name}</td>}
-                  {scope !== "mine" && <td className="px-4 py-3">{row.department_name || "Chưa phân bổ"}</td>}
+                  {scope !== "mine" && (
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{row.employee_name}</p>
+                      <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>
+                    </td>
+                  )}
                   {lateEarlyOnly && <td className="px-4 py-3 font-semibold">{row.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : "Về sớm"}</td>}
-                  <td className="whitespace-nowrap px-4 py-3">{formatIsoDateVN(row.request_date)}</td>
-                  <td className="whitespace-nowrap px-4 py-3">{row.start_time}–{row.end_time}</td>
-                  {(lateReturn || actualTracking) && <td className="whitespace-nowrap px-4 py-3">{row.actual_return_at || "—"}</td>}
-                  {actualTracking && <td className="px-4 py-3"><div className="flex flex-col items-start gap-1"><TimeDeviationBadge prefix="Ra" minutes={row.departure_delta_minutes} /><TimeDeviationBadge prefix="Về" minutes={row.return_delta_minutes} />{row.departure_delta_minutes == null && row.return_delta_minutes == null && "—"}</div></td>}
-                  {actualTracking && <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{formatActualDuration(row.actual_duration_minutes)}</td>}
-                  <td className="px-4 py-3" title={row.reason || ""}><div className="min-w-[10rem] max-w-[18rem] whitespace-normal break-words line-clamp-2">{row.reason || "—"}</div></td>
-                  {actualTracking && <td className="max-w-sm px-4 py-3 text-xs text-slate-600">{row.return_document_file_name || "Không có tệp đính kèm"}</td>}
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <p>{formatIsoDateVN(row.request_date)}</p>
+                    <p className="text-xs tabular-nums text-slate-500">{row.start_time}–{row.end_time}</p>
+                  </td>
+                  {(lateReturn || actualTracking) && (
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <p className="tabular-nums">{row.actual_return_at || "—"}</p>
+                      {lateReturn && <p className="text-xs font-bold text-rose-700">Trễ {delayText(row.return_delta_minutes)}</p>}
+                      {actualTracking && (
+                        <>
+                          <p className="text-xs font-semibold text-slate-700">Kế toán chốt: {formatActualDuration(row.actual_duration_minutes)}</p>
+                          {(row.departure_delta_minutes != null || row.return_delta_minutes != null) && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              <TimeDeviationBadge prefix="Ra" minutes={row.departure_delta_minutes} />
+                              <TimeDeviationBadge prefix="Về" minutes={row.return_delta_minutes} />
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </td>
+                  )}
+                  <td className="hidden px-4 py-3 xl:table-cell" title={row.reason || ""}><div className="min-w-[10rem] max-w-[18rem] whitespace-normal break-words line-clamp-2">{row.reason || "—"}</div></td>
+                  {actualTracking && <td className="hidden max-w-sm px-4 py-3 text-xs text-slate-600 xl:table-cell">{row.return_document_file_name || "Không có tệp đính kèm"}</td>}
                   <td className="px-4 py-3"><OutOfficeStatusBadge status={row.status} /></td>
-                  <td className="px-4 py-3"><Link href={`/out-office/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
+                  <td className="whitespace-nowrap px-4 py-3"><Link href={`/out-office/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                 </tr>
               ))}
-              {requests.length === 0 && <tr><td colSpan={(scope === "mine" ? 5 : 7) + (lateEarlyOnly ? 1 : 0) + (lateReturn || actualTracking ? 1 : 0) + (actualTracking ? 3 : 0)} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
+              {requests.length === 0 && <tr><td colSpan={100} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
             </tbody>
           </table>
         </div>
