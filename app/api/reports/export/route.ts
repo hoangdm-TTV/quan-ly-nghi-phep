@@ -9,6 +9,7 @@ import {
   getScopedOutOfficeRequests,
   getVisibleOutOfficeRequests,
 } from "@/lib/out-office/queries";
+import * as XLSX from "xlsx";
 
 function csvCell(value: unknown) {
   let text = value == null ? "" : String(value);
@@ -193,16 +194,52 @@ export async function GET(request: NextRequest) {
       r.rejection_reason,
     ]);
   }
+  const baseName = type === "leave" ? "don-nghi-phep" : "don-ra-ngoai";
+  const commonHeaders = {
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (params.get("format") === "xlsx") {
+    // Bỏ ký tự tab chống đảo ngày của CSV: xlsx giữ nguyên chuỗi "DD/MM/YYYY".
+    const cleaned = records.map((row) =>
+      row.map((cell) =>
+        typeof cell === "string" && cell.startsWith("\t") ? cell.slice(1) : cell,
+      ),
+    );
+    const sheet = XLSX.utils.aoa_to_sheet([columns, ...cleaned]);
+    sheet["!cols"] = columns.map((col, i) => ({
+      wch: Math.min(
+        50,
+        Math.max(
+          col.length,
+          ...cleaned.map((row) => String(row[i] ?? "").length),
+        ) + 2,
+      ),
+    }));
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      workbook,
+      sheet,
+      type === "leave" ? "Don nghi phep" : "Don ra ngoai",
+    );
+    const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+    return new NextResponse(buffer, {
+      headers: {
+        ...commonHeaders,
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${baseName}.xlsx"`,
+      },
+    });
+  }
   const csv =
     "\uFEFF" +
     [columns, ...records].map((row) => row.map(csvCell).join(",")).join("\r\n");
-  const filename = type === "leave" ? "don-nghi-phep.csv" : "don-ra-ngoai.csv";
   return new NextResponse(csv, {
     headers: {
+      ...commonHeaders,
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `attachment; filename="${baseName}.csv"`,
     },
   });
 }

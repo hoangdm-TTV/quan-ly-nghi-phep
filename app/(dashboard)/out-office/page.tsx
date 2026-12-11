@@ -272,13 +272,20 @@ export default async function OutOfficeListPage({
         />
       )}
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
         <Link
           href={`/api/reports/export?${exportParams.toString()}`}
           className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <Download className="h-4 w-4" />
-          Xuất CSV (mở bằng Excel)
+          Xuất CSV
+        </Link>
+        <Link
+          href={`/api/reports/export?${exportParams.toString()}&format=xlsx`}
+          className="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+        >
+          <Download className="h-4 w-4" />
+          Xuất Excel (.xlsx)
         </Link>
       </div>
 
