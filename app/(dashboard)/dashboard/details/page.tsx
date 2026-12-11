@@ -12,6 +12,7 @@ import TimeDeviationBadge, { OvertimeBadges } from "@/components/out-office/time
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
 import { getFilterOptionsInScope, getUsersInScope } from "@/lib/db/queries/users";
 import DetailsFilterForm from "@/components/dashboard/details-filter-form";
+import OutOfficeRequestPreview from "@/components/out-office/request-preview-dialog";
 
 const formatActualDuration = (minutes: number | null | undefined) =>
   minutes === null || minutes === undefined ? "—" : formatMinutesVN(minutes);
@@ -386,7 +387,7 @@ export default async function DashboardDetailsPage({
                 <th className="px-4 py-3">Ngày / giờ đăng ký</th>
                 {(lateReturn || actualTracking) && <th className="px-4 py-3">{lateReturn ? "Giờ về / trễ" : "Giờ về / thực tế"}</th>}
                 <th className="hidden px-4 py-3 xl:table-cell">Lý do</th>
-                {actualTracking && <th className="hidden px-4 py-3 xl:table-cell">Giấy xác nhận</th>}
+                {actualTracking && <th className="px-4 py-3">Xem đơn</th>}
                 <th className="px-4 py-3">Trạng thái</th>
                 <th className="px-4 py-3">Chi tiết</th>
               </tr>
@@ -429,7 +430,16 @@ export default async function DashboardDetailsPage({
                     </td>
                   )}
                   <td className="hidden px-4 py-3 xl:table-cell" title={row.reason || ""}><div className="min-w-[10rem] max-w-[18rem] whitespace-normal break-words line-clamp-2">{row.reason || "—"}</div></td>
-                  {actualTracking && <td className="hidden max-w-sm px-4 py-3 text-xs text-slate-600 xl:table-cell">{row.return_document_file_name || "Không có tệp đính kèm"}</td>}
+                  {actualTracking && (
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <OutOfficeRequestPreview
+                        requestId={row.id}
+                        employeeName={row.employee_name}
+                        hasReturnPhoto={Boolean(row.has_return_photo)}
+                        returnDocumentFileName={row.return_document_file_name ?? null}
+                      />
+                    </td>
+                  )}
                   <td className="px-4 py-3"><OutOfficeStatusBadge status={row.status} /></td>
                   <td className="whitespace-nowrap px-4 py-3"><Link href={`/out-office/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                 </tr>

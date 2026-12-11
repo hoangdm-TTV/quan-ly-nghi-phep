@@ -570,6 +570,7 @@ export async function getScopedOutOfficeRequests(
       TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
       TO_CHAR(oo.actual_departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_departure_at,
       oo.return_document_file_name,
+      (oo.return_photo_data IS NOT NULL) AS has_return_photo,
       ${OUT_OFFICE_TIME_COLUMNS_SQL}
     FROM out_office_requests oo
     JOIN users u ON oo.employee_id = u.id

@@ -38,11 +38,9 @@ function normalizeSearch(value: string) {
 export default function NoticeExceptionManager({
   employees,
   grants,
-  today,
 }: {
   employees: EmployeeOption[];
   grants: ActiveGrant[];
-  today: string;
 }) {
   const [state, action] = useFormState<
     LeaveNoticeExceptionActionState | null,
@@ -68,7 +66,9 @@ export default function NoticeExceptionManager({
         </h2>
         <p className="mt-1 text-sm text-slate-600">
           Cấp quyền một lần cho đúng nhân viên và ngày bắt đầu nghỉ. Quyền tự
-          hết hạn vào cuối ngày nghỉ đã chọn và không thay đổi bước duyệt đơn.
+          hết hạn vào cuối ngày nghỉ đã chọn; nếu là ngày đã qua (tối đa 60
+          ngày trước) thì nhân viên có 3 ngày để nộp đơn bổ sung. Không thay
+          đổi bước duyệt đơn.
         </p>
 
         <form
@@ -150,7 +150,6 @@ export default function NoticeExceptionManager({
             <DateInput
               name="leaveStartDate"
               required
-              min={today}
               wrapperClassName="mt-1"
               className="block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal"
             />

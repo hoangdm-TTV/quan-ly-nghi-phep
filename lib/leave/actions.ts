@@ -207,6 +207,14 @@ export type LeaveNoticeExceptionActionState = {
   error?: string;
 };
 
+const PAST_EXCEPTION_GRACE_DAYS = 3;
+const PAST_EXCEPTION_MAX_DAYS_BACK = 60;
+
+function addDaysIso(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
 const leaveNoticeExceptionSchema = z.object({
   employeeId: z.string().uuid("Nhân viên không hợp lệ."),
   leaveStartDate: z
@@ -240,9 +248,17 @@ export async function grantLeaveNoticeExceptionAction(
   }
 
   const { employeeId, leaveStartDate, reason } = parsed.data;
-  if (leaveStartDate < getVietnamDateOnly()) {
-    return { error: "Không thể mở ngoại lệ cho ngày nghỉ đã qua." };
+  const today = getVietnamDateOnly();
+  if (leaveStartDate < addDaysIso(today, -PAST_EXCEPTION_MAX_DAYS_BACK)) {
+    return {
+      error: `Chỉ mở ngoại lệ cho ngày nghỉ trong vòng ${PAST_EXCEPTION_MAX_DAYS_BACK} ngày trở lại.`,
+    };
   }
+  // Ngày đã qua: cho nhân viên PAST_EXCEPTION_GRACE_DAYS ngày để nộp đơn bổ sung.
+  const expiryDate =
+    leaveStartDate < today
+      ? addDaysIso(today, PAST_EXCEPTION_GRACE_DAYS)
+      : leaveStartDate;
   if (!isWithinLeaveNoticePeriod(leaveStartDate)) {
     return {
       error: `Ngày nghỉ này đã đủ thời hạn báo trước. Chỉ mở ngoại lệ cho ngày trước ${formatIsoDateVN(getMinimumLeaveStartDate())}.`,
@@ -268,12 +284,12 @@ export async function grantLeaveNoticeExceptionAction(
        (employee_id, leave_start_date, granted_by, reason, expires_at)
      VALUES (
        $1, $2, $3, $4,
-       (($2::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+       (($5::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
      )
      ON CONFLICT (employee_id, leave_start_date) WHERE used_at IS NULL
      DO NOTHING
      RETURNING id`,
-    [employeeId, leaveStartDate, director.id, reason],
+    [employeeId, leaveStartDate, director.id, reason, expiryDate],
   );
   if (grant.rowCount === 0) {
     return {

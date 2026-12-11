@@ -3,7 +3,6 @@ import { requireAuth } from "@/lib/auth/permissions";
 import {
   getLeaveNoticeExceptionManagerData,
 } from "@/lib/leave/notice-exceptions";
-import { getVietnamDateOnly } from "@/lib/leave/notice-period";
 import NoticeExceptionManager from "@/components/leave/notice-exception-manager";
 
 export const metadata = {
@@ -29,11 +28,7 @@ export default async function LeaveNoticeExceptionsPage() {
           dương lịch. Cấp ngoại lệ khi có việc đột xuất.
         </p>
       </header>
-      <NoticeExceptionManager
-        employees={employees}
-        grants={grants}
-        today={getVietnamDateOnly()}
-      />
+      <NoticeExceptionManager employees={employees} grants={grants} />
     </div>
   );
 }
