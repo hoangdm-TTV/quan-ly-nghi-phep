@@ -20,12 +20,12 @@ export function TeamForm({ departments }: { departments: HrDepartment[] }) {
         minLength={2}
         maxLength={255}
         placeholder="Tên team"
-        className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        className="min-h-10 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
       />
       <select
         name="departmentId"
         required
-        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+        className="min-h-10 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
       >
         <option value="">Chọn phòng ban</option>
         {departments.map((d) => (
@@ -34,7 +34,7 @@ export function TeamForm({ departments }: { departments: HrDepartment[] }) {
           </option>
         ))}
       </select>
-      <button className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">
+      <button className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white sm:min-h-10">
         Thêm team
       </button>
       <div className="sm:col-span-3">
@@ -55,7 +55,7 @@ export function TeamRow({
   const [deleteState, deleteAction] = useFormState(deleteTeamAction, {});
   return (
     <details className="border-b border-slate-100 last:border-0">
-      <summary className="cursor-pointer py-2.5 text-sm font-medium text-slate-700">
+      <summary className="min-h-11 cursor-pointer break-words py-2.5 text-sm font-medium text-slate-700 sm:min-h-0">
         {team.name} ·{" "}
         {departments.find((d) => d.id === team.department_id)?.name ||
           "Chưa phân bổ"}
@@ -67,12 +67,12 @@ export function TeamRow({
             name="name"
             required
             defaultValue={team.name}
-            className="rounded border border-slate-300 px-2 py-1 text-xs"
+            className="min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
           <select
             name="departmentId"
             defaultValue={team.department_id || ""}
-            className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+            className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             {departments.map((d) => (
               <option key={d.id} value={d.id}>
@@ -80,7 +80,7 @@ export function TeamRow({
               </option>
             ))}
           </select>
-          <button className="min-h-11 rounded bg-slate-800 px-3 py-2 text-sm text-white sm:min-h-0">
+          <button className="min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white sm:min-h-10">
             Lưu team
           </button>
           <Feedback state={editState} />
@@ -88,7 +88,7 @@ export function TeamRow({
         <form action={deleteAction}>
           <input type="hidden" name="id" value={team.id} />
           <ConfirmSubmitButton
-            className="min-h-11 rounded border border-rose-300 px-3 py-2 text-sm text-rose-700 sm:min-h-0"
+            className="min-h-11 w-full rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-700 sm:min-h-10 sm:w-auto"
             title={`Xóa team "${team.name}"?`}
             message="Chỉ xóa được khi team chưa có nhân sự."
             confirmLabel="Xóa team"

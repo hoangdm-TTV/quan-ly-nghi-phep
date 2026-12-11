@@ -1,4 +1,9 @@
 import { query } from "@/lib/db/pool";
+import {
+  buildEmployeeFilterConditions,
+  DISTINCT_POSITIONS_SQL,
+  type EmployeeFilterInput,
+} from "@/lib/employees/filters";
 
 export interface HrUserRow {
   id: string;
@@ -67,58 +72,21 @@ export async function getRequestChangeHistory(
 }
 
 export async function getHrAdminData(
-  filters: {
-    q?: string;
-    departmentId?: string;
-    teamId?: string;
-    status?: string;
-    page?: number;
-    pageSize?: number;
-  } = {},
+  filters: EmployeeFilterInput & { page?: number; pageSize?: number } = {},
 ) {
   const pageSize = [10, 20, 50].includes(Math.trunc(filters.pageSize ?? 20))
     ? Math.trunc(filters.pageSize ?? 20)
     : 20;
   const page = Math.max(1, Math.min(100_000, Math.trunc(filters.page ?? 1)));
   const values: unknown[] = [];
-  const conditions: string[] = [];
-  if (filters.q?.trim()) {
-    values.push(`%${filters.q.trim()}%`);
-    conditions.push(
-      `(u.full_name ILIKE $${values.length} OR u.email ILIKE $${values.length} OR COALESCE(u.employee_code, '') ILIKE $${values.length} OR COALESCE(u.login_username, '') ILIKE $${values.length})`,
-    );
-  }
-  if (
-    filters.departmentId &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      filters.departmentId,
-    )
-  ) {
-    values.push(filters.departmentId);
-    conditions.push(`u.department_id = $${values.length}::uuid`);
-  }
-  if (
-    filters.teamId &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      filters.teamId,
-    )
-  ) {
-    values.push(filters.teamId);
-    conditions.push(`u.team_id = $${values.length}::uuid`);
-  }
-  if (filters.status === "active")
-    conditions.push("u.employment_status = 'ACTIVE'");
-  if (filters.status === "suspended")
-    conditions.push("u.employment_status = 'SUSPENDED'");
-  if (filters.status === "terminated")
-    conditions.push("u.employment_status = 'TERMINATED'");
+  const conditions = buildEmployeeFilterConditions(filters, values);
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const count = await query<{ total: number }>(
     `SELECT COUNT(*)::int AS total FROM users u ${where}`,
     values,
   );
   const pageValues = [...values, pageSize + 1, (page - 1) * pageSize];
-  const [users, departments, teams, managers] = await Promise.all([
+  const [users, departments, teams, managers, positions] = await Promise.all([
     query<HrUserRow>(
       `SELECT u.id, u.employee_code, u.login_username, u.full_name, u.email, u.role, u.position, u.overtime_cap_minutes,
               u.department_id, d.name AS department_name, u.team_id, t.name AS team_name,
@@ -137,12 +105,14 @@ export async function getHrAdminData(
     query<Pick<HrUserRow, "id" | "full_name" | "role">>(
       `SELECT id, full_name, role FROM users WHERE is_active = TRUE AND employment_status = 'ACTIVE' AND role <> 'ADMIN' ORDER BY full_name`,
     ),
+    query<{ position: string }>(DISTINCT_POSITIONS_SQL("")),
   ]);
   return {
     users: users.rows.slice(0, pageSize),
     departments: departments.rows,
     teams: teams.rows,
     managers: managers.rows,
+    positions: positions.rows.map((row) => row.position),
     total: Number(count.rows[0]?.total || 0),
     hasNext: users.rows.length > pageSize,
     page,

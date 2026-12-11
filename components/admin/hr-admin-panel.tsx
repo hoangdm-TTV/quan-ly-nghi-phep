@@ -12,13 +12,15 @@ import { DepartmentForm, DepartmentRow } from "@/components/admin/hr/department-
 import { TeamForm, TeamRow } from "@/components/admin/hr/team-section";
 import EntitlementForm from "@/components/admin/hr/entitlement-form";
 import DeleteEmployeeForm from "@/components/admin/hr/delete-employee-form";
-import EmployeeFilters from "@/components/admin/hr/employee-filters";
+import EmployeeDirectoryFilters from "@/components/employees/employee-directory-filters";
+import type { EmploymentStatus } from "@/lib/employees/filters";
 
 export default function HrAdminPanel({
   users,
   managers,
   departments,
   teams,
+  positions,
   entitlements,
   year,
   total,
@@ -32,18 +34,26 @@ export default function HrAdminPanel({
   managers: Pick<HrUserRow, "id" | "full_name" | "role">[];
   departments: HrDepartment[];
   teams: HrTeam[];
+  positions: string[];
   entitlements: HrLeaveEntitlement[];
   year: number;
   total: number;
   hasNext: boolean;
   page: number;
   pageSize: number;
-  filters: { q: string; department: string; team: string; status: string };
+  filters: {
+    q: string;
+    departmentId: string;
+    teamId: string;
+    position: string;
+    unassignedOnly: boolean;
+    employmentStatus?: EmploymentStatus;
+  };
   section: string;
 }) {
   const sectionLink = (value: string) => `/admin/hr?section=${value}`;
   const navClass = (value: string) =>
-    `rounded-lg px-3 py-2 text-sm font-semibold ${section === value ? "bg-[#005a3c] text-white" : "border border-slate-200 bg-white text-slate-700"}`;
+    `inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold sm:min-h-0 ${section === value ? "bg-[#005a3c] text-white" : "border border-slate-200 bg-white text-slate-700"}`;
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-2" aria-label="Các phần quản trị">
@@ -61,7 +71,7 @@ export default function HrAdminPanel({
         </a>
       </nav>
       {section === "employees" && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
           <details>
             <summary className="cursor-pointer text-base font-bold text-slate-900">
               + Thêm nhân viên và tạo tài khoản
@@ -81,39 +91,47 @@ export default function HrAdminPanel({
 
       {section === "employees" && (
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <div className="border-b border-slate-200 p-5">
+          <div className="border-b border-slate-200 p-4 sm:p-5">
             <h2 className="text-base font-bold text-slate-900">
               Danh sách nhân viên{" "}
               <span className="text-sm font-medium text-slate-500">
                 ({total})
               </span>
             </h2>
-            <EmployeeFilters
+            <EmployeeDirectoryFilters
+              q={filters.q}
+              departmentId={filters.departmentId}
+              teamId={filters.teamId}
+              position={filters.position}
+              unassignedOnly={filters.unassignedOnly}
+              employmentStatus={filters.employmentStatus || ""}
+              pageSize={pageSize}
               departments={departments}
               teams={teams}
-              filters={filters}
-              pageSize={pageSize}
+              positions={positions}
+              basePath="/admin/hr"
+              hiddenFields={{ section: "employees" }}
             />
           </div>
           <div className="divide-y divide-slate-100">
             {users.map((employee) => (
-              <details key={employee.id} className="group px-5 py-3">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
-                  <span>
-                    <span className="font-semibold text-sm text-slate-900">
+              <details key={employee.id} className="group px-4 py-3 sm:px-5">
+                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 flex-1 basis-48">
+                    <span className="block truncate text-sm font-semibold text-slate-900">
                       {employee.full_name}
                     </span>
-                    <span className="ml-2 text-xs text-slate-500">
+                    <span className="block truncate text-xs text-slate-500">
                       {employee.employee_code || "Chưa có mã"} ·{" "}
                       {employee.email}
                     </span>
                   </span>
                   <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${employee.is_active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${employee.is_active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}
                   >
                     {employee.is_active ? "Đang hoạt động" : "Đã khóa"}
                   </span>
-                  <span className="w-full text-xs text-slate-500 sm:w-auto">
+                  <span className="w-full break-words text-xs text-slate-500 sm:w-auto">
                     {employee.department_name || "Chưa phân phòng ban"} ·{" "}
                     {employee.team_name || "Chưa phân team"} · {employee.role}
                   </span>
@@ -139,10 +157,12 @@ export default function HrAdminPanel({
             basePath="/admin/hr"
             params={{
               section: "employees",
-              q: filters.q,
-              department: filters.department,
-              team: filters.team,
-              status: filters.status,
+              q: filters.q || undefined,
+              departmentId: filters.departmentId || undefined,
+              teamId: filters.teamId || undefined,
+              position: filters.position || undefined,
+              unassignedOnly: filters.unassignedOnly ? "true" : undefined,
+              employmentStatus: filters.employmentStatus,
             }}
             page={page}
             pageSize={pageSize}
@@ -154,14 +174,14 @@ export default function HrAdminPanel({
 
       {section === "organization" && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
             <h2 className="text-base font-bold text-slate-900">Phòng ban</h2>
             <DepartmentForm />
             {departments.map((d) => (
               <DepartmentRow key={d.id} department={d} />
             ))}
           </section>
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
             <h2 className="text-base font-bold text-slate-900">Team</h2>
             <TeamForm departments={departments} />
             {teams.map((t) => (
@@ -172,7 +192,7 @@ export default function HrAdminPanel({
       )}
 
       {section === "leave" && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               Hạn mức nghỉ phép năm {year}

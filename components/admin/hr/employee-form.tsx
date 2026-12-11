@@ -24,7 +24,7 @@ export default function EmployeeForm({
   );
   const [selectedTeam, setSelectedTeam] = useState(employee?.team_id || "");
   const field =
-    "block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
+    "mt-1 block min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
   return (
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {employee && <input type="hidden" name="id" value={employee.id} />}
@@ -206,7 +206,7 @@ export default function EmployeeForm({
         />
       </label>
       <div className="sm:col-span-2 lg:col-span-3">
-        <button className="w-full rounded-lg bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white sm:w-auto">
+        <button className="min-h-11 w-full rounded-lg bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#044e3f] sm:min-h-10 sm:w-auto">
           {employee ? "Lưu hồ sơ" : "Tạo tài khoản"}
         </button>
         <Feedback state={state} />

@@ -11,6 +11,7 @@ import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { canManageHr } from "@/lib/auth/admin-account";
 import EmployeeDirectoryFilters from "@/components/employees/employee-directory-filters";
 import PaginationControls from "@/components/shared/pagination-controls";
+import { parseEmployeeFilters } from "@/lib/employees/filters";
 
 export const metadata = {
   title: "Danh bạ nhân sự | Tri Thức Việt",
@@ -76,6 +77,7 @@ export default async function EmployeesPage({
     pageSize?: string;
     departmentId?: string;
     teamId?: string;
+    position?: string;
     unassignedOnly?: string;
     employmentStatus?: string;
     missingEntitlementYear?: string;
@@ -89,7 +91,6 @@ export default async function EmployeesPage({
   const pageSize = [10, 20, 50].includes(requestedPageSize)
     ? requestedPageSize
     : 20;
-  const q = (searchParams?.q || "").trim().slice(0, 100);
   const requestedEntitlementYear = Number(searchParams?.missingEntitlementYear);
   const missingEntitlementYear =
     Number.isInteger(requestedEntitlementYear) &&
@@ -97,15 +98,10 @@ export default async function EmployeesPage({
     requestedEntitlementYear <= 2200
       ? requestedEntitlementYear
       : undefined;
-  const requestedDepartmentId = searchParams?.departmentId || "";
-  const requestedTeamId = searchParams?.teamId || "";
-  const unassignedOnly =
-    searchParams?.unassignedOnly === "true" || searchParams?.unassignedOnly === "1";
-  const employmentStatus = ["ACTIVE", "SUSPENDED", "TERMINATED"].includes(
-    searchParams?.employmentStatus || "",
-  )
-    ? (searchParams?.employmentStatus as "ACTIVE" | "SUSPENDED" | "TERMINATED")
-    : undefined;
+  const filters = parseEmployeeFilters(searchParams ?? {});
+  const { q, position, unassignedOnly, employmentStatus } = filters;
+  const requestedDepartmentId = filters.departmentId;
+  const requestedTeamId = filters.teamId;
 
   const {
     employees,
@@ -114,12 +110,9 @@ export default async function EmployeesPage({
     hasNext,
     departments,
     teams,
+    positions,
   } = await getEmployeeDirectory(user, {
-    q,
-    departmentId: requestedDepartmentId,
-    teamId: requestedTeamId,
-    unassignedOnly,
-    employmentStatus,
+    ...filters,
     missingEntitlementYear,
     page: pageNumber,
     pageSize,
@@ -181,12 +174,14 @@ export default async function EmployeesPage({
           q={q}
           departmentId={departmentId}
           teamId={teamId}
+          position={position}
           unassignedOnly={unassignedOnly}
           employmentStatus={employmentStatus || ""}
           missingEntitlementYear={missingEntitlementYear}
           pageSize={pageSize}
           departments={departments}
           teams={teams}
+          positions={positions}
         />
       </section>
 
@@ -248,8 +243,8 @@ export default async function EmployeesPage({
                             </span>
                             <div className="min-w-0">
                               <p className="truncate font-bold text-slate-900">{employee.full_name}</p>
-                              <a href={`mailto:${employee.email}`} className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500 hover:text-emerald-800">
-                                <Mail className="h-3 w-3 shrink-0" />{employee.email}
+                              <a href={`mailto:${employee.email}`} className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-slate-500 hover:text-emerald-800">
+                                <Mail className="h-3 w-3 shrink-0" /><span className="truncate">{employee.email}</span>
                               </a>
                               <p className="mt-0.5 text-[11px] font-medium text-slate-400">Mã NV: {employee.employee_code || "—"}</p>
                             </div>
@@ -295,11 +290,11 @@ export default async function EmployeesPage({
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="font-bold text-slate-900">{employee.full_name}</h3>
-                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyle}`}>{status}</span>
+                          <h3 className="min-w-0 break-words font-bold text-slate-900">{employee.full_name}</h3>
+                          <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyle}`}>{status}</span>
                         </div>
-                        <a href={`mailto:${employee.email}`} className="mt-1 flex items-center gap-1 truncate text-xs text-slate-500">
-                          <Mail className="h-3 w-3 shrink-0" />{employee.email}
+                        <a href={`mailto:${employee.email}`} className="mt-1 flex min-w-0 items-center gap-1 text-xs text-slate-500">
+                          <Mail className="h-3 w-3 shrink-0" /><span className="truncate">{employee.email}</span>
                         </a>
                         <p className="mt-1 text-[11px] text-slate-400">{employee.employee_code || "Chưa có mã nhân viên"}</p>
                       </div>
@@ -330,6 +325,7 @@ export default async function EmployeesPage({
             q,
             departmentId,
             teamId,
+            position: position || undefined,
             unassignedOnly: unassignedOnly ? "true" : undefined,
             employmentStatus,
             missingEntitlementYear: missingEntitlementYear
