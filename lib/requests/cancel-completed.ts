@@ -27,12 +27,12 @@ export const cancelCompletedInputSchema = z.object({
 
 /** Kế toán có được huỷ đơn này không (dùng cho cả giao diện và server). */
 export function canCancelCompletedRequest(
-  user: Pick<SafeUser, "id" | "role">,
+  user: Pick<SafeUser, "id" | "role" | "roles">,
   requestType: CancellableRequestType,
   request: { employee_id: string; status: string },
 ): boolean {
   return (
-    canCancelCompletedRequests(user.role) &&
+    canCancelCompletedRequests(user) &&
     user.id !== request.employee_id &&
     COMPLETED_STATUSES[requestType].includes(request.status)
   );
@@ -48,7 +48,7 @@ export async function cancelCompletedRequest(
   requestId: string,
   cancelReason: string,
 ): Promise<{ error?: string }> {
-  if (!canCancelCompletedRequests(user.role)) {
+  if (!canCancelCompletedRequests(user)) {
     return { error: "Chỉ Kế toán mới có quyền huỷ đơn đã hoàn tất." };
   }
   const table = TABLES[requestType];

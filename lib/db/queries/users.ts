@@ -92,7 +92,7 @@ export async function getUserByLogin(
   identifier: string,
 ): Promise<UserWithPassword | null> {
   const sql = `
-    SELECT id, email, login_username, full_name, role, position, department_id, team_id, manager_id, password_hash, is_active, employment_status, created_at, updated_at
+    SELECT id, email, login_username, full_name, role, roles, position, department_id, team_id, manager_id, password_hash, is_active, employment_status, created_at, updated_at
     FROM users
     WHERE LOWER(email) = LOWER($1)
        OR LOWER(BTRIM(login_username)) = LOWER(BTRIM($1))
@@ -117,6 +117,7 @@ export async function getSafeUserById(id: string): Promise<SafeUser | null> {
       u.email, 
       u.full_name, 
       u.role, 
+      u.roles,
       u.position,
       u.department_id, 
       d.name AS department_name,
@@ -146,7 +147,7 @@ export async function hasActiveManagerForDepartment(
        SELECT 1
        FROM users
        WHERE department_id = $1
-         AND role = 'MANAGER'
+         AND 'MANAGER' = ANY(roles)
          AND is_active = true
      ) AS exists`,
     [departmentId],

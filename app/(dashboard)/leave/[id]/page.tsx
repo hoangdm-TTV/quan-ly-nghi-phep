@@ -28,6 +28,7 @@ import RequestHistoryTimeline from "@/components/requests/request-history-timeli
 import { getRequestChangeHistory } from "@/lib/admin/queries";
 import { formatDateTimeVN, formatDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
+import { canApproveWorkflowRequests, hasRole } from "@/lib/auth/roles";
 import Link from "next/link";
 import {
   Clock,
@@ -77,9 +78,11 @@ export default async function LeaveDetailPage({
   ]);
 
   // Kế toán chỉ xem (chỉ đọc), không duyệt.
-  const isReadOnly = currentUser.role === "ACCOUNTANT";
+  const isReadOnly =
+    hasRole(currentUser, "ACCOUNTANT") &&
+    !canApproveWorkflowRequests(currentUser);
   const directorDirectApproval =
-    currentUser.role === "DIRECTOR" &&
+    hasRole(currentUser, "DIRECTOR") &&
     request.status === "PENDING" &&
     !(await hasActiveManagerForDepartment(applicant.department_id));
   const approvalEvaluation = isReadOnly

@@ -9,7 +9,7 @@
 - Quản lý hạn mức nghỉ theo nhân viên/năm; đơn đang chờ được tính vào ngày đã giữ chỗ. Nhân viên có thể sửa/hủy đơn khi còn ở trạng thái cho phép; chỉnh sửa được ghi lịch sử, còn hủy thì xóa hẳn đơn cùng lịch sử, lịch nhắc và thông báo trong app của đơn đó.
 - Đơn nghỉ phép và đơn ra ngoài mới yêu cầu chữ ký điện tử của người làm đơn. Đơn nghỉ phép có chữ ký tự hoàn tất sau cấp duyệt cuối; đơn cũ chưa có chữ ký vẫn có thể nộp ảnh/PDF giấy. Tệp lưu trong PostgreSQL và tải qua route có xác thực/phân quyền.
 - Tạo đơn ra ngoài theo ngày, giờ, mục đích và lý do. Hệ thống kiểm tra giờ hợp lệ, tính thời lượng dự kiến và phát hiện khoảng giờ bị trùng; đơn có chữ ký vẫn phải được duyệt trước khi đi và Kế toán xác nhận sau khi về.
-- Quản lý trực tiếp (Manager hoặc Director được gán trong `manager_id`) duyệt đơn ra ngoài trước khi đi. Sau khi nhân viên quay lại, Kế toán xác nhận; thời điểm xác nhận được lưu để đối soát. Nhân viên không phải nộp giấy.
+- Team Lead duyệt đơn ra ngoài/về sớm trong team được gán hoặc khi được gán trực tiếp; Manager/Director được gán trong `manager_id` duyệt theo workflow. Admin có thể duyệt đè. Sau khi nhân viên quay lại, Kế toán xác nhận; thời điểm xác nhận được lưu để đối soát. Nhân viên không phải nộp giấy.
 - Đơn ra ngoài cũ đã hoàn tất và tệp đã nộp vẫn được giữ, xem và tải như trước. Lịch sử ghi nhận tạo, chỉnh sửa, duyệt/từ chối và xác nhận đã về.
 - Nghỉ phép: Director cũng tạo được đơn cá nhân. Đơn trên 1 ngày hoặc làm tổng nghỉ trong tháng vượt 1 ngày cần Director duyệt; Manager có thể duyệt cấp 1 hoặc Director duyệt trực tiếp khi còn `PENDING`. Riêng đơn nghỉ của chính Director do `manager_id` duyệt một lần để tránh tự duyệt. Đơn ra ngoài của Director cũng chuyển tới `manager_id` theo luồng một cấp hiện tại.
 - Danh bạ nhân sự theo phạm vi tài khoản; hỗ trợ tìm kiếm, lọc phòng ban/team, trạng thái nhân sự, người chưa được phân bổ và nhân viên chưa có hạn mức phép.
@@ -22,18 +22,18 @@
 
 ## Ma trận phân quyền
 
-Bảng dưới mô tả **quyền đang được code thực thi**, tách phạm vi xem khỏi người có thể xử lý đơn. Riêng đơn ra ngoài, người duyệt được xác định bằng `manager_id` của người xin; đây là workflow một cấp.
+Bảng dưới mô tả **quyền đang được code thực thi**, tách phạm vi xem khỏi người có thể xử lý đơn. Một nhân viên có thể được cấp nhiều vai trò; quyền được cộng dồn, còn vai trò chính vẫn dùng để hiển thị và phân loại nghiệp vụ.
 
 | Vai trò | Xem đơn / báo cáo | Danh bạ nhân sự | Tạo đơn cá nhân | Duyệt nghỉ phép | Duyệt đơn ra ngoài | Xác nhận đã về |
 | --- | --- | --- | --- | --- | --- | --- |
 | `STAFF` | Đơn cá nhân | Cá nhân | Có | Không | Không | Không |
-| `TEAM_LEAD` | Đơn cá nhân và đơn trong team nếu được gán team | Team | Có | Không | Không | Không |
+| `TEAM_LEAD` | Đơn cá nhân và đơn trong team nếu được gán team | Team | Có | Không | Đơn trong team hoặc được gán trực tiếp | Không |
 | `MANAGER` | Đơn cá nhân và đơn trong phòng ban | Phòng ban | Có | Theo cấp duyệt và `manager_id` | Nếu được gán làm `manager_id` | Chỉ xác nhận thay khi là người duyệt đơn của Kế toán duy nhất đang hoạt động |
 | `ACCOUNTANT` | Toàn công ty | Toàn công ty | Có | Không | Không | Đơn toàn công ty, trừ đơn của chính mình |
 | `DIRECTOR` | Toàn công ty và đơn cá nhân | Toàn công ty | Có | Theo cấp duyệt và `manager_id` | Nếu được gán làm `manager_id` | Chỉ xác nhận thay khi là người duyệt đơn của Kế toán duy nhất đang hoạt động |
 | `ADMIN` | Toàn công ty | Toàn công ty | Có | Mọi đơn đang chờ, trừ đơn của mình | Mọi đơn đang chờ, trừ đơn của mình | Mọi đơn đã duyệt, trừ đơn của mình |
 
-Scope đọc danh sách được tạo phía server trong `lib/auth/data-scope.ts`: `MANAGER` thấy phòng ban, `TEAM_LEAD` thấy team khi đã được gán `team_id`, còn `DIRECTOR`, `ACCOUNTANT` và `ADMIN` thấy toàn công ty. `MANAGER`/`DIRECTOR` duyệt theo workflow hiện có; `ADMIN` có thể duyệt hoặc từ chối trực tiếp mọi đơn đang chờ, bỏ qua cấp duyệt và liên kết `manager_id`. Kế toán và Admin có thể xác nhận đơn ra ngoài đã duyệt của người khác. Thao tác được ghi lịch sử riêng; quyền tự duyệt/tự xác nhận đơn của chính mình vẫn bị chặn. Queue nghỉ phép của Manager vẫn dùng `manager_id`, không kiểm tra thêm `applicant.department_id === manager.department_id`.
+Scope đọc danh sách được tạo phía server trong `lib/auth/data-scope.ts`: `MANAGER` thấy phòng ban, `TEAM_LEAD` thấy team khi đã được gán `team_id`, còn `DIRECTOR`, `ACCOUNTANT` và `ADMIN` thấy toàn công ty. `TEAM_LEAD` duyệt đơn ra ngoài/về sớm của người cùng team hoặc người được gán trực tiếp; `MANAGER`/`DIRECTOR` duyệt theo workflow hiện có; `ADMIN` có thể duyệt hoặc từ chối trực tiếp mọi đơn đang chờ, bỏ qua cấp duyệt và liên kết `manager_id`. Kế toán và Admin có thể xác nhận đơn ra ngoài đã duyệt của người khác. Thao tác được ghi lịch sử riêng; quyền tự duyệt/tự xác nhận đơn của chính mình vẫn bị chặn. Queue nghỉ phép của Manager vẫn dùng `manager_id`, không kiểm tra thêm `applicant.department_id === manager.department_id`.
 
 > **Cách hiểu quyền xử lý đơn ra ngoài:** Manager/Director được gán trong `manager_id` duyệt theo quy trình; Admin có thể duyệt trực tiếp. Sau khi nhân viên quay lại, Kế toán hoặc Admin xác nhận; người dùng không thể tự xác nhận đơn của mình. Đơn cá nhân của mọi vai trò, gồm Admin, cần `manager_id` hợp lệ để gửi.
 
@@ -99,7 +99,7 @@ flowchart TD
     G --> H
 ```
 
-Luồng thông thường duyệt trước khi đi **một cấp theo `manager_id`**, không tự chuyển Manager → Director. Admin có thể duyệt hoặc từ chối mọi đơn `PENDING` của người khác. Queue xác nhận hiển thị đơn `APPROVED` của người khác cho Kế toán và Admin. Nếu người xin là Kế toán duy nhất đang hoạt động, người duyệt đơn xác nhận thay. Khi xác nhận, hệ thống chuyển đơn sang `COMPLETED`, lưu thời điểm bấm xác nhận và ghi chú tùy chọn. Đơn cũ đã nộp giấy cùng tệp vẫn được giữ nguyên; nhân viên không tải giấy trong luồng mới.
+Luồng thông thường được duyệt trước khi đi một cấp. Team Lead có thể duyệt đơn của cùng team hoặc người được gán trực tiếp; Manager/Director được xác định theo `manager_id`. Admin có thể duyệt hoặc từ chối mọi đơn `PENDING` của người khác. Queue xác nhận hiển thị đơn `APPROVED` của người khác cho Kế toán và Admin. Nếu người xin là Kế toán duy nhất đang hoạt động, người duyệt đơn xác nhận thay. Khi xác nhận, hệ thống chuyển đơn sang `COMPLETED`, lưu thời điểm bấm xác nhận và ghi chú tùy chọn. Đơn cũ đã nộp giấy cùng tệp vẫn được giữ nguyên; nhân viên không tải giấy trong luồng mới.
 
 ## Cài đặt và chạy ứng dụng
 
@@ -150,7 +150,7 @@ if ($LASTEXITCODE -ne 0) { throw "Khởi tạo database thất bại" }
 
 Chạy file này **một lần duy nhất trên database rỗng**. File có transaction và các câu `SELECT` kiểm tra cuối file để DBeaver hiển thị số bản ghi sau khi chạy. Không chạy lại file trên database đã có schema/dữ liệu. Ứng dụng **không tự thay đổi schema database khi khởi động**.
 
-Database đã khởi tạo trước đó: sao lưu database rồi chạy các migration chưa áp dụng trong thư mục `migrations` theo thứ tự số. Database mới: chạy `000_initial_database.sql` trước, sau đó chạy các migration cần thiết. Migration `001` lấy phần trước `@` làm username ban đầu cho email `@trithucvietbn.com`; sau đó có thể đổi riêng từng tên (kể cả giá trị số như `123456`) bằng SQL `UPDATE users SET login_username = '123456' WHERE email = 'email-day-du@trithucvietbn.com';`. Migration `002` bổ sung dữ liệu giấy xác nhận khi về; `004` thêm chữ ký online và hỗ trợ xác nhận của Kế toán; `005` cho phép trạng thái chờ duyệt cấp 2 của đơn nghỉ phép; `006` cho phép ghi lịch sử phê duyệt và chữ ký xác nhận của Admin; `009` cho phép lưu đơn nghỉ chỉ có Chủ nhật với số ngày phép bằng 0; `010` thêm ngoại lệ báo trước đơn nghỉ phép do Giám đốc cấp một lần cho đúng nhân viên và ngày nghỉ. Với migration `010`, quyền ngoại lệ hết hạn vào cuối ngày nghỉ được chọn, có lưu người cấp và lý do, và không thay đổi luồng duyệt đơn. Không xóa hoặc thay email liên hệ.
+Database đã khởi tạo trước đó: sao lưu database rồi chạy các migration chưa áp dụng trong thư mục `migrations` theo thứ tự số. Database mới: chạy `000_initial_database.sql` trước, sau đó chạy các migration cần thiết. Migration `001` lấy phần trước `@` làm username ban đầu cho email `@trithucvietbn.com`; sau đó có thể đổi riêng từng tên (kể cả giá trị số như `123456`) bằng SQL `UPDATE users SET login_username = '123456' WHERE email = 'email-day-du@trithucvietbn.com';`. Migration `002` bổ sung dữ liệu giấy xác nhận khi về; `004` thêm chữ ký online và hỗ trợ xác nhận của Kế toán; `005` cho phép trạng thái chờ duyệt cấp 2 của đơn nghỉ phép; `006` cho phép ghi lịch sử phê duyệt và chữ ký xác nhận của Admin; `009` cho phép lưu đơn nghỉ chỉ có Chủ nhật với số ngày phép bằng 0; `010` thêm ngoại lệ báo trước đơn nghỉ phép do Giám đốc cấp một lần cho đúng nhân viên và ngày nghỉ; `014` thêm danh sách vai trò và điền role chính hiện tại vào danh sách cho nhân viên hiện có. Với migration `010`, quyền ngoại lệ hết hạn vào cuối ngày nghỉ được chọn, có lưu người cấp và lý do, và không thay đổi luồng duyệt đơn. Không xóa hoặc thay email liên hệ.
 
 Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là lỗi phát sinh sau một câu lệnh trước đó đã thất bại trong transaction. Tìm lỗi đầu tiên trong log, xử lý nguyên nhân rồi chạy lại toàn bộ file trên database rỗng; không coi `25P02` là nguyên nhân gốc. Với database đã chạy `000`, tuyệt đối không chạy lại file khởi tạo; chỉ chạy các migration chưa áp dụng.
 
@@ -163,6 +163,7 @@ Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là
 | `004_online_signatures.sql` | Thêm chữ ký online và action xác nhận nhân viên đã quay lại của Kế toán. |
 | `005_leave_approval_status.sql` | Bổ sung `APPROVED_BY_LEAD` vào constraint trạng thái đơn nghỉ phép. |
 | `006_admin_workflow_permissions.sql` | Chạy sau `004_online_signatures.sql`; mở rộng kiểu sự kiện lịch sử để ghi nhận Admin duyệt đơn và cho phép Admin được lưu trong chữ ký phê duyệt. |
+| `014_multiple_user_roles.sql` | Thêm danh sách vai trò, giữ nguyên role chính và gán role đó làm vai trò ban đầu cho nhân viên hiện có. |
 
 Với database cũ đã chạy `000_initial_database.sql`, chạy lần lượt migration chưa áp dụng; không chạy lại file khởi tạo.
 

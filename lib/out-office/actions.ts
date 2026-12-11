@@ -10,6 +10,7 @@ import {
   canConfirmOutOfficeDepartures,
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
+import { hasRole } from "@/lib/auth/roles";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import {
   calculateEstimatedHours,
@@ -106,7 +107,7 @@ export async function createOutOfficeRequestAction(
   formData: FormData,
 ): Promise<OutOfficeActionState> {
   const currentUser = await requireAuth();
-  if (!canSubmitPersonalRequests(currentUser.role)) {
+  if (!canSubmitPersonalRequests(currentUser)) {
     return { error: "Tài khoản này không có quyền tạo đơn ra ngoài." };
   }
 
@@ -307,7 +308,7 @@ export async function approveOutOfficeRequestAction(
   formData: FormData,
 ): Promise<OutOfficeActionState> {
   const currentUser = await requireAuth();
-  if (!canApproveOutOfficeRequests(currentUser.role)) {
+  if (!canApproveOutOfficeRequests(currentUser)) {
     return { error: "Tài khoản này không có quyền duyệt đơn ra ngoài." };
   }
   const input = approvalInputSchema.safeParse({
@@ -417,7 +418,7 @@ export async function confirmOutOfficeDepartureAction(
   formData: FormData,
 ): Promise<OutOfficeActionState> {
   const user = await requireAuth();
-  if (!canConfirmOutOfficeDepartures(user.role))
+  if (!canConfirmOutOfficeDepartures(user))
     return { error: "Chỉ Bảo vệ mới có quyền xác nhận thời điểm ra ngoài." };
   const parsed = z.string().uuid().safeParse(formData.get("requestId"));
   if (!parsed.success) return { error: "Mã đơn không hợp lệ." };
@@ -564,19 +565,20 @@ export async function confirmOutOfficeReturnAction(
       return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
     }
     let allowed = false;
-    if (currentUser.role === "ADMIN") {
+    if (hasRole(currentUser, "ADMIN")) {
       allowed = currentUser.id !== request.employee_id;
-    } else if (currentUser.role === "ACCOUNTANT") {
+    } else if (hasRole(currentUser, "ACCOUNTANT")) {
       allowed = currentUser.id !== request.employee_id;
     } else if (
-      (currentUser.role === "MANAGER" || currentUser.role === "DIRECTOR") &&
+      (hasRole(currentUser, "MANAGER") ||
+        hasRole(currentUser, "DIRECTOR")) &&
       applicant.role === "ACCOUNTANT" &&
       request.approver_id === currentUser.id
     ) {
       const accountantCount = await client.query<{ count: number }>(
         `SELECT COUNT(*)::int AS count
            FROM users
-          WHERE role = 'ACCOUNTANT'
+          WHERE 'ACCOUNTANT' = ANY(roles)
             AND is_active = TRUE
             AND employment_status = 'ACTIVE'`,
       );
@@ -758,7 +760,7 @@ export async function rejectOutOfficeRequestAction(
   formData: FormData,
 ): Promise<OutOfficeActionState> {
   const currentUser = await requireAuth();
-  if (!canApproveOutOfficeRequests(currentUser.role)) {
+  if (!canApproveOutOfficeRequests(currentUser)) {
     return { error: "Tài khoản này không có quyền từ chối đơn ra ngoài." };
   }
   const input = rejectionInputSchema.safeParse({

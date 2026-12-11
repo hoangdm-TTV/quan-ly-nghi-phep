@@ -20,6 +20,7 @@ import {
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
 import QueueEmptyState from "@/components/requests/queue-empty-state";
+import { hasRole } from "@/lib/auth/roles";
 
 export const metadata = {
   title: "Duyệt đơn nghỉ phép | Tri Thức Việt",
@@ -32,8 +33,8 @@ export default async function ApprovalsLeavePage({
 }) {
   const user = await requireAuth();
 
-  if (!canApproveWorkflowRequests(user.role)) {
-    redirect(canSubmitPersonalRequests(user.role) ? "/leave" : "/");
+  if (!canApproveWorkflowRequests(user)) {
+    redirect(canSubmitPersonalRequests(user) ? "/leave" : "/");
   }
 
   const pageSize = 25;
@@ -60,7 +61,7 @@ export default async function ApprovalsLeavePage({
         title="Hàng đợi duyệt đơn nghỉ phép"
         badge={<>{needsActionCount} đơn cần xử lý</>}
         description={
-          user.role === "ADMIN"
+          hasRole(user, "ADMIN")
             ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ, trừ đơn của chính mình."
             : "Các đơn chưa được xử lý sẽ được ưu tiên hiển thị tại đây. Bạn chỉ nhìn thấy những đơn đang đến đúng bước duyệt của mình."
         }
@@ -88,9 +89,9 @@ export default async function ApprovalsLeavePage({
           </div>
           <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
             <p className="text-xs font-bold uppercase tracking-wide text-blue-800">
-              {user.role === "ADMIN"
+              {hasRole(user, "ADMIN")
                 ? "Chờ xử lý trực tiếp"
-                : user.role === "DIRECTOR"
+                : hasRole(user, "DIRECTOR")
                   ? "Chờ duyệt trực tiếp"
                   : "Chờ duyệt cấp 1"}
             </p>
@@ -98,22 +99,22 @@ export default async function ApprovalsLeavePage({
               {firstLevelCount}
             </p>
             <p className="text-xs font-medium text-blue-800">
-              {user.role === "ADMIN"
+              {hasRole(user, "ADMIN")
                 ? "đơn đang chờ có thể được Admin xử lý trực tiếp"
-                : user.role === "DIRECTOR"
+                : hasRole(user, "DIRECTOR")
                   ? "đơn PENDING có thể được Giám đốc duyệt trực tiếp"
                   : "đơn chưa được Trưởng phòng duyệt"}
             </p>
           </div>
           <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3">
             <p className="text-xs font-bold uppercase tracking-wide text-violet-800">
-              {user.role === "ADMIN" ? "Chờ Admin xử lý" : "Chờ duyệt cấp 2"}
+              {hasRole(user, "ADMIN") ? "Chờ Admin xử lý" : "Chờ duyệt cấp 2"}
             </p>
             <p className="mt-1 text-2xl font-black text-violet-950">
               {finalLevelCount}
             </p>
             <p className="text-xs font-medium text-violet-800">
-              {user.role === "ADMIN"
+              {hasRole(user, "ADMIN")
                 ? "đơn đã qua cấp 1, Admin có thể duyệt trực tiếp"
                 : "đơn đang chờ Giám đốc duyệt"}
             </p>
@@ -164,12 +165,12 @@ export default async function ApprovalsLeavePage({
                     }`}
                   >
                     {req.status === "PENDING"
-                      ? user.role === "ADMIN"
+                      ? hasRole(user, "ADMIN")
                         ? "Admin duyệt trực tiếp"
-                        : user.role === "DIRECTOR"
+                        : hasRole(user, "DIRECTOR")
                           ? "Chờ Giám đốc duyệt trực tiếp"
                           : "Chưa duyệt cấp 1"
-                      : user.role === "ADMIN"
+                      : hasRole(user, "ADMIN")
                         ? "Admin duyệt trực tiếp"
                         : "Chưa duyệt cấp 2"}
                   </span>
@@ -225,12 +226,12 @@ export default async function ApprovalsLeavePage({
                   </span>
                   <span className="font-semibold text-slate-800">
                     {req.status === "PENDING"
-                      ? user.role === "ADMIN"
+                      ? hasRole(user, "ADMIN")
                         ? "Quản trị hệ thống duyệt trực tiếp"
-                        : user.role === "DIRECTOR"
+                        : hasRole(user, "DIRECTOR")
                           ? "Giám đốc duyệt trực tiếp"
                           : "Duyệt Cấp 1 (Trưởng phòng)"
-                      : user.role === "ADMIN"
+                      : hasRole(user, "ADMIN")
                         ? "Quản trị hệ thống duyệt trực tiếp"
                         : "Duyệt Cấp 2 (Giám đốc)"}
                   </span>

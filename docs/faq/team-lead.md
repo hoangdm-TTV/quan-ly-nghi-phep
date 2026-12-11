@@ -1,17 +1,17 @@
 # FAQ Trưởng nhóm
 
-Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng nhóm dùng toàn bộ chức năng của Nhân viên (xem docs/faq/staff.md) và có thêm quyền **xem** đơn, báo cáo của các thành viên trong team mình. Trưởng nhóm **không duyệt** đơn.
+Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng nhóm dùng toàn bộ chức năng của Nhân viên (xem docs/faq/staff.md) và có thêm quyền xem đơn, báo cáo trong team và duyệt đơn ra ngoài/về sớm thuộc phạm vi team hoặc được gán trực tiếp.
 
 ## Trưởng nhóm – Quyền và phạm vi
 
 **H:** Trưởng nhóm được làm những gì?
-**Đ:** Tạo và quản lý đơn của chính mình như nhân viên; xem đơn nghỉ phép, đơn ra ngoài và báo cáo của các thành viên trong team; xem danh bạ trong phạm vi team.
+**Đ:** Tạo và quản lý đơn của chính mình như nhân viên; xem đơn nghỉ phép, đơn ra ngoài và báo cáo của các thành viên trong team; xem danh bạ trong phạm vi team; duyệt đơn ra ngoài/về sớm trong phạm vi được giao.
 
 **H:** Trưởng nhóm có duyệt đơn không?
-**Đ:** Không. Trưởng nhóm chỉ xem, không duyệt hay từ chối đơn. Người duyệt là Quản lý trực tiếp hoặc Giám đốc.
+**Đ:** Có, được duyệt hoặc từ chối đơn ra ngoài/về sớm của thành viên cùng team (nếu được gán team) hoặc người được gán mình làm quản lý trực tiếp. Trưởng nhóm không duyệt đơn nghỉ phép.
 
 **H:** Trưởng nhóm có từ chối đơn của thành viên được không?
-**Đ:** Không. Nếu thấy đơn chưa hợp lý, trao đổi với thành viên hoặc Quản lý trực tiếp của họ.
+**Đ:** Có thể từ chối đơn ra ngoài/về sớm trong phạm vi được duyệt; nhập lý do từ chối. Không thể từ chối đơn nghỉ phép.
 
 **H:** Phạm vi dữ liệu của Trưởng nhóm là gì?
 **Đ:** Bản thân và các thành viên cùng team. Phạm vi hiển thị trên Tổng quan dạng "Team: <tên team>".
@@ -37,11 +37,11 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 **H:** Trưởng nhóm có quản lý ngày lễ hoặc nhân sự không?
 **Đ:** Không. Ngày lễ và quản trị nhân sự là quyền của Admin.
 
-**H:** Tôi là Trưởng nhóm nhưng menu không có "Duyệt đơn"?
-**Đ:** Đúng quy định. Trưởng nhóm không có mục duyệt đơn; menu chỉ có **Đơn của tôi** và **Đơn trong team**.
+**H:** Tôi là Trưởng nhóm nhưng menu không có "Duyệt đơn ra ngoài"?
+**Đ:** Kiểm tra tài khoản có vai trò Trưởng nhóm được cấp hay chưa. Nếu chưa thấy, liên hệ Admin kiểm tra hồ sơ và tải lại trang.
 
 **H:** Tôi được gán làm quản lý trực tiếp của một thành viên nhưng không duyệt được?
-**Đ:** Vai trò Trưởng nhóm không có quyền duyệt. Báo Admin gán quản lý trực tiếp là một Quản lý (hoặc Giám đốc) để đơn có người duyệt.
+**Đ:** Trưởng nhóm có thể duyệt đơn ra ngoài/về sớm của người được gán trực tiếp. Đơn nghỉ phép cần người có vai trò Quản lý hoặc Giám đốc.
 
 ## Trưởng nhóm – Xem đơn trong team
 
@@ -192,4 +192,4 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 **Đ:** Trợ lý AI hiện chỉ tra được dữ liệu cá nhân của bạn và tài liệu hướng dẫn. Thống kê team xem trên **Tổng quan**.
 
 **H:** Tôi muốn được quyền duyệt đơn của team?
-**Đ:** Quyền duyệt gắn với vai trò Quản lý/Giám đốc/Admin. Đề xuất với Admin/Ban giám đốc nếu cần đổi vai trò.
+**Đ:** Trưởng nhóm chỉ duyệt đơn ra ngoài/về sớm. Đề xuất với Admin/Ban giám đốc nếu cần thay đổi phân quyền đơn nghỉ phép.

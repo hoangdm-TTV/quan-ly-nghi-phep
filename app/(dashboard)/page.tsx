@@ -41,6 +41,7 @@ import {
   canConfirmOutOfficeDepartures,
   canConfirmOutOfficeReturns,
 } from "@/lib/auth/roles";
+import { hasRole } from "@/lib/auth/roles";
 import { getAbsenceCalendar } from "@/lib/dashboard/calendar";
 import AbsenceCalendar from "@/components/dashboard/absence-calendar";
 import AdvancedReportSection from "@/components/dashboard/advanced-report-section";
@@ -139,16 +140,16 @@ export default async function DashboardPage({
       : "ALL",
   };
 
-  const isAccountant = user.role === "ACCOUNTANT";
-  const isAdmin = user.role === "ADMIN";
-  const isDirector = user.role === "DIRECTOR";
-  const isManager = user.role === "MANAGER";
-  const isTeamLead = user.role === "TEAM_LEAD";
-  const isApprover = canApproveWorkflowRequests(user.role);
-  const isOutOfficeApprover = canApproveOutOfficeRequests(user.role);
-  const isDepartureConfirmer = canConfirmOutOfficeDepartures(user.role);
-  const isReturnConfirmer = canConfirmOutOfficeReturns(user.role);
-  const canSubmit = canSubmitPersonalRequests(user.role);
+  const isAccountant = hasRole(user, "ACCOUNTANT");
+  const isAdmin = hasRole(user, "ADMIN");
+  const isDirector = hasRole(user, "DIRECTOR");
+  const isManager = hasRole(user, "MANAGER");
+  const isTeamLead = hasRole(user, "TEAM_LEAD");
+  const isApprover = canApproveWorkflowRequests(user);
+  const isOutOfficeApprover = canApproveOutOfficeRequests(user);
+  const isDepartureConfirmer = canConfirmOutOfficeDepartures(user);
+  const isReturnConfirmer = canConfirmOutOfficeReturns(user);
+  const canSubmit = canSubmitPersonalRequests(user);
   const hasPersonalDashboard = canSubmit;
   const needsReport =
     isAdmin || isTeamLead || isManager || isDirector || isAccountant;
@@ -225,7 +226,7 @@ export default async function DashboardPage({
 
   const roleDescription = isAccountant
     ? "Theo dõi toàn công ty · Xác nhận nhân viên đã quay lại sau khi ra ngoài"
-    : user.role === "SECURITY"
+    : hasRole(user, "SECURITY")
       ? "Xác nhận thời điểm nhân viên bắt đầu ra ngoài"
       : isAdmin
         ? "Toàn quyền hệ thống · Quản trị nhân sự và xử lý đơn toàn công ty"

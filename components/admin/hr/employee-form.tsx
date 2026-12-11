@@ -4,6 +4,8 @@ import { useFormState } from "react-dom";
 import { useState } from "react";
 import { saveEmployeeAction } from "@/lib/admin/actions";
 import type { HrDepartment, HrTeam, HrUserRow } from "@/lib/admin/queries";
+import type { UserRole } from "@/lib/types/user";
+import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import Feedback from "@/components/admin/hr/feedback";
 import PasswordInput from "@/components/ui/password-input";
 
@@ -16,13 +18,30 @@ export default function EmployeeForm({
   employee?: HrUserRow;
   departments: HrDepartment[];
   teams: HrTeam[];
-  managers: Pick<HrUserRow, "id" | "full_name" | "role">[];
+  managers: Pick<HrUserRow, "id" | "full_name" | "role" | "roles">[];
 }) {
   const [state, action] = useFormState(saveEmployeeAction, {});
   const [selectedDepartment, setSelectedDepartment] = useState(
     employee?.department_id || "",
   );
   const [selectedTeam, setSelectedTeam] = useState(employee?.team_id || "");
+  const [selectedRoles, setSelectedRoles] = useState<UserRole[]>(
+    employee?.roles?.length
+      ? employee.roles
+      : [employee?.role || "STAFF"],
+  );
+  const [primaryRole, setPrimaryRole] = useState<UserRole>(
+    employee?.role || "STAFF",
+  );
+  const availableRoles: UserRole[] = [
+    "STAFF",
+    "TEAM_LEAD",
+    "MANAGER",
+    "ACCOUNTANT",
+    "SECURITY",
+    ...(employee?.roles.includes("ADMIN") ? ["ADMIN" as const] : []),
+    ...(employee?.roles.includes("DIRECTOR") ? ["DIRECTOR" as const] : []),
+  ];
   const field =
     "mt-1 block min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
   return (
@@ -68,26 +87,51 @@ export default function EmployeeForm({
           className={field}
         />
       </label>
-      <label className="text-xs font-semibold text-slate-700">
-        Vai trò
+      <fieldset className="text-xs font-semibold text-slate-700">
+        <legend>Vai trò chính</legend>
         <select
           name="role"
-          defaultValue={employee?.role || "STAFF"}
+          value={primaryRole}
+          onChange={(event) => setPrimaryRole(event.target.value as UserRole)}
           className={field}
         >
-          <option value="STAFF">Nhân viên</option>
-          <option value="TEAM_LEAD">Trưởng nhóm</option>
-          <option value="MANAGER">Trưởng phòng</option>
-          <option value="ACCOUNTANT">Kế toán</option>
-          <option value="SECURITY">Bảo vệ</option>
-          {employee?.role === "ADMIN" && (
-            <option value="ADMIN">Quản trị hệ thống</option>
-          )}
-          {employee?.role === "DIRECTOR" && (
-            <option value="DIRECTOR">Giám đốc</option>
-          )}
+          {selectedRoles.map((role) => (
+            <option key={role} value={role}>
+              {ROLE_LABELS[role]}
+            </option>
+          ))}
         </select>
-      </label>
+      </fieldset>
+      <fieldset className="text-xs font-semibold text-slate-700">
+        <legend>Vai trò được cấp</legend>
+        <div className="mt-1 grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 min-[420px]:grid-cols-2">
+          {availableRoles.map((role) => (
+            <label key={role} className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                name="roles"
+                value={role}
+                checked={selectedRoles.includes(role)}
+                onChange={(event) => {
+                  const nextRoles = event.target.checked
+                    ? [...selectedRoles, role]
+                    : selectedRoles.filter((selected) => selected !== role);
+                  if (nextRoles.length === 0) return;
+                  setSelectedRoles(nextRoles);
+                  if (!nextRoles.includes(primaryRole)) {
+                    setPrimaryRole(nextRoles[0]);
+                  }
+                }}
+                className="h-4 w-4 accent-[#005a3c]"
+              />
+              <span>{ROLE_LABELS[role]}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-xs font-normal text-slate-500">
+          Quyền được cộng dồn. Role chính dùng để hiển thị và phân loại nghiệp vụ.
+        </p>
+      </fieldset>
       <label className="text-xs font-semibold text-slate-700">
         Chức vụ
         <input
@@ -187,7 +231,7 @@ export default function EmployeeForm({
             .filter((m) => m.id !== employee?.id)
             .map((m) => (
               <option key={m.id} value={m.id}>
-                {m.full_name} · {m.role}
+                {m.full_name} · {m.roles.map((role) => ROLE_LABELS[role]).join(", ")}
               </option>
             ))}
         </select>

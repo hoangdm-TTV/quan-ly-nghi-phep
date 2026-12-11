@@ -6,6 +6,7 @@ import {
   canConfirmOutOfficeDepartures,
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
+import { hasRole } from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { canAccessUserData } from "@/lib/auth/permissions";
 import { OutOfficeStatus, OutOfficeReasonType, OutOfficeRequestKind } from "./workflow";
@@ -38,6 +39,7 @@ export interface OutOfficeDetail {
   /** Chỉ có ở danh sách theo phạm vi: vai trò hệ thống và quản lý trực tiếp của người nộp. */
   applicant_role?: UserRole;
   applicant_manager_id?: string | null;
+  applicant_team_id?: string | null;
   created_at: Date;
   updated_at: Date;
   actual_return_at?: string | null;
@@ -95,7 +97,7 @@ export async function getVisibleOutOfficeRequests(
   statusFilter?: string,
   pagination?: { limit: number; offset: number },
 ): Promise<OutOfficeDetail[]> {
-  if (!canSubmitPersonalRequests(user.role)) return [];
+  if (!canSubmitPersonalRequests(user)) return [];
   let sql = `
     SELECT 
       oo.id,
@@ -233,12 +235,15 @@ export async function getPendingOutOfficeRequestsForApprover(
   approver: SafeUser,
   pagination?: { limit: number; offset: number },
 ): Promise<OutOfficeDetail[]> {
-  if (!canApproveOutOfficeRequests(approver.role)) return [];
+  if (!canApproveOutOfficeRequests(approver)) return [];
   const params: any[] = [approver.id];
-  const pendingScope =
-    approver.role === "ADMIN" || approver.role === "DIRECTOR"
-      ? "TRUE"
-      : "u.manager_id = $1";
+  let pendingScope = "u.manager_id = $1";
+  if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
+    pendingScope = "TRUE";
+  } else if (hasRole(approver, "TEAM_LEAD") && approver.team_id) {
+    params.push(approver.team_id);
+    pendingScope = "(u.manager_id = $1 OR u.team_id = $2)";
+  }
 
   const sql = `
     SELECT 
@@ -290,12 +295,15 @@ export async function getPendingOutOfficeRequestsForApprover(
 export async function getPendingOutOfficeApprovalCount(
   approver: SafeUser,
 ): Promise<number> {
-  if (!canApproveOutOfficeRequests(approver.role)) return 0;
+  if (!canApproveOutOfficeRequests(approver)) return 0;
   const params: string[] = [approver.id];
-  const pendingScope =
-    approver.role === "ADMIN" || approver.role === "DIRECTOR"
-      ? "TRUE"
-      : "u.manager_id = $1";
+  let pendingScope = "u.manager_id = $1";
+  if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
+    pendingScope = "TRUE";
+  } else if (hasRole(approver, "TEAM_LEAD") && approver.team_id) {
+    params.push(approver.team_id);
+    pendingScope = "(u.manager_id = $1 OR u.team_id = $2)";
+  }
   const result = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
        FROM out_office_requests oo JOIN users u ON oo.employee_id = u.id
@@ -308,12 +316,15 @@ export async function getPendingOutOfficeApprovalCount(
 export async function getPendingOutOfficeApprovalSummary(
   approver: SafeUser,
 ): Promise<{ total: number }> {
-  if (!canApproveOutOfficeRequests(approver.role)) return { total: 0 };
+  if (!canApproveOutOfficeRequests(approver)) return { total: 0 };
   const params: string[] = [approver.id];
-  const scope =
-    approver.role === "ADMIN" || approver.role === "DIRECTOR"
-      ? "TRUE"
-      : "u.manager_id = $1";
+  let scope = "u.manager_id = $1";
+  if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
+    scope = "TRUE";
+  } else if (hasRole(approver, "TEAM_LEAD") && approver.team_id) {
+    params.push(approver.team_id);
+    scope = "(u.manager_id = $1 OR u.team_id = $2)";
+  }
   const result = await query<{ total: number }>(
     `SELECT COUNT(*)::int AS total
        FROM out_office_requests oo JOIN users u ON u.id=oo.employee_id
@@ -331,7 +342,7 @@ export async function getPendingOutOfficeDepartureConfirmations(
   user: SafeUser,
   pagination?: { limit: number; offset: number },
 ): Promise<OutOfficeDetail[]> {
-  if (!canConfirmOutOfficeDepartures(user.role)) return [];
+  if (!canConfirmOutOfficeDepartures(user)) return [];
   const params: unknown[] = [user.id];
   if (pagination) params.push(Math.min(100, pagination.limit) + 1, Math.max(0, pagination.offset));
   const result = await query<OutOfficeDetail>(
@@ -355,7 +366,7 @@ export async function getPendingOutOfficeDepartureConfirmations(
 }
 
 export async function getPendingOutOfficeDepartureConfirmationCount(user: SafeUser): Promise<number> {
-  if (!canConfirmOutOfficeDepartures(user.role)) return 0;
+  if (!canConfirmOutOfficeDepartures(user)) return 0;
   const result = await query<{ count: number }>(
     "SELECT COUNT(*)::int AS count FROM out_office_requests WHERE status = 'APPROVED' AND request_kind IN ('OUTING', 'EARLY_DEPARTURE') AND actual_departure_at IS NULL AND employee_id <> $1",
     [user.id],
@@ -368,7 +379,7 @@ export async function getPendingOutOfficeReturnConfirmations(
   user: SafeUser,
   pagination?: { limit: number; offset: number },
 ): Promise<OutOfficeDetail[]> {
-  if (!canConfirmOutOfficeReturns(user.role)) return [];
+  if (!canConfirmOutOfficeReturns(user)) return [];
   const params: unknown[] = [user.id];
   if (pagination) {
     params.push(
@@ -419,7 +430,7 @@ export async function getPendingOutOfficeReturnConfirmations(
 export async function getPendingOutOfficeReturnConfirmationCount(
   user: SafeUser,
 ): Promise<number> {
-  if (!canConfirmOutOfficeReturns(user.role)) return 0;
+  if (!canConfirmOutOfficeReturns(user)) return 0;
   const result = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
        FROM out_office_requests
@@ -441,10 +452,10 @@ export async function canConfirmOutOfficeReturn(
     [request.id],
   );
   if (!departure.rows[0]?.confirmed) return false;
-  if (user.role === "ADMIN") return user.id !== request.employee_id;
-  if (user.role === "ACCOUNTANT") return user.id !== request.employee_id;
+  if (hasRole(user, "ADMIN")) return user.id !== request.employee_id;
+  if (hasRole(user, "ACCOUNTANT")) return user.id !== request.employee_id;
   if (
-    (user.role !== "MANAGER" && user.role !== "DIRECTOR") ||
+    (!hasRole(user, "MANAGER") && !hasRole(user, "DIRECTOR")) ||
     applicantRole !== "ACCOUNTANT" ||
     request.approver_id !== user.id
   ) {
@@ -454,7 +465,7 @@ export async function canConfirmOutOfficeReturn(
   const result = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
        FROM users
-      WHERE role = 'ACCOUNTANT'
+      WHERE 'ACCOUNTANT' = ANY(roles)
         AND is_active = TRUE
         AND employment_status = 'ACTIVE'`,
   );
@@ -565,6 +576,7 @@ export async function getScopedOutOfficeRequests(
       oo.rejection_reason,
       u.role AS applicant_role,
       u.manager_id AS applicant_manager_id,
+      u.team_id AS applicant_team_id,
       oo.created_at,
       oo.updated_at,
       TO_CHAR(oo.actual_return_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS actual_return_at,
@@ -612,7 +624,7 @@ export async function getOutOfficeViewAccess(
     Boolean(request.actual_departure_at) &&
     (await canConfirmOutOfficeReturn(user, request, applicant.role));
   const canConfirmDeparture =
-    canConfirmOutOfficeDepartures(user.role) &&
+    canConfirmOutOfficeDepartures(user) &&
     !isOwner &&
     request.status === "APPROVED" &&
     !request.actual_departure_at;

@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { formatIsoDateVN } from "@/lib/date-time";
+import { hasRole } from "@/lib/auth/roles";
 
 export const metadata = {
   title: "Đơn nghỉ phép | Tri Thức Việt",
@@ -65,10 +66,10 @@ export default async function LeaveListPage({
   };
 }) {
   const user = await requireAuth();
-  const canSubmit = canSubmitPersonalRequests(user.role);
-  const canTrackScope = canViewRequestScope(user.role);
+  const canSubmit = canSubmitPersonalRequests(user);
+  const canTrackScope = canViewRequestScope(user);
   if (!canSubmit && !canTrackScope) {
-    redirect(canApproveWorkflowRequests(user.role) ? "/approvals/leave" : "/");
+    redirect(canApproveWorkflowRequests(user) ? "/approvals/leave" : "/");
   }
 
   const currentFilter = isDashboardLeaveStatus(searchParams?.status)
@@ -132,13 +133,14 @@ export default async function LeaveListPage({
   // trang chi tiết; server vẫn kiểm tra lại khi bấm duyệt.
   const canQuickApprove = (r: LeaveRequestDetail) =>
     activeTab === "scope" &&
-    canApproveWorkflowRequests(user.role) &&
+    canApproveWorkflowRequests(user) &&
     (r.status === "PENDING" || r.status === "APPROVED_BY_LEAD") &&
     evaluateLeaveApproval(
       user,
       {
         id: r.employee_id,
         role: r.applicant_role,
+        roles: [r.applicant_role],
         manager_id: r.applicant_manager_id,
       } as SafeUser,
       r.status,
@@ -243,9 +245,9 @@ export default async function LeaveListPage({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            {user.role === "MANAGER"
+            {hasRole(user, "MANAGER")
               ? "Đơn phòng ban"
-              : user.role === "TEAM_LEAD"
+              : hasRole(user, "TEAM_LEAD")
                 ? "Đơn trong team"
                 : "Toàn bộ đơn công ty"}
           </Link>

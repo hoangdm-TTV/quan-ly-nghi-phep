@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
   const status = params.get("status") || undefined;
   const fromDate = validDate(params.get("from"));
   const toDate = validDate(params.get("to"));
-  const hasScope = canViewRequestScope(user.role);
+  const hasScope = canViewRequestScope(user);
   const uuid = (value: string | null) =>
     value &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(

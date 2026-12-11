@@ -37,6 +37,7 @@ import { formatIsoDateVN } from "@/lib/date-time";
 import type { OutOfficeDetail } from "@/lib/out-office/queries";
 import { evaluateOutOfficeApproval } from "@/lib/out-office/workflow";
 import type { SafeUser } from "@/lib/types/user";
+import { hasRole } from "@/lib/auth/roles";
 import QuickApproveButton from "@/components/requests/quick-approve-button";
 import QuickRejectButton from "@/components/requests/quick-reject-button";
 
@@ -64,11 +65,11 @@ export default async function OutOfficeListPage({
   };
 }) {
   const user = await requireAuth();
-  const canSubmit = canSubmitPersonalRequests(user.role);
-  const canTrackScope = canViewRequestScope(user.role);
+  const canSubmit = canSubmitPersonalRequests(user);
+  const canTrackScope = canViewRequestScope(user);
   if (!canSubmit && !canTrackScope) {
     redirect(
-      canApproveWorkflowRequests(user.role) ? "/approvals/out-office" : "/",
+      canApproveWorkflowRequests(user) ? "/approvals/out-office" : "/",
     );
   }
 
@@ -137,7 +138,7 @@ export default async function OutOfficeListPage({
   // trang chi tiết; server vẫn kiểm tra lại khi bấm duyệt.
   const canQuickApprove = (r: OutOfficeDetail) =>
     activeTab === "scope" &&
-    canApproveOutOfficeRequests(user.role) &&
+    canApproveOutOfficeRequests(user) &&
     r.status === "PENDING" &&
     Boolean(r.applicant_role) &&
     evaluateOutOfficeApproval(
@@ -145,7 +146,9 @@ export default async function OutOfficeListPage({
       {
         id: r.employee_id,
         role: r.applicant_role,
+        roles: [r.applicant_role],
         manager_id: r.applicant_manager_id ?? null,
+        team_id: r.applicant_team_id ?? null,
       } as SafeUser,
       r.status,
     ).allowed;
@@ -248,9 +251,9 @@ export default async function OutOfficeListPage({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            {user.role === "MANAGER"
+            {hasRole(user, "MANAGER")
               ? "Đơn phòng ban"
-              : user.role === "TEAM_LEAD"
+              : hasRole(user, "TEAM_LEAD")
                 ? "Đơn trong team"
                 : "Toàn bộ đơn công ty"}
           </Link>

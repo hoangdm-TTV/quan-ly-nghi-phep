@@ -1,6 +1,7 @@
 import { query } from "@/lib/db/pool";
 import { SafeUser, UserRole } from "@/lib/types/user";
 import { canSubmitPersonalRequests } from "@/lib/auth/roles";
+import { hasRole } from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { LeaveStatus, ApprovalAction } from "./workflow";
 
@@ -55,7 +56,7 @@ export async function getVisibleLeaveRequests(
   statusFilter?: string,
   pagination?: { limit: number; offset: number },
 ): Promise<LeaveRequestDetail[]> {
-  if (!canSubmitPersonalRequests(user.role)) return [];
+  if (!canSubmitPersonalRequests(user)) return [];
   let sql = `
     SELECT 
       lr.id,
@@ -206,26 +207,27 @@ export async function getLeaveDocumentMetadataById(
 
 /** Điều kiện hàng đợi theo cấp duyệt; chỉ dùng với MANAGER/DIRECTOR. */
 function getLeaveApprovalQueueWhere(approver: SafeUser): string | null {
-  if (approver.role === "ADMIN") {
+  if (hasRole(approver, "ADMIN")) {
     return `lr.status IN ('PENDING', 'APPROVED_BY_LEAD')`;
   }
-  if (approver.role === "MANAGER") {
-    return `lr.status = 'PENDING' AND u.manager_id = $1`;
+  const scopes: string[] = [];
+  if (hasRole(approver, "MANAGER")) {
+    scopes.push(`(lr.status = 'PENDING' AND u.manager_id = $1)`);
   }
-  if (approver.role === "DIRECTOR") {
-    return `(
+  if (hasRole(approver, "DIRECTOR")) {
+    scopes.push(`(
       (lr.status = 'PENDING' AND lr.requires_director_approval AND u.role <> 'DIRECTOR')
       OR (lr.status = 'PENDING' AND u.manager_id = $1
         AND (u.role IN ('MANAGER', 'DIRECTOR') OR NOT EXISTS (
           SELECT 1 FROM users m
            WHERE m.department_id = u.department_id
-             AND m.role = 'MANAGER'
+             AND 'MANAGER' = ANY(m.roles)
              AND m.is_active = TRUE
         )))
       OR (lr.status = 'APPROVED_BY_LEAD' AND lr.requires_director_approval AND u.role <> 'DIRECTOR')
-    )`;
+    )`);
   }
-  return null;
+  return scopes.length ? `(${scopes.join(" OR ")})` : null;
 }
 
 /**

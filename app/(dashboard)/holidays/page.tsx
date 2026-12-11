@@ -11,7 +11,7 @@ export const metadata = {
 
 export default async function HolidaysPage() {
   const user = await requireAuth();
-  if (!canManageHolidays(user.role)) {
+  if (!canManageHolidays(user)) {
     redirect("/");
   }
 

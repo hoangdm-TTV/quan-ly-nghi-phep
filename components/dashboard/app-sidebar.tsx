@@ -15,6 +15,7 @@ import {
   canManageHolidays,
 } from "@/lib/auth/roles";
 import { canManageHr } from "@/lib/auth/admin-account";
+import { hasRole } from "@/lib/auth/roles";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -98,14 +99,14 @@ export default function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const canSubmit = canSubmitPersonalRequests(user.role);
-  const canApprove = canApproveWorkflowRequests(user.role);
-  const canApproveOutOffice = canApproveOutOfficeRequests(user.role);
-  const canConfirmOutOffice = canConfirmOutOfficeReturns(user.role);
-  const canConfirmDeparture = canConfirmOutOfficeDepartures(user.role);
-  const canTrackScope = canViewRequestScope(user.role);
-  const canUseRequests = canAccessRequestModules(user.role);
-  const canManageHolidaysForRole = canManageHolidays(user.role);
+  const canSubmit = canSubmitPersonalRequests(user);
+  const canApprove = canApproveWorkflowRequests(user);
+  const canApproveOutOffice = canApproveOutOfficeRequests(user);
+  const canConfirmOutOffice = canConfirmOutOfficeReturns(user);
+  const canConfirmDeparture = canConfirmOutOfficeDepartures(user);
+  const canTrackScope = canViewRequestScope(user);
+  const canUseRequests = canAccessRequestModules(user);
+  const canManageHolidaysForRole = canManageHolidays(user);
 
   const navigation: NavItem[] = [
     {
@@ -131,9 +132,9 @@ export default function AppSidebar({
         },
         {
           name:
-            user.role === "MANAGER"
+            hasRole(user, "MANAGER")
               ? "Đơn phòng ban"
-              : user.role === "TEAM_LEAD"
+              : hasRole(user, "TEAM_LEAD")
                 ? "Đơn trong team"
                 : "Toàn bộ đơn công ty",
           href: "/leave?tab=scope",
@@ -151,7 +152,7 @@ export default function AppSidebar({
           name: "Ngoại lệ báo trước",
           href: "/approvals/leave/exceptions",
           icon: ShieldCheck,
-          show: user.role === "DIRECTOR",
+          show: hasRole(user, "DIRECTOR"),
         },
       ],
     },
@@ -170,9 +171,9 @@ export default function AppSidebar({
         },
         {
           name:
-            user.role === "MANAGER"
+            hasRole(user, "MANAGER")
               ? "Đơn phòng ban"
-              : user.role === "TEAM_LEAD"
+              : hasRole(user, "TEAM_LEAD")
                 ? "Đơn trong team"
                 : "Toàn bộ đơn công ty",
           href: "/out-office?tab=scope",
@@ -231,7 +232,7 @@ export default function AppSidebar({
       name: "Hồ sơ tài khoản",
       href: "/profile",
       icon: UserCheck,
-      show: user.role !== "ACCOUNTANT",
+      show: user.role !== "ACCOUNTANT" || user.roles.length > 1,
       exact: true,
     },
   ];

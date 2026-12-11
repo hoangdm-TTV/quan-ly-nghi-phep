@@ -14,7 +14,7 @@ export const metadata = { title: "Xác nhận nhân viên bắt đầu ra | Tri 
 
 export default async function OutOfficeDepartureConfirmationsPage({ searchParams }: { searchParams?: { page?: string } }) {
   const user = await requireAuth();
-  if (!canConfirmOutOfficeDepartures(user.role)) redirect("/");
+  if (!canConfirmOutOfficeDepartures(user)) redirect("/");
   const pageSize = 25;
   const page = Math.max(1, Math.min(100000, Number(searchParams?.page) || 1));
   const [rows, total] = await Promise.all([

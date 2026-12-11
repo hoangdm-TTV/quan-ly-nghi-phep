@@ -1,4 +1,5 @@
 import { requireAuth } from "@/lib/auth/permissions";
+import { hasRole } from "@/lib/auth/roles";
 import { redirect } from "next/navigation";
 import {
   Shield,
@@ -11,6 +12,7 @@ import SignatureForm from "@/components/profile/signature-form";
 import PasswordForm from "@/components/profile/password-form";
 import AvatarUploadForm from "@/components/profile/avatar-upload-form";
 import UserAvatar from "@/components/profile/user-avatar";
+import { ROLE_LABELS } from "@/lib/auth/role-labels";
 
 export const metadata = {
   title: "Hồ sơ tài khoản | Tri Thức Việt",
@@ -18,7 +20,7 @@ export const metadata = {
 
 export default async function ProfilePage() {
   const user = await requireAuth();
-  if (user.role === "ACCOUNTANT") redirect("/");
+  if (user.role === "ACCOUNTANT" && user.roles.length === 1) redirect("/");
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -50,6 +52,17 @@ export default async function ProfilePage() {
             <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-[#005a3c] border border-emerald-200">
               {user.position || "Chưa cập nhật chức vụ"}
             </span>
+          </div>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {user.roles.map((role) => (
+              <span
+                key={role}
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+              >
+                {ROLE_LABELS[role]}
+                {role === user.role ? " · Chính" : ""}
+              </span>
+            ))}
           </div>
 
           <AvatarUploadForm />
@@ -139,7 +152,7 @@ export default async function ProfilePage() {
                 <CheckCircle2 className="w-4 h-4 text-[#005a3c] shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-slate-900">Xem và tạo đơn: </strong>
-                  {user.role === "DIRECTOR"
+                  {hasRole(user, "DIRECTOR")
                     ? "Giám sát toàn bộ dữ liệu công ty và được tạo đơn cá nhân; đơn của bạn gửi người duyệt trong manager_id."
                     : "Được tạo và quản lý toàn bộ các đơn nghỉ phép và đơn ra ngoài cá nhân."}
                 </div>
@@ -151,11 +164,11 @@ export default async function ProfilePage() {
                   <strong className="text-slate-900">
                     Quyền phê duyệt đơn:{" "}
                   </strong>
-                  {user.role === "DIRECTOR"
+                  {hasRole(user, "DIRECTOR")
                     ? "Duyệt đơn toàn công ty; riêng đơn của bạn do manager_id duyệt một lần, không tự duyệt cấp cuối."
-                    : user.role === "MANAGER"
+                    : hasRole(user, "MANAGER")
                       ? "Duyệt đơn nghỉ phép và đơn ra ngoài của Staff/Team Lead trong phòng ban; nghỉ nhiều ngày chuyển tiếp Giám đốc."
-                      : user.role === "TEAM_LEAD"
+                      : hasRole(user, "TEAM_LEAD")
                         ? "Không có quyền duyệt; được tạo và theo dõi đơn của mình cùng các đơn trong team."
                         : "Nhân viên không có quyền phê duyệt."}
                 </div>

@@ -1,4 +1,5 @@
 import { SafeUser } from "@/lib/types/user";
+import { hasRole } from "@/lib/auth/roles";
 
 export interface UserDataScope {
   whereSql: string;
@@ -10,26 +11,25 @@ export interface UserDataScope {
  * Alias chỉ được truyền từ các truy vấn nội bộ, không lấy từ request của client.
  */
 export function buildUserDataScope(user: SafeUser, alias = "u"): UserDataScope {
-  if (user.role === "ADMIN" || user.role === "DIRECTOR") {
+  if (hasRole(user, "ADMIN") || hasRole(user, "DIRECTOR")) {
     return { whereSql: "TRUE", params: [] };
   }
 
-  if (user.role === "MANAGER" && user.department_id) {
-    return {
-      whereSql: `(${alias}.id = $1 OR ${alias}.department_id = $2)`,
-      params: [user.id, user.department_id],
-    };
+  const scopeConditions = [`${alias}.id = $1`];
+  const params = [user.id];
+  if (hasRole(user, "MANAGER") && user.department_id) {
+    params.push(user.department_id);
+    scopeConditions.push(`${alias}.department_id = $${params.length}`);
+  }
+  if (hasRole(user, "TEAM_LEAD") && user.team_id) {
+    params.push(user.team_id);
+    scopeConditions.push(`${alias}.team_id = $${params.length}`);
   }
 
-  if (user.role === "TEAM_LEAD" && user.team_id) {
-    return {
-      whereSql: `(${alias}.id = $1 OR ${alias}.team_id = $2)`,
-      params: [user.id, user.team_id],
-    };
-  }
-
-  // STAFF and users without a broader assigned scope only see their own data.
-  return { whereSql: `${alias}.id = $1`, params: [user.id] };
+  return {
+    whereSql: `(${scopeConditions.join(" OR ")})`,
+    params,
+  };
 }
 
 /** Dùng cho các truy vấn mở rộng scope; ADMIN, ACCOUNTANT và DIRECTOR được xem toàn công ty. */
@@ -38,9 +38,9 @@ export function buildReportDataScope(
   alias = "u",
 ): UserDataScope {
   if (
-    user.role === "ADMIN" ||
-    user.role === "DIRECTOR" ||
-    user.role === "ACCOUNTANT"
+    hasRole(user, "ADMIN") ||
+    hasRole(user, "DIRECTOR") ||
+    hasRole(user, "ACCOUNTANT")
   ) {
     return { whereSql: "TRUE", params: [] };
   }
@@ -48,13 +48,14 @@ export function buildReportDataScope(
 }
 
 export function getUserDataScopeLabel(user: SafeUser): string {
-  if (user.role === "ADMIN") return "Toàn công ty";
-  if (user.role === "DIRECTOR") return "Toàn công ty";
-  if (user.role === "ACCOUNTANT")
+  if (hasRole(user, "ADMIN") || hasRole(user, "DIRECTOR")) return "Toàn công ty";
+  if (hasRole(user, "ACCOUNTANT"))
     return "Toàn công ty (đối soát và xác nhận đơn ra ngoài)";
-  if (user.role === "MANAGER" && user.department_id)
-    return `Phòng ban: ${user.department_name || "Chưa đặt tên"}`;
-  if (user.role === "TEAM_LEAD" && user.team_id)
-    return `Team: ${user.team_name || "Chưa đặt tên"}`;
+  const labels = [];
+  if (hasRole(user, "MANAGER") && user.department_id)
+    labels.push(`Phòng ban: ${user.department_name || "Chưa đặt tên"}`);
+  if (hasRole(user, "TEAM_LEAD") && user.team_id)
+    labels.push(`Team: ${user.team_name || "Chưa đặt tên"}`);
+  if (labels.length) return labels.join(" · ");
   return "Cá nhân";
 }

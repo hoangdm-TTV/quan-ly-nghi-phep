@@ -13,21 +13,28 @@ function isUuidOrEmpty(value: string) {
   return value === "" || z.string().uuid().safeParse(value).success;
 }
 
+const userRoleSchema = z.enum([
+  "STAFF",
+  "TEAM_LEAD",
+  "MANAGER",
+  "ACCOUNTANT",
+  "ADMIN",
+  "DIRECTOR",
+  "SECURITY",
+]);
+const userRolesSchema = z
+  .array(userRoleSchema)
+  .min(1, "Chọn ít nhất một vai trò.")
+  .refine((roles) => new Set(roles).size === roles.length);
+
 const employeeSchema = z.object({
   id: z.string().uuid().optional(),
   employeeCode: z.string().trim().max(50).optional(),
   loginUsername: z.string().trim().max(100).optional(),
   fullName: z.string().trim().min(2).max(255),
   email: z.string().trim().email().max(255),
-  role: z.enum([
-    "STAFF",
-    "TEAM_LEAD",
-    "MANAGER",
-    "ACCOUNTANT",
-    "ADMIN",
-    "DIRECTOR",
-    "SECURITY",
-  ]),
+  role: userRoleSchema,
+  roles: userRolesSchema,
   position: z.string().trim().max(150).optional(),
   overtimeCapMinutes: z.coerce
     .number()
@@ -60,6 +67,7 @@ export async function saveEmployeeAction(
     fullName: formData.get("fullName"),
     email: formData.get("email"),
     role: formData.get("role"),
+    roles: formData.getAll("roles"),
     position: formData.get("position") || undefined,
     overtimeCapMinutes: formData.get("overtimeCapMinutes") || 60,
     departmentId: formData.get("departmentId") || "",
@@ -76,6 +84,9 @@ export async function saveEmployeeAction(
     };
   const data = parsed.data;
   const employeeId = data.id || undefined;
+  if (!data.roles.includes(data.role)) {
+    return { error: "Vai trò chính phải nằm trong danh sách vai trò được cấp." };
+  }
   if (
     data.loginUsername &&
     !/^[A-Za-z0-9._-]+$/.test(data.loginUsername)
@@ -88,7 +99,10 @@ export async function saveEmployeeAction(
   const loginUsername = data.loginUsername
     ? data.loginUsername.toLowerCase()
     : null;
-  if (data.role === "ADMIN" && data.email.trim() !== PRIMARY_ADMIN_EMAIL)
+  if (
+    data.roles.includes("ADMIN") &&
+    data.email.trim() !== PRIMARY_ADMIN_EMAIL
+  )
     return {
       error:
         "Chỉ tài khoản quản trị hệ thống được chỉ định mới có vai trò ADMIN.",
@@ -115,7 +129,12 @@ export async function saveEmployeeAction(
   ) {
     return { error: "Không thể tự khóa tài khoản đang đăng nhập." };
   }
-  if (employeeId && employeeId === actor.id && data.role !== actor.role) {
+  if (
+    employeeId === actor.id &&
+    (data.role !== actor.role ||
+      data.roles.length !== actor.roles.length ||
+      data.roles.some((role) => !actor.roles.includes(role)))
+  ) {
     return { error: "Không thể tự thay đổi vai trò tài khoản đang đăng nhập." };
   }
   if (employeeId === actor.id && data.email.trim() !== PRIMARY_ADMIN_EMAIL)
@@ -128,17 +147,32 @@ export async function saveEmployeeAction(
   if (employeeId) {
     const current = await pool.query<{
       role: string;
+      roles: string[];
       employment_status: string;
-    }>("SELECT role, employment_status FROM users WHERE id = $1", [employeeId]);
-    if (current.rows[0]?.role === "DIRECTOR" && data.role !== "DIRECTOR")
+    }>("SELECT role, roles, employment_status FROM users WHERE id = $1", [employeeId]);
+    if (
+      current.rows[0]?.role === "DIRECTOR" &&
+      data.role !== "DIRECTOR"
+    )
+      return {
+        error: "Không thể đổi vai trò chính của Giám đốc từ trang quản trị nhân sự.",
+      };
+    const currentRoles = current.rows[0]?.roles || [];
+    if (
+      currentRoles.includes("DIRECTOR") &&
+      !data.roles.includes("DIRECTOR")
+    )
       return {
         error: "Không thể đổi vai trò Giám đốc từ trang quản trị nhân sự.",
       };
-    if (data.role === "DIRECTOR" && current.rows[0]?.role !== "DIRECTOR")
+    if (
+      data.roles.includes("DIRECTOR") &&
+      !currentRoles.includes("DIRECTOR")
+    )
       return {
         error: "Không thể cấp vai trò Giám đốc từ trang quản trị nhân sự.",
       };
-  } else if (data.role === "DIRECTOR") {
+  } else if (data.roles.includes("DIRECTOR")) {
     return {
       error: "Không thể cấp vai trò Giám đốc từ trang quản trị nhân sự.",
     };
@@ -192,14 +226,14 @@ export async function saveEmployeeAction(
         ? await hashPassword(data.password)
         : null;
       const before = await client.query(
-        "SELECT employee_code, login_username, full_name, email, role, position, overtime_cap_minutes, department_id, team_id, manager_id, is_active, employment_status FROM users WHERE id = $1 FOR UPDATE",
+        "SELECT employee_code, login_username, full_name, email, role, roles, position, overtime_cap_minutes, department_id, team_id, manager_id, is_active, employment_status FROM users WHERE id = $1 FOR UPDATE",
         [employeeId],
       );
       await client.query(
         `UPDATE users SET employee_code = $1, login_username = $2, full_name = $3, email = $4, role = $5,
                 position = $6, department_id = $7, team_id = $8, manager_id = $9,
                 is_active = $10, employment_status = $11, password_hash = COALESCE($12, password_hash),
-                overtime_cap_minutes = $14, updated_at = NOW()
+                overtime_cap_minutes = $14, roles = $15, updated_at = NOW()
           WHERE id = $13`,
         [
           data.employeeCode || null,
@@ -216,6 +250,7 @@ export async function saveEmployeeAction(
           passwordHash,
           employeeId,
           data.overtimeCapMinutes,
+          data.roles,
         ],
       );
       await client.query(
@@ -236,8 +271,8 @@ export async function saveEmployeeAction(
       }
     } else {
       const inserted = await client.query<{ id: string }>(
-        `INSERT INTO users (employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status, password_hash, overtime_cap_minutes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+        `INSERT INTO users (employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status, password_hash, overtime_cap_minutes, roles)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
         [
           data.employeeCode || null,
           loginUsername,
@@ -252,6 +287,7 @@ export async function saveEmployeeAction(
           data.employmentStatus,
           await hashPassword(data.password!),
           data.overtimeCapMinutes,
+          data.roles,
         ],
       );
       await client.query(

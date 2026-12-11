@@ -1,5 +1,6 @@
 import { query } from "@/lib/db/pool";
 import { SafeUser } from "@/lib/types/user";
+import { hasRole } from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import type { LeaveStatus } from "@/lib/leave/workflow";
 import type { OutOfficeStatus } from "@/lib/out-office/workflow";
@@ -239,7 +240,7 @@ export async function getScopeReport(
       )::int AS pending_manager,
       COUNT(*) FILTER (
         WHERE lr.status = 'APPROVED_BY_LEAD'
-          OR (lr.status = 'PENDING' AND dm.role = 'DIRECTOR')
+          OR (lr.status = 'PENDING' AND 'DIRECTOR' = ANY(dm.roles))
       )::int AS pending_director,
       COUNT(*) FILTER (WHERE lr.status IN ('WAITING_FOR_DOC', 'COMPLETED'))::int AS approved,
       COUNT(*) FILTER (WHERE lr.status = 'COMPLETED')::int AS completed,
@@ -723,8 +724,12 @@ export async function getHrAdvancedReport(
   statusFilters: DashboardStatusFilters = defaultStatusFilters,
 ): Promise<HrAdvancedReport> {
   if (
-    !["ADMIN", "TEAM_LEAD", "MANAGER", "DIRECTOR", "ACCOUNTANT"].includes(
-      user.role,
+    !(
+      hasRole(user, "ADMIN") ||
+      hasRole(user, "TEAM_LEAD") ||
+      hasRole(user, "MANAGER") ||
+      hasRole(user, "DIRECTOR") ||
+      hasRole(user, "ACCOUNTANT")
     )
   )
     return emptyHrAdvancedReport;

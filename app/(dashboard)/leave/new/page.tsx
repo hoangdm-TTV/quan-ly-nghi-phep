@@ -9,6 +9,7 @@ import { getEmployeeLeaveBalance } from "@/lib/admin/queries";
 import { getAllHolidays } from "@/lib/holidays/queries";
 import { getAvailableLeaveNoticeExceptionDates } from "@/lib/leave/notice-exceptions";
 import { getMinimumLeaveStartDate } from "@/lib/leave/notice-period";
+import { hasRole } from "@/lib/auth/roles";
 
 export const metadata = {
   title: "Tạo đơn nghỉ phép | Tri Thức Việt",
@@ -17,8 +18,8 @@ export const metadata = {
 export default async function NewLeavePage() {
   const user = await requireAuth();
 
-  if (!canSubmitPersonalRequests(user.role)) {
-    redirect(canApproveWorkflowRequests(user.role) ? "/approvals/leave" : "/");
+  if (!canSubmitPersonalRequests(user)) {
+    redirect(canApproveWorkflowRequests(user) ? "/approvals/leave" : "/");
   }
 
   const currentYear = Number(
@@ -47,7 +48,7 @@ export default async function NewLeavePage() {
           ngày làm việc (trừ Chủ Nhật và ngày lễ) và phân bổ luồng duyệt phù
           hợp theo thời lượng đơn và tổng nghỉ phép trong tháng.
         </p>
-        {user.role === "DIRECTOR" && (
+        {hasRole(user, "DIRECTOR") && (
           <p className="mt-2 text-xs font-medium text-emerald-800">
             Đơn của Giám đốc được gửi người duyệt trong manager_id; một lần duyệt
             là hoàn tất, kể cả đơn trên 1 ngày.

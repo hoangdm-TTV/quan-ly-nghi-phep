@@ -10,6 +10,7 @@ import {
   canApproveWorkflowRequests,
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
+import { hasRole } from "@/lib/auth/roles";
 import {
   getSafeUserById,
   hasActiveManagerForDepartment,
@@ -232,7 +233,7 @@ export async function grantLeaveNoticeExceptionAction(
   formData: FormData,
 ): Promise<LeaveNoticeExceptionActionState> {
   const director = await requireAuth();
-  if (director.role !== "DIRECTOR") {
+  if (!hasRole(director, "DIRECTOR")) {
     return { error: "Chỉ Giám đốc mới có quyền mở ngoại lệ báo trước." };
   }
 
@@ -311,7 +312,7 @@ export async function uploadLeaveDocumentAction(
   formData: FormData,
 ): Promise<LeaveActionState> {
   const currentUser = await requireAuth();
-  if (!canSubmitPersonalRequests(currentUser.role)) {
+  if (!canSubmitPersonalRequests(currentUser)) {
     return { error: "Tài khoản này không có quyền nộp giấy nghỉ phép." };
   }
 
@@ -482,7 +483,7 @@ export async function createLeaveRequestAction(
   formData: FormData,
 ): Promise<LeaveActionState> {
   const currentUser = await requireAuth();
-  if (!canSubmitPersonalRequests(currentUser.role)) {
+  if (!canSubmitPersonalRequests(currentUser)) {
     return { error: "Tài khoản này không có quyền tạo đơn nghỉ phép." };
   }
 
@@ -773,7 +774,7 @@ export async function approveLeaveRequestAction(
   formData: FormData,
 ): Promise<LeaveActionState> {
   const currentUser = await requireAuth();
-  if (!canApproveWorkflowRequests(currentUser.role)) {
+  if (!canApproveWorkflowRequests(currentUser)) {
     return { error: "Tài khoản này không có quyền duyệt đơn nghỉ phép." };
   }
   const input = approvalInputSchema.safeParse({
@@ -817,7 +818,7 @@ export async function approveLeaveRequestAction(
     }
 
     const directorDirectApproval =
-      currentUser.role === "DIRECTOR" &&
+      hasRole(currentUser, "DIRECTOR") &&
       leaveRequest.status === "PENDING" &&
       !(await hasActiveManagerForDepartment(applicant.department_id));
 
@@ -920,7 +921,7 @@ export async function rejectLeaveRequestAction(
   formData: FormData,
 ): Promise<LeaveActionState> {
   const currentUser = await requireAuth();
-  if (!canApproveWorkflowRequests(currentUser.role)) {
+  if (!canApproveWorkflowRequests(currentUser)) {
     return { error: "Tài khoản này không có quyền từ chối đơn nghỉ phép." };
   }
   const input = rejectionInputSchema.safeParse({
@@ -966,7 +967,7 @@ export async function rejectLeaveRequestAction(
     }
 
     const directorDirectApproval =
-      currentUser.role === "DIRECTOR" &&
+      hasRole(currentUser, "DIRECTOR") &&
       leaveRequest.status === "PENDING" &&
       !(await hasActiveManagerForDepartment(applicant.department_id));
 

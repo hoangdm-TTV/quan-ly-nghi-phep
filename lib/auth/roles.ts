@@ -1,58 +1,74 @@
-import { UserRole } from "@/lib/types/user";
+import { SafeUser, UserRole } from "@/lib/types/user";
+
+export type RoleSubject = UserRole | Pick<SafeUser, "role" | "roles">;
+
+export function hasRole(subject: RoleSubject, role: UserRole): boolean {
+  if (typeof subject === "string") return subject === role;
+  return subject.roles.includes(role);
+}
 
 /** All authenticated business roles, including ADMIN, can access request modules. */
-export function canAccessRequestModules(_role: UserRole): boolean {
+export function canAccessRequestModules(_role: RoleSubject): boolean {
   return true;
 }
 
 /** Roles with personal request lists and request creation. */
-export function canSubmitPersonalRequests(role: UserRole): boolean {
-  return (
-    role === "STAFF" ||
-    role === "TEAM_LEAD" ||
-    role === "MANAGER" ||
-    role === "ACCOUNTANT" ||
-    role === "DIRECTOR" ||
-    role === "ADMIN" ||
-    role === "SECURITY"
-  );
+export function canSubmitPersonalRequests(_role: RoleSubject): boolean {
+  return true;
 }
 
 /** Manager, Director, and ADMIN can act on leave approvals. */
-export function canApproveWorkflowRequests(role: UserRole): boolean {
-  return role === "MANAGER" || role === "DIRECTOR" || role === "ADMIN";
+export function canApproveWorkflowRequests(role: RoleSubject): boolean {
+  return (
+    hasRole(role, "MANAGER") ||
+    hasRole(role, "DIRECTOR") ||
+    hasRole(role, "ADMIN")
+  );
 }
 
-/** Manager, Director, and ADMIN can open the out-office approval queue. */
-export function canApproveOutOfficeRequests(role: UserRole): boolean {
-  return role === "MANAGER" || role === "DIRECTOR" || role === "ADMIN";
+/** Team Lead, Manager, Director, and ADMIN can open the out-office approval queue. */
+export function canApproveOutOfficeRequests(role: RoleSubject): boolean {
+  return (
+    hasRole(role, "TEAM_LEAD") ||
+    hasRole(role, "MANAGER") ||
+    hasRole(role, "DIRECTOR") ||
+    hasRole(role, "ADMIN")
+  );
 }
 
 /** Security and ADMIN can confirm actual departure, except for their own requests. */
-export function canConfirmOutOfficeDepartures(role: UserRole): boolean {
-  return role === "SECURITY" || role === "ADMIN";
+export function canConfirmOutOfficeDepartures(role: RoleSubject): boolean {
+  return hasRole(role, "SECURITY") || hasRole(role, "ADMIN");
 }
 
 /** Accountants and ADMIN can confirm return, except for their own requests. */
-export function canConfirmOutOfficeReturns(role: UserRole): boolean {
-  return role === "ACCOUNTANT" || role === "ADMIN";
+export function canConfirmOutOfficeReturns(role: RoleSubject): boolean {
+  return hasRole(role, "ACCOUNTANT") || hasRole(role, "ADMIN");
 }
 
 /** Accountant can cancel completed requests of other employees (keeps an audit trail). */
-export function canCancelCompletedRequests(role: UserRole): boolean {
-  return role === "ACCOUNTANT";
+export function canCancelCompletedRequests(role: RoleSubject): boolean {
+  return hasRole(role, "ACCOUNTANT");
 }
 
 /** Director, Accountant, and ADMIN can view the whole company. */
-export function canViewAllRequests(role: UserRole): boolean {
-  return role === "DIRECTOR" || role === "ACCOUNTANT" || role === "ADMIN";
+export function canViewAllRequests(role: RoleSubject): boolean {
+  return (
+    hasRole(role, "DIRECTOR") ||
+    hasRole(role, "ACCOUNTANT") ||
+    hasRole(role, "ADMIN")
+  );
 }
 
-export function canViewRequestScope(role: UserRole): boolean {
-  return role === "TEAM_LEAD" || role === "MANAGER" || canViewAllRequests(role);
+export function canViewRequestScope(role: RoleSubject): boolean {
+  return (
+    hasRole(role, "TEAM_LEAD") ||
+    hasRole(role, "MANAGER") ||
+    canViewAllRequests(role)
+  );
 }
 
 /** ADMIN can manage holidays. */
-export function canManageHolidays(role: UserRole): boolean {
-  return role === "ADMIN";
+export function canManageHolidays(role: RoleSubject): boolean {
+  return hasRole(role, "ADMIN");
 }

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { getSessionIdFromCookie, getSession } from "./session";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { SafeUser } from "@/lib/types/user";
+import { hasRole } from "@/lib/auth/roles";
 
 /**
  * Lấy thông tin người dùng hiện tại từ session cookie
@@ -50,18 +51,18 @@ export function canAccessUserData(
   }
 
   // ADMIN and Director can access all employee records.
-  if (currentUser.role === "ADMIN" || currentUser.role === "DIRECTOR") {
+  if (hasRole(currentUser, "ADMIN") || hasRole(currentUser, "DIRECTOR")) {
     return true;
   }
 
   // Accountant can view all employee records for reconciliation.
-  if (currentUser.role === "ACCOUNTANT") {
+  if (hasRole(currentUser, "ACCOUNTANT")) {
     return true;
   }
 
   // Manager được xem dữ liệu nhân viên trong cùng phòng ban
   if (
-    currentUser.role === "MANAGER" &&
+    hasRole(currentUser, "MANAGER") &&
     currentUser.department_id &&
     currentUser.department_id === targetUser.department_id
   ) {
@@ -70,7 +71,7 @@ export function canAccessUserData(
 
   // Team Lead được xem dữ liệu thành viên trong cùng team.
   if (
-    currentUser.role === "TEAM_LEAD" &&
+    hasRole(currentUser, "TEAM_LEAD") &&
     currentUser.team_id &&
     currentUser.team_id === targetUser.team_id
   ) {

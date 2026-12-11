@@ -1,6 +1,7 @@
 import { query } from "@/lib/db/pool";
 import { buildReportDataScope, getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { SafeUser } from "@/lib/types/user";
+import { hasRole } from "@/lib/auth/roles";
 import {
   IS_LATE_RETURN_SQL,
   OVERTIME_MINUTES_SQL,
@@ -122,10 +123,13 @@ export async function getPersonalOvertimeStats(userId: string): Promise<Overtime
 
 /** Chỉ các vai trò có phạm vi rộng hơn cá nhân mới nhận số liệu tổng hợp. */
 export function hasAggregateScope(user: SafeUser): boolean {
-  if (user.role === "ADMIN" || user.role === "DIRECTOR" || user.role === "ACCOUNTANT") return true;
-  if (user.role === "MANAGER") return Boolean(user.department_id);
-  if (user.role === "TEAM_LEAD") return Boolean(user.team_id);
-  return false;
+  return (
+    hasRole(user, "ADMIN") ||
+    hasRole(user, "DIRECTOR") ||
+    hasRole(user, "ACCOUNTANT") ||
+    (hasRole(user, "MANAGER") && Boolean(user.department_id)) ||
+    (hasRole(user, "TEAM_LEAD") && Boolean(user.team_id))
+  );
 }
 
 /** Thống kê nghỉ phép/ra ngoài hôm nay, tuần này, tháng này trong đúng phạm vi quyền của người hỏi. */

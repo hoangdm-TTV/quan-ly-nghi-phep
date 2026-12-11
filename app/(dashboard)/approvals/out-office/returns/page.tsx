@@ -23,7 +23,7 @@ export default async function OutOfficeReturnConfirmationsPage({
   searchParams?: { page?: string };
 }) {
   const user = await requireAuth();
-  if (!canConfirmOutOfficeReturns(user.role)) redirect("/");
+  if (!canConfirmOutOfficeReturns(user)) redirect("/");
 
   const pageSize = 25;
   const pageNumber = Math.max(

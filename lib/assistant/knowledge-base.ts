@@ -147,7 +147,10 @@ function rankChunk(chunk: KnowledgeChunk, terms: string[], queryPhrases: string[
 }
 
 /** Retrieves only the best matching text passages from docs/ for a given user question. */
-export async function searchInternalKnowledgeBase(question: string, role?: UserRole): Promise<string> {
+export async function searchInternalKnowledgeBase(
+  question: string,
+  roles: UserRole[] = [],
+): Promise<string> {
   const terms = searchTerms(question);
   if (terms.length === 0) return "Không tìm thấy từ khóa nghiệp vụ đủ cụ thể để truy xuất tài liệu.";
 
@@ -161,12 +164,25 @@ export async function searchInternalKnowledgeBase(question: string, role?: UserR
   }))).flat();
 
   // FAQ của vai trò khác bị loại để không hướng dẫn thao tác người hỏi không có quyền.
-  const ownFaq = role ? `${FAQ_PREFIX}${ROLE_FAQ_FILES[role]}` : null;
+  const ownFaqs = new Set(
+    roles.map((role) => `${FAQ_PREFIX}${ROLE_FAQ_FILES[role]}`),
+  );
   const ranked = chunks
-    .filter((chunk) => !role || !chunk.source.startsWith(FAQ_PREFIX) || chunk.source === ownFaq)
+    .filter(
+      (chunk) =>
+        !roles.length ||
+        !chunk.source.startsWith(FAQ_PREFIX) ||
+        ownFaqs.has(chunk.source),
+    )
     .map((chunk) => {
       const score = rankChunk(chunk, terms, queryPhrases);
-      return { chunk, score: score > 0 && chunk.source === ownFaq ? score + OWN_ROLE_FAQ_BONUS : score };
+      return {
+        chunk,
+        score:
+          score > 0 && ownFaqs.has(chunk.source)
+            ? score + OWN_ROLE_FAQ_BONUS
+            : score,
+      };
     })
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score || a.chunk.source.localeCompare(b.chunk.source, "vi"))

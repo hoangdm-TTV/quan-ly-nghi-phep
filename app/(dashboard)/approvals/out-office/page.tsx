@@ -16,6 +16,7 @@ import SimplePagination from "@/components/shared/simple-pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
 import QueueEmptyState from "@/components/requests/queue-empty-state";
 import { formatIsoDateVN } from "@/lib/date-time";
+import { hasRole } from "@/lib/auth/roles";
 
 export const metadata = {
   title: "Duyệt đơn ra ngoài | Tri Thức Việt",
@@ -28,8 +29,8 @@ export default async function ApprovalsOutOfficePage({
 }) {
   const user = await requireAuth();
 
-  if (!canApproveOutOfficeRequests(user.role)) {
-    redirect(canSubmitPersonalRequests(user.role) ? "/out-office" : "/");
+  if (!canApproveOutOfficeRequests(user)) {
+    redirect(canSubmitPersonalRequests(user) ? "/out-office" : "/");
   }
 
   const pageSize = 25;
@@ -54,9 +55,9 @@ export default async function ApprovalsOutOfficePage({
         title="Hàng đợi duyệt đơn ra ngoài"
         badge={<>{needsActionCount} đơn chưa duyệt</>}
         description={
-          user.role === "ADMIN"
+          hasRole(user, "ADMIN")
             ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ, trừ đơn của chính mình."
-            : user.role === "DIRECTOR"
+            : hasRole(user, "DIRECTOR")
               ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ của nhân viên, kể cả đơn đã được gán cho quản lý trực tiếp."
               : "Chỉ các đơn chờ quản lý trực tiếp duyệt mới xuất hiện tại đây. Sau khi duyệt, Bảo vệ ghi nhận giờ ra; khi nhân viên quay lại, Kế toán xác nhận hoàn tất."
         }

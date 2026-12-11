@@ -14,6 +14,7 @@ import EntitlementForm from "@/components/admin/hr/entitlement-form";
 import DeleteEmployeeForm from "@/components/admin/hr/delete-employee-form";
 import EmployeeDirectoryFilters from "@/components/employees/employee-directory-filters";
 import type { EmploymentStatus } from "@/lib/employees/filters";
+import { ROLE_LABELS } from "@/lib/auth/role-labels";
 
 export default function HrAdminPanel({
   users,
@@ -31,7 +32,7 @@ export default function HrAdminPanel({
   section,
 }: {
   users: HrUserRow[];
-  managers: Pick<HrUserRow, "id" | "full_name" | "role">[];
+  managers: Pick<HrUserRow, "id" | "full_name" | "role" | "roles">[];
   departments: HrDepartment[];
   teams: HrTeam[];
   positions: string[];
@@ -131,9 +132,16 @@ export default function HrAdminPanel({
                   >
                     {employee.is_active ? "Đang hoạt động" : "Đã khóa"}
                   </span>
-                  <span className="w-full break-words text-xs text-slate-500 sm:w-auto">
+                  <span className="w-full min-w-0 break-words text-xs text-slate-500 sm:w-auto">
                     {employee.department_name || "Chưa phân phòng ban"} ·{" "}
-                    {employee.team_name || "Chưa phân team"} · {employee.role}
+                    {employee.team_name || "Chưa phân team"} · Vai trò:{" "}
+                    {employee.roles
+                      .map((role) =>
+                        role === employee.role
+                          ? `${ROLE_LABELS[role]} (chính)`
+                          : ROLE_LABELS[role],
+                      )
+                      .join(", ")}
                   </span>
                 </summary>
                 <div className="border-t border-slate-100 pt-4 mt-3">

@@ -45,10 +45,10 @@ export async function GET(request: NextRequest) {
          JOIN users recipient ON recipient.is_active = TRUE AND recipient.employment_status = 'ACTIVE' AND recipient.id <> applicant.id
           -- Cùng quy tắc với notifyLeaveApprovers: người duyệt là manager_id; Giám đốc khi đơn cần cấp 2.
           AND (
-            (lr.status = 'APPROVED_BY_LEAD' AND recipient.role = 'DIRECTOR')
+            (lr.status = 'APPROVED_BY_LEAD' AND 'DIRECTOR' = ANY(recipient.roles))
             OR (lr.status = 'PENDING' AND (
               recipient.id = applicant.manager_id
-              OR (lr.requires_director_approval AND applicant.role <> 'DIRECTOR' AND recipient.role = 'DIRECTOR')
+              OR (lr.requires_director_approval AND applicant.role <> 'DIRECTOR' AND 'DIRECTOR' = ANY(recipient.roles))
             ))
           )
         WHERE lr.status IN ('PENDING','APPROVED_BY_LEAD') AND lr.updated_at < NOW() - INTERVAL '24 hours'
@@ -78,15 +78,15 @@ export async function GET(request: NextRequest) {
           AND recipient.employment_status = 'ACTIVE'
           AND recipient.id <> applicant.id
           AND (
-            recipient.role = 'ACCOUNTANT'
+            'ACCOUNTANT' = ANY(recipient.roles)
             OR (
               applicant.role = 'ACCOUNTANT'
               AND recipient.id = oo.approver_id
-              AND recipient.role IN ('MANAGER', 'DIRECTOR')
+              AND recipient.roles && ARRAY['MANAGER', 'DIRECTOR']::character varying(20)[]
               AND (
                 SELECT COUNT(*)
                   FROM users accountant
-                 WHERE accountant.role = 'ACCOUNTANT'
+                 WHERE 'ACCOUNTANT' = ANY(accountant.roles)
                    AND accountant.is_active = TRUE
                    AND accountant.employment_status = 'ACTIVE'
               ) = 1

@@ -23,7 +23,7 @@ interface AppHeaderProps {
 }
 
 export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpenSidebar }: AppHeaderProps) {
-  const canSubmit = canSubmitPersonalRequests(user.role);
+  const canSubmit = canSubmitPersonalRequests(user);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const roleBadgeColors: Record<string, string> = {
@@ -89,7 +89,7 @@ export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpe
         )}
 
         {/* Profile chip trên desktop */}
-        {user.role !== "ACCOUNTANT" && (
+        {(user.role !== "ACCOUNTANT" || user.roles.length > 1) && (
           <Link href="/profile" className="hidden items-center gap-2.5 rounded-xl border border-transparent p-1.5 transition-all hover:border-slate-200 hover:bg-slate-50 lg:flex" title="Xem hồ sơ tài khoản">
             <UserAvatar userId={user.id} name={user.full_name} className="h-8 w-8 rounded-full border border-emerald-200 bg-emerald-100 text-xs text-[#005a3c] shadow-2xs" />
             <div className="hidden min-w-0 text-left xl:block">
@@ -127,7 +127,7 @@ export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpe
                 <p className="truncate text-sm font-bold text-slate-900">{user.full_name}</p>
                 <p className="mt-0.5 truncate text-[11px] text-slate-500">{user.position || "Chưa cập nhật chức vụ"}</p>
               </div>
-              {user.role !== "ACCOUNTANT" && (
+              {(user.role !== "ACCOUNTANT" || user.roles.length > 1) && (
                 <Link href="/profile" onClick={() => setProfileMenuOpen(false)} className="mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                   <UserCheck className="h-4 w-4 text-[#005a3c]" /> Hồ sơ tài khoản
                 </Link>

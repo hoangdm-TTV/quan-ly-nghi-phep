@@ -13,9 +13,9 @@ export const metadata = {
 export default async function NewOutOfficePage() {
   const user = await requireAuth();
 
-  if (!canSubmitPersonalRequests(user.role)) {
+  if (!canSubmitPersonalRequests(user)) {
     redirect(
-      canApproveWorkflowRequests(user.role) ? "/approvals/out-office" : "/",
+      canApproveWorkflowRequests(user) ? "/approvals/out-office" : "/",
     );
   }
 

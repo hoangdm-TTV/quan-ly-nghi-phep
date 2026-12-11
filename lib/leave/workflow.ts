@@ -1,4 +1,5 @@
 import { SafeUser } from "@/lib/types/user";
+import { hasRole } from "@/lib/auth/roles";
 
 export type LeaveStatus =
   | "PENDING"
@@ -41,7 +42,7 @@ export function evaluateLeaveApproval(
     };
   }
 
-  if (approver.role === "ADMIN") {
+  if (hasRole(approver, "ADMIN")) {
     if (currentStatus !== "PENDING" && currentStatus !== "APPROVED_BY_LEAD") {
       return {
         allowed: false,
@@ -56,7 +57,7 @@ export function evaluateLeaveApproval(
   }
 
   if (currentStatus === "APPROVED_BY_LEAD") {
-    if (approver.role !== "DIRECTOR") {
+    if (!hasRole(approver, "DIRECTOR")) {
       return {
         allowed: false,
         reason: "Đơn đã qua cấp 1; chỉ Giám đốc được duyệt cấp cuối.",
@@ -84,7 +85,7 @@ export function evaluateLeaveApproval(
 
   // Giám đốc được duyệt đè Trưởng phòng với mọi đơn đang chờ duyệt (kể cả đơn
   // từ 1 ngày trở xuống); duyệt xong là hoàn tất luôn.
-  if (approver.role === "DIRECTOR" && applicant.role !== "DIRECTOR") {
+  if (hasRole(approver, "DIRECTOR") && applicant.role !== "DIRECTOR") {
     return {
       allowed: true,
       nextStatus: "WAITING_FOR_DOC",
@@ -96,7 +97,7 @@ export function evaluateLeaveApproval(
     return { allowed: false, reason: "Đơn này không được gán cho bạn phê duyệt." };
   }
 
-  if (approver.role === "MANAGER") {
+  if (hasRole(approver, "MANAGER")) {
     return {
       allowed: true,
       nextStatus:
@@ -108,7 +109,7 @@ export function evaluateLeaveApproval(
   }
 
   if (
-    approver.role === "DIRECTOR" &&
+    hasRole(approver, "DIRECTOR") &&
     (directorDirectApproval || applicant.role === "MANAGER" || applicant.role === "DIRECTOR")
   ) {
     return {

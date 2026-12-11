@@ -25,16 +25,16 @@ export default async function DashboardLayout({
     pendingOutOfficeReturnCount,
     pendingOutOfficeDepartureCount,
   ] = await Promise.all([
-    canApproveWorkflowRequests(user.role)
+    canApproveWorkflowRequests(user)
       ? getPendingLeaveApprovalCount(user)
       : Promise.resolve(0),
-    canApproveOutOfficeRequests(user.role)
+    canApproveOutOfficeRequests(user)
       ? getPendingOutOfficeApprovalCount(user)
       : Promise.resolve(0),
-    canConfirmOutOfficeReturns(user.role)
+    canConfirmOutOfficeReturns(user)
       ? getPendingOutOfficeReturnConfirmationCount(user)
       : Promise.resolve(0),
-    canConfirmOutOfficeDepartures(user.role)
+    canConfirmOutOfficeDepartures(user)
       ? getPendingOutOfficeDepartureConfirmationCount(user)
       : Promise.resolve(0),
   ]);

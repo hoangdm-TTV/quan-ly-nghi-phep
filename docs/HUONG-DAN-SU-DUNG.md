@@ -17,7 +17,7 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | Hồ sơ tài khoản (đổi mật khẩu, ảnh đại diện) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | Tạo đơn nghỉ phép, đơn ra ngoài | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Xem đơn của người khác | – | Trong team | Trong phòng ban | Toàn công ty | Toàn công ty | Chỉ đơn chờ xác nhận ra | Toàn công ty |
-| Duyệt đơn nghỉ phép, đơn ra ngoài/về sớm | – | – | ✓ | – | ✓ | – | Mọi đơn đang chờ, trừ đơn của mình |
+| Duyệt đơn nghỉ phép, đơn ra ngoài/về sớm | – | Đơn ra ngoài/về sớm trong team hoặc được gán trực tiếp | ✓ | – | ✓ | – | Mọi đơn đang chờ, trừ đơn của mình |
 | Mở ngoại lệ thời hạn báo trước đơn nghỉ phép | – | – | – | – | ✓ | – | – |
 | Nhận thông báo khai báo đi muộn | – | – | Quản lý được gán* | – | Giám đốc dự phòng* | – | Chỉ nếu được gán quản lý trực tiếp |
 | Xác nhận giờ rời công ty (ra ngoài/về sớm) | – | – | – | – | – | ✓ | ✓ |
@@ -200,6 +200,8 @@ Vào **Ra ngoài → Đơn của tôi** để xem các khai báo/đơn. Chỉ đ
 
 ## Phần C – Riêng từng vai trò
 
+Một nhân viên có thể được cấp nhiều vai trò trong **Quản trị nhân sự**. Quyền của các vai trò được cộng dồn; vai trò được chọn là **Vai trò chính** tiếp tục dùng để hiển thị và phân loại nghiệp vụ. Các vai trò đặc biệt như Giám đốc và Admin vẫn tuân theo giới hạn cấp quyền hiện hành.
+
 ### C1. Nhân viên
 
 Không có chức năng riêng. Bạn dùng toàn bộ Phần A và Phần B.
@@ -211,7 +213,7 @@ Không có chức năng riêng. Bạn dùng toàn bộ Phần A và Phần B.
 Dùng Phần A và Phần B, cộng thêm:
 
 - **Xem đơn trong team:** vào **Nghỉ phép → Đơn trong team** hoặc **Ra ngoài → Đơn trong team** để theo dõi ai nghỉ, ai ra ngoài. Có bộ lọc để thu hẹp danh sách.
-- Trưởng nhóm chỉ xem, không duyệt đơn.
+- **Duyệt đơn ra ngoài/về sớm:** vào **Ra ngoài → Duyệt đơn ra ngoài** để duyệt hoặc từ chối đơn của thành viên cùng team, hoặc người được gán bạn làm quản lý trực tiếp. Quyền này không áp dụng cho đơn nghỉ phép.
 - Nếu không thấy đơn của thành viên, có thể tài khoản của bạn chưa được gán team; liên hệ Admin.
 
 ### C3. Quản lý
@@ -237,7 +239,7 @@ Kết quả sau khi bạn duyệt:
 2. Bấm **Duyệt cho đi** rồi **Duyệt cho ra ngoài**; hoặc **Từ chối**, nhập lý do rồi **Xác nhận từ chối**.
 3. Sau khi duyệt đơn ra ngoài/về sớm, Bảo vệ nhận thông báo. Với đơn ra ngoài, sau khi xác nhận giờ ra, Kế toán (hoặc người duyệt thay theo ngoại lệ bên dưới) nhận thông báo chờ xác nhận lúc nhân viên quay lại. Đơn về sớm tự hoàn tất ngay sau khi Bảo vệ xác nhận thời điểm rời công ty.
 
-Lưu ý: bạn chỉ nhận đơn của những người được gán bạn làm **quản lý trực tiếp**. Danh sách "Đơn phòng ban" có thể có người trong phòng nhưng do người khác duyệt.
+Lưu ý: bạn nhận đơn của những người được gán bạn làm **quản lý trực tiếp**. Danh sách "Đơn phòng ban" có thể có người trong phòng nhưng do người khác duyệt.
 
 ### C4. Kế toán
 

@@ -1,4 +1,5 @@
 import { query } from "@/lib/db/pool";
+import type { UserRole } from "@/lib/types/user";
 import {
   buildEmployeeFilterConditions,
   DISTINCT_POSITIONS_SQL,
@@ -11,7 +12,8 @@ export interface HrUserRow {
   login_username: string | null;
   full_name: string;
   email: string;
-  role: "STAFF" | "TEAM_LEAD" | "MANAGER" | "ACCOUNTANT" | "ADMIN" | "DIRECTOR" | "SECURITY";
+  role: UserRole;
+  roles: UserRole[];
   position: string | null;
   /** Số phút tăng ca tối đa mỗi đơn ra ngoài (60 thường, 180 lái xe/tạp vụ/bảo vệ). */
   overtime_cap_minutes: number;
@@ -88,7 +90,7 @@ export async function getHrAdminData(
   const pageValues = [...values, pageSize + 1, (page - 1) * pageSize];
   const [users, departments, teams, managers, positions] = await Promise.all([
     query<HrUserRow>(
-      `SELECT u.id, u.employee_code, u.login_username, u.full_name, u.email, u.role, u.position, u.overtime_cap_minutes,
+      `SELECT u.id, u.employee_code, u.login_username, u.full_name, u.email, u.role, u.roles, u.position, u.overtime_cap_minutes,
               u.department_id, d.name AS department_name, u.team_id, t.name AS team_name,
               u.manager_id, m.full_name AS manager_name, u.is_active, u.employment_status
          FROM users u
@@ -102,8 +104,8 @@ export async function getHrAdminData(
     ),
     query<HrDepartment>("SELECT id, name FROM departments ORDER BY name"),
     query<HrTeam>("SELECT id, name, department_id FROM teams ORDER BY name"),
-    query<Pick<HrUserRow, "id" | "full_name" | "role">>(
-      `SELECT id, full_name, role FROM users WHERE is_active = TRUE AND employment_status = 'ACTIVE' AND role <> 'ADMIN' ORDER BY full_name`,
+    query<Pick<HrUserRow, "id" | "full_name" | "role" | "roles">>(
+      `SELECT id, full_name, role, roles FROM users WHERE is_active = TRUE AND employment_status = 'ACTIVE' AND NOT ('ADMIN' = ANY(roles)) ORDER BY full_name`,
     ),
     query<{ position: string }>(DISTINCT_POSITIONS_SQL("")),
   ]);

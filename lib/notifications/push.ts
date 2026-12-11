@@ -144,7 +144,7 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
   if (request.status === "APPROVED_BY_LEAD") {
     const approvers = await query<{ id: string }>(
       `SELECT id FROM users
-        WHERE role = 'DIRECTOR' AND is_active = TRUE
+        WHERE 'DIRECTOR' = ANY(roles) AND is_active = TRUE
           AND employment_status = 'ACTIVE'`,
     );
     notification = {
@@ -171,7 +171,7 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
     ) {
       const directors = await query<{ id: string }>(
         `SELECT id FROM users
-          WHERE role = 'DIRECTOR' AND is_active = TRUE
+          WHERE 'DIRECTOR' = ANY(roles) AND is_active = TRUE
             AND employment_status = 'ACTIVE'`,
       );
       recipientIds = Array.from(
@@ -404,7 +404,7 @@ export async function notifyOutOfficeRequester(
 /** Báo Bảo vệ xác nhận thời điểm khởi hành sau khi đơn được duyệt. */
 export async function notifyOutOfficeSecurityOfApprovedRequest(requestId: string): Promise<void> {
   const result = await query<{ id: string }>(
-    `SELECT id FROM users WHERE role = 'SECURITY' AND is_active = TRUE AND employment_status = 'ACTIVE'`,
+    `SELECT id FROM users WHERE 'SECURITY' = ANY(roles) AND is_active = TRUE AND employment_status = 'ACTIVE'`,
   );
   const recipientIds = result.rows.map(({ id }) => id);
   if (!recipientIds.length) return;
@@ -547,7 +547,7 @@ async function getReturnConfirmationRecipientIds(
 ): Promise<string[]> {
   const accountants = await query<{ id: string }>(
     `SELECT id FROM users
-      WHERE role = 'ACCOUNTANT'
+      WHERE 'ACCOUNTANT' = ANY(roles)
         AND is_active = TRUE
         AND employment_status = 'ACTIVE'`,
   );
@@ -563,7 +563,7 @@ async function getReturnConfirmationRecipientIds(
     const fallbackApprover = await query<{ id: string }>(
       `SELECT id FROM users
         WHERE id = $1
-          AND role IN ('MANAGER', 'DIRECTOR')
+          AND roles && ARRAY['MANAGER', 'DIRECTOR']::character varying(20)[]
           AND is_active = TRUE
           AND employment_status = 'ACTIVE'`,
       [request.approver_id],
@@ -579,7 +579,7 @@ async function getActiveDirectorIds(
 ): Promise<string[]> {
   const directors = await query<{ id: string }>(
     `SELECT id FROM users
-      WHERE role = 'DIRECTOR' AND is_active = TRUE
+      WHERE 'DIRECTOR' = ANY(roles) AND is_active = TRUE
         AND employment_status = 'ACTIVE'`,
   );
   return directors.rows
@@ -725,7 +725,7 @@ async function getTeamLeadIds(
        FROM users e
        JOIN users tl ON tl.team_id = e.team_id
       WHERE e.id = $1 AND e.team_id IS NOT NULL
-        AND tl.role = 'TEAM_LEAD' AND tl.is_active = TRUE
+        AND 'TEAM_LEAD' = ANY(tl.roles) AND tl.is_active = TRUE
         AND tl.employment_status = 'ACTIVE' AND tl.id <> e.id`,
     [employeeId],
   );
