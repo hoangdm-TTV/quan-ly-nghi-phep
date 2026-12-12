@@ -407,7 +407,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Chỉ sửa được khi đơn còn **Chờ duyệt**. Mở chi tiết đơn, ở phần **Chỉnh sửa hoặc hủy đơn** sửa ngày, buổi nghỉ, số điện thoại hoặc lý do rồi bấm **Lưu thay đổi**.
 
 **H:** Không thấy phần chỉnh sửa đơn?
-**Đ:** Đơn không còn Chờ duyệt. Đơn đã hoàn tất thì dùng **Cập nhật đơn đã duyệt** (khi ngày nghỉ chưa bắt đầu). Đơn đang Chờ Giám đốc duyệt thì trao đổi trực tiếp với người duyệt.
+**Đ:** Đơn không còn Chờ duyệt. Đơn đã hoàn tất thì dùng **Cập nhật đơn đã duyệt** (bất cứ lúc nào). Đơn đang Chờ Giám đốc duyệt thì trao đổi trực tiếp với người duyệt.
 
 **H:** Ứng dụng báo "Bạn chưa thay đổi nội dung nào của đơn"?
 **Đ:** Bạn bấm lưu mà không sửa gì. Thay đổi thông tin rồi lưu lại.
@@ -422,7 +422,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Không. Đơn chờ duyệt bị huỷ sẽ bị xoá vĩnh viễn; cần thì tạo đơn mới. Số ngày đã giữ chỗ được trả lại.
 
 **H:** Đơn đã duyệt rồi tôi muốn huỷ?
-**Đ:** Bạn không tự huỷ được đơn đã duyệt. Nếu ngày nghỉ chưa bắt đầu, dùng **Cập nhật đơn đã duyệt** để sửa; nếu không nghỉ nữa, báo Kế toán để huỷ đơn đã hoàn tất.
+**Đ:** Bạn không tự huỷ được đơn đã duyệt. Muốn đổi ngày hoặc rút ngắn thì dùng **Cập nhật đơn đã duyệt**; nếu không nghỉ nữa, báo Kế toán để huỷ đơn đã hoàn tất.
 
 **H:** Tôi xin nghỉ nhưng vẫn đi làm, phải làm gì?
 **Đ:** Báo Kế toán. Kế toán có quyền huỷ đơn đã hoàn tất (chuyển sang Đã huỷ) và ngày phép được trả lại.
@@ -433,7 +433,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 ## Nhân viên – Cập nhật đơn nghỉ phép đã duyệt
 
 **H:** Đơn đã duyệt rồi muốn đổi ngày nghỉ được không?
-**Đ:** Được nếu ngày nghỉ chưa bắt đầu. Mở chi tiết đơn, phần **Cập nhật đơn đã duyệt**, bấm **Cập nhật đơn**, sửa rồi bấm **Gửi cập nhật để duyệt lại**.
+**Đ:** Được, bất cứ lúc nào. Mở chi tiết đơn, phần **Cập nhật đơn đã duyệt**, bấm **Cập nhật đơn**, sửa rồi bấm **Gửi cập nhật để duyệt lại**.
 
 **H:** Cập nhật đơn đã duyệt thì chuyện gì xảy ra?
 **Đ:** Đơn quay về Chờ duyệt (nhãn **Đơn cập nhật**) và được duyệt lại từ đầu như đơn mới.
@@ -445,7 +445,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Khi chưa ai duyệt bản cập nhật, bấm **Huỷ cập nhật, giữ bản đã duyệt**. Nút này không xoá đơn.
 
 **H:** Ngày nghỉ đã bắt đầu rồi có cập nhật được không?
-**Đ:** Không. Chỉ cập nhật được đơn đã hoàn tất khi ngày nghỉ chưa bắt đầu.
+**Đ:** Được. Ví dụ đang nghỉ 1,5 ngày mà chỉ nghỉ 1 ngày, bạn sửa ngày/buổi kết thúc rồi gửi cập nhật; đơn được duyệt lại theo luồng, chưa duyệt xong thì vẫn giữ bản cũ.
 
 **H:** Cập nhật đơn đã duyệt có cần ngoại lệ báo trước không?
 **Đ:** Nếu đổi ngày bắt đầu sang ngày còn dưới 3 ngày báo trước thì vẫn cần Giám đốc mở ngoại lệ.

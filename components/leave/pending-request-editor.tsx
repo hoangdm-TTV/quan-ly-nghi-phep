@@ -12,7 +12,7 @@ import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 /**
  * - PENDING: đơn mới đang chờ duyệt — sửa hoặc huỷ (xoá) đơn.
- * - REVISE: đơn đã hoàn tất, ngày nghỉ chưa bắt đầu — gửi cập nhật để duyệt lại.
+ * - REVISE: đơn đã hoàn tất — gửi cập nhật để duyệt lại theo luồng (bất cứ lúc nào).
  * - REVISION_PENDING: bản cập nhật đang chờ duyệt lại — sửa tiếp (nếu còn ở
  *   bước đầu) hoặc huỷ cập nhật để giữ nguyên bản đã duyệt.
  */

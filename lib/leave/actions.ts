@@ -1143,12 +1143,6 @@ export async function updatePendingLeaveRequestAction(
           "Chỉ có thể sửa đơn đang chờ duyệt hoặc cập nhật đơn đã hoàn tất của chính bạn.",
       };
     }
-    if (isRevision && current.start_date <= getVietnamDateOnly()) {
-      await client.query("ROLLBACK");
-      return {
-        error: "Chỉ cập nhật được đơn đã hoàn tất khi ngày nghỉ chưa bắt đầu.",
-      };
-    }
     if (
       isRevision &&
       current.start_date === startDate &&

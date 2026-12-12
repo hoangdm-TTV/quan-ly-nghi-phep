@@ -103,7 +103,7 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **Đ:** Đơn đã từ chối không mở lại được. Nhân viên tạo đơn mới; nếu chưa đủ 3 ngày báo trước thì cần Giám đốc mở ngoại lệ.
 
 **H:** Đơn "Đơn cập nhật" trong hàng chờ là gì?
-**Đ:** Nhân viên đã cập nhật một đơn đã duyệt (khi ngày nghỉ chưa bắt đầu). Duyệt lại như đơn mới; nếu bạn từ chối, đơn tự trở lại bản đã duyệt trước đó.
+**Đ:** Nhân viên đã cập nhật một đơn đã duyệt (có thể cả khi đã nghỉ). Duyệt lại như đơn mới; nếu bạn từ chối, đơn tự trở lại bản đã duyệt trước đó.
 
 **H:** Từ chối đơn cập nhật thì nhân viên mất đơn cũ không?
 **Đ:** Không. Đơn trở lại đúng bản đã duyệt trước đó.

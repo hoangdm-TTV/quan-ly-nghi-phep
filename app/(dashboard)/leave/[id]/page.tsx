@@ -17,7 +17,6 @@ import ApprovalActions from "@/components/leave/approval-actions";
 import PendingLeaveEditor, {
   type LeaveEditorMode,
 } from "@/components/leave/pending-request-editor";
-import { getVietnamDateOnly } from "@/lib/leave/notice-period";
 import CancelCompletedRequest from "@/components/requests/cancel-completed-request";
 import CancelledRequestNotice from "@/components/requests/cancelled-request-notice";
 import {
@@ -95,7 +94,7 @@ export default async function LeaveDetailPage({
         directorDirectApproval,
       );
   const canApproveNow = approvalEvaluation.allowed;
-  // Chủ đơn: sửa/huỷ đơn chờ duyệt, hoặc cập nhật đơn đã hoàn tất khi ngày nghỉ chưa bắt đầu.
+  // Chủ đơn: sửa/huỷ đơn chờ duyệt, hoặc cập nhật đơn đã hoàn tất (bất cứ lúc nào, duyệt lại theo luồng).
   const editorMode: LeaveEditorMode | null = !isOwner
     ? null
     : request.is_revision &&
@@ -103,9 +102,8 @@ export default async function LeaveDetailPage({
       ? "REVISION_PENDING"
       : request.status === "PENDING"
         ? "PENDING"
-        : (request.status === "COMPLETED" ||
-              request.status === "WAITING_FOR_DOC") &&
-            request.start_date > getVietnamDateOnly()
+        : request.status === "COMPLETED" ||
+            request.status === "WAITING_FOR_DOC"
           ? "REVISE"
           : null;
 

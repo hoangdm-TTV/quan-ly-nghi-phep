@@ -143,7 +143,7 @@ Tổng nghỉ tháng tính theo ngày làm việc trong từng tháng, gồm cá
 - **Sửa đơn:** chỉ khi đơn còn **Chờ duyệt**. Trong trang chi tiết, ở phần **Chỉnh sửa hoặc hủy đơn**, sửa ngày, buổi nghỉ, số điện thoại hoặc lý do rồi bấm **Lưu thay đổi**.
 - Nếu sửa **ngày bắt đầu nghỉ** sang ngày còn dưới 3 ngày báo trước, bạn cũng cần được Giám đốc mở ngoại lệ cho ngày mới. Sửa các thông tin khác hoặc giữ nguyên ngày bắt đầu không cần xin ngoại lệ mới.
 - **Huỷ đơn:** chỉ khi đơn còn **Chờ duyệt**. Bấm **Hủy đơn nghỉ phép** trong cùng phần đó rồi xác nhận. Đơn đã huỷ bị **xoá vĩnh viễn**, không còn trong danh sách và không khôi phục được; cần thì tạo đơn mới. Số ngày phép đã giữ chỗ được trả lại.
-- **Cập nhật đơn đã duyệt:** với đơn nghỉ phép đã **Hoàn tất** (hoặc **Chờ nộp giấy đã ký**) mà **ngày nghỉ chưa bắt đầu**, trang chi tiết có phần **Cập nhật đơn đã duyệt**. Bấm **Cập nhật đơn**, sửa thông tin rồi bấm **Gửi cập nhật để duyệt lại**.
+- **Cập nhật đơn đã duyệt:** với đơn nghỉ phép đã **Hoàn tất** (hoặc **Chờ nộp giấy đã ký**), kể cả khi đã nghỉ, trang chi tiết có phần **Cập nhật đơn đã duyệt**. Bấm **Cập nhật đơn**, sửa thông tin rồi bấm **Gửi cập nhật để duyệt lại**.
   - Đơn quay về **Chờ duyệt** (gắn nhãn **Đơn cập nhật**) và được duyệt lại từ đầu theo đúng luồng như đơn mới.
   - Nếu bản cập nhật **bị từ chối**, đơn tự trở lại như bản đã duyệt trước đó, không bị mất.
   - Khi chưa ai duyệt bản cập nhật, bạn có thể sửa tiếp. Muốn thôi, bấm **Huỷ cập nhật, giữ bản đã duyệt**; nút này **không** xoá đơn.
@@ -347,7 +347,7 @@ Tài khoản của bạn chưa có quản lý trực tiếp, hoặc người đ�
 Kiểm tra lần lượt: đã bấm **Bật thông báo** trên chính thiết bị đó chưa; trình duyệt có đang chặn thông báo không; trên iPhone đã thêm ứng dụng ra màn hình chính chưa (xem mục A3). Thông báo trong chuông thì luôn có, kể cả khi chưa bật thông báo đẩy.
 
 **Tôi muốn sửa đơn nhưng không thấy phần chỉnh sửa.**
-Chỉ sửa hoặc huỷ được khi đơn còn **Chờ duyệt**. Đơn nghỉ phép đã hoàn tất thì dùng **Cập nhật đơn đã duyệt** (chỉ khi ngày nghỉ chưa bắt đầu); đơn sẽ được duyệt lại theo luồng. Đơn đang ở giữa luồng duyệt (đã qua cấp Quản lý nhưng chưa hoàn tất) thì hãy trao đổi trực tiếp với người duyệt.
+Chỉ sửa hoặc huỷ được khi đơn còn **Chờ duyệt**. Đơn nghỉ phép đã hoàn tất thì dùng **Cập nhật đơn đã duyệt** (bất cứ lúc nào, kể cả đã nghỉ); đơn sẽ được duyệt lại theo luồng. Đơn đang ở giữa luồng duyệt (đã qua cấp Quản lý nhưng chưa hoàn tất) thì hãy trao đổi trực tiếp với người duyệt.
 
 **Đơn nghỉ phép đã được duyệt nhưng đang "Chờ nộp giấy đã ký".**
 Đây thường là hồ sơ cũ chưa có chữ ký điện tử. Chủ đơn cần nộp ảnh hoặc PDF giấy xin nghỉ đã ký (mục B3); đơn mới có chữ ký điện tử sẽ tự hoàn tất sau khi được duyệt đầy đủ.
