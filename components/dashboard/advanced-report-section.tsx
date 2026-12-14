@@ -517,7 +517,7 @@ export default function AdvancedReportSection({
                       </p>
                     </div>
                     <p className="shrink-0 whitespace-nowrap text-right text-base font-black tabular-nums text-slate-900">
-                      {formatNumber(item.durationDays)} ngày
+                      {formatNumber(item.durationDays, 1)} ngày
                     </p>
                   </Link>
                 </li>
@@ -548,7 +548,7 @@ export default function AdvancedReportSection({
                         {formatIsoDateRangeVN(item.startDate, item.endDate, " – ")}
                       </td>
                       <td className="px-3 py-3 text-right text-base font-black tabular-nums text-slate-900">
-                        {formatNumber(item.durationDays)}
+                        {formatNumber(item.durationDays, 1)}
                       </td>
                     </tr>
                   ))}
@@ -610,7 +610,7 @@ export default function AdvancedReportSection({
                     </span>
                   </span>
                   <span className="text-right text-base font-black tabular-nums text-slate-900">
-                    {formatNumber(item.leaveDays)}
+                    {formatNumber(item.leaveDays, 1)}
                   </span>
                   <span className="text-right text-base font-semibold tabular-nums text-slate-600">
                     {formatNumber(item.leaveRequests)}
