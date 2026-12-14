@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
 import { pool } from "@/lib/db/pool";
 import { hashPassword } from "@/lib/auth/password";
+import { clearLoginRateLimit } from "@/lib/auth/login-rate-limit";
 import { canManageHr, PRIMARY_ADMIN_EMAIL } from "@/lib/auth/admin-account";
 
 export type AdminActionState = { success?: string; error?: string };
@@ -288,6 +289,9 @@ export async function saveEmployeeAction(
           JSON.stringify({ ...data, password: undefined }),
         ],
       );
+      if (passwordHash) {
+        await clearLoginRateLimit(client, loginUsername);
+      }
       if (data.employmentStatus !== "ACTIVE" || passwordHash) {
         await client.query("DELETE FROM sessions WHERE user_id = $1", [
           employeeId,

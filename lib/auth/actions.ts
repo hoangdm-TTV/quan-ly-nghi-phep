@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { createHash } from "crypto";
+import { loginRateKey } from "./login-rate-limit";
 import { redirect } from "next/navigation";
 import { getUserByLogin } from "@/lib/db/queries/users";
 import { query } from "@/lib/db/pool";
@@ -27,12 +27,6 @@ const loginSchema = z.object({
 });
 const MAX_LOGIN_ATTEMPTS = 8;
 const LOGIN_WINDOW_MINUTES = 15;
-
-function loginRateKey(identifier: string): string {
-  return createHash("sha256")
-    .update(identifier.trim().toLowerCase())
-    .digest("hex");
-}
 
 async function reserveLoginAttempt(key: string): Promise<number> {
   // Keep abandoned login-identifier hashes from accumulating indefinitely.

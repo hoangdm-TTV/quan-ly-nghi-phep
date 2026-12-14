@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
 import { pool, query } from "@/lib/db/pool";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { clearLoginRateLimit } from "@/lib/auth/login-rate-limit";
 import { getSessionIdFromCookie } from "@/lib/auth/session";
 
 export type ProfileActionState = {
@@ -117,8 +118,11 @@ export async function changePasswordAction(
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const result = await client.query<{ password_hash: string | null }>(
-      "SELECT password_hash FROM users WHERE id = $1 AND is_active = true FOR UPDATE",
+    const result = await client.query<{
+      password_hash: string | null;
+      login_username: string | null;
+    }>(
+      "SELECT password_hash, login_username FROM users WHERE id = $1 AND is_active = true FOR UPDATE",
       [user.id],
     );
     const passwordHash = result.rows[0]?.password_hash;
@@ -134,6 +138,7 @@ export async function changePasswordAction(
       "UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2",
       [await hashPassword(parsed.data.newPassword), user.id],
     );
+    await clearLoginRateLimit(client, result.rows[0]?.login_username);
     const currentSessionId = getSessionIdFromCookie() || "";
     await client.query("DELETE FROM sessions WHERE user_id = $1 AND id <> $2", [
       user.id,
