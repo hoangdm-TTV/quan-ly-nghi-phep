@@ -6,7 +6,7 @@ import {
   canConfirmOutOfficeDepartures,
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
-import { hasRole } from "@/lib/auth/roles";
+import { getLedTeamIds, hasRole } from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { canAccessUserData } from "@/lib/auth/permissions";
 import { OutOfficeStatus, OutOfficeReasonType, OutOfficeRequestKind } from "./workflow";
@@ -240,9 +240,9 @@ export async function getPendingOutOfficeRequestsForApprover(
   let pendingScope = "u.manager_id = $1";
   if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
     pendingScope = "TRUE";
-  } else if (hasRole(approver, "TEAM_LEAD") && approver.team_id) {
-    params.push(approver.team_id);
-    pendingScope = "(u.manager_id = $1 OR u.team_id = $2)";
+  } else if (getLedTeamIds(approver).length) {
+    params.push(getLedTeamIds(approver));
+    pendingScope = "(u.manager_id = $1 OR u.team_id = ANY($2::uuid[]))";
   }
 
   const sql = `
@@ -296,13 +296,13 @@ export async function getPendingOutOfficeApprovalCount(
   approver: SafeUser,
 ): Promise<number> {
   if (!canApproveOutOfficeRequests(approver)) return 0;
-  const params: string[] = [approver.id];
+  const params: Array<string | string[]> = [approver.id];
   let pendingScope = "u.manager_id = $1";
   if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
     pendingScope = "TRUE";
-  } else if (hasRole(approver, "TEAM_LEAD") && approver.team_id) {
-    params.push(approver.team_id);
-    pendingScope = "(u.manager_id = $1 OR u.team_id = $2)";
+  } else if (getLedTeamIds(approver).length) {
+    params.push(getLedTeamIds(approver));
+    pendingScope = "(u.manager_id = $1 OR u.team_id = ANY($2::uuid[]))";
   }
   const result = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
@@ -317,13 +317,13 @@ export async function getPendingOutOfficeApprovalSummary(
   approver: SafeUser,
 ): Promise<{ total: number }> {
   if (!canApproveOutOfficeRequests(approver)) return { total: 0 };
-  const params: string[] = [approver.id];
+  const params: Array<string | string[]> = [approver.id];
   let scope = "u.manager_id = $1";
   if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
     scope = "TRUE";
-  } else if (hasRole(approver, "TEAM_LEAD") && approver.team_id) {
-    params.push(approver.team_id);
-    scope = "(u.manager_id = $1 OR u.team_id = $2)";
+  } else if (getLedTeamIds(approver).length) {
+    params.push(getLedTeamIds(approver));
+    scope = "(u.manager_id = $1 OR u.team_id = ANY($2::uuid[]))";
   }
   const result = await query<{ total: number }>(
     `SELECT COUNT(*)::int AS total

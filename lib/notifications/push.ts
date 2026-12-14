@@ -721,10 +721,11 @@ async function getTeamLeadIds(
   excludeIds: Array<string | null>,
 ): Promise<string[]> {
   const result = await query<{ id: string }>(
-    `SELECT tl.id
+    `SELECT DISTINCT tl.id
        FROM users e
-       JOIN users tl ON tl.team_id = e.team_id
-      WHERE e.id = $1 AND e.team_id IS NOT NULL
+       JOIN team_leads l ON l.team_id = e.team_id
+       JOIN users tl ON tl.id = l.user_id
+      WHERE e.id = $1
         AND 'TEAM_LEAD' = ANY(tl.roles) AND tl.is_active = TRUE
         AND tl.employment_status = 'ACTIVE' AND tl.id <> e.id`,
     [employeeId],

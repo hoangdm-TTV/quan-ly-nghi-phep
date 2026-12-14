@@ -3,7 +3,7 @@ import { cache } from "react";
 import { getSessionIdFromCookie, getSession } from "./session";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { SafeUser } from "@/lib/types/user";
-import { hasRole } from "@/lib/auth/roles";
+import { getLedTeamIds, hasRole } from "@/lib/auth/roles";
 
 /**
  * Lấy thông tin người dùng hiện tại từ session cookie
@@ -71,9 +71,8 @@ export function canAccessUserData(
 
   // Team Lead được xem dữ liệu thành viên trong cùng team.
   if (
-    hasRole(currentUser, "TEAM_LEAD") &&
-    currentUser.team_id &&
-    currentUser.team_id === targetUser.team_id
+    targetUser.team_id &&
+    getLedTeamIds(currentUser).includes(targetUser.team_id)
   ) {
     return true;
   }

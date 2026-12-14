@@ -7,6 +7,14 @@ export function hasRole(subject: RoleSubject, role: UserRole): boolean {
   return subject.roles.includes(role);
 }
 
+/** Các team TEAM_LEAD phụ trách; rỗng nếu không có vai trò TEAM_LEAD. */
+export function getLedTeamIds(
+  user: Pick<SafeUser, "role" | "roles" | "led_team_ids">,
+): string[] {
+  if (!hasRole(user, "TEAM_LEAD")) return [];
+  return user.led_team_ids ?? [];
+}
+
 /** All authenticated business roles, including ADMIN, can access request modules. */
 export function canAccessRequestModules(_role: RoleSubject): boolean {
   return true;

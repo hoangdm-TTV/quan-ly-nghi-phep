@@ -21,6 +21,8 @@ export interface HrUserRow {
   department_name: string | null;
   team_id: string | null;
   team_name: string | null;
+  /** Các team phụ trách khi có vai trò TEAM_LEAD (bảng team_leads). */
+  led_team_ids: string[];
   manager_id: string | null;
   manager_name: string | null;
   is_active: boolean;
@@ -92,7 +94,8 @@ export async function getHrAdminData(
     query<HrUserRow>(
       `SELECT u.id, u.employee_code, u.login_username, u.full_name, u.email, u.role, u.roles, u.position, u.overtime_cap_minutes,
               u.department_id, d.name AS department_name, u.team_id, t.name AS team_name,
-              u.manager_id, m.full_name AS manager_name, u.is_active, u.employment_status
+              u.manager_id, m.full_name AS manager_name, u.is_active, u.employment_status,
+              COALESCE((SELECT array_agg(tl.team_id::text) FROM team_leads tl WHERE tl.user_id = u.id), ARRAY[]::text[]) AS led_team_ids
          FROM users u
          LEFT JOIN departments d ON d.id = u.department_id
          LEFT JOIN teams t ON t.id = u.team_id

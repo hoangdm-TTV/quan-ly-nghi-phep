@@ -8,16 +8,16 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 **Đ:** Tạo và quản lý đơn của chính mình như nhân viên; xem đơn nghỉ phép, đơn ra ngoài và báo cáo của các thành viên trong team; xem danh bạ trong phạm vi team; duyệt đơn ra ngoài/về sớm trong phạm vi được giao.
 
 **H:** Trưởng nhóm có duyệt đơn không?
-**Đ:** Có, được duyệt hoặc từ chối đơn ra ngoài/về sớm của thành viên cùng team (nếu được gán team) hoặc người được gán mình làm quản lý trực tiếp. Trưởng nhóm không duyệt đơn nghỉ phép.
+**Đ:** Có, được duyệt hoặc từ chối đơn ra ngoài/về sớm của thành viên các team mình phụ trách hoặc người được gán mình làm quản lý trực tiếp. Trưởng nhóm không duyệt đơn nghỉ phép.
 
 **H:** Trưởng nhóm có từ chối đơn của thành viên được không?
 **Đ:** Có thể từ chối đơn ra ngoài/về sớm trong phạm vi được duyệt; nhập lý do từ chối. Không thể từ chối đơn nghỉ phép.
 
 **H:** Phạm vi dữ liệu của Trưởng nhóm là gì?
-**Đ:** Bản thân và các thành viên cùng team. Phạm vi hiển thị trên Tổng quan dạng "Team: <tên team>".
+**Đ:** Bản thân và các thành viên của những team mình phụ trách. Một Trưởng nhóm có thể phụ trách nhiều team; phạm vi hiển thị trên Tổng quan dạng "Team: <team A>, <team B>".
 
 **H:** Trưởng nhóm có xem được đơn của team khác không?
-**Đ:** Không. Chỉ xem được team mình được gán.
+**Đ:** Không. Chỉ xem được các team Admin đã gán cho mình trong mục "Team phụ trách" của hồ sơ nhân sự. Cần thêm team thì liên hệ Admin.
 
 **H:** Trưởng nhóm có xem đơn của cả phòng ban không?
 **Đ:** Không. Xem toàn phòng ban là quyền của Quản lý.

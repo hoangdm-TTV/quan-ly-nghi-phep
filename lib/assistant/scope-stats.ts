@@ -1,7 +1,7 @@
 import { query } from "@/lib/db/pool";
 import { buildReportDataScope, getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { SafeUser } from "@/lib/types/user";
-import { hasRole } from "@/lib/auth/roles";
+import { getLedTeamIds, hasRole } from "@/lib/auth/roles";
 import {
   IS_LATE_RETURN_SQL,
   OVERTIME_MINUTES_SQL,
@@ -128,7 +128,7 @@ export function hasAggregateScope(user: SafeUser): boolean {
     hasRole(user, "DIRECTOR") ||
     hasRole(user, "ACCOUNTANT") ||
     (hasRole(user, "MANAGER") && Boolean(user.department_id)) ||
-    (hasRole(user, "TEAM_LEAD") && Boolean(user.team_id))
+    getLedTeamIds(user).length > 0
   );
 }
 

@@ -30,6 +30,10 @@ export default function EmployeeForm({
       ? employee.roles
       : [employee?.role || "STAFF"],
   );
+  const [ledTeamIds, setLedTeamIds] = useState<string[]>(
+    employee?.led_team_ids ?? [],
+  );
+  const departmentNames = new Map(departments.map((d) => [d.id, d.name]));
   const [primaryRole, setPrimaryRole] = useState<UserRole>(
     employee?.role || "STAFF",
   );
@@ -236,6 +240,49 @@ export default function EmployeeForm({
             ))}
         </select>
       </label>
+      {selectedRoles.includes("TEAM_LEAD") && (
+        <fieldset className="text-xs font-semibold text-slate-700 sm:col-span-2 lg:col-span-3">
+          <legend>Team phụ trách (Trưởng nhóm)</legend>
+          {teams.length === 0 ? (
+            <p className="mt-1 text-xs font-normal text-slate-500">
+              Chưa có team nào.
+            </p>
+          ) : (
+            <div className="mt-1 grid max-h-60 grid-cols-1 gap-x-4 overflow-y-auto rounded-lg border border-slate-200 p-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
+              {teams.map((t) => (
+                <label key={t.id} className="flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="ledTeamIds"
+                    value={t.id}
+                    checked={ledTeamIds.includes(t.id)}
+                    onChange={(event) =>
+                      setLedTeamIds((current) =>
+                        event.target.checked
+                          ? [...current, t.id]
+                          : current.filter((id) => id !== t.id),
+                      )
+                    }
+                    className="h-4 w-4 shrink-0 accent-[#005a3c]"
+                  />
+                  <span className="min-w-0 break-words">
+                    {t.name}
+                    {t.department_id && departmentNames.get(t.department_id) && (
+                      <span className="font-normal text-slate-500">
+                        {" "}· {departmentNames.get(t.department_id)}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          <p className="mt-1 text-xs font-normal text-slate-500">
+            Trưởng nhóm xem dữ liệu, duyệt đơn ra ngoài và nhận thông báo của
+            thành viên các team được chọn.
+          </p>
+        </fieldset>
+      )}
       <label className="text-xs font-semibold text-slate-700 sm:col-span-2 lg:col-span-3">
         {employee
           ? "Đặt mật khẩu mới (để trống nếu không đổi)"

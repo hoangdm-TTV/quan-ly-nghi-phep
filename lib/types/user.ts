@@ -30,6 +30,9 @@ export interface SafeUser {
   department_name?: string | null;
   team_id: string | null;
   team_name?: string | null;
+  /** Các team người dùng phụ trách với vai trò TEAM_LEAD (bảng team_leads). */
+  led_team_ids?: string[];
+  led_team_names?: string[];
   manager_id: string | null;
   is_active: boolean;
   employment_status: EmploymentStatus;

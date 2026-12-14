@@ -44,10 +44,25 @@ const employeeSchema = z.object({
   departmentId: z.string().refine(isUuidOrEmpty),
   teamId: z.string().refine(isUuidOrEmpty),
   managerId: z.string().refine(isUuidOrEmpty),
+  ledTeamIds: z.array(z.string().uuid("Team phụ trách không hợp lệ.")).max(100),
   employmentStatus: z.enum(["ACTIVE", "SUSPENDED", "TERMINATED"]),
   isActive: z.enum(["true", "false"]),
   password: z.string().optional(),
 });
+
+/** Ghi lại toàn bộ team phụ trách của Trưởng nhóm (gọi trong transaction đang mở). */
+async function syncTeamLeads(
+  client: { query: (text: string, params?: unknown[]) => Promise<unknown> },
+  userId: string,
+  teamIds: string[],
+) {
+  await client.query("DELETE FROM team_leads WHERE user_id = $1", [userId]);
+  if (teamIds.length)
+    await client.query(
+      "INSERT INTO team_leads (user_id, team_id) SELECT $1, unnest($2::uuid[])",
+      [userId, teamIds],
+    );
+}
 
 async function requireHrAdmin() {
   const user = await requireAuth();
@@ -73,6 +88,7 @@ export async function saveEmployeeAction(
     departmentId: formData.get("departmentId") || "",
     teamId: formData.get("teamId") || "",
     managerId: formData.get("managerId") || "",
+    ledTeamIds: formData.getAll("ledTeamIds"),
     employmentStatus: formData.get("employmentStatus") || "ACTIVE",
     isActive: formData.get("isActive"),
     password: formData.get("password") || "",
@@ -194,6 +210,11 @@ export async function saveEmployeeAction(
     }
   }
 
+  // Chỉ lưu team phụ trách khi có vai trò TEAM_LEAD; bỏ vai trò thì xoá hết liên kết.
+  const ledTeamIds = data.roles.includes("TEAM_LEAD")
+    ? Array.from(new Set(data.ledTeamIds))
+    : [];
+
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -226,7 +247,9 @@ export async function saveEmployeeAction(
         ? await hashPassword(data.password)
         : null;
       const before = await client.query(
-        "SELECT employee_code, login_username, full_name, email, role, roles, position, overtime_cap_minutes, department_id, team_id, manager_id, is_active, employment_status FROM users WHERE id = $1 FOR UPDATE",
+        `SELECT employee_code, login_username, full_name, email, role, roles, position, overtime_cap_minutes, department_id, team_id, manager_id, is_active, employment_status,
+                COALESCE((SELECT array_agg(team_id) FROM team_leads WHERE user_id = users.id), ARRAY[]::uuid[]) AS led_team_ids
+           FROM users WHERE id = $1 FOR UPDATE`,
         [employeeId],
       );
       await client.query(
@@ -253,6 +276,7 @@ export async function saveEmployeeAction(
           data.roles,
         ],
       );
+      await syncTeamLeads(client, employeeId, ledTeamIds);
       await client.query(
         "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data, after_data) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)",
         [
@@ -290,6 +314,8 @@ export async function saveEmployeeAction(
           data.roles,
         ],
       );
+      if (inserted.rows[0]?.id)
+        await syncTeamLeads(client, inserted.rows[0].id, ledTeamIds);
       await client.query(
         "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, after_data) VALUES ($1, $2, $3, $4, $5::jsonb)",
         [
@@ -313,6 +339,8 @@ export async function saveEmployeeAction(
         error:
           "Email, tên tài khoản đăng nhập hoặc mã nhân viên đã được sử dụng.",
       };
+    if (code === "23503")
+      return { error: "Team phụ trách không tồn tại hoặc đã bị xoá." };
     return { error: "Không thể lưu thông tin nhân sự lúc này." };
   } finally {
     client.release();

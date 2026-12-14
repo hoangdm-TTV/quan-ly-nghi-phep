@@ -123,12 +123,20 @@ export async function getSafeUserById(id: string): Promise<SafeUser | null> {
       d.name AS department_name,
       u.team_id, 
       t.name AS team_name,
-      u.manager_id, 
+      COALESCE(lt.ids, ARRAY[]::text[]) AS led_team_ids,
+      COALESCE(lt.names, ARRAY[]::text[]) AS led_team_names,
+      u.manager_id,
       u.is_active,
       u.employment_status
     FROM users u
     LEFT JOIN departments d ON u.department_id = d.id
     LEFT JOIN teams t ON u.team_id = t.id
+    LEFT JOIN LATERAL (
+      SELECT array_agg(tm.id::text ORDER BY tm.name) AS ids,
+             array_agg(tm.name::text ORDER BY tm.name) AS names
+        FROM team_leads tl JOIN teams tm ON tm.id = tl.team_id
+       WHERE tl.user_id = u.id
+    ) lt ON TRUE
     WHERE u.id = $1
     LIMIT 1
   `;

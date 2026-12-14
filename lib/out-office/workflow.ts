@@ -1,5 +1,5 @@
 import { SafeUser } from "@/lib/types/user";
-import { hasRole } from "@/lib/auth/roles";
+import { getLedTeamIds, hasRole } from "@/lib/auth/roles";
 
 export type OutOfficeStatus = "PENDING" | "APPROVED" | "RECORDED" | "REJECTED" | "COMPLETED" | "CANCELLED";
 export type OutOfficeRequestKind = "OUTING" | "LATE_ARRIVAL" | "EARLY_DEPARTURE";
@@ -38,9 +38,8 @@ export function evaluateOutOfficeApproval(
     if (hasRole(approver, "TEAM_LEAD")) {
       const isDirectReport = applicant.manager_id === approver.id;
       const isSameTeam =
-        Boolean(approver.team_id) &&
         Boolean(applicant.team_id) &&
-        approver.team_id === applicant.team_id;
+        getLedTeamIds(approver).includes(applicant.team_id as string);
       if (!isDirectReport && !isSameTeam) {
         return { allowed: false, reason: "Đơn này không thuộc team do bạn phụ trách." };
       }
@@ -72,9 +71,8 @@ export function evaluateOutOfficeRejection(
   if (hasRole(approver, "TEAM_LEAD")) {
     const isDirectReport = applicant.manager_id === approver.id;
     const isSameTeam =
-      Boolean(approver.team_id) &&
       Boolean(applicant.team_id) &&
-      approver.team_id === applicant.team_id;
+      getLedTeamIds(approver).includes(applicant.team_id as string);
     if (
       currentStatus === "PENDING" &&
       !isDirectReport &&

@@ -213,8 +213,8 @@ Không có chức năng riêng. Bạn dùng toàn bộ Phần A và Phần B.
 Dùng Phần A và Phần B, cộng thêm:
 
 - **Xem đơn trong team:** vào **Nghỉ phép → Đơn trong team** hoặc **Ra ngoài → Đơn trong team** để theo dõi ai nghỉ, ai ra ngoài. Có bộ lọc để thu hẹp danh sách.
-- **Duyệt đơn ra ngoài/về sớm:** vào **Ra ngoài → Duyệt đơn ra ngoài** để duyệt hoặc từ chối đơn của thành viên cùng team, hoặc người được gán bạn làm quản lý trực tiếp. Quyền này không áp dụng cho đơn nghỉ phép.
-- Nếu không thấy đơn của thành viên, có thể tài khoản của bạn chưa được gán team; liên hệ Admin.
+- **Duyệt đơn ra ngoài/về sớm:** vào **Ra ngoài → Duyệt đơn ra ngoài** để duyệt hoặc từ chối đơn của thành viên các team bạn phụ trách (có thể nhiều team), hoặc người được gán bạn làm quản lý trực tiếp. Quyền này không áp dụng cho đơn nghỉ phép.
+- Nếu không thấy đơn của thành viên, có thể tài khoản của bạn chưa được gán **Team phụ trách**; liên hệ Admin.
 
 ### C3. Quản lý
 
@@ -309,7 +309,7 @@ Dùng Phần A và Phần B, cộng thêm:
 
 | Phần | Làm được gì |
 | --- | --- |
-| **Nhân viên** | Tạo hồ sơ kèm tài khoản đăng nhập (mật khẩu khởi tạo ít nhất 6 ký tự); sửa họ tên, email, mã nhân viên, vai trò, chức vụ, phòng ban, team, **quản lý trực tiếp**, trạng thái nhân sự; đặt lại mật khẩu; khoá tài khoản; xoá nhân viên chưa phát sinh dữ liệu. Có ô tìm theo tên, email, mã nhân viên và bộ lọc. |
+| **Nhân viên** | Tạo hồ sơ kèm tài khoản đăng nhập (mật khẩu khởi tạo ít nhất 6 ký tự); sửa họ tên, email, mã nhân viên, vai trò, chức vụ, phòng ban, team, **quản lý trực tiếp**, trạng thái nhân sự; **team phụ trách** (chỉ hiện khi có vai trò Trưởng nhóm, chọn được nhiều team); đặt lại mật khẩu; khoá tài khoản; xoá nhân viên chưa phát sinh dữ liệu. Có ô tìm theo tên, email, mã nhân viên và bộ lọc. |
 | **Phòng ban & team** | Thêm, đổi tên phòng ban và team. Chỉ xoá được khi không còn nhân sự hay team bên trong. |
 | **Hạn mức nghỉ phép** | Đặt số ngày phép theo từng nhân viên, từng năm. Hạn mức được kiểm tra khi nhân viên tạo hoặc sửa đơn. |
 

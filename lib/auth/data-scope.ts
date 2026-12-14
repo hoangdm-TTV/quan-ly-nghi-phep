@@ -1,9 +1,9 @@
 import { SafeUser } from "@/lib/types/user";
-import { hasRole } from "@/lib/auth/roles";
+import { getLedTeamIds, hasRole } from "@/lib/auth/roles";
 
 export interface UserDataScope {
   whereSql: string;
-  params: string[];
+  params: Array<string | string[]>;
 }
 
 /**
@@ -16,14 +16,15 @@ export function buildUserDataScope(user: SafeUser, alias = "u"): UserDataScope {
   }
 
   const scopeConditions = [`${alias}.id = $1`];
-  const params = [user.id];
+  const params: Array<string | string[]> = [user.id];
   if (hasRole(user, "MANAGER") && user.department_id) {
     params.push(user.department_id);
     scopeConditions.push(`${alias}.department_id = $${params.length}`);
   }
-  if (hasRole(user, "TEAM_LEAD") && user.team_id) {
-    params.push(user.team_id);
-    scopeConditions.push(`${alias}.team_id = $${params.length}`);
+  const ledTeamIds = getLedTeamIds(user);
+  if (ledTeamIds.length) {
+    params.push(ledTeamIds);
+    scopeConditions.push(`${alias}.team_id = ANY($${params.length}::uuid[])`);
   }
 
   return {
@@ -54,8 +55,8 @@ export function getUserDataScopeLabel(user: SafeUser): string {
   const labels = [];
   if (hasRole(user, "MANAGER") && user.department_id)
     labels.push(`Phòng ban: ${user.department_name || "Chưa đặt tên"}`);
-  if (hasRole(user, "TEAM_LEAD") && user.team_id)
-    labels.push(`Team: ${user.team_name || "Chưa đặt tên"}`);
+  if (getLedTeamIds(user).length)
+    labels.push(`Team: ${(user.led_team_names ?? []).join(", ") || "Chưa đặt tên"}`);
   if (labels.length) return labels.join(" · ");
   return "Cá nhân";
 }
