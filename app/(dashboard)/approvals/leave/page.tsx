@@ -21,6 +21,8 @@ import SimplePagination from "@/components/shared/simple-pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
 import QueueEmptyState from "@/components/requests/queue-empty-state";
 import { hasRole } from "@/lib/auth/roles";
+import { getMonthlyLeaveHistoryForRequests } from "@/lib/leave/monthly-history";
+import MonthlyLeaveHistory from "@/components/leave/monthly-leave-history";
 
 export const metadata = {
   title: "Duyệt đơn nghỉ phép | Tri Thức Việt",
@@ -51,6 +53,9 @@ export default async function ApprovalsLeavePage({
   ]);
   const hasNextPage = fetchedRequests.length > pageSize;
   const pendingRequests = fetchedRequests.slice(0, pageSize);
+  const monthlyHistory = await getMonthlyLeaveHistoryForRequests(
+    pendingRequests.filter((req) => req.requires_director_approval),
+  );
   const needsActionCount = summary.total;
   const firstLevelCount = summary.firstLevel;
   const finalLevelCount = summary.finalLevel;
@@ -237,6 +242,10 @@ export default async function ApprovalsLeavePage({
                   </span>
                 </div>
               </div>
+
+              {req.requires_director_approval && (
+                <MonthlyLeaveHistory summaries={monthlyHistory.get(req.id)} />
+              )}
 
               <div className="text-xs sm:text-sm text-slate-700 font-medium">
                 <span className="font-bold text-slate-900">Lý do nghỉ: </span>

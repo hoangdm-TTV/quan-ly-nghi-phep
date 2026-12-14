@@ -27,6 +27,8 @@ import RequestHistoryTimeline from "@/components/requests/request-history-timeli
 import { getRequestChangeHistory } from "@/lib/admin/queries";
 import { formatDateTimeVN, formatDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
+import { getMonthlyLeaveHistoryForRequests } from "@/lib/leave/monthly-history";
+import MonthlyLeaveHistory from "@/components/leave/monthly-leave-history";
 import { canApproveWorkflowRequests, hasRole } from "@/lib/auth/roles";
 import Link from "next/link";
 import {
@@ -94,6 +96,11 @@ export default async function LeaveDetailPage({
         directorDirectApproval,
       );
   const canApproveNow = approvalEvaluation.allowed;
+  // Người đang duyệt đơn cần GĐ duyệt: xem nhân viên đã nghỉ những ngày nào trong tháng.
+  const monthlyHistory =
+    canApproveNow && request.requires_director_approval
+      ? (await getMonthlyLeaveHistoryForRequests([request])).get(request.id)
+      : undefined;
   // Chủ đơn: sửa/huỷ đơn chờ duyệt, hoặc cập nhật đơn đã hoàn tất (bất cứ lúc nào, duyệt lại theo luồng).
   const editorMode: LeaveEditorMode | null = !isOwner
     ? null
@@ -324,6 +331,8 @@ export default async function LeaveDetailPage({
             </div>
           </div>
         </div>
+
+        <MonthlyLeaveHistory summaries={monthlyHistory} />
 
         {/* Lý do nghỉ */}
         <div className="space-y-2">

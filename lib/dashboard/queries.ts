@@ -666,6 +666,8 @@ export interface HrAdvancedReport {
     leaveDays: number;
     leaveRequests: number;
   }>;
+  /** Tổng số nhân viên có trong bảng xếp hạng nghỉ (để hiện "Xem tất cả"). */
+  topLeaveEmployeeTotal: number;
   longLeaveCount: number;
   longLeaveRequests: Array<{
     id: string;
@@ -702,6 +704,7 @@ export interface HrAdvancedReport {
 
 export const emptyHrAdvancedReport: HrAdvancedReport = {
   topLeaveEmployees: [],
+  topLeaveEmployeeTotal: 0,
   longLeaveCount: 0,
   longLeaveRequests: [],
   lateOutOfficeDetails: [],
@@ -716,6 +719,93 @@ export const emptyHrAdvancedReport: HrAdvancedReport = {
   },
 };
 
+/** Vai trò được xem báo cáo chuyên sâu (Tổng quan) và trang xếp hạng nghỉ. */
+export function canViewAdvancedReport(user: SafeUser): boolean {
+  return (
+    hasRole(user, "ADMIN") ||
+    hasRole(user, "TEAM_LEAD") ||
+    hasRole(user, "MANAGER") ||
+    hasRole(user, "DIRECTOR") ||
+    hasRole(user, "ACCOUNTANT")
+  );
+}
+
+export type LeaveRankingItem = HrAdvancedReport["topLeaveEmployees"][number];
+
+/**
+ * Xếp hạng nhân viên theo tổng ngày nghỉ trong kỳ (đúng phạm vi dữ liệu).
+ * `total` = số nhân viên trong bảng xếp hạng (COUNT OVER, không thêm truy vấn).
+ */
+export async function getLeaveRanking(
+  user: SafeUser,
+  {
+    fromDate,
+    toDate,
+    statusFilters = defaultStatusFilters,
+    limit,
+    offset = 0,
+  }: {
+    fromDate?: string;
+    toDate?: string;
+    statusFilters?: DashboardStatusFilters;
+    limit: number;
+    offset?: number;
+  },
+): Promise<{ items: LeaveRankingItem[]; total: number }> {
+  if (!canViewAdvancedReport(user)) return { items: [], total: 0 };
+
+  const scope = buildReportDataScope(user, "u");
+  const params: any[] = [...scope.params];
+  const conditions = [scope.whereSql];
+  addReportStatusCondition(
+    params,
+    conditions,
+    "lr",
+    statusFilters.leaveStatus,
+    "lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')",
+  );
+  if (fromDate) {
+    params.push(fromDate);
+    conditions.push(`lr.start_date >= $${params.length}`);
+  }
+  if (toDate) {
+    params.push(toDate);
+    conditions.push(`lr.start_date <= $${params.length}`);
+  }
+  params.push(Math.max(1, Math.min(100, limit)));
+  const limitIndex = params.length;
+  params.push(Math.max(0, offset));
+  const offsetIndex = params.length;
+
+  const res = await query(
+    `SELECT u.id AS employee_id,
+            u.full_name AS employee_name,
+            COALESCE(d.name, 'Chưa phân bổ') AS department_name,
+            COALESCE(SUM(lr.duration_days), 0)::float AS leave_days,
+            COUNT(*)::int AS leave_requests,
+            COUNT(*) OVER ()::int AS total_count
+       FROM leave_requests lr
+       JOIN users u ON u.id = lr.employee_id
+       LEFT JOIN departments d ON d.id = u.department_id
+      WHERE ${conditions.join(" AND ")}
+      GROUP BY u.id, u.full_name, d.name
+      ORDER BY leave_days DESC, u.full_name ASC, u.id ASC
+      LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
+    params,
+  );
+
+  return {
+    items: res.rows.map((row: any) => ({
+      employeeId: row.employee_id,
+      employeeName: row.employee_name,
+      departmentName: row.department_name,
+      leaveDays: Number(row.leave_days),
+      leaveRequests: Number(row.leave_requests),
+    })),
+    total: Number(res.rows[0]?.total_count || 0),
+  };
+}
+
 /** Báo cáo chuyên sâu cho HR/Director/Accountant trong đúng phạm vi dữ liệu. */
 export async function getHrAdvancedReport(
   user: SafeUser,
@@ -723,16 +813,7 @@ export async function getHrAdvancedReport(
   toDate?: string,
   statusFilters: DashboardStatusFilters = defaultStatusFilters,
 ): Promise<HrAdvancedReport> {
-  if (
-    !(
-      hasRole(user, "ADMIN") ||
-      hasRole(user, "TEAM_LEAD") ||
-      hasRole(user, "MANAGER") ||
-      hasRole(user, "DIRECTOR") ||
-      hasRole(user, "ACCOUNTANT")
-    )
-  )
-    return emptyHrAdvancedReport;
+  if (!canViewAdvancedReport(user)) return emptyHrAdvancedReport;
 
   const scope = buildReportDataScope(user, "u");
   const dateFilter = (column: string, params: any[], conditions: string[]) => {
@@ -746,16 +827,6 @@ export async function getHrAdvancedReport(
     }
   };
 
-  const topParams: any[] = [...scope.params];
-  const topConditions = [scope.whereSql];
-  addReportStatusCondition(
-    topParams,
-    topConditions,
-    "lr",
-    statusFilters.leaveStatus,
-    "lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')",
-  );
-  dateFilter("lr.start_date", topParams, topConditions);
   const lateParams: any[] = [...scope.params];
   const lateConditions = [scope.whereSql];
   addReportStatusCondition(
@@ -806,10 +877,7 @@ export async function getHrAdvancedReport(
     longLeaves,
     lateDetails,
   ] = await Promise.all([
-    query(
-      `SELECT u.id AS employee_id, u.full_name AS employee_name, COALESCE(d.name, 'Chưa phân bổ') AS department_name, COALESCE(SUM(lr.duration_days), 0)::float AS leave_days, COUNT(*)::int AS leave_requests FROM leave_requests lr JOIN users u ON u.id = lr.employee_id LEFT JOIN departments d ON d.id = u.department_id WHERE ${topConditions.join(" AND ")} GROUP BY u.id, u.full_name, d.name ORDER BY leave_days DESC LIMIT 10`,
-      topParams,
-    ),
+    getLeaveRanking(user, { fromDate, toDate, statusFilters, limit: 10 }),
     query<{
       completed_count: number;
       on_time_count: number;
@@ -884,13 +952,8 @@ export async function getHrAdvancedReport(
   ]);
 
   return {
-    topLeaveEmployees: top.rows.map((row: any) => ({
-      employeeId: row.employee_id,
-      employeeName: row.employee_name,
-      departmentName: row.department_name,
-      leaveDays: Number(row.leave_days),
-      leaveRequests: Number(row.leave_requests),
-    })),
+    topLeaveEmployees: top.items,
+    topLeaveEmployeeTotal: top.total,
     longLeaveCount: Number(longLeaves.rows[0]?.total_count || 0),
     longLeaveRequests: longLeaves.rows.map((row) => ({
       id: row.id,

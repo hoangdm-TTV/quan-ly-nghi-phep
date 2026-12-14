@@ -9,6 +9,10 @@ import type {
 } from "@/lib/dashboard/queries";
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
 import { formatIsoDateRangeVN, formatIsoDateVN } from "@/lib/date-time";
+import {
+  buildLeaveDetailsHref,
+  buildLeaveRankingHref,
+} from "@/lib/dashboard/detail-links";
 
 function formatNumber(value: number, digits = 0) {
   return Number(value.toFixed(digits)).toLocaleString("vi-VN");
@@ -120,20 +124,14 @@ export default function AdvancedReportSection({
     toDate = reportTo,
     employeeId?: string,
     departmentId?: string | null,
-  ) => {
-    const params = new URLSearchParams({
-      type: "leave",
-      status: leaveDetailStatus,
-      scope: "report",
+  ) =>
+    buildLeaveDetailsHref({
+      leaveStatus: statusFilters.leaveStatus,
+      fromDate,
+      toDate,
+      employeeId,
+      departmentId,
     });
-    if (fromDate) params.set("from", fromDate);
-    if (toDate) params.set("to", toDate);
-    if (employeeId) params.set("employeeId", employeeId);
-    if (departmentId !== undefined) {
-      params.set("departmentId", departmentId ?? "none");
-    }
-    return `/dashboard/details?${params.toString()}`;
-  };
   const leaveRequestDetailsHref = (requestId: string) => {
     const params = new URLSearchParams({
       type: "leave",
@@ -619,6 +617,24 @@ export default function AdvancedReportSection({
                   </span>
                 </Link>
               ))}
+            </div>
+          )}
+          {report.topLeaveEmployeeTotal > report.topLeaveEmployees.length && (
+            <div className="mt-3 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-3 sm:flex-row">
+              <p className="text-xs text-slate-500">
+                Đang hiện {formatNumber(report.topLeaveEmployees.length)}/
+                {formatNumber(report.topLeaveEmployeeTotal)} người
+              </p>
+              <Link
+                href={buildLeaveRankingHref({
+                  leaveStatus: statusFilters.leaveStatus,
+                  fromDate: reportFrom,
+                  toDate: reportTo,
+                })}
+                className="w-full rounded-lg border border-emerald-200 px-4 py-2 text-center text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 sm:w-auto"
+              >
+                Xem tất cả ({formatNumber(report.topLeaveEmployeeTotal)})
+              </Link>
             </div>
           )}
         </section>
