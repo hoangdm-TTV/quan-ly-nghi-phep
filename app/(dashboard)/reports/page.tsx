@@ -6,7 +6,8 @@ import { canViewAdvancedReport } from "@/lib/dashboard/queries";
 import { getVietnamCurrentDate, getWeekDateRange } from "@/lib/dashboard/date-filter";
 import { getFilterOptionsInScope } from "@/lib/db/queries/users";
 import { formatIsoDateVN } from "@/lib/date-time";
-import { getAttendanceReport, getLeaveReport } from "@/lib/reports/queries";
+import { activeHeadcounts, getAttendanceReport, getLeaveReport } from "@/lib/reports/queries";
+import { combineReports } from "@/lib/reports/combine";
 import { daysBetween } from "@/lib/reports/period";
 import {
   MAX_REPORT_RANGE_DAYS,
@@ -17,6 +18,7 @@ import {
 import ReportFilterBar from "@/components/reports/report-filter-bar";
 import LeaveReportView from "@/components/reports/leave-report-view";
 import AttendanceReportView from "@/components/reports/attendance-report-view";
+import CombinedReportView from "@/components/reports/combined-report-view";
 
 export const metadata = { title: "Báo cáo" };
 
@@ -60,7 +62,10 @@ export default async function ReportsPage({
 
   const today = getVietnamCurrentDate();
   const thisMonth = monthRange(today);
-  const tab: ReportTab = searchParams?.tab === "attendance" ? "attendance" : "leave";
+  const tab: ReportTab =
+    searchParams?.tab === "attendance" || searchParams?.tab === "combined"
+      ? searchParams.tab
+      : "leave";
 
   let fromDate = validDate(searchParams?.from) ?? thisMonth.fromDate;
   let toDate = validDate(searchParams?.to) ?? thisMonth.toDate;
@@ -85,11 +90,17 @@ export default async function ReportsPage({
 
   const filters: ReportFilters = { fromDate, toDate, grouping, departmentId, teamId };
 
-  const [options, leaveReport, attendanceReport] = await Promise.all([
+  const isCombined = tab === "combined";
+  const [options, leaveReport, attendanceReport, headcounts] = await Promise.all([
     getFilterOptionsInScope(user),
-    tab === "leave" ? getLeaveReport(user, filters) : null,
-    tab === "attendance" ? getAttendanceReport(user, filters) : null,
+    tab === "leave" || isCombined ? getLeaveReport(user, filters) : null,
+    tab === "attendance" || isCombined ? getAttendanceReport(user, filters) : null,
+    isCombined ? activeHeadcounts(user, filters) : null,
   ]);
+  const combinedReport =
+    isCombined && leaveReport && attendanceReport && headcounts
+      ? combineReports(leaveReport, attendanceReport, headcounts)
+      : null;
 
   const hrefWith = (
     overrides: Partial<Record<"tab" | "grouping" | "from" | "to" | "departmentId", string>>,
@@ -132,6 +143,7 @@ export default async function ReportsPage({
   const tabs: Array<{ value: ReportTab; label: string }> = [
     { value: "leave", label: "Nghỉ phép" },
     { value: "attendance", label: "Ra ngoài · Đi muộn · Về sớm" },
+    { value: "combined", label: "Tổng hợp" },
   ];
 
   return (
@@ -149,13 +161,13 @@ export default async function ReportsPage({
         )}
       </header>
 
-      <nav className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1" aria-label="Loại báo cáo">
+      <nav className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1" aria-label="Loại báo cáo">
         {tabs.map((item) => (
           <Link
             key={item.value}
             href={hrefWith({ tab: item.value })}
             aria-current={tab === item.value ? "page" : undefined}
-            className={`rounded-xl px-3 py-2.5 text-center text-sm font-bold ${
+            className={`rounded-xl px-2 py-2.5 text-center text-xs font-bold leading-tight sm:px-3 sm:text-sm ${
               tab === item.value
                 ? "bg-white text-emerald-800 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -179,10 +191,19 @@ export default async function ReportsPage({
         presets={presets}
       />
 
-      {leaveReport && (
+      {combinedReport && leaveReport && attendanceReport && (
+        <CombinedReportView
+          leave={leaveReport}
+          attendance={attendanceReport}
+          combined={combinedReport}
+          filters={filters}
+          departmentHref={departmentHref}
+        />
+      )}
+      {!isCombined && leaveReport && (
         <LeaveReportView report={leaveReport} filters={filters} departmentHref={departmentHref} />
       )}
-      {attendanceReport && (
+      {!isCombined && attendanceReport && (
         <AttendanceReportView
           report={attendanceReport}
           filters={filters}

@@ -1,7 +1,7 @@
 /** Kiểu dữ liệu trang Báo cáo (`/reports`). Dùng được cả ở server và client. */
 
 export type ReportGrouping = "day" | "week" | "month";
-export type ReportTab = "leave" | "attendance";
+export type ReportTab = "leave" | "attendance" | "combined";
 
 export interface ReportFilters {
   fromDate: string;

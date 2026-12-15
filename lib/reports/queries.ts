@@ -42,11 +42,11 @@ function scopeConditions(user: SafeUser, filters: ReportFilters) {
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
-const departmentKeyOf = (row: { department_id: string | null }) =>
+export const departmentKeyOf = (row: { department_id: string | null }) =>
   row.department_id ?? "none";
 
 /** Người chưa có team được gom theo từng phòng ban. */
-function teamKeyOf(row: { team_id: string | null; department_name: string }) {
+export function teamKeyOf(row: { team_id: string | null; department_name: string }) {
   return row.team_id ?? `none:${row.department_name}`;
 }
 
@@ -282,7 +282,7 @@ export async function getLeaveReport(
 }
 
 /** Số nhân sự đang làm việc theo team (`teamKeyOf`) và theo phòng ban (`departmentKeyOf`). */
-async function activeHeadcounts(user: SafeUser, filters: ReportFilters) {
+export async function activeHeadcounts(user: SafeUser, filters: ReportFilters) {
   const { params, conditions } = scopeConditions(user, filters);
   const res = await query<{
     team_id: string | null;
