@@ -5,11 +5,94 @@ import { getLedTeamIds, hasRole } from "@/lib/auth/roles";
 import {
   IS_LATE_RETURN_SQL,
   OVERTIME_MINUTES_SQL,
+  RETURN_AT_SQL,
   RETURN_TIME_WARNING_SQL,
 } from "@/lib/out-office/time-deviation";
 
 /** Số người tối đa liệt kê theo tên để gửi cho trợ lý AI. */
 const MAX_LISTED_EMPLOYEES = 30;
+/** Số người tối đa trong bảng xếp hạng mỗi loại đơn ra ngoài. */
+const MAX_TOP_PER_KIND = 10;
+/** Độ dài tối đa của lý do đơn gửi cho AI (giảm token). */
+const MAX_REASON_LENGTH = 80;
+
+export const OUT_OFFICE_KIND_LABELS: Record<string, string> = {
+  OUTING: "Ra ngoài",
+  LATE_ARRIVAL: "Đi muộn",
+  EARLY_DEPARTURE: "Về sớm",
+};
+
+const OUT_OFFICE_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Chờ duyệt",
+  APPROVED: "Đã duyệt",
+  RECORDED: "Đã ghi nhận",
+  COMPLETED: "Đã hoàn tất",
+};
+
+/** Một lượt ra ngoài/đi muộn/về sớm. Giờ thực tế để trống nếu chưa xác nhận. */
+export interface OutOfficeEntry {
+  date: string;
+  name: string;
+  dept: string;
+  kind: string;
+  registered: string;
+  actual_out: string | null;
+  actual_back: string | null;
+  status: string;
+  reason: string;
+}
+
+export interface OutOfficeEntryList {
+  entries: OutOfficeEntry[];
+  truncated: boolean;
+}
+
+type OutOfficeEntryRow = Omit<OutOfficeEntry, "kind" | "status"> & { kind: string; status: string; total: number };
+
+/**
+ * Danh sách lượt ra ngoài/đi muộn/về sớm (không tính bị từ chối/đã hủy).
+ * `whereSql` dùng alias `oo`, `u` và CTE `r`.
+ */
+async function queryOutOfficeEntries(whereSql: string, params: unknown[]): Promise<OutOfficeEntryList> {
+  const res = await query<OutOfficeEntryRow>(
+    `${PERIODS_CTE}
+     SELECT TO_CHAR(oo.request_date, 'DD/MM/YYYY') AS date,
+            u.full_name AS name,
+            COALESCE(d.name, 'Chưa phân bổ') AS dept,
+            oo.request_kind AS kind,
+            TO_CHAR(oo.start_time, 'HH24:MI') || '-' || TO_CHAR(oo.end_time, 'HH24:MI') AS registered,
+            TO_CHAR(oo.actual_departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI') AS actual_out,
+            TO_CHAR(${RETURN_AT_SQL} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI') AS actual_back,
+            oo.status,
+            LEFT(COALESCE(oo.reason, ''), ${MAX_REASON_LENGTH}) AS reason,
+            COUNT(*) OVER ()::int AS total
+       FROM out_office_requests oo
+       JOIN users u ON u.id = oo.employee_id
+       LEFT JOIN departments d ON d.id = u.department_id
+       CROSS JOIN r
+      WHERE ${whereSql}
+        AND oo.status NOT IN ${EXCLUDED_OUT_OFFICE_STATUSES}
+      ORDER BY (oo.request_date = r.today) DESC, oo.request_date DESC, oo.start_time, u.full_name
+      LIMIT ${MAX_LISTED_EMPLOYEES}`,
+    params,
+  );
+  return {
+    entries: res.rows.map(({ total: _total, ...row }) => ({
+      ...row,
+      kind: OUT_OFFICE_KIND_LABELS[row.kind] || row.kind,
+      status: OUT_OFFICE_STATUS_LABELS[row.status] || row.status,
+    })),
+    truncated: (res.rows[0]?.total || 0) > MAX_LISTED_EMPLOYEES,
+  };
+}
+
+/** Đơn ra ngoài/đi muộn/về sớm của chính người hỏi trong tháng này. */
+export function getPersonalOutOfficeList(userId: string): Promise<OutOfficeEntryList> {
+  return queryOutOfficeEntries(
+    "oo.employee_id = $1 AND oo.request_date BETWEEN r.month_start AND r.month_end",
+    [userId],
+  );
+}
 
 /** Đơn nghỉ còn hiệu lực (không tính bị từ chối/đã hủy). */
 const ACTIVE_LEAVE_STATUSES = "('PENDING', 'APPROVED_BY_LEAD', 'WAITING_FOR_DOC', 'COMPLETED')";
@@ -45,7 +128,14 @@ export interface AssistantScopeStats {
     employees_this_week: number;
     requests_this_month: number;
     pending_approval_requests: number;
+    /** Số lượt theo loại (Ra ngoài/Đi muộn/Về sớm) cho từng kỳ. */
+    by_kind: Record<string, { today: number; week: number; month: number }>;
   };
+  /** Từng lượt ra ngoài/đi muộn/về sớm trong tuần này, hôm nay xếp trước. */
+  out_office_entries_this_week: OutOfficeEntry[];
+  out_office_entries_this_week_truncated: boolean;
+  /** Người có nhiều lượt nhất trong tháng, theo từng loại. */
+  out_office_top_this_month: Record<string, Array<{ name: string; dept: string; count: number }>>;
   /** Đơn ra ngoài đã hoàn tất có giờ về: về muộn (≤18:00) và tăng ca sau 18:00. */
   overtime_and_late_return: OvertimeLateSummary;
   overtime_by_employee_this_month: Array<{
@@ -142,7 +232,7 @@ export async function getAssistantScopeStats(
   const scope = buildReportDataScope(user, "u");
   const params = scope.params;
 
-  const [periodRes, leaveRes, outOfficeRes, pendingRes, listRes, overtimeRes, overtimeListRes] = await Promise.all([
+  const [periodRes, leaveRes, outOfficeRes, pendingRes, listRes, overtimeRes, overtimeListRes, kindRes, topRes, entryList] = await Promise.all([
     query<{ today: string; week: string; month: string }>(
       `${PERIODS_CTE}
        SELECT TO_CHAR(today, 'DD/MM/YYYY') AS today,
@@ -239,7 +329,58 @@ export async function getAssistantScopeStats(
         LIMIT ${MAX_LISTED_EMPLOYEES}`,
       params,
     ),
+    query<{ kind: string; today: number; week: number; month: number }>(
+      `${PERIODS_CTE}
+       SELECT oo.request_kind AS kind,
+              COUNT(*) FILTER (WHERE oo.request_date = r.today)::int AS today,
+              COUNT(*) FILTER (WHERE oo.request_date BETWEEN r.week_start AND r.week_end)::int AS week,
+              COUNT(*) FILTER (WHERE oo.request_date BETWEEN r.month_start AND r.month_end)::int AS month
+         FROM out_office_requests oo
+         JOIN users u ON u.id = oo.employee_id
+         CROSS JOIN r
+        WHERE ${scope.whereSql}
+          AND oo.status NOT IN ${EXCLUDED_OUT_OFFICE_STATUSES}
+          AND oo.request_date BETWEEN LEAST(r.week_start, r.month_start) AND GREATEST(r.week_end, r.month_end)
+        GROUP BY oo.request_kind`,
+      params,
+    ),
+    query<{ kind: string; name: string; dept: string; count: number }>(
+      `${PERIODS_CTE}
+       SELECT kind, name, dept, count FROM (
+         SELECT oo.request_kind AS kind,
+                u.full_name AS name,
+                COALESCE(d.name, 'Chưa phân bổ') AS dept,
+                COUNT(*)::int AS count,
+                ROW_NUMBER() OVER (PARTITION BY oo.request_kind ORDER BY COUNT(*) DESC, u.full_name) AS rn
+           FROM out_office_requests oo
+           JOIN users u ON u.id = oo.employee_id
+           LEFT JOIN departments d ON d.id = u.department_id
+           CROSS JOIN r
+          WHERE ${scope.whereSql}
+            AND oo.status NOT IN ${EXCLUDED_OUT_OFFICE_STATUSES}
+            AND oo.request_date BETWEEN r.month_start AND r.month_end
+          GROUP BY oo.request_kind, u.id, u.full_name, d.name
+       ) ranked
+       WHERE rn <= ${MAX_TOP_PER_KIND}
+       ORDER BY kind, rn`,
+      params,
+    ),
+    queryOutOfficeEntries(
+      `${scope.whereSql} AND oo.request_date BETWEEN r.week_start AND r.week_end`,
+      params,
+    ),
   ]);
+
+  const byKind: AssistantScopeStats["out_office"]["by_kind"] = {};
+  for (const [code, label] of Object.entries(OUT_OFFICE_KIND_LABELS)) {
+    const row = kindRes.rows.find((item) => item.kind === code);
+    byKind[label] = { today: row?.today || 0, week: row?.week || 0, month: row?.month || 0 };
+  }
+  const topByKind: AssistantScopeStats["out_office_top_this_month"] = {};
+  for (const row of topRes.rows) {
+    const label = OUT_OFFICE_KIND_LABELS[row.kind] || row.kind;
+    (topByKind[label] ||= []).push({ name: row.name, dept: row.dept, count: Number(row.count) });
+  }
 
   const leave = leaveRes.rows[0] || {};
   const outOffice = outOfficeRes.rows[0] || {};
@@ -264,7 +405,11 @@ export async function getAssistantScopeStats(
       employees_this_week: outOffice.week_emp || 0,
       requests_this_month: outOffice.month_req || 0,
       pending_approval_requests: pending?.out_office_pending || 0,
+      by_kind: byKind,
     },
+    out_office_entries_this_week: entryList.entries,
+    out_office_entries_this_week_truncated: entryList.truncated,
+    out_office_top_this_month: topByKind,
     overtime_and_late_return: toOvertimeLateSummary(overtimeRes.rows[0]),
     overtime_by_employee_this_month: overtimeListRes.rows.map((row) => ({
       full_name: row.full_name,

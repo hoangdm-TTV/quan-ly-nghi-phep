@@ -3,7 +3,7 @@
 ## Đang làm
 - OT-01 Tăng ca sau 18:00: code xong, chờ kiểm tra giao diện và commit.
 - CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong, chờ Đợt 4 (hội thoại mới).
-- AI-02: code xong thống kê theo quyền + FAQ theo role; chờ test widget.
+- AI-02 + AI-03A (trợ lý có danh sách ra ngoài/đi muộn/về sớm, top tháng, markdown đậm/gạch đầu dòng): code xong, tsc OK; chờ test widget với Admin/Trưởng nhóm/Nhân viên + ui-check; AI-03A chưa commit (không commit `tsconfig.tsbuildinfo`).
 - BC-01 trang `/reports` (nghỉ phép; ra ngoài/đi muộn/về sớm theo ngày-tuần-tháng, team, người): code xong, chờ ui-check 375/768/1440 + thử tài khoản Trưởng nhóm; chưa commit.
 
 ## Việc tiếp theo
@@ -14,6 +14,7 @@
 - NT-01: test thông báo Trưởng nhóm (STAFF + TEAM_LEAD cùng team), xem chuông TEAM_LEAD.
 - Đợt 4+: tách `lib/` (lõi duyệt/từ chối/huỷ, `leave/actions.ts`, `dashboard/queries.ts`, `push.ts`); gom validation vào `lib/validation/`.
 - BC-02: xuất Excel trang `/reports` (thư viện `xlsx` có sẵn).
+- AI-03B (hội thoại mới): function calling để AI tự truy vấn kỳ/người/phòng bất kỳ, giữ lọc `buildReportDataScope`.
 
 ## Quyết định đã chốt
 - OT-01: hết giờ hành chính 18:00. Về muộn chỉ đếm khi về sau `end_time` và ≤18:00; về sau 18:00 chỉ ghi trong đơn. Tăng ca (chỉ đơn OUTING) = max(18:00, giờ ra) → giờ về, tối đa `users.overtime_cap_minutes` (60; 180 bảo vệ/lái xe/tạp vụ, HR sửa trong form nhân sự).
@@ -21,7 +22,7 @@
 - Công thức giờ về/trễ/tăng ca gom ở `lib/out-office/time-deviation.ts` (cần JOIN users AS `u`).
 - OO-TIME: Kế toán chốt thời gian thực tế = giờ về − giờ Bảo vệ xác nhận ra; lệch ra/về so với đăng ký chỉ để nhắc nhở.
 - Làm theo đợt, mỗi đợt một hội thoại; mỗi đợt chạy `npx tsc --noEmit` + `scripts/ui-check.mjs` (375/768/1440).
-- AI: model chính `gemini-3.5-flash` + `AI_FALLBACK_MODELS`, mỗi model 20s, cả chuỗi 55s; knowledge base = `docs/HUONG-DAN-SU-DUNG.md` + `docs/faq/<role>.md`, chỉ lấy FAQ đúng role.
+- AI: model chính `gemini-3.5-flash` + `AI_FALLBACK_MODELS`, mỗi model 20s, cả chuỗi 55s; knowledge base = `docs/HUONG-DAN-SU-DUNG.md` + `docs/faq/<role>.md`, chỉ lấy FAQ đúng role. Trả lời markdown tối giản (đậm, gạch đầu dòng); danh sách gửi AI ≤30 dòng, lý do ≤80 ký tự.
 - AI thống kê: `lib/assistant/scope-stats.ts` dùng `buildReportDataScope`; STAFF/SECURITY/chưa gán team-phòng ban → không có số liệu tổng hợp.
 - NT-01: TEAM_LEAD cùng `team_id` nhận thông báo tạo/sửa/huỷ đơn (`notifyTeamLeadsOf*`, type `LEAVE_TEAM`/`OUT_OFFICE_TEAM`); bỏ qua nếu TEAM_LEAD là `manager_id`.
 
