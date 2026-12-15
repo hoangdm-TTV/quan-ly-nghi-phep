@@ -33,6 +33,15 @@ export interface LeaveReportPeriod extends PeriodBucket {
   requests: number;
 }
 
+export interface LeaveReportDepartment {
+  departmentId: string | null;
+  departmentName: string;
+  headcount: number;
+  employees: number;
+  requests: number;
+  leaveDays: number;
+}
+
 export interface LeaveReportTeam {
   teamId: string | null;
   teamName: string;
@@ -61,6 +70,7 @@ export interface LeaveReportPerson {
 export interface LeaveReport {
   summary: LeaveReportSummary;
   periods: LeaveReportPeriod[];
+  departments: LeaveReportDepartment[];
   teams: LeaveReportTeam[];
   people: LeaveReportPerson[];
 }
@@ -83,6 +93,12 @@ export interface AttendanceReportSummary extends AttendanceCounts {
 
 export interface AttendanceReportPeriod extends PeriodBucket, AttendanceCounts {}
 
+export interface AttendanceReportDepartment extends AttendanceCounts {
+  departmentId: string | null;
+  departmentName: string;
+  employees: number;
+}
+
 export interface AttendanceReportTeam extends AttendanceCounts {
   teamId: string | null;
   teamName: string;
@@ -103,6 +119,7 @@ export interface AttendanceReportPerson extends AttendanceCounts {
 export interface AttendanceReport {
   summary: AttendanceReportSummary;
   periods: AttendanceReportPeriod[];
+  departments: AttendanceReportDepartment[];
   teams: AttendanceReportTeam[];
   people: AttendanceReportPerson[];
 }

@@ -6,9 +6,11 @@ import { bucketKeyOf, buildPeriodBuckets } from "./period";
 import {
   LATE_EARLY_FLAG_THRESHOLD,
   type AttendanceReport,
+  type AttendanceReportDepartment,
   type AttendanceReportPerson,
   type AttendanceReportTeam,
   type LeaveReport,
+  type LeaveReportDepartment,
   type LeaveReportPerson,
   type LeaveReportTeam,
   type ReportFilters,
@@ -40,6 +42,9 @@ function scopeConditions(user: SafeUser, filters: ReportFilters) {
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
+const departmentKeyOf = (row: { department_id: string | null }) =>
+  row.department_id ?? "none";
+
 /** Người chưa có team được gom theo từng phòng ban. */
 function teamKeyOf(row: { team_id: string | null; department_name: string }) {
   return row.team_id ?? `none:${row.department_name}`;
@@ -53,6 +58,7 @@ type LeaveDayRow = {
   employee_name: string;
   team_id: string | null;
   team_name: string;
+  department_id: string | null;
   department_name: string;
   day: string;
   leave_days: number;
@@ -80,7 +86,7 @@ export async function getLeaveReport(
          SELECT lr.id, lr.employee_id, lr.start_date, lr.end_date,
                 lr.duration_days::float AS duration_days,
                 lr.start_day_part, lr.end_day_part,
-                u.full_name, u.team_id,
+                u.full_name, u.team_id, u.department_id,
                 COALESCE(t.name, '${NO_TEAM}') AS team_name,
                 COALESCE(d.name, '${NO_DEPARTMENT}') AS department_name
            FROM leave_requests lr
@@ -118,7 +124,7 @@ export async function getLeaveReport(
            FROM days
        )
        SELECT id AS request_id, employee_id, full_name AS employee_name,
-              team_id, team_name, department_name,
+              team_id, team_name, department_id, department_name,
               TO_CHAR(day, 'YYYY-MM-DD') AS day,
               (CASE WHEN weight_total > 0
                     THEN duration_days * weight / weight_total
@@ -137,7 +143,7 @@ export async function getLeaveReport(
           AND lr.end_date >= $${fromIdx}::date`,
       params,
     ),
-    teamHeadcounts(user, filters),
+    activeHeadcounts(user, filters),
   ]);
 
   const rows = dayRows.rows.filter((row) => Number(row.leave_days) > 0);
@@ -149,6 +155,10 @@ export async function getLeaveReport(
     ]),
   );
   const teamMap = new Map<string, LeaveReportTeam & { employeeSet: Set<string>; requestSet: Set<string> }>();
+  const departmentMap = new Map<
+    string,
+    LeaveReportDepartment & { employeeSet: Set<string>; requestSet: Set<string> }
+  >();
   const personMap = new Map<string, LeaveReportPerson & { requestSet: Set<string>; dayMap: Map<string, number> }>();
   const requestSet = new Set<string>();
   const employeeSet = new Set<string>();
@@ -174,7 +184,7 @@ export async function getLeaveReport(
         teamId: row.team_id,
         teamName: row.team_name,
         departmentName: row.department_name,
-        headcount: headcounts.get(teamKey) ?? 0,
+        headcount: headcounts.teams.get(teamKey) ?? 0,
         employees: 0,
         requests: 0,
         leaveDays: 0,
@@ -186,6 +196,25 @@ export async function getLeaveReport(
     team.leaveDays += value;
     team.employeeSet.add(row.employee_id);
     team.requestSet.add(row.request_id);
+
+    const departmentKey = departmentKeyOf(row);
+    let department = departmentMap.get(departmentKey);
+    if (!department) {
+      department = {
+        departmentId: row.department_id,
+        departmentName: row.department_name,
+        headcount: headcounts.departments.get(departmentKey) ?? 0,
+        employees: 0,
+        requests: 0,
+        leaveDays: 0,
+        employeeSet: new Set(),
+        requestSet: new Set(),
+      };
+      departmentMap.set(departmentKey, department);
+    }
+    department.leaveDays += value;
+    department.employeeSet.add(row.employee_id);
+    department.requestSet.add(row.request_id);
 
     let person = personMap.get(row.employee_id);
     if (!person) {
@@ -220,6 +249,17 @@ export async function getLeaveReport(
       employees: e.size,
       requests: r.size,
     })),
+    departments: Array.from(departmentMap.values())
+      .map(({ employeeSet: e, requestSet: r, ...department }) => ({
+        ...department,
+        leaveDays: round1(department.leaveDays),
+        employees: e.size,
+        requests: r.size,
+      }))
+      .sort(
+        (a, b) =>
+          b.leaveDays - a.leaveDays || a.departmentName.localeCompare(b.departmentName, "vi"),
+      ),
     teams: Array.from(teamMap.values())
       .map(({ employeeSet: e, requestSet: r, ...team }) => ({
         ...team,
@@ -241,27 +281,34 @@ export async function getLeaveReport(
   };
 }
 
-/** Số nhân sự đang làm việc theo team (key theo `teamKeyOf`). */
-async function teamHeadcounts(user: SafeUser, filters: ReportFilters) {
+/** Số nhân sự đang làm việc theo team (`teamKeyOf`) và theo phòng ban (`departmentKeyOf`). */
+async function activeHeadcounts(user: SafeUser, filters: ReportFilters) {
   const { params, conditions } = scopeConditions(user, filters);
-  const res = await query<{ team_id: string | null; department_name: string; count: number }>(
-    `SELECT u.team_id, COALESCE(d.name, '${NO_DEPARTMENT}') AS department_name,
+  const res = await query<{
+    team_id: string | null;
+    department_id: string | null;
+    department_name: string;
+    count: number;
+  }>(
+    `SELECT u.team_id, u.department_id, COALESCE(d.name, '${NO_DEPARTMENT}') AS department_name,
             COUNT(*)::int AS count
        FROM users u
        LEFT JOIN departments d ON d.id = u.department_id
       WHERE ${conditions.join(" AND ")}
         AND u.is_active = TRUE
         AND u.employment_status = 'ACTIVE'
-      GROUP BY u.team_id, COALESCE(d.name, '${NO_DEPARTMENT}')`,
+      GROUP BY u.team_id, u.department_id, COALESCE(d.name, '${NO_DEPARTMENT}')`,
     params,
   );
   // Một team có thể có người ở phòng ban khác: cộng dồn theo key.
-  const counts = new Map<string, number>();
+  const teams = new Map<string, number>();
+  const departments = new Map<string, number>();
   for (const row of res.rows) {
-    const key = teamKeyOf(row);
-    counts.set(key, (counts.get(key) ?? 0) + Number(row.count));
+    const count = Number(row.count);
+    teams.set(teamKeyOf(row), (teams.get(teamKeyOf(row)) ?? 0) + count);
+    departments.set(departmentKeyOf(row), (departments.get(departmentKeyOf(row)) ?? 0) + count);
   }
-  return counts;
+  return { teams, departments };
 }
 
 // ============ RA NGOÀI · ĐI MUỘN · VỀ SỚM ============
@@ -271,6 +318,7 @@ type AttendanceRow = {
   employee_name: string;
   team_id: string | null;
   team_name: string;
+  department_id: string | null;
   department_name: string;
   request_date: string;
   request_kind: "OUTING" | "LATE_ARRIVAL" | "EARLY_DEPARTURE";
@@ -302,7 +350,7 @@ export async function getAttendanceReport(
   const toIdx = params.length;
 
   const res = await query<AttendanceRow>(
-    `SELECT u.id AS employee_id, u.full_name AS employee_name, u.team_id,
+    `SELECT u.id AS employee_id, u.full_name AS employee_name, u.team_id, u.department_id,
             COALESCE(t.name, '${NO_TEAM}') AS team_name,
             COALESCE(d.name, '${NO_DEPARTMENT}') AS department_name,
             TO_CHAR(oo.request_date, 'YYYY-MM-DD') AS request_date,
@@ -323,6 +371,10 @@ export async function getAttendanceReport(
   const buckets = buildPeriodBuckets(filters.fromDate, filters.toDate, filters.grouping);
   const periodMap = new Map(buckets.map((bucket) => [bucket.key, { ...bucket, ...emptyCounts() }]));
   const teamMap = new Map<string, AttendanceReportTeam & { employeeSet: Set<string> }>();
+  const departmentMap = new Map<
+    string,
+    AttendanceReportDepartment & { employeeSet: Set<string> }
+  >();
   const personMap = new Map<string, AttendanceReportPerson & { monthly: Map<string, number> }>();
   const summary = { ...emptyCounts(), outingWork: 0, outingPersonal: 0, lateReturns: 0 };
   const employeeSet = new Set<string>();
@@ -355,6 +407,21 @@ export async function getAttendanceReport(
     addRow(team, row);
     team.employeeSet.add(row.employee_id);
 
+    const departmentKey = departmentKeyOf(row);
+    let department = departmentMap.get(departmentKey);
+    if (!department) {
+      department = {
+        departmentId: row.department_id,
+        departmentName: row.department_name,
+        employees: 0,
+        employeeSet: new Set(),
+        ...emptyCounts(),
+      };
+      departmentMap.set(departmentKey, department);
+    }
+    addRow(department, row);
+    department.employeeSet.add(row.employee_id);
+
     let person = personMap.get(row.employee_id);
     if (!person) {
       person = {
@@ -382,6 +449,14 @@ export async function getAttendanceReport(
   return {
     summary: { ...summary, employees: employeeSet.size },
     periods: Array.from(periodMap.values()),
+    departments: Array.from(departmentMap.values())
+      .map(({ employeeSet: e, ...department }) => ({ ...department, employees: e.size }))
+      .sort(
+        (a, b) =>
+          b.late + b.early - (a.late + a.early) ||
+          b.outing - a.outing ||
+          a.departmentName.localeCompare(b.departmentName, "vi"),
+      ),
     teams: Array.from(teamMap.values())
       .map(({ employeeSet: e, ...team }) => ({ ...team, employees: e.size }))
       .sort(

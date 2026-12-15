@@ -23,11 +23,14 @@ const groupingLabel = { day: "ngày", week: "tuần", month: "tháng" } as const
 export default function AttendanceReportView({
   report,
   filters,
+  departmentHref,
 }: {
   report: AttendanceReport;
   filters: ReportFilters;
+  /** Link lọc trang báo cáo theo một phòng ban. */
+  departmentHref: (departmentId: string) => string;
 }) {
-  const { summary, periods, teams, people } = report;
+  const { summary, periods, departments, teams, people } = report;
   const { fromDate, toDate } = filters;
 
   return (
@@ -64,6 +67,50 @@ export default function AttendanceReportView({
           unit=" lượt"
           hrefFor={(period) => reportOutOfficeHref(period.fromDate, period.toDate)}
         />
+      </ReportCard>
+
+      <ReportCard title="Theo phòng ban" description="Bấm tên phòng để xem team bên trong">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px]">
+            <thead className="border-b border-slate-200">
+              <tr>
+                <th className={thClass}>Phòng ban</th>
+                <th className={thNumClass}>Số người</th>
+                <th className={thNumClass}>Ra ngoài</th>
+                <th className={thNumClass}>Đi muộn</th>
+                <th className={thNumClass}>Về sớm</th>
+                <th className={thNumClass}>Tổng giờ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {departments.length === 0 ? (
+                <EmptyRow colSpan={6} />
+              ) : (
+                departments.map((department) => (
+                  <tr key={department.departmentId ?? "none"}>
+                    <td className={tdClass}>
+                      {department.departmentId ? (
+                        <Link
+                          href={departmentHref(department.departmentId)}
+                          className="font-semibold text-emerald-800 hover:underline"
+                        >
+                          {department.departmentName}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold">{department.departmentName}</span>
+                      )}
+                    </td>
+                    <td className={tdNumClass}>{department.employees}</td>
+                    <td className={`${tdNumClass} text-blue-700`}>{department.outing}</td>
+                    <td className={`${tdNumClass} text-amber-700`}>{department.late}</td>
+                    <td className={`${tdNumClass} text-rose-700`}>{department.early}</td>
+                    <td className={tdNumClass}>{formatMinutes(department.minutes)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </ReportCard>
 
       <ReportCard title="Theo team">

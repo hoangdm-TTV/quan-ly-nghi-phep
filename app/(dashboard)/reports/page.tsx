@@ -91,7 +91,9 @@ export default async function ReportsPage({
     tab === "attendance" ? getAttendanceReport(user, filters) : null,
   ]);
 
-  const hrefWith = (overrides: Partial<Record<"tab" | "grouping" | "from" | "to", string>>) => {
+  const hrefWith = (
+    overrides: Partial<Record<"tab" | "grouping" | "from" | "to" | "departmentId", string>>,
+  ) => {
     const params = new URLSearchParams({
       tab,
       grouping,
@@ -99,10 +101,12 @@ export default async function ReportsPage({
       to: toDate,
     });
     if (departmentId) params.set("departmentId", departmentId);
-    if (teamId) params.set("teamId", teamId);
+    if (teamId && !overrides.departmentId) params.set("teamId", teamId);
     for (const [key, value] of Object.entries(overrides)) params.set(key, value);
     return `/reports?${params.toString()}`;
   };
+
+  const departmentHref = (id: string) => hrefWith({ departmentId: id });
 
   const week = getWeekDateRange(today);
   const lastMonth = monthRange(addDays(thisMonth.fromDate, -1));
@@ -175,8 +179,16 @@ export default async function ReportsPage({
         presets={presets}
       />
 
-      {leaveReport && <LeaveReportView report={leaveReport} filters={filters} />}
-      {attendanceReport && <AttendanceReportView report={attendanceReport} filters={filters} />}
+      {leaveReport && (
+        <LeaveReportView report={leaveReport} filters={filters} departmentHref={departmentHref} />
+      )}
+      {attendanceReport && (
+        <AttendanceReportView
+          report={attendanceReport}
+          filters={filters}
+          departmentHref={departmentHref}
+        />
+      )}
     </main>
   );
 }

@@ -21,11 +21,14 @@ const groupingLabel = { day: "ngày", week: "tuần", month: "tháng" } as const
 export default function LeaveReportView({
   report,
   filters,
+  departmentHref,
 }: {
   report: LeaveReport;
   filters: ReportFilters;
+  /** Link lọc trang báo cáo theo một phòng ban. */
+  departmentHref: (departmentId: string) => string;
 }) {
-  const { summary, periods, teams, people } = report;
+  const { summary, periods, departments, teams, people } = report;
   const { fromDate, toDate } = filters;
 
   return (
@@ -56,6 +59,59 @@ export default function LeaveReportView({
           unit=" ngày"
           hrefFor={(period) => reportLeaveHref(period.fromDate, period.toDate)}
         />
+      </ReportCard>
+
+      <ReportCard
+        title="Theo phòng ban"
+        description="% quân số = số người nghỉ / số nhân sự đang làm · bấm tên phòng để xem team bên trong"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px]">
+            <thead className="border-b border-slate-200">
+              <tr>
+                <th className={thClass}>Phòng ban</th>
+                <th className={thNumClass}>Nhân sự</th>
+                <th className={thNumClass}>Người nghỉ</th>
+                <th className={thNumClass}>% quân số</th>
+                <th className={thNumClass}>Số đơn</th>
+                <th className={thNumClass}>Ngày nghỉ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {departments.length === 0 ? (
+                <EmptyRow colSpan={6} />
+              ) : (
+                departments.map((department) => (
+                  <tr key={department.departmentId ?? "none"}>
+                    <td className={tdClass}>
+                      {department.departmentId ? (
+                        <Link
+                          href={departmentHref(department.departmentId)}
+                          className="font-semibold text-emerald-800 hover:underline"
+                        >
+                          {department.departmentName}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold">{department.departmentName}</span>
+                      )}
+                    </td>
+                    <td className={tdNumClass}>{department.headcount || "–"}</td>
+                    <td className={tdNumClass}>{department.employees}</td>
+                    <td className={tdNumClass}>
+                      {department.headcount
+                        ? `${formatNumber((department.employees / department.headcount) * 100, 0)}%`
+                        : "–"}
+                    </td>
+                    <td className={tdNumClass}>{department.requests}</td>
+                    <td className={`${tdNumClass} text-emerald-700`}>
+                      {formatNumber(department.leaveDays)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </ReportCard>
 
       <ReportCard title="Theo team" description="% quân số = số người nghỉ / số nhân sự đang làm của team">
