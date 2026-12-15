@@ -18,6 +18,7 @@ import { canManageHr } from "@/lib/auth/admin-account";
 import { hasRole } from "@/lib/auth/roles";
 import {
   LayoutDashboard,
+  BarChart3,
   CalendarDays,
   Clock,
   CheckSquare,
@@ -107,6 +108,10 @@ export default function AppSidebar({
   const canTrackScope = canViewRequestScope(user);
   const canUseRequests = canAccessRequestModules(user);
   const canManageHolidaysForRole = canManageHolidays(user);
+  // Khớp canViewAdvancedReport (lib/dashboard/queries.ts, file server không import được ở client).
+  const canViewReports = (
+    ["ADMIN", "TEAM_LEAD", "MANAGER", "DIRECTOR", "ACCOUNTANT"] as const
+  ).some((role) => hasRole(user, role));
 
   const navigation: NavItem[] = [
     {
@@ -116,6 +121,14 @@ export default function AppSidebar({
       icon: LayoutDashboard,
       show: true,
       exact: true,
+    },
+    {
+      kind: "leaf",
+      name: "Báo cáo",
+      href: "/reports",
+      icon: BarChart3,
+      show: canViewReports,
+      exact: false,
     },
     {
       kind: "group",

@@ -4,6 +4,7 @@
 - OT-01 Tăng ca sau 18:00: code xong, chờ kiểm tra giao diện và commit.
 - CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong, chờ Đợt 4 (hội thoại mới).
 - AI-02: code xong thống kê theo quyền + FAQ theo role; chờ test widget.
+- BC-01 trang `/reports` (nghỉ phép; ra ngoài/đi muộn/về sớm theo ngày-tuần-tháng, team, người): code xong, chờ ui-check 375/768/1440 + thử tài khoản Trưởng nhóm; chưa commit.
 
 ## Việc tiếp theo
 - OT-02: chạy `migrations/013_overtime_cap.sql` trên production (nếu chưa), kiểm tra danh sách 180'; ui-check 375/768/1440: trang chi tiết đơn ra ngoài, `/dashboard/details?type=out-office&actual=1&overtime=1`, ô tăng ca trên Tổng quan (mobile 3 cột → ô thứ 4 xuống dòng), form nhân sự; commit.
@@ -12,6 +13,7 @@
 - Thử trên môi trường test: đăng nhập tài khoản bị khoá (S1), route `/api/notifications/reminders` (S3).
 - NT-01: test thông báo Trưởng nhóm (STAFF + TEAM_LEAD cùng team), xem chuông TEAM_LEAD.
 - Đợt 4+: tách `lib/` (lõi duyệt/từ chối/huỷ, `leave/actions.ts`, `dashboard/queries.ts`, `push.ts`); gom validation vào `lib/validation/`.
+- BC-02: xuất Excel trang `/reports` (thư viện `xlsx` có sẵn).
 
 ## Quyết định đã chốt
 - OT-01: hết giờ hành chính 18:00. Về muộn chỉ đếm khi về sau `end_time` và ≤18:00; về sau 18:00 chỉ ghi trong đơn. Tăng ca (chỉ đơn OUTING) = max(18:00, giờ ra) → giờ về, tối đa `users.overtime_cap_minutes` (60; 180 bảo vệ/lái xe/tạp vụ, HR sửa trong form nhân sự).

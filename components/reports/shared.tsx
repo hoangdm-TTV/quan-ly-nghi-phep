@@ -1,0 +1,84 @@
+import type { ReactNode } from "react";
+
+export function formatNumber(value: number, digits = 1) {
+  return value.toLocaleString("vi-VN", { maximumFractionDigits: digits });
+}
+
+export function formatMinutes(minutes: number) {
+  if (minutes <= 0) return "0";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${rest}'`;
+  return rest ? `${hours}h${String(rest).padStart(2, "0")}` : `${hours}h`;
+}
+
+export function ReportCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+      <h2 className="text-base font-bold uppercase tracking-wide text-slate-800">{title}</h2>
+      {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+export type SummaryTile = {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: "emerald" | "blue" | "amber" | "rose" | "slate";
+};
+
+const toneClass: Record<NonNullable<SummaryTile["tone"]>, string> = {
+  emerald: "text-emerald-700",
+  blue: "text-blue-700",
+  amber: "text-amber-700",
+  rose: "text-rose-700",
+  slate: "text-slate-900",
+};
+
+export function SummaryTiles({ tiles }: { tiles: SummaryTile[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map((tile) => (
+        <div
+          key={tile.label}
+          className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+        >
+          <p className="text-xs font-semibold text-slate-500 sm:text-sm">{tile.label}</p>
+          <p
+            className={`mt-1 text-2xl font-black tabular-nums sm:text-3xl ${toneClass[tile.tone ?? "slate"]}`}
+          >
+            {tile.value}
+          </p>
+          {tile.hint && <p className="mt-1 text-xs text-slate-500">{tile.hint}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function EmptyRow({ colSpan }: { colSpan: number }) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-3 py-10 text-center text-sm text-slate-400">
+        Chưa có dữ liệu trong kỳ.
+      </td>
+    </tr>
+  );
+}
+
+export const thClass =
+  "whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-slate-500";
+export const thNumClass =
+  "whitespace-nowrap px-3 py-2.5 text-right text-xs font-bold uppercase tracking-wide text-slate-500";
+export const tdClass = "px-3 py-2.5 text-sm text-slate-800";
+export const tdNumClass = "px-3 py-2.5 text-right text-sm font-semibold tabular-nums text-slate-800";
