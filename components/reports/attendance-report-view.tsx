@@ -2,7 +2,9 @@ import Link from "next/link";
 import {
   LATE_EARLY_FLAG_THRESHOLD,
   type AttendanceReport,
+  type AttendanceReportPeriod,
   type ReportFilters,
+  type ReportGrouping,
 } from "@/lib/reports/types";
 import { reportOutOfficeHref } from "@/lib/reports/links";
 import PeriodBarChart from "./period-bar-chart";
@@ -19,6 +21,96 @@ import {
 } from "./shared";
 
 const groupingLabel = { day: "ngày", week: "tuần", month: "tháng" } as const;
+
+const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+/** Bảng chi tiết theo kỳ (thu gọn mặc định), chỉ liệt kê kỳ có số liệu. */
+export function AttendancePeriodTable({
+  periods,
+  grouping,
+}: {
+  periods: AttendanceReportPeriod[];
+  grouping: ReportGrouping;
+}) {
+  const rows = periods.filter((p) => p.outing + p.late + p.early > 0);
+  if (rows.length === 0) return null;
+  const total = rows.reduce(
+    (sum, p) => ({
+      outing: sum.outing + p.outing,
+      outingWork: sum.outingWork + p.outingWork,
+      outingPersonal: sum.outingPersonal + p.outingPersonal,
+      late: sum.late + p.late,
+      early: sum.early + p.early,
+      minutes: sum.minutes + p.minutes,
+    }),
+    { outing: 0, outingWork: 0, outingPersonal: 0, late: 0, early: 0, minutes: 0 },
+  );
+  const labelOf = (p: AttendanceReportPeriod) =>
+    grouping === "day"
+      ? `${WEEKDAYS[new Date(`${p.fromDate}T00:00:00.000Z`).getUTCDay()]} ${p.label}`
+      : p.label;
+
+  return (
+    <details className="group mt-3 border-t border-slate-100 pt-3">
+      <summary className="cursor-pointer select-none text-sm font-semibold text-emerald-800 hover:underline">
+        Xem bảng chi tiết theo kỳ ({rows.length} kỳ có số liệu)
+      </summary>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[560px]">
+          <thead className="border-b border-slate-200">
+            <tr>
+              <th className={thClass}>Kỳ</th>
+              <th className={thNumClass}>Ra ngoài (công/riêng)</th>
+              <th className={thNumClass}>Đi muộn</th>
+              <th className={thNumClass}>Về sớm</th>
+              <th className={thNumClass}>Tổng giờ</th>
+              <th className={thNumClass}>Số người</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((p) => (
+              <tr key={p.key}>
+                <td className={tdClass}>
+                  <Link
+                    href={reportOutOfficeHref(p.fromDate, p.toDate)}
+                    className="font-semibold text-emerald-800 hover:underline"
+                  >
+                    {labelOf(p)}
+                  </Link>
+                </td>
+                <td className={`${tdNumClass} text-blue-700`}>
+                  {p.outing}
+                  <span className="ml-1 text-xs font-normal text-slate-500">
+                    ({p.outingWork}/{p.outingPersonal})
+                  </span>
+                </td>
+                <td className={`${tdNumClass} text-amber-700`}>{p.late || "–"}</td>
+                <td className={`${tdNumClass} text-rose-700`}>{p.early || "–"}</td>
+                <td className={tdNumClass}>{formatMinutes(p.minutes)}</td>
+                <td className={tdNumClass}>{p.employees}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t-2 border-slate-200">
+            <tr>
+              <td className={`${tdClass} font-bold`}>Tổng</td>
+              <td className={`${tdNumClass} text-blue-700`}>
+                {total.outing}
+                <span className="ml-1 text-xs font-normal text-slate-500">
+                  ({total.outingWork}/{total.outingPersonal})
+                </span>
+              </td>
+              <td className={`${tdNumClass} text-amber-700`}>{total.late}</td>
+              <td className={`${tdNumClass} text-rose-700`}>{total.early}</td>
+              <td className={tdNumClass}>{formatMinutes(total.minutes)}</td>
+              <td className={tdNumClass} />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </details>
+  );
+}
 
 export default function AttendanceReportView({
   report,
@@ -60,13 +152,15 @@ export default function AttendanceReportView({
         <PeriodBarChart
           periods={periods}
           series={[
-            { label: "Ra ngoài", color: "bg-blue-500", values: periods.map((p) => p.outing) },
-            { label: "Đi muộn", color: "bg-amber-500", values: periods.map((p) => p.late) },
-            { label: "Về sớm", color: "bg-rose-500", values: periods.map((p) => p.early) },
+            { label: "Ra ngoài", color: "bg-blue-500", textColor: "text-blue-700", values: periods.map((p) => p.outing) },
+            { label: "Đi muộn", color: "bg-amber-500", textColor: "text-amber-700", values: periods.map((p) => p.late) },
+            { label: "Về sớm", color: "bg-rose-500", textColor: "text-rose-700", values: periods.map((p) => p.early) },
           ]}
           unit=" lượt"
+          layout="grouped"
           hrefFor={(period) => reportOutOfficeHref(period.fromDate, period.toDate)}
         />
+        <AttendancePeriodTable periods={periods} grouping={filters.grouping} />
       </ReportCard>
 
       <ReportCard title="Theo phòng ban" description="Bấm tên phòng để xem team bên trong">

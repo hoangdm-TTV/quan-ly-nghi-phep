@@ -91,7 +91,11 @@ export interface AttendanceReportSummary extends AttendanceCounts {
   employees: number;
 }
 
-export interface AttendanceReportPeriod extends PeriodBucket, AttendanceCounts {}
+export interface AttendanceReportPeriod extends PeriodBucket, AttendanceCounts {
+  outingWork: number;
+  outingPersonal: number;
+  employees: number;
+}
 
 export interface AttendanceReportDepartment extends AttendanceCounts {
   departmentId: string | null;

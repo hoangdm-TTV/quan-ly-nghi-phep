@@ -369,7 +369,12 @@ export async function getAttendanceReport(
   );
 
   const buckets = buildPeriodBuckets(filters.fromDate, filters.toDate, filters.grouping);
-  const periodMap = new Map(buckets.map((bucket) => [bucket.key, { ...bucket, ...emptyCounts() }]));
+  const periodMap = new Map(
+    buckets.map((bucket) => [
+      bucket.key,
+      { ...bucket, ...emptyCounts(), outingWork: 0, outingPersonal: 0, employeeSet: new Set<string>() },
+    ]),
+  );
   const teamMap = new Map<string, AttendanceReportTeam & { employeeSet: Set<string> }>();
   const departmentMap = new Map<
     string,
@@ -389,7 +394,14 @@ export async function getAttendanceReport(
     if (row.is_late_return) summary.lateReturns += 1;
 
     const period = periodMap.get(bucketKeyOf(row.request_date, filters.grouping));
-    if (period) addRow(period, row);
+    if (period) {
+      addRow(period, row);
+      period.employeeSet.add(row.employee_id);
+      if (row.request_kind === "OUTING") {
+        if (row.reason_type === "WORK") period.outingWork += 1;
+        else period.outingPersonal += 1;
+      }
+    }
 
     const teamKey = teamKeyOf(row);
     let team = teamMap.get(teamKey);
@@ -448,7 +460,10 @@ export async function getAttendanceReport(
 
   return {
     summary: { ...summary, employees: employeeSet.size },
-    periods: Array.from(periodMap.values()),
+    periods: Array.from(periodMap.values()).map(({ employeeSet: e, ...period }) => ({
+      ...period,
+      employees: e.size,
+    })),
     departments: Array.from(departmentMap.values())
       .map(({ employeeSet: e, ...department }) => ({ ...department, employees: e.size }))
       .sort(

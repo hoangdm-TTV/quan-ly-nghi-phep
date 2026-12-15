@@ -19,6 +19,7 @@ import ReportFilterBar from "@/components/reports/report-filter-bar";
 import LeaveReportView from "@/components/reports/leave-report-view";
 import AttendanceReportView from "@/components/reports/attendance-report-view";
 import CombinedReportView from "@/components/reports/combined-report-view";
+import ReportExportActions from "@/components/reports/report-export-actions";
 
 export const metadata = { title: "Báo cáo" };
 
@@ -140,6 +141,28 @@ export default async function ReportsPage({
     active: preset.fromDate === fromDate && preset.toDate === toDate,
   }));
 
+  const scopeLabel = getUserDataScopeLabel(user);
+  const rangeLabel = `${formatIsoDateVN(fromDate)} – ${formatIsoDateVN(toDate)}`;
+  const tabTitles: Record<ReportTab, string> = {
+    leave: "Nghỉ phép",
+    attendance: "Ra ngoài · Đi muộn · Về sớm",
+    combined: "Tổng hợp nghỉ phép, ra ngoài, đi muộn, về sớm",
+  };
+  const tabSlug = { leave: "nghi-phep", attendance: "ra-ngoai", combined: "tong-hop" }[tab];
+  const departmentName = options.departments.find((item) => item.id === departmentId)?.name;
+  const teamName = options.teams.find((item) => item.id === teamId)?.name;
+  const exportHeading = `Báo cáo ${tabTitles[tab]}`;
+  const exportSubheading = [
+    rangeLabel,
+    `theo ${{ day: "ngày", week: "tuần", month: "tháng" }[grouping]}`,
+    departmentName ? `Phòng ${departmentName}` : null,
+    teamName ? `Team ${teamName}` : null,
+    `Phạm vi ${scopeLabel}`,
+    "chỉ tính đơn đã duyệt",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const tabs: Array<{ value: ReportTab; label: string }> = [
     { value: "leave", label: "Nghỉ phép" },
     { value: "attendance", label: "Ra ngoài · Đi muộn · Về sớm" },
@@ -149,11 +172,19 @@ export default async function ReportsPage({
   return (
     <main className="mx-auto max-w-6xl space-y-4">
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-        <h1 className="text-2xl font-black text-slate-900">Báo cáo</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Phạm vi {getUserDataScopeLabel(user)} · {formatIsoDateVN(fromDate)} – {formatIsoDateVN(toDate)}
-          {" · "}chỉ tính đơn đã duyệt
-        </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-black text-slate-900">Báo cáo</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Phạm vi {scopeLabel} · {rangeLabel} · chỉ tính đơn đã duyệt
+            </p>
+          </div>
+          <ReportExportActions
+            targetId="report-content"
+            fileName={`bao-cao-${tabSlug}-${fromDate}-${toDate}`}
+            heading={exportHeading}
+          />
+        </div>
         {rangeTrimmed && (
           <p className="mt-2 text-xs font-semibold text-amber-700">
             Khoảng thời gian tối đa {MAX_REPORT_RANGE_DAYS} ngày, đã tự rút gọn.
@@ -191,6 +222,11 @@ export default async function ReportsPage({
         presets={presets}
       />
 
+      <div id="report-content" className="space-y-4">
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-xs">
+          <p className="text-base font-bold text-slate-900">{exportHeading}</p>
+          <p className="text-sm text-slate-600">{exportSubheading}</p>
+        </div>
       {combinedReport && leaveReport && attendanceReport && (
         <CombinedReportView
           leave={leaveReport}
@@ -210,6 +246,7 @@ export default async function ReportsPage({
           departmentHref={departmentHref}
         />
       )}
+      </div>
     </main>
   );
 }

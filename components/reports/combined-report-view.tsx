@@ -9,6 +9,7 @@ import {
   type ReportFilters,
 } from "@/lib/reports/types";
 import PeriodBarChart from "./period-bar-chart";
+import { AttendancePeriodTable } from "./attendance-report-view";
 import {
   EmptyRow,
   ReportCard,
@@ -151,13 +152,15 @@ export default function CombinedReportView({
           <PeriodBarChart
             periods={attendance.periods}
             series={[
-              { label: "Ra ngoài", color: "bg-blue-500", values: attendance.periods.map((p) => p.outing) },
-              { label: "Đi muộn", color: "bg-amber-500", values: attendance.periods.map((p) => p.late) },
-              { label: "Về sớm", color: "bg-rose-500", values: attendance.periods.map((p) => p.early) },
+              { label: "Ra ngoài", color: "bg-blue-500", textColor: "text-blue-700", values: attendance.periods.map((p) => p.outing) },
+              { label: "Đi muộn", color: "bg-amber-500", textColor: "text-amber-700", values: attendance.periods.map((p) => p.late) },
+              { label: "Về sớm", color: "bg-rose-500", textColor: "text-rose-700", values: attendance.periods.map((p) => p.early) },
             ]}
             unit=" lượt"
+            layout="grouped"
             hrefFor={(period) => reportOutOfficeHref(period.fromDate, period.toDate)}
           />
+          <AttendancePeriodTable periods={attendance.periods} grouping={filters.grouping} />
         </ReportCard>
       </div>
 
