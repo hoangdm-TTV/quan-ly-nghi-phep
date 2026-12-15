@@ -3,7 +3,7 @@
 ## Đang làm
 - OT-01 Tăng ca sau 18:00: code xong, chờ kiểm tra giao diện và commit.
 - CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong, chờ Đợt 4 (hội thoại mới).
-- AI-02 + AI-03A (trợ lý có danh sách ra ngoài/đi muộn/về sớm, top tháng, markdown đậm/gạch đầu dòng): code xong, tsc OK; chờ test widget với Admin/Trưởng nhóm/Nhân viên + ui-check; AI-03A chưa commit (không commit `tsconfig.tsbuildinfo`).
+- AI-02 + AI-03A/C (trợ lý có danh sách ra ngoài/đi muộn/về sớm, top tháng, markdown đậm/gạch đầu dòng; gợi ý theo vai trò `lib/assistant/suggestions.ts`; lịch sử chat sessionStorage theo userId + nút Cuộc trò chuyện mới): code xong, tsc OK; chờ test widget với Admin/Trưởng nhóm/Nhân viên (F5 giữ lịch sử, header 375px) + ui-check; AI-03 chưa commit (không commit `tsconfig.tsbuildinfo`).
 - BC-01 trang `/reports` (nghỉ phép; ra ngoài/đi muộn/về sớm theo ngày-tuần-tháng, team, người): code xong, chờ ui-check 375/768/1440 + thử tài khoản Trưởng nhóm; chưa commit.
 
 ## Việc tiếp theo

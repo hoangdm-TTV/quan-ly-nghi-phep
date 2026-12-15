@@ -38,11 +38,19 @@ export type SummaryTile = {
 };
 
 const toneClass: Record<NonNullable<SummaryTile["tone"]>, string> = {
-  emerald: "text-emerald-700",
+  emerald: "text-[#005a3c]",
   blue: "text-blue-700",
   amber: "text-amber-700",
   rose: "text-rose-700",
   slate: "text-slate-900",
+};
+
+const tileAccentClass: Record<NonNullable<SummaryTile["tone"]>, string> = {
+  emerald: "border-t-[#005a3c]",
+  blue: "border-t-blue-600",
+  amber: "border-t-amber-500",
+  rose: "border-t-rose-600",
+  slate: "border-t-slate-400",
 };
 
 export function SummaryTiles({ tiles }: { tiles: SummaryTile[] }) {
@@ -51,7 +59,7 @@ export function SummaryTiles({ tiles }: { tiles: SummaryTile[] }) {
       {tiles.map((tile) => (
         <div
           key={tile.label}
-          className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+          className={`min-w-0 rounded-2xl border border-slate-200/70 border-t-4 ${tileAccentClass[tile.tone ?? "slate"]} bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]`}
         >
           <p className="text-xs font-semibold text-slate-500 sm:text-sm">{tile.label}</p>
           <p

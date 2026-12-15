@@ -31,9 +31,9 @@ import {
   FolderOpen,
   UsersRound,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import BrandLogo from "@/components/brand/brand-logo";
-import UserAvatar from "@/components/profile/user-avatar";
 
 interface AppSidebarProps {
   user: SafeUser;
@@ -300,49 +300,31 @@ export default function AppSidebar({
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-72 border-r border-slate-200 bg-white text-slate-700 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 shadow-sm ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Brand Header - The ONLY main brand logo in desktop view */}
-        <div className="h-20 flex items-center justify-between px-5 border-b border-slate-200/90 bg-white">
+        {/* Brand Header - Aligned h-16 with top AppHeader */}
+        <div className="h-16 shrink-0 flex items-center justify-between px-4 border-b border-slate-200/80 bg-white">
           <BrandLogo
-            size="md"
-            subtitle="Quản lý nghỉ phép & đơn ra ngoài"
+            size="sm"
+            subtitle="Nghỉ phép & đơn ra ngoài"
             showBadge={true}
             href="/"
           />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        {/* User Card - Clear, readable, comfortable */}
-        <div className="p-3.5 mx-3.5 my-3 bg-gradient-to-br from-slate-50 to-slate-100/70 rounded-xl border border-slate-200/90 shadow-2xs">
-          <div className="flex items-center gap-3">
-            <UserAvatar
-              userId={user.id}
-              name={user.full_name}
-              className="h-10 w-10 rounded-full border border-emerald-200 bg-emerald-100 text-sm text-[#005a3c] shadow-xs"
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-slate-900 truncate">
-                {user.full_name}
-              </p>
-              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                <span className="inline-block px-2 py-0.5 text-[10px] font-bold rounded-md bg-white text-[#005a3c] border border-emerald-200 shadow-2xs">
-                  {user.position || "Chưa cập nhật chức vụ"}
-                </span>
-                {user.department_name && (
-                  <span className="text-xs text-slate-600 truncate font-medium">
-                    • {user.department_name}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation Items - Larger, readable text (text-sm), high contrast */}
-        <nav className="flex-1 px-3.5 py-1 space-y-1.5 overflow-y-auto">
-          <p className="px-3 pt-1 text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+        {/* Navigation Items */}
+        <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+          <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Hệ thống quản lý
           </p>
 

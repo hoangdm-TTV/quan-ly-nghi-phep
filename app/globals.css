@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 :root {
-  --background: #f8fafc;
+  --background: #f6f7f5;
   --foreground: #0f172a;
 }
 
 html,
 body {
-  font-family: "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-be-vietnam-pro), "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
   line-height: 1.55;
   font-synthesis: none;

@@ -4,35 +4,35 @@ import type { getDashboardDateFilterSelection } from "@/lib/dashboard/date-filte
 const statusLabels: Record<string, { label: string; class: string }> = {
   PENDING: {
     label: "Chờ duyệt",
-    class: "bg-amber-50 text-amber-800 border-amber-200",
+    class: "bg-amber-500/10 text-amber-800 border-amber-500/20",
   },
   APPROVED_BY_LEAD: {
     label: "Chờ Giám đốc",
-    class: "bg-blue-50 text-blue-800 border-blue-200",
+    class: "bg-blue-500/10 text-blue-800 border-blue-500/20",
   },
   WAITING_FOR_DOC: {
     label: "Chờ nộp giấy",
-    class: "bg-violet-50 text-violet-800 border-violet-200",
+    class: "bg-violet-500/10 text-violet-800 border-violet-500/20",
   },
   APPROVED: {
     label: "Chờ xác nhận ra/về",
-    class: "bg-emerald-50 text-[#005a3c] border-emerald-200",
+    class: "bg-emerald-500/10 text-[#005a3c] border-emerald-500/20",
   },
   RECORDED: {
     label: "Đã ghi nhận (không cần duyệt)",
-    class: "bg-violet-50 text-violet-800 border-violet-200",
+    class: "bg-violet-500/10 text-violet-800 border-violet-500/20",
   },
   COMPLETED: {
     label: "Hoàn tất",
-    class: "bg-emerald-50 text-[#005a3c] border-emerald-200",
+    class: "bg-emerald-500/10 text-[#005a3c] border-emerald-500/20",
   },
   REJECTED: {
     label: "Từ chối",
-    class: "bg-rose-50 text-rose-800 border-rose-200",
+    class: "bg-rose-500/10 text-rose-800 border-rose-500/20",
   },
   CANCELLED: {
     label: "Đã hủy",
-    class: "bg-slate-50 text-slate-700 border-slate-200",
+    class: "bg-slate-500/10 text-slate-700 border-slate-500/20",
   },
 };
 

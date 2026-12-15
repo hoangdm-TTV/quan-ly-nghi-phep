@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
+
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-be-vietnam-pro",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -56,8 +64,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
-      <body className="antialiased min-h-screen text-slate-900 bg-[#f1f5f9]">
+    <html lang="vi" className={beVietnamPro.variable}>
+      <body className="antialiased min-h-screen text-slate-900 bg-[#f6f7f5]">
         {children}
       </body>
     </html>

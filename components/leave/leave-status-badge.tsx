@@ -8,27 +8,27 @@ export default function LeaveStatusBadge({ status }: LeaveStatusBadgeProps) {
   const configs: Record<LeaveStatus, { label: string; className: string }> = {
     PENDING: {
       label: "Chờ duyệt",
-      className: "bg-amber-50 text-amber-700 border-amber-200",
+      className: "bg-amber-500/10 text-amber-800 border-amber-500/20",
     },
     APPROVED_BY_LEAD: {
       label: "Chờ Giám đốc duyệt",
-      className: "bg-blue-50 text-blue-700 border-blue-200",
+      className: "bg-blue-500/10 text-blue-800 border-blue-500/20",
     },
     WAITING_FOR_DOC: {
       label: "Chờ nộp giấy đã ký",
-      className: "bg-violet-50 text-violet-700 border-violet-200",
+      className: "bg-violet-500/10 text-violet-800 border-violet-500/20",
     },
     COMPLETED: {
       label: "Đã hoàn tất",
-      className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      className: "bg-emerald-500/10 text-[#005a3c] border-emerald-500/20",
     },
     REJECTED: {
       label: "Đã từ chối",
-      className: "bg-rose-50 text-rose-700 border-rose-200",
+      className: "bg-rose-500/10 text-rose-800 border-rose-500/20",
     },
     CANCELLED: {
       label: "Đã hủy",
-      className: "bg-slate-50 text-slate-700 border-slate-200",
+      className: "bg-slate-500/10 text-slate-700 border-slate-500/20",
     },
   };
 

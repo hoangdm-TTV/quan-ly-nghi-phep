@@ -36,7 +36,7 @@ export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpe
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-3 shadow-xs sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-3 backdrop-blur-md sm:px-6 lg:px-8">
       {/* Mobile: chỉ giữ menu, logo gọn và tên thương hiệu ngắn */}
       <div className="flex min-w-0 items-center gap-2 lg:hidden">
         <button
@@ -52,18 +52,20 @@ export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpe
         </span>
       </div>
 
-      {/* Desktop: giữ nguyên tiêu đề hệ thống */}
-      <div className="hidden min-w-0 items-center gap-4 2xl:flex">
+      {/* Desktop: giữ tiêu đề hệ thống gọn gàng trên mọi màn hình desktop */}
+      <div className="hidden min-w-0 items-center gap-3 lg:flex">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate whitespace-nowrap text-sm font-bold text-slate-800">
-              Cổng Quản lý Nghỉ phép & Đơn ra ngoài
+              Cổng Quản lý Nghỉ phép &amp; Đơn ra ngoài
             </span>
-            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#005a3c]">
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-[#005a3c]">
               TRI THỨC VIỆT
             </span>
           </div>
-          <p className="truncate text-xs text-slate-500">Hệ thống quy trình nhân sự & phê duyệt trực tuyến</p>
+          <p className="hidden truncate text-xs text-slate-500 xl:block">
+            Hệ thống quy trình nhân sự &amp; phê duyệt trực tuyến
+          </p>
         </div>
       </div>
 

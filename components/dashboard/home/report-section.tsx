@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import type {
   ScopeReport,
   DashboardLeaveStatus,
@@ -105,7 +106,10 @@ export default function ReportSection({
               `Ngày nghỉ: ${totals.leaveFilteredDays.toLocaleString("vi-VN")} tổng`,
               `Đã duyệt ${leaveDays.toLocaleString("vi-VN")} · Chờ ${(totals.leavePendingDays ?? 0).toLocaleString("vi-VN")}`,
             ],
-            color: "text-blue-800 bg-blue-100",
+            color: "text-blue-700 bg-blue-500/10",
+            valueColor: "text-blue-700",
+            accentBorder: "border-t-blue-500",
+            pendingCount: totals.leavePendingEmployees ?? 0,
             href: leaveDetailsHref(),
           },
           {
@@ -113,7 +117,10 @@ export default function ReportSection({
             value: leaveRequestCount,
             unit: "đơn",
             detail: leaveRequestDetails,
-            color: "text-emerald-800 bg-emerald-100",
+            color: "text-[#005a3c] bg-emerald-500/10",
+            valueColor: "text-[#005a3c]",
+            accentBorder: "border-t-[#005a3c]",
+            pendingCount: isFilteringLeaveStatus ? 0 : totals.leavePending,
             href: leaveDetailsHref(),
           },
           {
@@ -125,7 +132,10 @@ export default function ReportSection({
               `${(totals.outOfficeOutingApproved ?? 0) + (totals.outOfficeOutingCompleted ?? 0)} đã duyệt/hoàn tất · ${totals.outOfficeOutingPending ?? 0} chờ duyệt`,
               `${totals.outOfficeOutingRejected ?? 0} từ chối`,
             ],
-            color: "text-amber-800 bg-amber-100",
+            color: "text-amber-700 bg-amber-500/10",
+            valueColor: "text-amber-700",
+            accentBorder: "border-t-amber-500",
+            pendingCount: totals.outOfficeOutingPending ?? 0,
             href: outOfficeDetailsHref(),
           },
           {
@@ -136,14 +146,17 @@ export default function ReportSection({
               `${totals.outOfficeLateArrivals} đi muộn · ${totals.outOfficeEarlyDepartures} về sớm`,
               `${totals.lateEarlyApprovedRequests ?? 0} đã ghi nhận · ${totals.lateEarlyPendingRequests ?? 0} chờ duyệt`,
             ],
-            color: "text-violet-800 bg-violet-100",
+            color: "text-violet-700 bg-violet-500/10",
+            valueColor: "text-violet-700",
+            accentBorder: "border-t-violet-500",
+            pendingCount: totals.lateEarlyPendingRequests ?? 0,
             href: lateEarlyDetailsHref(),
           },
         ].map((item) => (
           <Link
             key={item.label}
             href={item.href}
-            className="flex h-full min-h-40 rounded-2xl border border-slate-300 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:p-5"
+            className={`group flex h-full min-h-40 rounded-2xl border border-slate-200/80 border-t-4 ${item.accentBorder} bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:p-5`}
           >
             <div className="flex w-full items-start gap-2 sm:gap-3">
               <span
@@ -151,20 +164,28 @@ export default function ReportSection({
               >
                 <span className="h-2 w-2 rounded-full bg-current" />
               </span>
-              <div className="min-w-0">
-                <p className="min-h-8 text-xs font-bold uppercase leading-4 tracking-wide text-slate-700">
-                  {item.label}
-                </p>
-                <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 leading-none">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-1.5">
+                  <p className="min-h-8 text-xs font-bold uppercase leading-4 tracking-wide text-slate-700">
+                    {item.label}
+                  </p>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-600" />
+                </div>
+                <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-none">
                   <span
-                    className={`text-4xl font-black tabular-nums tracking-tight sm:text-5xl ${numberTone(item.value)}`}
+                    className={`text-4xl font-black tabular-nums tracking-tight sm:text-5xl ${numberTone(item.value, item.valueColor)}`}
                   >
                     {item.value.toLocaleString("vi-VN")}
                   </span>
                   <span className="text-sm font-semibold text-slate-700 sm:text-base">
                     {item.unit}
                   </span>
-                </p>
+                  {item.pendingCount > 0 && (
+                    <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                      {item.pendingCount} chờ
+                    </span>
+                  )}
+                </div>
                 <div className="mt-1.5 min-h-8 space-y-0.5 text-[13px] font-medium leading-4 text-slate-600">
                   {item.detail.map((line) => (
                     <p key={line}>{line}</p>

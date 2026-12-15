@@ -197,7 +197,13 @@ export default function AdvancedReportSection({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 xl:col-span-7">
+        <section
+          className={`rounded-2xl border bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-6 xl:col-span-7 ${
+            report.longLeaveCount > 0
+              ? "border-amber-200/80 border-t-4 border-t-amber-500"
+              : "border-slate-200/80"
+          }`}
+        >
           <div className="mb-5">
             <div>
               <h2 className="text-base font-bold uppercase tracking-wide text-slate-800">
@@ -467,7 +473,13 @@ export default function AdvancedReportSection({
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 xl:col-span-7">
+        <section
+          className={`rounded-2xl border bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-6 xl:col-span-7 ${
+            report.longLeaveCount > 0
+              ? "border-amber-200/80 border-t-4 border-t-amber-500"
+              : "border-slate-200/80"
+          }`}
+        >
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold uppercase tracking-wide text-slate-800">
@@ -475,7 +487,7 @@ export default function AdvancedReportSection({
               </h2>
               <p className="mt-2 flex flex-wrap items-baseline gap-x-2 leading-none">
                 <span
-                  className={`text-4xl font-black tabular-nums tracking-tight ${numberTone(report.longLeaveCount)}`}
+                  className={`text-4xl font-black tabular-nums tracking-tight ${numberTone(report.longLeaveCount, "text-amber-700")}`}
                 >
                   {formatNumber(report.longLeaveCount)}
                 </span>
@@ -664,7 +676,7 @@ export default function AdvancedReportSection({
             className="rounded-lg px-2 py-1 transition sm:min-w-24 hover:bg-slate-50"
           >
               <p
-                className={`text-3xl font-black leading-none tabular-nums tracking-tight ${numberTone(scopeReport.totals.outOfficeTotal)}`}
+                className={`text-3xl font-black leading-none tabular-nums tracking-tight ${numberTone(scopeReport.totals.outOfficeTotal, "text-blue-700")}`}
               >
                 {formatNumber(scopeReport.totals.outOfficeTotal)}
               </p>
@@ -687,7 +699,11 @@ export default function AdvancedReportSection({
           </Link>
           <Link
             href={outOfficeDetailsHref(completedOutOfficeDetailStatus, true)}
-            className="rounded-lg px-2 py-1 transition sm:min-w-24 hover:bg-rose-50"
+            className={`rounded-xl px-2.5 py-1.5 transition sm:min-w-24 ${
+              report.lateOutOfficeReturns > 0
+                ? "border border-rose-200/80 bg-rose-500/5 hover:bg-rose-50"
+                : "hover:bg-rose-50"
+            }`}
           >
               <p
                 className={`text-3xl font-black leading-none tabular-nums tracking-tight ${numberTone(report.lateOutOfficeReturns, "text-rose-700")}`}

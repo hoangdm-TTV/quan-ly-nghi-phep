@@ -53,10 +53,16 @@ export default function ApprovalNotice({
   return (
     <section
       role="status"
-      className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-2xl border border-amber-300/90 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50 via-amber-50/60 to-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5"
     >
       <div className="flex items-start gap-3">
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+        <span className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
+          <AlertCircle className="h-5 w-5" />
+          <span className="absolute -right-1 -top-1 flex h-3 w-3">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500 ring-2 ring-white" />
+          </span>
+        </span>
         <div>
           <p className="font-bold text-amber-950">
             Có {total} đơn cần bạn xử lý
@@ -71,7 +77,7 @@ export default function ApprovalNotice({
           <Link
             key={item.key}
             href={item.href}
-            className={`rounded-lg px-3 py-2 text-sm font-bold text-white ${item.buttonClass}`}
+            className={`rounded-xl px-3.5 py-2 text-sm font-bold text-white shadow-xs transition hover:-translate-y-0.5 ${item.buttonClass}`}
           >
             {item.label}
           </Link>

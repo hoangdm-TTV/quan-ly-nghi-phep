@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { SafeUser } from "@/lib/types/user";
 import AppSidebar from "./app-sidebar";
 import AppHeader from "./app-header";
+import MobileBottomNav from "./mobile-bottom-nav";
 import AssistantWidget from "@/components/assistant/assistant-widget";
+import { getAssistantSuggestions } from "@/lib/assistant/suggestions";
 
 interface DashboardShellProps {
   user: SafeUser;
@@ -51,7 +53,7 @@ export default function DashboardShell({
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#f1f5f9] flex antialiased">
+    <div className="min-h-screen bg-[#f6f7f5] flex antialiased">
       {/* Sidebar navigation */}
       <AppSidebar
         user={user}
@@ -60,19 +62,20 @@ export default function DashboardShell({
         onClose={() => setSidebarOpen(false)}
       />
 
-      {/* Main layout container (offset 288px on desktop for w-72) */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-72">
+      {/* Main layout container (offset 256px on desktop for w-64) */}
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
         <AppHeader
           user={user}
           approvalCounts={approvalCounts}
           onOpenSidebar={() => setSidebarOpen(true)}
         />
 
-        <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:px-8">
+        <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
           {children}
         </main>
       </div>
-      <AssistantWidget />
+      <MobileBottomNav user={user} approvalCounts={approvalCounts} />
+      <AssistantWidget userId={user.id} suggestions={getAssistantSuggestions(user)} />
     </div>
   );
 }

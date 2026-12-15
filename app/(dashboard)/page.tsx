@@ -236,53 +236,59 @@ export default async function DashboardPage({
             ? `Quản lý phê duyệt & Đơn phòng ban ${user.department_name || ""}`
             : "Cổng thông tin gửi đơn nghỉ phép & đơn ra ngoài cá nhân";
 
+  const hasApproverQueue =
+    isApprover ||
+    isOutOfficeApprover ||
+    isDepartureConfirmer ||
+    isReturnConfirmer;
+
   return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* Welcome Hero Card */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-emerald-900 via-[#005a3c] to-teal-800 rounded-2xl p-6 sm:p-8 text-white shadow-md">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+    <div className="space-y-6">
+      {/* Compact Greeting Strip */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#005a3c] via-[#06573d] to-[#0c4e46] px-5 py-4 sm:px-7 sm:py-5 text-white shadow-sm">
+        <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2 flex-wrap mb-2">
-              <span className="px-2.5 py-0.5 rounded-full text-sm font-bold bg-white/20 text-white backdrop-blur-xs">
+            <div className="flex items-center gap-2 flex-wrap mb-1.5">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-xs">
                 {user.position || "Chưa cập nhật chức vụ"}
               </span>
               {user.department_name && (
-                <span className="text-sm text-emerald-100 font-medium">
-                  {user.department_name}
+                <span className="text-xs sm:text-sm text-emerald-100/90 font-medium">
+                  • {user.department_name}
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
               Xin chào, {user.full_name}
             </h1>
-            <p className="mt-1 text-sm sm:text-base text-emerald-100 max-w-xl">
+            <p className="mt-0.5 text-sm text-emerald-100/90 max-w-2xl">
               {roleDescription}
             </p>
           </div>
 
+          {/* Mobile quick actions (desktop đã có trên Header) */}
           {canSubmit && (
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 flex-wrap sm:hidden">
               <Link
                 href="/leave/new"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#005a3c] font-bold text-sm sm:text-base hover:bg-emerald-50 shadow-sm transition-all"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#005a3c] font-bold text-sm hover:bg-emerald-50 shadow-xs transition-all"
               >
                 <Plus className="w-4 h-4" />
                 <span>Tạo đơn nghỉ phép</span>
               </Link>
               <Link
                 href="/out-office/new"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-800/80 text-white border border-emerald-400/40 font-bold text-sm sm:text-base hover:bg-emerald-800 transition-all"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 text-white border border-white/25 font-semibold text-sm hover:bg-white/20 transition-all"
               >
                 <Clock className="w-4 h-4" />
-                <span>Ra ngoài / Đi muộn / Về sớm</span>
+                <span>Ra ngoài</span>
               </Link>
             </div>
           )}
         </div>
 
-        {/* Subtle decorative background circles */}
-        <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-white/5 pointer-events-none" />
-        <div className="absolute right-36 -top-12 w-32 h-32 rounded-full bg-white/5 pointer-events-none" />
+        {/* Subtle decorative background glow */}
+        <div className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
       </div>
 
       <ApprovalNotice
@@ -293,7 +299,7 @@ export default async function DashboardPage({
       />
 
       {isAccountant && (
-        <div className="bg-amber-50 border border-amber-200/90 rounded-xl p-4 text-sm sm:text-base text-amber-900 flex items-start gap-3">
+        <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-4 text-sm sm:text-base text-amber-900 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
             <p className="font-bold">Chế độ đối soát số liệu Kế toán</p>
@@ -341,29 +347,40 @@ export default async function DashboardPage({
         />
       )}
 
-      {/* Approvals Queue if approver */}
-      {(isApprover ||
-        isOutOfficeApprover ||
-        isDepartureConfirmer ||
-        isReturnConfirmer) && (
-        <ApprovalQueue
-          leaveRequests={pendingLeaves}
-          outOfficeRequests={pendingOutOffices}
-          departureRequests={pendingDepartures}
-          returnRequests={pendingReturns}
-        />
-      )}
-
-      {!needsReport && <AbsenceCalendar items={absenceItems} />}
-
-      {/* Personal KPI stats */}
-      {hasPersonalDashboard && !needsReport && (
-        <PersonalSummary stats={stats} />
-      )}
-
-      {/* Recent activities */}
-      {hasPersonalDashboard && (
-        <PersonalActivity activities={recentActivities} />
+      {needsReport ? (
+        <>
+          {hasApproverQueue && (
+            <ApprovalQueue
+              leaveRequests={pendingLeaves}
+              outOfficeRequests={pendingOutOffices}
+              departureRequests={pendingDepartures}
+              returnRequests={pendingReturns}
+            />
+          )}
+          {hasPersonalDashboard && (
+            <PersonalActivity activities={recentActivities} />
+          )}
+        </>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+            {hasApproverQueue && (
+              <ApprovalQueue
+                leaveRequests={pendingLeaves}
+                outOfficeRequests={pendingOutOffices}
+                departureRequests={pendingDepartures}
+                returnRequests={pendingReturns}
+              />
+            )}
+            {hasPersonalDashboard && <PersonalSummary stats={stats} />}
+            {hasPersonalDashboard && (
+              <PersonalActivity activities={recentActivities} />
+            )}
+          </div>
+          <div className="lg:col-span-5 xl:col-span-4">
+            <AbsenceCalendar items={absenceItems} />
+          </div>
+        </div>
       )}
     </div>
   );
