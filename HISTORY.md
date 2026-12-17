@@ -14,3 +14,12 @@
 - 2026-12-10 OT-01: Sửa đếm "đã xác nhận về" và danh sách actual=1: chỉ đơn OUTING hoàn tất có giờ về (trước lẫn đơn về sớm).
 - 2026-12-10 OO-TIME: Quyết định cũ "thống kê về trễ ở dashboard giữ nguyên" được thay bằng quy tắc OT-01 (về sau 18:00 không tính về muộn).
 - 2026-12-10 DEC: Chuyển khỏi PROGRESS các quyết định đã ổn định: ô mật khẩu dùng password-input.tsx; ngày lễ trả success + báo trùng 23505; bỏ upload giấy với đơn mới (đơn cũ ≤5MB); nhắc duyệt dùng manager_id; quyền xem đơn ra ngoài dùng getOutOfficeViewAccess; kiểm tra uuid bằng lib/validation/uuid.ts.
+- 2026-12-17 OT-01: Đã commit (ad25ae9); ui-check còn lại chuyển sang OT-02.
+- 2026-12-17 GIT: Hết thay đổi tồn chưa commit (OT-01, AI-02/03, BC-01) — cây git sạch tại 45e0439.
+- 2026-12-17 RV-02: Bỏ `export` của `buildUserDataScope` (vẫn được `buildReportDataScope` gọi nội bộ, không xoá hàm).
+- 2026-12-17 RV-02: HUONG-DAN A4 thêm chữ ký mẫu (lưu ở Hồ sơ; ký trên đơn cũng tự lưu làm mẫu; Kế toán thuần ký trực tiếp).
+- 2026-12-17 RV-02: holiday-form bấm nền để đóng (trừ lúc đang lưu), dùng `closeOnBackdrop` của Modal chung.
+- 2026-12-17 RV-02: FAQ accountant/staff sửa cho khớp code: ký trên đơn tự lưu làm chữ ký mẫu; chỉ Kế toán thuần không có Hồ sơ tài khoản.
+- 2026-12-17 RV-02: Chi tiết đơn nghỉ, dòng "Quy trình duyệt" chỉ xếp ngang từ xl (trước từ sm, 640–1279 bị hẹp ~150–180px).
+- 2026-12-17 RV-02: Trang hồ sơ: tiêu đề "Hồ sơ tài khoản" (khớp menu); bỏ câu sai "chữ ký mẫu dùng khi ký duyệt" (người duyệt ghi signature null).
+- 2026-12-17 RV-02: Nút bật thông báo đẩy dùng icon BellPlus để khác chuông danh sách thông báo; chi tiết đơn nghỉ: giá trị dài căn phải (min-w-0 text-right).

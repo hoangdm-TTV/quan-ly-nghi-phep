@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, BellRing, Loader2 } from "lucide-react";
+import { BellOff, BellPlus, BellRing, Loader2 } from "lucide-react";
 
 function encodeApplicationServerKey(key: string): ArrayBuffer {
   const padding = "=".repeat((4 - (key.length % 4)) % 4);
@@ -286,7 +286,8 @@ export default function PushNotificationSetup({
         ) : enabled && soundReady ? (
           <BellRing className="h-4 w-4" />
         ) : (
-          <Bell className="h-4 w-4" />
+          // BellPlus (không phải Bell) để khác chuông danh sách thông báo bên cạnh.
+          <BellPlus className="h-4 w-4" />
         )}
         <span className={alwaysShowLabel ? "inline" : "hidden 2xl:inline"}>
           {denied

@@ -1,13 +1,15 @@
 # PROGRESS
 
 ## Đang làm
-- OT-01 Tăng ca sau 18:00: code xong, chờ kiểm tra giao diện và commit.
 - CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong, chờ Đợt 4 (hội thoại mới).
-- AI-02 + AI-03A/C (trợ lý có danh sách ra ngoài/đi muộn/về sớm, top tháng, markdown đậm/gạch đầu dòng; gợi ý theo vai trò `lib/assistant/suggestions.ts`; lịch sử chat sessionStorage theo userId + nút Cuộc trò chuyện mới): code xong, tsc OK; chờ test widget với Admin/Trưởng nhóm/Nhân viên (F5 giữ lịch sử, header 375px) + ui-check; AI-03 chưa commit (không commit `tsconfig.tsbuildinfo`).
-- BC-01 trang `/reports` (nghỉ phép; ra ngoài/đi muộn/về sớm theo ngày-tuần-tháng, team, người): code xong, chờ ui-check 375/768/1440 + thử tài khoản Trưởng nhóm; chưa commit.
+- AI-02 + AI-03A/C (trợ lý có danh sách ra ngoài/đi muộn/về sớm, top tháng, markdown đậm/gạch đầu dòng; gợi ý theo vai trò `lib/assistant/suggestions.ts`; lịch sử chat sessionStorage theo userId + nút Cuộc trò chuyện mới): code xong, tsc OK; chờ test widget với Admin/Trưởng nhóm/Nhân viên (F5 giữ lịch sử, header 375px) + ui-check.
+- BC-01 trang `/reports` (nghỉ phép; ra ngoài/đi muộn/về sớm theo ngày-tuần-tháng, team, người): code xong, chờ ui-check 375/768/1440 + thử tài khoản Trưởng nhóm.
+- RV-01 sửa 14 lỗi code review (bottom nav, popup tạo đơn, lịch vắng mặt `compact`, chat AI cắt tin >2000 + xoá lịch sử khi đăng xuất, chân sidebar hiện tên, badge chờ, ô tăng ca 375px chiếm cả hàng không gãy dòng): code xong, tsc OK; ui-check 375/768/1440 OK (tài khoản Giám đốc, 6 trang, không tràn); còn: xem lịch `compact` bằng tài khoản STAFF, thử tay popup tạo đơn/menu trái/dropdown thông báo trên điện thoại; chưa commit.
+- RV-02 việc treo nhỏ (holiday-form bấm nền đóng, khoá Esc/X/Hủy khi đang lưu; bỏ export `buildUserDataScope`; HUONG-DAN A4 + FAQ chữ ký mẫu; "Quy trình duyệt" xếp ngang từ xl; trang hồ sơ sửa tiêu đề + câu chữ ký; icon BellPlus): xong, tsc OK, ui-check chi tiết đơn/hồ sơ OK; chờ thử tay form ngày lễ bằng tài khoản có quyền ngày lễ; chưa commit (không commit `tsconfig.tsbuildinfo`).
+- RV-03 sửa 8 lỗi review lần 2 (menu trái đóng khi đổi trang; thẻ "Đã duyệt" luôn là ngày đã duyệt; bỏ chữ manager_id; thanh dưới z-40 khi mở popup; form ngày lễ nhập dở bấm nền không đóng; xoá chat AI khi vào /login; cắt tin không gãy emoji; FAQ "chỉ có vai trò Kế toán"): xong, tsc OK; chờ thử tay trên điện thoại; chưa commit.
 
 ## Việc tiếp theo
-- OT-02: chạy `migrations/013_overtime_cap.sql` trên production (nếu chưa), kiểm tra danh sách 180'; ui-check 375/768/1440: trang chi tiết đơn ra ngoài, `/dashboard/details?type=out-office&actual=1&overtime=1`, ô tăng ca trên Tổng quan (mobile 3 cột → ô thứ 4 xuống dòng), form nhân sự; commit.
+- OT-02: chạy `migrations/013_overtime_cap.sql` trên production (nếu chưa), kiểm tra danh sách 180'; ui-check 375/768/1440: trang chi tiết đơn ra ngoài, `/dashboard/details?type=out-office&actual=1&overtime=1`, form nhân sự; commit.
 - HOL-01: test thêm/sửa/thêm trùng ngày lễ trên production (sau deploy).
 - Restart production server (`bodySizeLimit: 6mb`, `.env` AI mới); test widget AI với 7 role.
 - Thử trên môi trường test: đăng nhập tài khoản bị khoá (S1), route `/api/notifications/reminders` (S3).
@@ -25,16 +27,12 @@
 - AI: model chính `gemini-3.5-flash` + `AI_FALLBACK_MODELS`, mỗi model 20s, cả chuỗi 55s; knowledge base = `docs/HUONG-DAN-SU-DUNG.md` + `docs/faq/<role>.md`, chỉ lấy FAQ đúng role. Trả lời markdown tối giản (đậm, gạch đầu dòng); danh sách gửi AI ≤30 dòng, lý do ≤80 ký tự.
 - AI thống kê: `lib/assistant/scope-stats.ts` dùng `buildReportDataScope`; STAFF/SECURITY/chưa gán team-phòng ban → không có số liệu tổng hợp.
 - NT-01: TEAM_LEAD cùng `team_id` nhận thông báo tạo/sửa/huỷ đơn (`notifyTeamLeadsOf*`, type `LEAVE_TEAM`/`OUT_OFFICE_TEAM`); bỏ qua nếu TEAM_LEAD là `manager_id`.
+- Font: giữ `next/font/google` (Be Vietnam Pro 400–700 + 900); máy build cần vào được fonts.googleapis.com.
 
 ## Vấn đề còn treo
 - PW-EYE chưa kiểm tra giao diện ở 375/768/1440.
-- Trang chi tiết đơn nghỉ: dòng "Quy trình duyệt" hơi chật trên mobile.
-- `buildUserDataScope` (lib/auth/data-scope.ts) không còn ai dùng.
 - Có thể xoá hẳn chức năng upload giấy sau khi xác nhận không còn đơn `WAITING_FOR_DOC`.
 - Migrations có 2 file `006_*`, thiếu `008` (chỉ ghi chú, không đổi tên file cũ).
 - Đợt 2–3 chưa chạy `ui-check` (thiếu `UI_SESSION_ID`).
 - DB-01: kiểm tra giao diện tổng quan Bảo vệ/Kế toán ở 375/768/1440.
-- Nhiều thay đổi chưa commit (gồm cả OT-01 và thay đổi có sẵn từ trước UI-01).
 - Dự án chưa có cấu hình ESLint → chưa lint được.
-- Modal: holiday-form không đóng khi bấm nền (Esc đã đóng được cả 4 dialog).
-- HUONG-DAN mục A4 chưa nhắc chữ ký mẫu (FAQ đã có).

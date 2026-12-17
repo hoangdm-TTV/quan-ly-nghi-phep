@@ -119,7 +119,7 @@ export default function NotificationBell() {
               </button>
             )}
           </div>
-          <div className="max-h-[min(24rem,calc(100dvh-10rem))] overflow-y-auto">
+          <div className="max-h-[min(24rem,calc(100dvh-10rem))] overflow-y-auto max-lg:max-h-[min(24rem,calc(100dvh-17rem))]">
             {items.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-400">
                 Chưa có thông báo nào.

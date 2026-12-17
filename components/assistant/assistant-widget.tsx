@@ -3,25 +3,14 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Bot, MessageCircle, Send, X, LoaderCircle, Sparkles, SquarePen } from "lucide-react";
 import SimpleMarkdown from "./simple-markdown";
-
-type Message = { role: "user" | "assistant"; content: string };
-
-/** Số tin nhắn tối đa giữ lại (khớp giới hạn của API). */
-const MAX_MESSAGES = 8;
-
-/** Đọc lịch sử chat đã lưu trong tab hiện tại; bỏ qua dữ liệu hỏng. */
-function loadHistory(key: string): Message[] {
-  try {
-    const parsed = JSON.parse(sessionStorage.getItem(key) || "[]");
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((item): item is Message =>
-        (item?.role === "user" || item?.role === "assistant") && typeof item?.content === "string" && item.content.trim() !== "")
-      .slice(-MAX_MESSAGES);
-  } catch {
-    return [];
-  }
-}
+import {
+  type ChatMessage as Message,
+  MAX_CHAT_MESSAGES as MAX_MESSAGES,
+  chatStorageKey,
+  loadChatHistory,
+  saveChatHistory,
+  toApiMessages,
+} from "./chat-storage";
 
 interface AssistantWidgetProps {
   /** Dùng làm khoá lưu lịch sử để đổi tài khoản không thấy lịch sử người trước. */
@@ -30,7 +19,7 @@ interface AssistantWidgetProps {
 }
 
 export default function AssistantWidget({ userId, suggestions }: AssistantWidgetProps) {
-  const storageKey = `assistant-chat:${userId}`;
+  const storageKey = chatStorageKey(userId);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [historyLoaded, setHistoryLoaded] = useState(false);
@@ -40,18 +29,13 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
 
   // sessionStorage chỉ có ở trình duyệt: nạp sau khi mount để tránh lệch HTML khi render server.
   useEffect(() => {
-    setMessages(loadHistory(storageKey));
+    setMessages(loadChatHistory(storageKey));
     setHistoryLoaded(true);
   }, [storageKey]);
 
   useEffect(() => {
     if (!historyLoaded) return;
-    try {
-      if (messages.length) sessionStorage.setItem(storageKey, JSON.stringify(messages));
-      else sessionStorage.removeItem(storageKey);
-    } catch {
-      // Trình duyệt chặn/đầy bộ nhớ: bỏ qua, chat vẫn dùng được.
-    }
+    saveChatHistory(storageKey, messages);
   }, [messages, historyLoaded, storageKey]);
 
   function startNewChat() {
@@ -73,7 +57,7 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
       const response = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages }),
+        body: JSON.stringify({ messages: toApiMessages(nextMessages) }),
       });
       const data = await response.json().catch(() => null) as { answer?: string; error?: string } | null;
       if (!response.ok || !data?.answer) {
@@ -114,7 +98,7 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
           <p className="bg-white px-4 pb-2 text-[10px] text-slate-400">AI có thể trả lời chưa chính xác. Không dùng để phê duyệt đơn.</p>
         </section>
       )}
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Đóng trợ lý AI" : "Mở trợ lý AI"} aria-expanded={open} className="fixed bottom-20 right-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-[#005a3c] px-4 text-sm font-semibold text-white shadow-lg transition hover:bg-[#044e3f] sm:right-6 lg:bottom-6 lg:z-50 lg:h-14"><MessageCircle className="h-5 w-5" /><span>Trợ lý AI</span></button>
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Đóng trợ lý AI" : "Mở trợ lý AI"} aria-expanded={open} className="fixed bottom-20 right-4 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-[#005a3c] px-4 text-sm font-semibold text-white shadow-lg transition hover:bg-[#044e3f] sm:right-6 lg:bottom-6 lg:z-50 lg:h-14"><MessageCircle className="h-5 w-5" /><span>Trợ lý AI</span></button>
     </>
   );
 }

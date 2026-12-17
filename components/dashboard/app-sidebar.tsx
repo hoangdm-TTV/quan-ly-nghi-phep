@@ -34,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import BrandLogo from "@/components/brand/brand-logo";
+import UserAvatar from "@/components/profile/user-avatar";
 
 interface AppSidebarProps {
   user: SafeUser;
@@ -92,6 +93,30 @@ function isPathActive(
   );
 }
 
+function SidebarIdentity({ user }: { user: SafeUser }) {
+  return (
+    <>
+      <UserAvatar
+        userId={user.id}
+        name={user.full_name}
+        className="h-9 w-9 shrink-0 rounded-full border border-emerald-200 bg-emerald-100 text-xs text-[#005a3c]"
+      />
+      <div className="min-w-0 flex-1">
+        <p
+          className="truncate text-sm font-semibold text-slate-900"
+          title={user.full_name}
+        >
+          {user.full_name}
+        </p>
+        <p className="truncate text-[11px] text-slate-500">
+          {user.position || "Chưa cập nhật chức vụ"}
+          {user.department_name ? ` • ${user.department_name}` : ""}
+        </p>
+      </div>
+    </>
+  );
+}
+
 export default function AppSidebar({
   user,
   approvalCounts,
@@ -105,6 +130,8 @@ export default function AppSidebar({
   const canApproveOutOffice = canApproveOutOfficeRequests(user);
   const canConfirmOutOffice = canConfirmOutOfficeReturns(user);
   const canConfirmDeparture = canConfirmOutOfficeDepartures(user);
+  // Kế toán thuần không có trang hồ sơ (giống chip hồ sơ trên header).
+  const canViewProfile = user.role !== "ACCOUNTANT" || user.roles.length > 1;
   const canTrackScope = canViewRequestScope(user);
   const canUseRequests = canAccessRequestModules(user);
   const canManageHolidaysForRole = canManageHolidays(user);
@@ -429,17 +456,22 @@ export default function AppSidebar({
           })}
         </nav>
 
-        {/* Sidebar Footer */}
-        <div className="p-4 border-t border-slate-200 bg-slate-50/70 text-xs text-slate-500 flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span className="font-medium text-slate-700">
-              Tri Thức Việt Portal
-            </span>
-          </div>
-          <span className="text-[11px] font-mono px-2 py-0.5 bg-white border border-slate-200 text-slate-600 rounded">
-            v1.2
-          </span>
+        {/* Sidebar Footer: luôn cho biết đang đăng nhập tài khoản nào (kể cả Kế toán không có trang hồ sơ) */}
+        <div className="shrink-0 border-t border-slate-200 bg-slate-50/70 p-3">
+          {canViewProfile ? (
+            <Link
+              href="/profile"
+              onClick={onClose}
+              title="Xem hồ sơ tài khoản"
+              className="flex items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-white"
+            >
+              <SidebarIdentity user={user} />
+            </Link>
+          ) : (
+            <div className="flex items-center gap-2.5 p-1.5">
+              <SidebarIdentity user={user} />
+            </div>
+          )}
         </div>
       </aside>
     </>

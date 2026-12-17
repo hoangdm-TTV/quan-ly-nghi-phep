@@ -197,13 +197,7 @@ export default function AdvancedReportSection({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section
-          className={`rounded-2xl border bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-6 xl:col-span-7 ${
-            report.longLeaveCount > 0
-              ? "border-amber-200/80 border-t-4 border-t-amber-500"
-              : "border-slate-200/80"
-          }`}
-        >
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-6 xl:col-span-7">
           <div className="mb-5">
             <div>
               <h2 className="text-base font-bold uppercase tracking-wide text-slate-800">
@@ -723,10 +717,11 @@ export default function AdvancedReportSection({
               undefined,
               true,
             )}
-            className="rounded-lg px-2 py-1 transition sm:min-w-24 hover:bg-indigo-50"
+            // Mobile (lưới 3 cột): ô thứ 4 chiếm cả hàng để "3 giờ 2 phút" không gãy dòng.
+            className="col-span-3 rounded-lg px-2 py-1 transition sm:min-w-24 hover:bg-indigo-50"
           >
               <p
-                className={`text-3xl font-black leading-none tabular-nums tracking-tight ${numberTone(report.actualTracking.overtimeMinutes, "text-indigo-700")}`}
+                className={`whitespace-nowrap text-3xl font-black leading-none tabular-nums tracking-tight ${numberTone(report.actualTracking.overtimeMinutes, "text-indigo-700")}`}
               >
                 {report.actualTracking.overtimeMinutes
                   ? formatMinutesVN(report.actualTracking.overtimeMinutes)

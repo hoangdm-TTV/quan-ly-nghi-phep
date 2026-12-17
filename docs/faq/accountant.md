@@ -1,6 +1,6 @@
 # FAQ Kế toán
 
-Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế toán dùng chức năng tạo đơn của Nhân viên (xem docs/faq/staff.md), **xem toàn công ty ở chế độ chỉ đọc**, **xác nhận nhân viên đã về** với đơn ra ngoài và **huỷ đơn đã hoàn tất**. Kế toán không duyệt đơn và không có mục Hồ sơ tài khoản.
+Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế toán dùng chức năng tạo đơn của Nhân viên (xem docs/faq/staff.md), **xem toàn công ty ở chế độ chỉ đọc**, **xác nhận nhân viên đã về** với đơn ra ngoài và **huỷ đơn đã hoàn tất**. Kế toán không duyệt đơn; tài khoản chỉ có vai trò Kế toán không có mục Hồ sơ tài khoản (được gán thêm vai trò khác thì có).
 
 ## Kế toán – Quyền và phạm vi
 
@@ -26,16 +26,16 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 **Đ:** Không. Ngày lễ, hạn mức và hồ sơ nhân sự do Admin quản lý.
 
 **H:** Menu của Kế toán có những mục gì?
-**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty); Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty, Xác nhận đã về); Danh bạ nhân sự. Không có Hồ sơ tài khoản.
+**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty); Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty, Xác nhận đã về); Danh bạ nhân sự. Tài khoản chỉ có vai trò Kế toán không có Hồ sơ tài khoản.
 
 **H:** Sao Kế toán không có mục Hồ sơ tài khoản?
-**Đ:** Theo thiết kế, tài khoản Kế toán không có trang Hồ sơ tài khoản. Cần đổi mật khẩu, liên hệ Admin.
+**Đ:** Theo thiết kế, tài khoản chỉ có vai trò Kế toán không có trang Hồ sơ tài khoản (được gán thêm vai trò khác thì có). Cần đổi mật khẩu, liên hệ Admin.
 
 **H:** Kế toán đổi mật khẩu thế nào?
-**Đ:** Liên hệ Admin để đặt mật khẩu mới; Kế toán không tự đổi trong ứng dụng.
+**Đ:** Tài khoản chỉ có vai trò Kế toán không tự đổi trong ứng dụng: liên hệ Admin để đặt mật khẩu mới. Nếu được gán thêm vai trò khác, tự đổi trong **Hồ sơ tài khoản**.
 
 **H:** Kế toán lưu chữ ký mẫu ở đâu?
-**Đ:** Kế toán không có trang Hồ sơ tài khoản nên không lưu chữ ký mẫu; khi tạo đơn, ký trực tiếp vào ô chữ ký.
+**Đ:** Tài khoản chỉ có vai trò Kế toán không có trang Hồ sơ tài khoản nên không lưu trước được. Lần đầu tạo đơn, ký trực tiếp vào ô **Chữ ký người làm đơn**; chữ ký này được tự lưu làm chữ ký mẫu, các lần sau ô chữ ký dùng sẵn chữ ký đó. Muốn ký khác thì bấm **Ký chữ ký khác**.
 
 ## Kế toán – Xem đơn toàn công ty
 

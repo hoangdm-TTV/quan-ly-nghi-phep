@@ -10,7 +10,7 @@ export interface UserDataScope {
  * Tạo điều kiện phạm vi đọc dữ liệu theo quyền hiện hành.
  * Alias chỉ được truyền từ các truy vấn nội bộ, không lấy từ request của client.
  */
-export function buildUserDataScope(user: SafeUser, alias = "u"): UserDataScope {
+function buildUserDataScope(user: SafeUser, alias = "u"): UserDataScope {
   if (hasRole(user, "ADMIN") || hasRole(user, "DIRECTOR")) {
     return { whereSql: "TRUE", params: [] };
   }

@@ -26,7 +26,7 @@ export default async function ProfilePage() {
     <div className="space-y-6 max-w-4xl">
       <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90">
         <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          Hồ sơ người dùng
+          Hồ sơ tài khoản
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
           Thông tin chi tiết về tài khoản, vai trò và phạm vi phân quyền truy
@@ -121,8 +121,8 @@ export default async function ProfilePage() {
               Chữ ký mẫu
             </h3>
             <p className="text-xs leading-relaxed text-slate-500">
-              Chữ ký này được dùng khi bạn ký gửi đơn hoặc ký duyệt đơn. Đổi
-              chữ ký mẫu không làm thay đổi các đơn đã ký trước đó.
+              Chữ ký này được dùng khi bạn ký gửi đơn. Đổi chữ ký mẫu không
+              làm thay đổi các đơn đã ký trước đó.
             </p>
             <SignatureForm />
           </div>

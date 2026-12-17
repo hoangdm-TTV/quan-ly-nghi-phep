@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { SafeUser } from "@/lib/types/user";
 import AppSidebar from "./app-sidebar";
 import AppHeader from "./app-header";
@@ -27,6 +27,12 @@ export default function DashboardShell({
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+
+  // Đổi trang bằng logo, nút Back… cũng đóng menu trái trên mobile.
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
   const lastRefreshAt = useRef(Date.now());
 
   useEffect(() => {
@@ -70,7 +76,7 @@ export default function DashboardShell({
           onOpenSidebar={() => setSidebarOpen(true)}
         />
 
-        <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
+        <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-36 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
           {children}
         </main>
       </div>

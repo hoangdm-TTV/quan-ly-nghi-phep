@@ -12,8 +12,11 @@ function formatDate(value: string) {
 
 export default function AbsenceCalendar({
   items,
+  compact = false,
 }: {
   items: AbsenceCalendarItem[];
+  /** Đặt trong cột phụ hẹp (lg+): 1 cột thẻ, tiêu đề và bộ lọc xếp dọc. */
+  compact?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [type, setType] = useState<"ALL" | "LEAVE" | "OUT_OFFICE">("ALL");
@@ -32,7 +35,9 @@ export default function AbsenceCalendar({
 
   return (
     <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/90 space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div
+        className={`flex flex-col gap-3 ${compact ? "" : "lg:flex-row lg:items-center lg:justify-between"}`}
+      >
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
             <CalendarDays className="w-5 h-5 text-[#005a3c]" /> Lịch vắng mặt
@@ -43,13 +48,15 @@ export default function AbsenceCalendar({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="relative w-full sm:w-auto">
+          <label
+            className={`relative ${compact ? "min-w-0 flex-1" : "w-full sm:w-auto"}`}
+          >
             <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-slate-400" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm người, phòng, team"
-              className="pl-8 pr-3 py-2 text-sm rounded-lg border border-slate-300 w-full sm:w-56"
+              className={`pl-8 pr-3 py-2 text-sm rounded-lg border border-slate-300 w-full ${compact ? "" : "sm:w-56"}`}
             />
           </label>
           <select
@@ -68,7 +75,9 @@ export default function AbsenceCalendar({
           Không có lịch vắng mặt phù hợp.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div
+          className={`grid grid-cols-1 gap-3 md:grid-cols-2 ${compact ? "lg:grid-cols-1" : "xl:grid-cols-3"}`}
+        >
           {filtered.map((item) => (
             <article
               key={`${item.type}-${item.id}`}

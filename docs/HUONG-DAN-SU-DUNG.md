@@ -81,8 +81,9 @@ Vào **Hồ sơ tài khoản** (hoặc bấm vào tên của bạn ở góc trê
 
 - **Đổi mật khẩu:** nhập mật khẩu hiện tại, mật khẩu mới (ít nhất 6 ký tự, khác mật khẩu cũ) và nhập lại mật khẩu mới.
 - **Đổi ảnh đại diện:** bấm **Chọn ảnh**, chọn tệp JPEG, PNG hoặc WEBP, tối đa 5 MB.
+- **Chữ ký mẫu:** ký vào ô **Chữ ký mẫu** rồi bấm **Lưu chữ ký mẫu**. Khi tạo đơn, ô **Chữ ký người làm đơn** dùng sẵn chữ ký mẫu này thay vì ký lại; muốn ký khác thì bấm **Ký chữ ký khác** (chữ ký ký trực tiếp trên đơn cũng được lưu làm chữ ký mẫu cho lần sau).
 
-Tài khoản Kế toán không có mục này; cần đổi mật khẩu thì liên hệ Admin.
+Tài khoản chỉ có vai trò Kế toán không có mục này: cần đổi mật khẩu thì liên hệ Admin; khi tạo đơn thì ký trực tiếp vào ô **Chữ ký người làm đơn**.
 
 ---
 

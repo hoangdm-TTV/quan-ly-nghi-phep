@@ -29,15 +29,14 @@ export default function ReportSection({
 }) {
   const { totals } = report;
   const isFilteringLeaveStatus = leaveStatus !== "ALL";
+  // Đang lọc theo trạng thái thì số chính đã là số đơn đúng trạng thái đó: ẩn badge "chờ".
+  const isFilteringOutOfficeStatus = outOfficeStatus !== "ALL";
   const selectedLeaveStatusLabel =
     leaveReportStatusOptions.find((option) => option.value === leaveStatus)
       ?.label || "Tất cả";
   const leaveDetailStatus = leaveStatus === "ALL" ? "ALL" : leaveStatus;
   const leaveEmployeeCount = totals.leaveFilteredEmployees;
   const leaveRequestCount = totals.leaveFilteredRequests;
-  const leaveDays = isFilteringLeaveStatus
-    ? totals.leaveFilteredDays
-    : totals.leaveDays;
   const outOfficeDetailsHref = () => {
     const params = new URLSearchParams({
       type: "out-office",
@@ -104,12 +103,14 @@ export default function ReportSection({
             detail: [
               `${totals.leaveEmployees} đã duyệt · ${totals.leavePendingEmployees ?? 0} chờ duyệt`,
               `Ngày nghỉ: ${totals.leaveFilteredDays.toLocaleString("vi-VN")} tổng`,
-              `Đã duyệt ${leaveDays.toLocaleString("vi-VN")} · Chờ ${(totals.leavePendingDays ?? 0).toLocaleString("vi-VN")}`,
+              `Đã duyệt ${totals.leaveDays.toLocaleString("vi-VN")} · Chờ ${(totals.leavePendingDays ?? 0).toLocaleString("vi-VN")}`,
             ],
             color: "text-blue-700 bg-blue-500/10",
             valueColor: "text-blue-700",
             accentBorder: "border-t-blue-500",
-            pendingCount: totals.leavePendingEmployees ?? 0,
+            pendingCount: isFilteringLeaveStatus
+              ? 0
+              : (totals.leavePendingEmployees ?? 0),
             href: leaveDetailsHref(),
           },
           {
@@ -135,7 +136,9 @@ export default function ReportSection({
             color: "text-amber-700 bg-amber-500/10",
             valueColor: "text-amber-700",
             accentBorder: "border-t-amber-500",
-            pendingCount: totals.outOfficeOutingPending ?? 0,
+            pendingCount: isFilteringOutOfficeStatus
+              ? 0
+              : (totals.outOfficeOutingPending ?? 0),
             href: outOfficeDetailsHref(),
           },
           {
@@ -149,7 +152,9 @@ export default function ReportSection({
             color: "text-violet-700 bg-violet-500/10",
             valueColor: "text-violet-700",
             accentBorder: "border-t-violet-500",
-            pendingCount: totals.lateEarlyPendingRequests ?? 0,
+            pendingCount: isFilteringOutOfficeStatus
+              ? 0
+              : (totals.lateEarlyPendingRequests ?? 0),
             href: lateEarlyDetailsHref(),
           },
         ].map((item) => (

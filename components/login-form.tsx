@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { loginAction, ActionState } from "@/lib/auth/actions";
 import { Mail, Lock, Loader2, ArrowRight, AlertCircle } from "lucide-react";
 import PasswordInput from "@/components/ui/password-input";
+import { clearAllChatHistory } from "@/components/assistant/chat-storage";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -32,6 +34,12 @@ function SubmitButton() {
 export default function LoginForm() {
   const initialState: ActionState = {};
   const [state, formAction] = useFormState(loginAction, initialState);
+
+  // Mọi kiểu đăng xuất (bấm nút, hết phiên, bị đặt lại mật khẩu) đều về trang này:
+  // xoá lịch sử chat AI còn sót trong tab (có thể chứa số liệu đồng nghiệp).
+  useEffect(() => {
+    clearAllChatHistory();
+  }, []);
 
   return (
     <form action={formAction} className="space-y-6 sm:space-y-5">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -39,6 +39,11 @@ export default function MobileBottomNav({
   const pathname = usePathname();
   const [quickOpen, setQuickOpen] = useState(false);
 
+  // Đổi trang (kể cả nút Back) thì đóng popup tạo đơn nhanh.
+  useEffect(() => {
+    setQuickOpen(false);
+  }, [pathname]);
+
   const canUseRequests = canAccessRequestModules(user);
   const canSubmit = canSubmitPersonalRequests(user);
   const canApproveLeave = canApproveWorkflowRequests(user);
@@ -54,13 +59,16 @@ export default function MobileBottomNav({
     approvalCounts.outOfficeDepartures +
     approvalCounts.outOfficeReturns;
 
-  const approvalHref = canApproveLeave
-    ? "/approvals/leave"
-    : canApproveOut
-      ? "/approvals/out-office"
-      : canConfirmDep
-        ? "/approvals/out-office/departures"
-        : "/approvals/out-office/returns";
+  // Mở hàng đợi đầu tiên còn đơn; không còn đơn nào thì mở hàng đợi đầu tiên được xem.
+  const approvalQueues = [
+    { allowed: canApproveLeave, count: approvalCounts.leave, href: "/approvals/leave" },
+    { allowed: canApproveOut, count: approvalCounts.outOffice, href: "/approvals/out-office" },
+    { allowed: canConfirmDep, count: approvalCounts.outOfficeDepartures, href: "/approvals/out-office/departures" },
+    { allowed: canConfirmRet, count: approvalCounts.outOfficeReturns, href: "/approvals/out-office/returns" },
+  ].filter((queue) => queue.allowed);
+  const approvalHref =
+    (approvalQueues.find((queue) => queue.count > 0) ?? approvalQueues[0])
+      ?.href ?? "/approvals/out-office/returns";
 
   const isActive = (href: string, exact = false) =>
     exact
@@ -108,7 +116,8 @@ export default function MobileBottomNav({
 
       <nav
         aria-label="Điều hướng nhanh"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur-md lg:hidden"
+        // z-30: nằm dưới lớp phủ menu trái (z-40); popup tạo đơn mở thì nổi lên trên lớp phủ của popup.
+        className={`fixed inset-x-0 bottom-0 ${quickOpen ? "z-40" : "z-30"} border-t border-slate-200/80 bg-white/95 backdrop-blur-md lg:hidden`}
       >
         <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
           <Link

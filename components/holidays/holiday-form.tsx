@@ -23,8 +23,18 @@ interface HolidayFormProps {
   onCancel: () => void;
 }
 
-function SubmitButton({ label }: { label: string }) {
+function SubmitButton({
+  label,
+  onPendingChange,
+}: {
+  label: string;
+  onPendingChange: (pending: boolean) => void;
+}) {
   const { pending } = useFormStatus();
+  // Báo trạng thái đang gửi ra ngoài form để modal không đóng khi bấm nền.
+  useEffect(() => {
+    onPendingChange(pending);
+  }, [pending, onPendingChange]);
   return (
     <button
       type="submit"
@@ -65,13 +75,24 @@ export default function HolidayForm({
   const [startDate, setStartDate] = useState(holiday?.start_date || "");
   const [endDate, setEndDate] = useState(holiday?.end_date || "");
   const [isActive, setIsActive] = useState(holiday ? holiday.is_active : true);
+  const [submitting, setSubmitting] = useState(false);
+  // Đang lưu thì không đóng (Esc, nút X, Hủy, bấm nền) để không mất kết quả lưu.
+  const handleClose = () => {
+    if (!submitting) onCancel();
+  };
+  // Đã nhập dở thì bấm nền không đóng (vd chạm vùng trống để ẩn bàn phím trên điện thoại).
+  const isDirty =
+    name !== (holiday?.name || "") ||
+    startDate !== (holiday?.start_date || "") ||
+    endDate !== (holiday?.end_date || "") ||
+    isActive !== (holiday ? holiday.is_active : true);
 
   return (
     <Modal
       open
-      onClose={onCancel}
+      onClose={handleClose}
+      closeOnBackdrop={!isDirty}
       size="md"
-      closeOnBackdrop={false}
       labelledBy={titleId}
       overlayClassName="items-start bg-slate-900/50 backdrop-blur-sm sm:items-center"
       panelClassName="rounded-xl border border-slate-200"
@@ -87,9 +108,10 @@ export default function HolidayForm({
           </h3>
           <button
             type="button"
-            onClick={onCancel}
+            onClick={handleClose}
+            disabled={submitting}
             aria-label="Đóng"
-            className="inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 sm:h-9 sm:w-9"
+            className="inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
           >
             <X className="w-4 h-4" />
           </button>
@@ -202,13 +224,15 @@ export default function HolidayForm({
         <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
           <button
             type="button"
-            onClick={onCancel}
-            className="px-3.5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg hover:bg-slate-50"
+            onClick={handleClose}
+            disabled={submitting}
+            className="px-3.5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Hủy
           </button>
           <SubmitButton
             label={mode === "create" ? "Thêm ngày lễ" : "Lưu thay đổi"}
+            onPendingChange={setSubmitting}
           />
         </div>
       </form>

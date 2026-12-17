@@ -289,9 +289,9 @@ export default async function LeaveDetailPage({
               Chi tiết kỳ nghỉ
             </h3>
             <div className="bg-slate-50 p-4 rounded-lg space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Khoảng thời gian:</span>
-                <span className="font-semibold text-slate-900">
+              <div className="flex items-start justify-between gap-3">
+                <span className="shrink-0 text-slate-500">Khoảng thời gian:</span>
+                <span className="min-w-0 text-right font-semibold text-slate-900">
                   {formatIsoDateRangeVN(request.start_date, request.end_date)}
                 </span>
               </div>
@@ -301,9 +301,9 @@ export default async function LeaveDetailPage({
                   {request.duration_days} ngày
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Buổi nghỉ:</span>
-                <span className="text-slate-700">
+              <div className="flex items-start justify-between gap-3">
+                <span className="shrink-0 text-slate-500">Buổi nghỉ:</span>
+                <span className="min-w-0 text-right text-slate-700">
                   {formatLeavePeriod(
                     request.start_date,
                     request.end_date,
@@ -312,11 +312,12 @@ export default async function LeaveDetailPage({
                   )}
                 </span>
               </div>
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              {/* Giá trị dài: chỉ xếp ngang từ xl, dưới đó (kể cả lưới 2 cột 640–1279) xếp dọc cho đủ rộng. */}
+              <div className="flex flex-col gap-1 xl:flex-row xl:items-start xl:justify-between xl:gap-4">
                 <span className="shrink-0 text-slate-500">Quy trình duyệt:</span>
-                <span className="min-w-0 text-slate-700 sm:text-right">
+                <span className="min-w-0 text-slate-700 xl:text-right">
                   {applicant.role === "DIRECTOR"
-                    ? "manager_id duyệt một lần; không có bước Giám đốc tự duyệt"
+                    ? "Người quản lý trực tiếp duyệt một lần (không có bước Giám đốc tự duyệt)"
                     : request.requires_director_approval
                       ? "Trưởng phòng → Giám đốc, hoặc Giám đốc duyệt trực tiếp (do số ngày nghỉ hoặc tổng nghỉ trong tháng)"
                       : "1 cấp: Trưởng phòng (Giám đốc có nhánh duyệt trực tiếp dự phòng)"}

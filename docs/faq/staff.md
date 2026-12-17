@@ -134,13 +134,13 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Tệp có đuôi ảnh nhưng nội dung không phải JPEG/PNG/WEBP thật. Chụp hoặc xuất lại ảnh đúng định dạng.
 
 **H:** Chữ ký mẫu là gì?
-**Đ:** Chữ ký bạn lưu sẵn trong **Hồ sơ tài khoản**. Khi tạo đơn, ô **Chữ ký người làm đơn** dùng chữ ký mẫu này thay vì ký lại.
+**Đ:** Chữ ký bạn lưu sẵn trong **Hồ sơ tài khoản**. Khi tạo đơn, ô **Chữ ký người làm đơn** dùng chữ ký mẫu này thay vì ký lại. Chữ ký bạn ký trực tiếp trên đơn cũng được tự lưu làm chữ ký mẫu cho lần sau.
 
 **H:** Lưu chữ ký mẫu ở đâu?
 **Đ:** Vào **Hồ sơ tài khoản**, ký vào ô **Chữ ký mẫu** rồi bấm **Lưu chữ ký mẫu**.
 
 **H:** Chưa có chữ ký mẫu có tạo đơn được không?
-**Đ:** Được. Khi chưa có chữ ký mẫu, bạn ký trực tiếp vào ô chữ ký trên biểu mẫu đơn.
+**Đ:** Được. Khi chưa có chữ ký mẫu, bạn ký trực tiếp vào ô **Chữ ký người làm đơn**; chữ ký này được tự lưu làm chữ ký mẫu cho các lần sau.
 
 **H:** Ứng dụng báo "Chữ ký không hợp lệ. Vui lòng ký lại."?
 **Đ:** Nét ký không đọc được hoặc quá ít. Xoá và ký lại rõ hơn.

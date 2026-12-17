@@ -378,7 +378,7 @@ export default async function DashboardPage({
             )}
           </div>
           <div className="lg:col-span-5 xl:col-span-4">
-            <AbsenceCalendar items={absenceItems} />
+            <AbsenceCalendar items={absenceItems} compact />
           </div>
         </div>
       )}

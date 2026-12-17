@@ -75,7 +75,7 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** Chuyển trạng thái **Nghỉ việc**. Người đó không đăng nhập được; dữ liệu đơn cũ vẫn giữ. Nhớ đổi quản lý trực tiếp cho những người đang do họ duyệt.
 
 **H:** Đặt lại mật khẩu cho nhân viên quên mật khẩu?
-**Đ:** Sửa hồ sơ nhân viên, nhập mật khẩu mới (ít nhất 6 ký tự) rồi lưu. Phiên đăng nhập cũ của họ bị đăng xuất; báo họ đăng nhập và tự đổi lại trong Hồ sơ tài khoản (Kế toán không có trang này).
+**Đ:** Sửa hồ sơ nhân viên, nhập mật khẩu mới (ít nhất 6 ký tự) rồi lưu. Phiên đăng nhập cũ của họ bị đăng xuất; báo họ đăng nhập và tự đổi lại trong Hồ sơ tài khoản (tài khoản chỉ có vai trò Kế toán không có trang này).
 
 **H:** Admin đổi mật khẩu của chính mình ở trang quản trị được không?
 **Đ:** Không. Ứng dụng báo "Hãy đổi mật khẩu của chính bạn trong trang Hồ sơ tài khoản".
