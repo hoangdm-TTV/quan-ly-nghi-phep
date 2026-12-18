@@ -7,6 +7,8 @@ import { markModelFailure, markModelSuccess, type ModelAttempt } from "@/lib/ass
  * - Model nào lỗi → gọi ngay model kế tiếp (không chờ hết hạn).
  * - Có câu trả lời đầu tiên → huỷ các lượt còn lại.
  * `hedgeDelayMs = 0` → gọi lần lượt như cũ (chỉ chuyển model khi model trước lỗi/quá giờ).
+ * Có `onDelta` (stream): model ra chữ đầu tiên trước là người thắng — huỷ ngay các model khác,
+ * chỉ đẩy chữ của model thắng ra ngoài. Model thắng lỗi giữa chừng thì không đổi model được nữa.
  */
 
 /** Không bắt đầu thử model mới nếu thời gian còn lại ít hơn mức này. */
@@ -27,11 +29,12 @@ export function raceModels(params: {
   perModelTimeoutMs: number;
   hedgeDelayMs: number;
   totalBudgetMs: number;
+  onDelta?: (text: string) => void;
 }): Promise<RaceResult> {
   const { models, perModelTimeoutMs, hedgeDelayMs } = params;
   const startedAt = Date.now();
   const deadline = startedAt + params.totalBudgetMs;
-  const controller = new AbortController();
+  const controllers = new Map<string, AbortController>(); // model → huỷ riêng từng lượt gọi
   const attempts: ModelAttempt[] = [];
   const failures: ModelFailure[] = [];
   const running = new Map<string, number>(); // model → lúc bắt đầu gọi
@@ -41,20 +44,29 @@ export function raceModels(params: {
     let done = false;
     let stopLaunching = false;
     let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+    let winner: string | null = null;
+
+    /** Huỷ các lượt đang chạy (trừ `keep`), ghi là "cancelled" (vẫn tính vào lượt đã dùng của model). */
+    const cancelOthers = (keep: string | null) => {
+      running.forEach((callStartedAt, model) => {
+        if (model === keep) return;
+        attempts.push({ model, ok: false, reason: "cancelled", ms: Date.now() - callStartedAt });
+        running.delete(model);
+        controllers.get(model)?.abort();
+      });
+    };
 
     const finish = (result: { ok: true; model: string; answer: string; usage: ModelUsage } | { ok: false }) => {
       if (done) return;
       done = true;
       clearTimeout(hedgeTimer);
-      // Ghi các lượt đang chạy dở là "cancelled" (vẫn tính vào lượt đã dùng của model).
-      running.forEach((callStartedAt, model) => attempts.push({ model, ok: false, reason: "cancelled", ms: Date.now() - callStartedAt }));
-      controller.abort();
+      cancelOthers(null);
       resolve({ ...result, attempts, failures, aiMs: Date.now() - startedAt } as RaceResult);
     };
 
     const launch = () => {
       clearTimeout(hedgeTimer);
-      if (done) return;
+      if (done || winner) return;
       const remaining = deadline - Date.now();
       if (stopLaunching || nextIndex >= models.length || remaining < MIN_ATTEMPT_MS) {
         if (running.size === 0) finish({ ok: false });
@@ -65,6 +77,9 @@ export function raceModels(params: {
       const model = models[nextIndex++];
       const callStartedAt = Date.now();
       running.set(model, callStartedAt);
+      const controller = new AbortController();
+      controllers.set(model, controller);
+      const onDelta = params.onDelta;
       void callModel({
         baseUrl: params.baseUrl,
         apiKey: params.apiKey,
@@ -73,8 +88,18 @@ export function raceModels(params: {
         timeoutMs: Math.min(perModelTimeoutMs, remaining),
         reasoningEffort: params.reasoningEffort,
         signal: controller.signal,
+        streamTimeoutMs: Math.max(MIN_ATTEMPT_MS, deadline - Date.now()),
+        onDelta: onDelta && ((text) => {
+          if (done) return;
+          if (!winner) {
+            winner = model;
+            clearTimeout(hedgeTimer);
+            cancelOthers(model);
+          }
+          if (winner === model) onDelta(text);
+        }),
       }).then((outcome) => {
-        if (done) return;
+        if (done || !running.has(model)) return; // lượt đã bị huỷ vì model khác thắng
         running.delete(model);
         const ms = Date.now() - callStartedAt;
         if (outcome.ok) {
@@ -89,6 +114,11 @@ export function raceModels(params: {
         console.error("[Assistant] Model failed", { model, reason: outcome.reason, status: outcome.status, detail: outcome.detail });
         // Lỗi key/quyền thì đổi model cũng vô ích.
         if (outcome.reason === "auth") stopLaunching = true;
+        // Đã đẩy chữ ra cho người dùng rồi thì không đổi sang model khác được.
+        if (winner === model) {
+          finish({ ok: false });
+          return;
+        }
         launch();
       });
 

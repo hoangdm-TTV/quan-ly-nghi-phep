@@ -25,6 +25,8 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Đã gửi nhưng chưa có chữ nào của câu trả lời. */
+  const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState("");
 
   // sessionStorage chỉ có ở trình duyệt: nạp sau khi mount để tránh lệch HTML khi render server.
@@ -53,26 +55,73 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
     setInput("");
     setError("");
     setBusy(true);
+    setWaiting(true);
+    let received = "";
     try {
       const response = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: toApiMessages(nextMessages) }),
       });
-      const data = await response.json().catch(() => null) as { answer?: string; logId?: string | null; error?: string } | null;
-      if (!response.ok || !data?.answer) {
-        throw new Error(data?.error || (response.status >= 500 ? "Máy chủ trợ lý đang bận hoặc phản hồi quá lâu. Vui lòng thử lại." : "Không gửi được câu hỏi."));
+      const fallbackError = response.status >= 500 ? "Máy chủ trợ lý đang bận hoặc phản hồi quá lâu. Vui lòng thử lại." : "Không gửi được câu hỏi.";
+      // Lỗi trước khi trả lời (đăng nhập, dữ liệu sai…) vẫn là JSON {error}.
+      if (!response.ok || !response.body || !response.headers.get("content-type")?.includes("ndjson")) {
+        const data = await response.json().catch(() => null) as { error?: string } | null;
+        throw new Error(data?.error || fallbackError);
       }
-      const answer = data.answer;
-      const logId = data.logId || undefined;
-      setMessages((current) => [...current, { role: "assistant" as const, content: answer, logId }].slice(-MAX_MESSAGES));
+
+      // Câu trả lời đến dần (NDJSON): mỗi dòng {"type":"delta"|"done"|"error"}.
+      const updateAnswer = (patch: Partial<Message>) =>
+        setMessages((current) => {
+          const last = current[current.length - 1];
+          if (last?.role === "assistant" && last.streaming) return [...current.slice(0, -1), { ...last, ...patch }];
+          return [...current, { role: "assistant" as const, content: "", streaming: true, ...patch }].slice(-MAX_MESSAGES);
+        });
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finished = false;
+      let streamError = "";
+      const handleLine = (line: string) => {
+        if (!line.trim()) return;
+        const event = JSON.parse(line) as { type: string; text?: string; logId?: string | null; error?: string };
+        if (event.type === "delta" && event.text) {
+          received += event.text;
+          setWaiting(false);
+          updateAnswer({ content: received });
+        } else if (event.type === "done") {
+          finished = true;
+          updateAnswer({ content: received, logId: event.logId || undefined, streaming: false });
+        } else if (event.type === "error") {
+          streamError = event.error || fallbackError;
+        }
+      };
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let newline: number;
+        while ((newline = buffer.indexOf("\n")) >= 0) {
+          handleLine(buffer.slice(0, newline));
+          buffer = buffer.slice(newline + 1);
+        }
+      }
+      handleLine(buffer);
+      if (!finished) throw new Error(streamError || "Câu trả lời bị gián đoạn. Vui lòng thử lại.");
     } catch (err) {
-      // Bỏ câu hỏi lỗi khỏi lịch sử (tránh 2 tin "user" liên tiếp) và trả lại ô nhập để gửi lại.
-      setMessages(messages);
-      setInput(content);
-      setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
+      const message = err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.";
+      if (received) {
+        // Đã hiện được một phần câu trả lời: giữ lại phần đó, báo lỗi bên dưới.
+        setMessages((current) => current.map((item, index) => (index === current.length - 1 && item.streaming ? { ...item, streaming: false } : item)));
+      } else {
+        // Bỏ câu hỏi lỗi khỏi lịch sử (tránh 2 tin "user" liên tiếp) và trả lại ô nhập để gửi lại.
+        setMessages(messages);
+        setInput(content);
+      }
+      setError(message);
     } finally {
       setBusy(false);
+      setWaiting(false);
     }
   }
 
@@ -111,7 +160,7 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
           <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4" aria-live="polite">
             {messages.length === 0 && <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm"><div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><Sparkles className="h-4 w-4 text-emerald-700" />Xin chào{`!`}</div><p className="text-sm leading-relaxed text-slate-600">Tôi có thể giải thích quy định, tra cứu đơn của bạn và thống kê nghỉ phép, ra ngoài, đi muộn, về sớm trong phạm vi bạn được xem.</p><div className="mt-4 space-y-2">{suggestions.map((item) => <button key={item} type="button" onClick={() => void sendMessage(item)} className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700 hover:border-emerald-300 hover:bg-emerald-50">{item}</button>)}</div></div>}
             {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${message.role === "user" ? "ml-auto whitespace-pre-wrap rounded-br-md bg-[#005a3c] text-white" : "mr-auto rounded-bl-md border border-slate-200 bg-white text-slate-800 shadow-sm"}`}>{message.role === "assistant" ? <SimpleMarkdown text={message.content} /> : message.content}{message.role === "assistant" && message.logId && <div className="mt-2 flex items-center justify-end gap-1 border-t border-slate-100 pt-1.5"><span className="mr-1 text-[11px] text-slate-400">Trả lời đúng không?</span><FeedbackButton active={message.feedback === 1} label="Đúng, hữu ích" onClick={() => void rateAnswer(message.logId!, 1)}><ThumbsUp className="h-3.5 w-3.5" /></FeedbackButton><FeedbackButton active={message.feedback === -1} label="Sai hoặc chưa tốt" onClick={() => void rateAnswer(message.logId!, -1)}><ThumbsDown className="h-3.5 w-3.5" /></FeedbackButton></div>}</div>)}
-            {busy && <div className="flex items-center gap-2 text-xs text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" />Đang suy nghĩ…</div>}
+            {waiting && <div className="flex items-center gap-2 text-xs text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" />Đang suy nghĩ…</div>}
             {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>}
           </div>
           <form onSubmit={handleSubmit} className="flex items-end gap-2 border-t border-slate-200 bg-white p-3"><textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(input); } }} maxLength={2000} rows={1} placeholder="Nhập câu hỏi…" aria-label="Câu hỏi" className="max-h-24 min-h-11 flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" /><button type="submit" disabled={busy || !input.trim()} aria-label="Gửi câu hỏi" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#005a3c] text-white transition hover:bg-[#044e3f] disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" /></button></form>

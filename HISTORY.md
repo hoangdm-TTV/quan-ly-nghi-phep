@@ -25,3 +25,5 @@
 - 2026-12-17 RV-02: Nút bật thông báo đẩy dùng icon BellPlus để khác chuông danh sách thông báo; chi tiết đơn nghỉ: giá trị dài căn phải (min-w-0 text-right).
 - 2026-12-18 AI-04: Thêm nhật ký + trang Giám sát trợ lý AI; đổi model chính sang gemini-3.5-flash-lite (nhanh ~15 lần), reasoning minimal, sửa prompt bỏ câu "chưa tìm thấy quy định"/chữ null.
 - 2026-12-18 AI-05: Cài đặt AI trên web (bảng ai_settings): đổi model chính/dự phòng, hạn mức, reasoning, timeout, nút Thử model; tách lib/assistant/gemini-client.ts, ai-settings.ts.
+- 2026-12-18 AI-06: chạy đua model (hedge 3s, ≤3 song song, ≤10 model), 22,9s → 1–7s; đã commit 4bbcf6e.
+- 2026-12-18 AI-07: system-prompt tách riêng, trọng tâm, today_at_a_glance, 8/8 câu đúng; đã commit e0fa124.

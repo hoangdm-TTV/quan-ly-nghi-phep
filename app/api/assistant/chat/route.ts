@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import { query } from "@/lib/db/pool";
-import { searchInternalKnowledgeBase } from "@/lib/assistant/knowledge-base";
+import { findDirectFaqAnswer, searchInternalKnowledgeBase } from "@/lib/assistant/knowledge-base";
+import { answerCacheKey, getCachedAnswer, setCachedAnswer } from "@/lib/assistant/answer-cache";
 import {
   getAssistantScopeStats,
   getPersonalOutOfficeList,
@@ -43,6 +44,40 @@ const statusLabels: Record<string, string> = {
 const TOTAL_BUDGET_MS = 55_000;
 
 type FailureSummary = { code: string; message: string; status: number };
+
+/**
+ * Câu trả lời gửi về dạng NDJSON (mỗi dòng 1 sự kiện) để chữ hiện dần:
+ * {"type":"delta","text":"..."} … rồi {"type":"done","logId":"..."} hoặc {"type":"error","error":"..."}.
+ * Lỗi xảy ra trước khi bắt đầu stream (đăng nhập, dữ liệu sai, thiếu cấu hình) vẫn trả JSON {error} như cũ.
+ */
+type StreamEvent = { type: "delta"; text: string } | { type: "done"; logId: string | null } | { type: "error"; error: string };
+const encoder = new TextEncoder();
+
+function streamResponse(run: (send: (event: StreamEvent) => void) => Promise<void>) {
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: StreamEvent) => {
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+        } catch {
+          // Người dùng đã đóng cửa sổ chat: vẫn chạy nốt để ghi nhật ký.
+        }
+      };
+      try {
+        await run(send);
+      } finally {
+        try { controller.close(); } catch { /* đã đóng */ }
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+      "X-Accel-Buffering": "no", // nginx: không gom stream
+    },
+  });
+}
 
 function describeFailure(failures: ModelFailure[]): FailureSummary {
   const reasons = new Set(failures.map((failure) => failure.reason));
@@ -98,9 +133,35 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status });
   }
 
+  /** Trả 1 câu trả lời có sẵn (FAQ/đã lưu) qua cùng định dạng stream để giao diện xử lý một kiểu. */
+  async function respondInstant(answer: string, model: string) {
+    const logId = await insertChatLog({
+      userId: user!.id,
+      userRoles: user!.roles,
+      question: latestQuestion,
+      answer,
+      status: "ok",
+      model,
+      attempts: [{ model, ok: true, ms: 0 }],
+      prepareMs: Date.now() - startedAt,
+      aiMs: 0,
+      totalMs: Date.now() - startedAt,
+    });
+    return streamResponse(async (send) => {
+      send({ type: "delta", text: answer });
+      send({ type: "done", logId });
+    });
+  }
+
   const apiKey = process.env.AI_API_KEY;
   if (!apiKey) {
     return fail("not_configured", "Trợ lý chưa được cấu hình. Hãy thiết lập AI_API_KEY, AI_MODEL và AI_BASE_URL trên máy chủ.", 503);
+  }
+
+  // Câu hỏi đầu tiên trùng gần như nguyên văn FAQ của vai trò → trả ngay, không cần tải dữ liệu hay gọi AI.
+  if (parsed.data.messages.length === 1) {
+    const faq = await findDirectFaqAnswer(latestQuestion, user.roles).catch(() => null);
+    if (faq) return respondInstant(faq.answer, "faq");
   }
 
   let stage = "load_user_data";
@@ -178,43 +239,59 @@ export async function POST(request: Request) {
       { role: "system", content: systemPrompt },
       ...parsed.data.messages.map((message) => ({ role: message.role, content: message.content })),
     ];
+    const cacheKey = answerCacheKey({ knowledgeBase, context, scopeStats, messages: parsed.data.messages });
+    const cached = getCachedAnswer(cacheKey);
+    if (cached) return respondInstant(cached.answer, "cache");
+
     stage = "call_gemini";
     prepareMs = Date.now() - startedAt;
 
-    const race = await raceModels({
-      models,
-      baseUrl,
-      apiKey,
-      messages: chatMessages,
-      reasoningEffort: settings.reasoningEffort,
-      perModelTimeoutMs: settings.perModelTimeoutMs,
-      hedgeDelayMs: settings.hedgeDelayMs,
-      totalBudgetMs: TOTAL_BUDGET_MS,
+    return streamResponse(async (send) => {
+      try {
+        const race = await raceModels({
+          models,
+          baseUrl,
+          apiKey,
+          messages: chatMessages,
+          reasoningEffort: settings.reasoningEffort,
+          perModelTimeoutMs: settings.perModelTimeoutMs,
+          hedgeDelayMs: settings.hedgeDelayMs,
+          totalBudgetMs: TOTAL_BUDGET_MS,
+          onDelta: (text) => send({ type: "delta", text }),
+        });
+        attempts.push(...race.attempts);
+        aiMs = race.aiMs;
+        const failures = race.failures;
+        if (race.ok) {
+          if (failures.length > 0) console.warn("[Assistant] Answered by fallback model", { model: race.model, skipped: failures.map((f) => `${f.model}:${f.reason}`) });
+          setCachedAnswer(cacheKey, race.answer, race.model);
+          const logId = await insertChatLog({
+            userId: user.id,
+            userRoles: user.roles,
+            question: latestQuestion,
+            answer: race.answer,
+            status: "ok",
+            model: race.model,
+            attempts,
+            prepareMs,
+            aiMs,
+            totalMs: Date.now() - startedAt,
+            promptTokens: race.usage.promptTokens,
+            completionTokens: race.usage.completionTokens,
+          });
+          send({ type: "done", logId });
+          return;
+        }
+        const summary = describeFailure(failures);
+        await fail(summary.code, summary.message, summary.status);
+        send({ type: "error", error: summary.message });
+      } catch (error) {
+        console.error("[Assistant] Stream failed", { errorName: error instanceof Error ? error.name : "unknown" });
+        const message = "Không kết nối được Gemini lúc này. Vui lòng thử lại sau.";
+        await fail("network", message, 502);
+        send({ type: "error", error: message });
+      }
     });
-    attempts.push(...race.attempts);
-    aiMs = race.aiMs;
-    const failures = race.failures;
-    if (race.ok) {
-      if (failures.length > 0) console.warn("[Assistant] Answered by fallback model", { model: race.model, skipped: failures.map((f) => `${f.model}:${f.reason}`) });
-      const logId = await insertChatLog({
-        userId: user.id,
-        userRoles: user.roles,
-        question: latestQuestion,
-        answer: race.answer,
-        status: "ok",
-        model: race.model,
-        attempts,
-        prepareMs,
-        aiMs,
-        totalMs: Date.now() - startedAt,
-        promptTokens: race.usage.promptTokens,
-        completionTokens: race.usage.completionTokens,
-      });
-      return NextResponse.json({ answer: race.answer, logId }, { headers: { "Cache-Control": "no-store" } });
-    }
-
-    const summary = describeFailure(failures);
-    return fail(summary.code, summary.message, summary.status);
   } catch (error) {
     const errorName = error instanceof Error ? error.name : "unknown";
     console.error("[Assistant] Request failed", { stage, errorName });

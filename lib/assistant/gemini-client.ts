@@ -34,13 +34,17 @@ export async function callModel(params: {
   maxTokens?: number;
   /** Huỷ từ bên ngoài (vd. model khác đã trả lời trước) → reason "cancelled". */
   signal?: AbortSignal;
+  /** Có thì gọi dạng stream: mỗi đoạn chữ mới được đẩy ra ngay (chữ đầu tiên hiện sau ~1s). */
+  onDelta?: (text: string) => void;
+  /** Khi đã có chữ đầu tiên: thời gian tối đa để stream nốt phần còn lại (mặc định = timeoutMs). */
+  streamTimeoutMs?: number;
 }): Promise<ModelOutcome> {
-  const { baseUrl, apiKey, model, messages, timeoutMs, maxTokens = 2048, signal } = params;
+  const { baseUrl, apiKey, model, messages, timeoutMs, maxTokens = 2048, signal, onDelta } = params;
   const isGemini = baseUrl.includes("generativelanguage.googleapis.com");
   const sendEffort = isGemini && !modelsWithoutEffort.has(model);
   const reasoningEffort = sendEffort ? params.reasoningEffort : null;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timer = setTimeout(() => controller.abort(), timeoutMs);
   const onExternalAbort = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", onExternalAbort, { once: true });
@@ -54,11 +58,20 @@ export async function callModel(params: {
         temperature: 0.1,
         max_tokens: maxTokens,
         ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+        ...(onDelta ? { stream: true, stream_options: { include_usage: true } } : {}),
         messages,
       }),
       signal: controller.signal,
       cache: "no-store",
     });
+
+    if (response.ok && onDelta) {
+      return await readStream(response, model, onDelta, () => {
+        // Đã có chữ đầu tiên: đổi sang hạn chờ cho phần còn lại của câu trả lời.
+        clearTimeout(timer);
+        timer = setTimeout(() => controller.abort(), params.streamTimeoutMs ?? timeoutMs);
+      });
+    }
 
     const raw = await response.text();
     if (!response.ok) {
@@ -82,19 +95,7 @@ export async function callModel(params: {
     if (typeof answer !== "string" || !answer.trim()) {
       return { ok: false, model, reason: "empty", detail: result?.choices?.[0]?.finish_reason || "no_finish_reason" };
     }
-    const usage = result?.usage;
-    return {
-      ok: true,
-      answer: answer.trim(),
-      usage: {
-        promptTokens: Number.isFinite(usage?.prompt_tokens) ? usage.prompt_tokens : null,
-        completionTokens: Number.isFinite(usage?.completion_tokens) ? usage.completion_tokens : null,
-        // Gemini tính token "suy nghĩ" vào total_tokens nhưng không vào completion_tokens.
-        thinkingTokens: Number.isFinite(usage?.total_tokens) && Number.isFinite(usage?.prompt_tokens) && Number.isFinite(usage?.completion_tokens)
-          ? Math.max(0, usage.total_tokens - usage.prompt_tokens - usage.completion_tokens)
-          : null,
-      },
-    };
+    return { ok: true, answer: answer.trim(), usage: parseUsage(result?.usage) };
   } catch (error) {
     const name = error instanceof Error ? error.name : "unknown";
     if (name === "AbortError") return { ok: false, model, reason: signal?.aborted ? "cancelled" : "timeout" };
@@ -103,6 +104,62 @@ export async function callModel(params: {
     clearTimeout(timer);
     signal?.removeEventListener("abort", onExternalAbort);
   }
+}
+
+function parseUsage(usage: any): ModelUsage {
+  return {
+    promptTokens: Number.isFinite(usage?.prompt_tokens) ? usage.prompt_tokens : null,
+    completionTokens: Number.isFinite(usage?.completion_tokens) ? usage.completion_tokens : null,
+    // Gemini tính token "suy nghĩ" vào total_tokens nhưng không vào completion_tokens.
+    thinkingTokens: Number.isFinite(usage?.total_tokens) && Number.isFinite(usage?.prompt_tokens) && Number.isFinite(usage?.completion_tokens)
+      ? Math.max(0, usage.total_tokens - usage.prompt_tokens - usage.completion_tokens)
+      : null,
+  };
+}
+
+/** Đọc stream SSE kiểu OpenAI ("data: {...}" mỗi dòng, kết thúc "data: [DONE]"). */
+async function readStream(
+  response: Response,
+  model: string,
+  onDelta: (text: string) => void,
+  onFirstToken: () => void,
+): Promise<ModelOutcome> {
+  if (!response.body) return { ok: false, model, reason: "bad_response", status: response.status, detail: "no_body" };
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let answer = "";
+  let usage: any = null;
+  let finishReason: string | null = null;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let newline: number;
+    while ((newline = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") continue;
+      let event: any;
+      try {
+        event = JSON.parse(data);
+      } catch {
+        continue;
+      }
+      const delta = event?.choices?.[0]?.delta?.content;
+      if (typeof delta === "string" && delta) {
+        if (!answer) onFirstToken();
+        answer += delta;
+        onDelta(delta);
+      }
+      finishReason = event?.choices?.[0]?.finish_reason || finishReason;
+      if (event?.usage) usage = event.usage;
+    }
+  }
+  if (!answer.trim()) return { ok: false, model, reason: "empty", detail: finishReason || "no_finish_reason" };
+  return { ok: true, answer: answer.trim(), usage: parseUsage(usage) };
 }
 
 /** Lấy câu báo lỗi của nhà cung cấp (Gemini trả về {error:{message}} hoặc [{error:{message}}]). */

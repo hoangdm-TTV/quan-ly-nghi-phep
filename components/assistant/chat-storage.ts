@@ -6,6 +6,8 @@ export type ChatMessage = {
   /** Id nhật ký (ai_chat_logs) của câu trả lời AI, dùng để đánh giá 👍/👎. */
   logId?: string;
   feedback?: 1 | -1;
+  /** Câu trả lời đang hiện dần (chưa nhận xong). */
+  streaming?: boolean;
 };
 
 /** Số tin nhắn tối đa giữ lại (khớp giới hạn của API). */
@@ -35,7 +37,8 @@ export function loadChatHistory(key: string): ChatMessage[] {
           typeof item?.content === "string" &&
           item.content.trim() !== "",
       )
-      .slice(-MAX_CHAT_MESSAGES);
+      .slice(-MAX_CHAT_MESSAGES)
+      .map(({ streaming: _streaming, ...item }) => item);
     while (messages.length && messages[messages.length - 1].role === "user") {
       messages.pop();
     }

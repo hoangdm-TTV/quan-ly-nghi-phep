@@ -224,3 +224,67 @@ export async function searchInternalKnowledgeBase(
     `[Đoạn ${index + 1} | Nguồn: ${chunk.source} | Mục: ${chunk.rawHeading}]\n${chunk.text}`,
   ).join("\n\n---\n\n");
 }
+
+/* ---------- Trả lời thẳng từ FAQ (không gọi AI) ---------- */
+
+/** Câu hỏi phải gần như trùng câu H: trong FAQ (tỉ lệ từ khoá trùng nhau) mới trả thẳng; thấp hơn thì để AI trả lời. */
+const DIRECT_FAQ_MIN_SIMILARITY = 0.8;
+/** Câu hỏi số liệu/đơn của chính người hỏi cần dữ liệu thật → luôn để AI tra (FAQ chỉ có hướng dẫn chung). */
+const PERSONAL_DATA_CUES = ["bao nhieu", "may ngay", "may lan", "con lai", "cua toi", "trang thai", "thong ke", "ai dang", "danh sach", "hom nay", "tuan nay", "thang nay"];
+
+type FaqPair = { source: string; question: string; answer: string; terms: Set<string> };
+let faqCache: { pairs: FaqPair[]; expiresAt: number } | null = null;
+
+async function loadFaqPairs(): Promise<FaqPair[]> {
+  if (faqCache && faqCache.expiresAt > Date.now()) return faqCache.pairs;
+  const files = await listKnowledgeFiles(path.join(KNOWLEDGE_DIR, "faq"));
+  const pairs = (await Promise.all(files.map(async (filePath) => {
+    const source = path.relative(process.cwd(), filePath).replace(/\\/g, "/");
+    const content = (await readFile(filePath, "utf8")).replace(/\r\n/g, "\n");
+    const found: FaqPair[] = [];
+    // Mỗi cặp: "**H:** câu hỏi" + dòng kế "**Đ:** trả lời" (trả lời kéo đến dòng trống hoặc câu H: kế tiếp).
+    const pattern = /^\*\*H:\*\*\s*(.+)\n\*\*Đ:\*\*\s*([\s\S]+?)(?=\n\s*\n|\n\*\*H:\*\*|\n#|$(?![\s\S]))/gm;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(content)) !== null) {
+      found.push({ source, question: match[1].trim(), answer: match[2].trim(), terms: new Set(searchTerms(match[1])) });
+    }
+    return found;
+  }))).flat();
+  faqCache = { pairs, expiresAt: Date.now() + CACHE_MS };
+  return pairs;
+}
+
+/**
+ * Câu hỏi gần như trùng một câu trong FAQ của đúng vai trò người hỏi → trả câu trả lời FAQ ngay (dưới 0,1s).
+ * Không chắc (giống ít, hoặc 2 câu FAQ khác nhau cùng khớp) → null để AI trả lời như bình thường.
+ */
+export async function findDirectFaqAnswer(question: string, roles: UserRole[]): Promise<{ answer: string; source: string } | null> {
+  if (!roles.length) return null;
+  const normalizedQuestion = ` ${normalize(question)} `;
+  if (PERSONAL_DATA_CUES.some((cue) => normalizedQuestion.includes(` ${cue} `))) return null;
+  const terms = new Set(searchTerms(question));
+  if (terms.size < 2) return null;
+  const ownFaqs = new Set(roles.map((role) => `${FAQ_PREFIX}${ROLE_FAQ_FILES[role]}`));
+  const asksAboutAssistant = normalizedQuestion.includes(" tro ly ");
+  // FAQ trả lời kiểu "trợ lý AI cũng tra được…" → để AI tra dữ liệu thật thay vì đưa câu hướng dẫn chung.
+  const pairs = (await loadFaqPairs()).filter((pair) =>
+    ownFaqs.has(pair.source) && (asksAboutAssistant || !/trợ lý/i.test(pair.answer)));
+
+  let best: FaqPair | null = null;
+  let bestScore = 0;
+  let tie = false;
+  for (const pair of pairs) {
+    let shared = 0;
+    terms.forEach((term) => { if (pair.terms.has(term)) shared += 1; });
+    const score = shared / (terms.size + pair.terms.size - shared); // Jaccard
+    if (score > bestScore) {
+      best = pair;
+      bestScore = score;
+      tie = false;
+    } else if (score === bestScore && best && pair.answer !== best.answer) {
+      tie = true;
+    }
+  }
+  if (!best || tie || bestScore < DIRECT_FAQ_MIN_SIMILARITY) return null;
+  return { answer: best.answer, source: best.source };
+}
