@@ -5,7 +5,13 @@ import type { UserRole } from "@/lib/types/user";
 const KNOWLEDGE_DIR = path.join(process.cwd(), "docs");
 const SUPPORTED_EXTENSIONS = new Set([".md", ".markdown", ".txt", ".csv"]);
 const MAX_CHUNK_CHARS = 1800;
-const MAX_RESULTS = 5;
+const MAX_RESULTS = 4;
+/** Bỏ đoạn có điểm < 40% đoạn tốt nhất: đoạn lạc đề làm AI trả lời lan man. */
+const RELATIVE_SCORE_CUTOFF = 0.4;
+/** Tổng ký tự tài liệu gửi AI (giữ prompt gọn, trả lời nhanh và đúng trọng tâm). */
+const MAX_TOTAL_CHARS = 5500;
+/** Đọc lại docs/ sau mỗi khoảng này (sửa tài liệu không cần khởi động lại server). */
+const CACHE_MS = 60_000;
 const STOP_WORDS = new Set([
   "va", "la", "cua", "cho", "toi", "minh", "ban", "co", "khong", "duoc", "gi", "nao",
   "nhu", "the", "mot", "cac", "nhung", "nay", "do", "khi", "thi", "hay", "can", "muon",
@@ -131,19 +137,47 @@ function countOccurrences(haystack: string, needle: string): number {
   return count;
 }
 
-function rankChunk(chunk: KnowledgeChunk, terms: string[], queryPhrases: string[]): number {
-  const body = normalize(chunk.text);
-  const heading = normalize(chunk.heading);
+/** Từ xuất hiện trong ít đoạn (vd. "chữ ký", "mật khẩu") quan trọng hơn từ có ở khắp nơi (vd. "đơn", "nhân viên"). */
+function termWeights(chunks: IndexedChunk[], terms: string[]): Map<string, number> {
+  const weights = new Map<string, number>();
+  for (const term of terms) {
+    const padded = ` ${term} `;
+    const df = chunks.reduce((count, chunk) => count + (chunk.body.includes(padded) || chunk.heading.includes(padded) ? 1 : 0), 0);
+    weights.set(term, df === 0 ? 0 : Math.log(1 + chunks.length / df));
+  }
+  return weights;
+}
+
+function rankChunk(chunk: IndexedChunk, terms: string[], weights: Map<string, number>, queryPhrases: string[]): number {
   let score = 0;
   for (const term of terms) {
-    const bodyHits = Math.min(3, countOccurrences(` ${body} `, ` ${term} `));
-    const headingHits = countOccurrences(` ${heading} `, ` ${term} `);
-    score += bodyHits * 2 + headingHits * 4;
+    const bodyHits = Math.min(3, countOccurrences(chunk.body, ` ${term} `));
+    const headingHits = countOccurrences(chunk.heading, ` ${term} `);
+    score += (bodyHits * 2 + headingHits * 4) * (weights.get(term) ?? 0);
   }
   for (const phrase of queryPhrases) {
-    if (phrase.length >= 5 && body.includes(phrase)) score += 5;
+    if (phrase.length >= 5 && chunk.body.includes(phrase)) score += 5;
   }
   return score;
+}
+
+type IndexedChunk = KnowledgeChunk & { body: string; heading: string; rawHeading: string };
+let chunkCache: { chunks: IndexedChunk[]; expiresAt: number } | null = null;
+
+async function loadChunks(): Promise<IndexedChunk[]> {
+  if (chunkCache && chunkCache.expiresAt > Date.now()) return chunkCache.chunks;
+  const files = await listKnowledgeFiles(KNOWLEDGE_DIR);
+  const chunks = (await Promise.all(files.map(async (filePath) => {
+    const source = path.relative(process.cwd(), filePath).replace(/\\/g, "/");
+    return splitDocument(source, await readFile(filePath, "utf8"));
+  }))).flat().map((chunk) => ({
+    ...chunk,
+    rawHeading: chunk.heading,
+    body: ` ${normalize(chunk.text)} `,
+    heading: ` ${normalize(chunk.heading)} `,
+  }));
+  chunkCache = { chunks, expiresAt: Date.now() + CACHE_MS };
+  return chunks;
 }
 
 /** Retrieves only the best matching text passages from docs/ for a given user question. */
@@ -157,39 +191,36 @@ export async function searchInternalKnowledgeBase(
   const normalizedQuery = normalize(question);
   const queryPhrases = normalizedQuery.split(/\s+/).filter((word) => word.length > 1)
     .slice(0, -1).map((word, index, words) => `${word} ${words[index + 1]}`);
-  const files = await listKnowledgeFiles(KNOWLEDGE_DIR);
-  const chunks = (await Promise.all(files.map(async (filePath) => {
-    const source = path.relative(process.cwd(), filePath).replace(/\\/g, "/");
-    return splitDocument(source, await readFile(filePath, "utf8"));
-  }))).flat();
+  const allChunks = await loadChunks();
 
   // FAQ của vai trò khác bị loại để không hướng dẫn thao tác người hỏi không có quyền.
   const ownFaqs = new Set(
     roles.map((role) => `${FAQ_PREFIX}${ROLE_FAQ_FILES[role]}`),
   );
-  const ranked = chunks
-    .filter(
-      (chunk) =>
-        !roles.length ||
-        !chunk.source.startsWith(FAQ_PREFIX) ||
-        ownFaqs.has(chunk.source),
-    )
+  const chunks = allChunks.filter(
+    (chunk) => !roles.length || !chunk.source.startsWith(FAQ_PREFIX) || ownFaqs.has(chunk.source),
+  );
+  const weights = termWeights(chunks, terms);
+  const scored = chunks
     .map((chunk) => {
-      const score = rankChunk(chunk, terms, queryPhrases);
-      return {
-        chunk,
-        score:
-          score > 0 && ownFaqs.has(chunk.source)
-            ? score + OWN_ROLE_FAQ_BONUS
-            : score,
-      };
+      const score = rankChunk(chunk, terms, weights, queryPhrases);
+      return { chunk, score: score > 0 && ownFaqs.has(chunk.source) ? score + OWN_ROLE_FAQ_BONUS : score };
     })
     .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || a.chunk.source.localeCompare(b.chunk.source, "vi"))
-    .slice(0, MAX_RESULTS);
+    .sort((a, b) => b.score - a.score || a.chunk.source.localeCompare(b.chunk.source, "vi"));
+
+  const topScore = scored[0]?.score ?? 0;
+  const ranked: typeof scored = [];
+  let totalChars = 0;
+  for (const item of scored) {
+    if (ranked.length >= MAX_RESULTS || item.score < topScore * RELATIVE_SCORE_CUTOFF) break;
+    if (ranked.length > 0 && totalChars + item.chunk.text.length > MAX_TOTAL_CHARS) continue;
+    ranked.push(item);
+    totalChars += item.chunk.text.length;
+  }
 
   if (ranked.length === 0) return "Không tìm thấy đoạn tài liệu phù hợp với câu hỏi trong docs/.";
   return ranked.map(({ chunk }, index) =>
-    `[Đoạn ${index + 1} | Nguồn: ${chunk.source} | Mục: ${chunk.heading}]\n${chunk.text}`,
+    `[Đoạn ${index + 1} | Nguồn: ${chunk.source} | Mục: ${chunk.rawHeading}]\n${chunk.text}`,
   ).join("\n\n---\n\n");
 }

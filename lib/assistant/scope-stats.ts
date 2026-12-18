@@ -110,9 +110,24 @@ const PERIODS_CTE = `
       FROM p
   )`;
 
+/** "DD/MM/YYYY" → "YYYYMMDD" để so sánh ngày dạng chuỗi. */
+const sortableDate = (value: string) => value.split("/").reverse().join("");
+
+export interface TodayAtAGlance {
+  date: string;
+  /** Người có đơn nghỉ phép (còn hiệu lực) phủ ngày hôm nay. */
+  on_leave: Array<{ name: string; dept: string; from: string; to: string; status: string }>;
+  /** Lượt hôm nay, nhóm theo loại: Ra ngoài / Đi muộn / Về sớm (loại không có lượt nào → mảng rỗng). */
+  out_office_by_kind: Record<string, Array<Omit<OutOfficeEntry, "date" | "kind">>>;
+  /** true = danh sách nguồn bị cắt bớt, có thể thiếu người. */
+  may_be_incomplete: boolean;
+}
+
 export interface AssistantScopeStats {
   scope: string;
   periods: { today: string; week: string; month: string };
+  /** Tính sẵn cho câu hỏi "hôm nay ai nghỉ / đi muộn / về sớm / ra ngoài" (AI không phải tự lọc theo ngày). */
+  today_at_a_glance: TodayAtAGlance;
   leave: {
     employees_on_leave_today: number;
     employees_on_leave_this_week: number;
@@ -386,10 +401,27 @@ export async function getAssistantScopeStats(
   const outOffice = outOfficeRes.rows[0] || {};
   const pending = pendingRes.rows[0];
   const listTotal = listRes.rows[0]?.total || 0;
+  const periods = periodRes.rows[0] || { today: "", week: "", month: "" };
+  const today = sortableDate(periods.today);
+  const outOfficeToday: TodayAtAGlance["out_office_by_kind"] = Object.fromEntries(
+    Object.values(OUT_OFFICE_KIND_LABELS).map((label) => [label, []]),
+  );
+  for (const { date, kind, ...entry } of entryList.entries) {
+    if (sortableDate(date) === today) (outOfficeToday[kind] ||= []).push(entry);
+  }
+  const todayAtAGlance: TodayAtAGlance = {
+    date: periods.today,
+    on_leave: listRes.rows
+      .filter((row) => sortableDate(row.start_date) <= today && sortableDate(row.end_date) >= today)
+      .map((row) => ({ name: row.full_name, dept: row.department, from: row.start_date, to: row.end_date, status: statusLabels[row.status] || row.status })),
+    out_office_by_kind: outOfficeToday,
+    may_be_incomplete: entryList.truncated || listTotal > MAX_LISTED_EMPLOYEES,
+  };
 
   return {
     scope: getUserDataScopeLabel(user),
-    periods: periodRes.rows[0] || { today: "", week: "", month: "" },
+    periods,
+    today_at_a_glance: todayAtAGlance,
     leave: {
       employees_on_leave_today: leave.today_emp || 0,
       employees_on_leave_this_week: leave.week_emp || 0,
