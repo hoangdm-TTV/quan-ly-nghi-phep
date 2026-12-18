@@ -7,6 +7,7 @@
 - RV-02 việc treo nhỏ (holiday-form bấm nền đóng, khoá Esc/X/Hủy khi đang lưu; bỏ export `buildUserDataScope`; HUONG-DAN A4 + FAQ chữ ký mẫu; "Quy trình duyệt" xếp ngang từ xl; trang hồ sơ sửa tiêu đề + câu chữ ký; icon BellPlus): xong, tsc OK, ui-check chi tiết đơn/hồ sơ OK; chờ thử tay form ngày lễ bằng tài khoản có quyền ngày lễ; chưa commit (không commit `tsconfig.tsbuildinfo`).
 - RV-03 sửa 8 lỗi review lần 2 (menu trái đóng khi đổi trang; thẻ "Đã duyệt" luôn là ngày đã duyệt; bỏ chữ manager_id; thanh dưới z-40 khi mở popup; form ngày lễ nhập dở bấm nền không đóng; xoá chat AI khi vào /login; cắt tin không gãy emoji; FAQ "chỉ có vai trò Kế toán"): xong, tsc OK; chờ thử tay trên điện thoại; chưa commit.
 - AI-04/05 Giám sát + Cài đặt AI trên web (`/admin/ai-monitor`): log câu hỏi/lỗi/model/tốc độ/token, 👍/👎, form đổi model/thứ tự/hạn mức/reasoning/timeout + nút Thử (bảng `ai_settings`, migration 016): xong, tsc OK, ui-check OK, test API OK; chưa commit.
+- AI-06 Tăng tốc trợ lý: gọi model "chạy đua" (`lib/assistant/model-race.ts`: sau `hedgeDelayMs` 3s chưa trả lời → gọi thêm model kế song song, tối đa 3, lấy câu đến trước, huỷ phần còn lại = `cancelled`); model từ chối `reasoning_effort` (gemini-4-hydrogen) tự gọi lại không gửi; timeout cũng tạm đẩy model xuống cuối; tối đa 10 model; ô cài trên /admin/ai-monitor. tsc OK, đo thật 22,9s → 4–7s; chưa commit. Tiếp: trên web đưa `gemini-3.1-flash-lite` (1,3s) lên đầu, hydrogen/3.5-flash (>4–7s) xuống sau → ~1–2s/câu. AI-07 chính xác/trọng tâm: prompt tách ra `lib/assistant/system-prompt.ts` (giờ VN hiện tại, quy tắc TRỌNG TÂM: câu đầu trả lời thẳng, chỉ nói điều được hỏi, ≤5 bước, không bịa), `today_at_a_glance` tính sẵn ai nghỉ/đi muộn/về sớm/ra ngoài hôm nay, tìm tài liệu có trọng số từ hiếm + bỏ đoạn <40% điểm + ≤5.500 ký tự + cache 60s, temperature 0.1; đo thật Giám đốc/Nhân viên 8 câu đúng, ~1s; chưa commit.
 
 ## Việc tiếp theo
 - OT-02: chạy `migrations/013_overtime_cap.sql` trên production (nếu chưa), kiểm tra danh sách 180'; ui-check 375/768/1440: trang chi tiết đơn ra ngoài, `/dashboard/details?type=out-office&actual=1&overtime=1`, form nhân sự; commit.
@@ -32,9 +33,8 @@
 - AI-04/05: cài đặt AI lưu DB (`ai_settings`, cache 15s, ưu tiên hơn .env; API key chỉ ở .env; model mới phải Thử OK mới lưu). Model chính `gemini-3.5-flash-lite` (đo 18/12: 1,1–1,6s/câu; flash 10–21s, hay timeout 20s rồi 429), `reasoning_effort=minimal` (`AI_REASONING_EFFORT`); model lỗi 429/5xx tạm đẩy xuống cuối chuỗi 30–60s. Nhật ký giữ 90 ngày, hạn mức tự đếm (RPD reset 0h Pacific).
 
 ## Vấn đề còn treo
-- PW-EYE chưa kiểm tra giao diện ở 375/768/1440.
+- PW-EYE + DB-01 (tổng quan Bảo vệ/Kế toán) chưa kiểm tra giao diện ở 375/768/1440.
 - Có thể xoá hẳn chức năng upload giấy sau khi xác nhận không còn đơn `WAITING_FOR_DOC`.
 - Migrations có 2 file `006_*`, thiếu `008` (chỉ ghi chú, không đổi tên file cũ).
 - Đợt 2–3 chưa chạy `ui-check` (thiếu `UI_SESSION_ID`).
-- DB-01: kiểm tra giao diện tổng quan Bảo vệ/Kế toán ở 375/768/1440.
 - Dự án chưa có cấu hình ESLint → chưa lint được.

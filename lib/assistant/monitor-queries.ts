@@ -145,7 +145,7 @@ export async function getModelStats(period: MonitorPeriod): Promise<ModelStat[]>
             COUNT(*) FILTER (WHERE a->>'reason' = 'overloaded')::int AS overloaded,
             COUNT(*) FILTER (WHERE a->>'reason' = 'timeout')::int AS timeout,
             COUNT(*) FILTER (WHERE NOT (a->>'ok')::boolean
-                               AND COALESCE(a->>'reason', '') NOT IN ('rate_limit', 'overloaded', 'timeout'))::int AS other_fail,
+                               AND COALESCE(a->>'reason', '') NOT IN ('rate_limit', 'overloaded', 'timeout', 'cancelled'))::int AS other_fail,
             AVG((a->>'ms')::int) FILTER (WHERE (a->>'ok')::boolean) AS avg_ok_ms,
             percentile_cont(0.95) WITHIN GROUP (ORDER BY (a->>'ms')::int) FILTER (WHERE (a->>'ok')::boolean) AS p95_ok_ms,
             COUNT(*) FILTER (WHERE (a->>'ok')::boolean AND l.feedback = 1)::int AS thumbs_up,

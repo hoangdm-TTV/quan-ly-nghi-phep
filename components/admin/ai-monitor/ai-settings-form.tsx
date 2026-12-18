@@ -15,7 +15,14 @@ const EFFORT_OPTIONS: Array<{ value: ReasoningEffort; label: string }> = [
 ];
 const TIMEOUT_OPTIONS = [10_000, 15_000, 20_000, 30_000];
 const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/;
-const MAX_MODELS = 8;
+const MAX_MODELS = 10;
+const HEDGE_OPTIONS = [
+  { value: 0, label: "Tắt — chỉ chuyển khi model trước lỗi" },
+  { value: 2_000, label: "2 giây — nhanh nhất, tốn lượt hơn" },
+  { value: 3_000, label: "3 giây — khuyên dùng" },
+  { value: 5_000, label: "5 giây" },
+  { value: 8_000, label: "8 giây — tiết kiệm lượt" },
+];
 
 type TestState = { status: "running" } | { status: "ok"; ms: number; sample: string } | { status: "fail"; ms: number; text: string };
 type Row = { key: number; model: string; enabled: boolean; rpm: string; rpd: string; test?: TestState };
@@ -31,6 +38,7 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
   const [rows, setRows] = useState<Row[]>(() => toRows(settings));
   const [effort, setEffort] = useState<ReasoningEffort>(settings.reasoningEffort);
   const [timeoutMs, setTimeoutMs] = useState(settings.perModelTimeoutMs);
+  const [hedgeMs, setHedgeMs] = useState(settings.hedgeDelayMs);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
@@ -104,6 +112,7 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
           models: rows.map((row) => ({ model: row.model.trim(), enabled: row.enabled, rpm: toLimit(row.rpm), rpd: toLimit(row.rpd) })),
           reasoningEffort: effort,
           perModelTimeoutMs: timeoutMs,
+          hedgeDelayMs: hedgeMs,
         }),
       });
       const data = await response.json().catch(() => null);
@@ -128,6 +137,7 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
       setRows(toRows(data.settings));
       setEffort(data.settings.reasoningEffort);
       setTimeoutMs(data.settings.perModelTimeoutMs);
+      setHedgeMs(data.settings.hedgeDelayMs);
       setMessage({ tone: "ok", text: "Đã khôi phục cấu hình mặc định từ .env." });
       router.refresh();
     } catch (error) {
@@ -212,6 +222,12 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
             Thời gian chờ mỗi model trước khi chuyển model dự phòng
             <select value={timeoutMs} onChange={(event) => setTimeoutMs(Number(event.target.value))} className={`mt-1 ${input}`}>
               {TIMEOUT_OPTIONS.map((ms) => <option key={ms} value={ms}>{ms / 1000} giây</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-medium text-slate-700 sm:col-span-2">
+            Chưa có trả lời sau bao lâu thì gọi thêm model dự phòng song song (lấy câu trả lời đến trước)
+            <select value={hedgeMs} onChange={(event) => setHedgeMs(Number(event.target.value))} className={`mt-1 ${input}`}>
+              {HEDGE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </label>
         </div>

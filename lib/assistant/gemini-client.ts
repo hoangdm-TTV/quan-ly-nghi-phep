@@ -6,7 +6,7 @@ export function resolveBaseUrl() {
   return (process.env.AI_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, "");
 }
 
-export type FailureReason = "overloaded" | "rate_limit" | "not_found" | "auth" | "timeout" | "empty" | "bad_response" | "network" | "other";
+export type FailureReason = "overloaded" | "rate_limit" | "not_found" | "auth" | "timeout" | "empty" | "bad_response" | "network" | "cancelled" | "other";
 export type ModelFailure = { ok: false; model: string; reason: FailureReason; status?: number; detail?: string };
 export type ModelUsage = { promptTokens: number | null; completionTokens: number | null; thinkingTokens: number | null };
 export type ModelOutcome = { ok: true; answer: string; usage: ModelUsage } | ModelFailure;
@@ -19,6 +19,10 @@ function reasonFromStatus(status: number): FailureReason {
   return "other";
 }
 
+/** Model không nhận mức suy nghĩ đã cài (vd. gemini-4-* từ chối "minimal") → lần sau gọi không gửi reasoning_effort. */
+const modelsWithoutEffort = new Set<string>();
+const isUnsupportedEffortError = (status: number, detail: string) => status === 400 && /thinking level|reasoning/i.test(detail);
+
 export async function callModel(params: {
   baseUrl: string;
   apiKey: string;
@@ -28,19 +32,28 @@ export async function callModel(params: {
   /** Mức "suy nghĩ" của Gemini: none | minimal | low | medium | high. */
   reasoningEffort: string;
   maxTokens?: number;
+  /** Huỷ từ bên ngoài (vd. model khác đã trả lời trước) → reason "cancelled". */
+  signal?: AbortSignal;
 }): Promise<ModelOutcome> {
-  const { baseUrl, apiKey, model, messages, timeoutMs, reasoningEffort, maxTokens = 2048 } = params;
+  const { baseUrl, apiKey, model, messages, timeoutMs, maxTokens = 2048, signal } = params;
+  const isGemini = baseUrl.includes("generativelanguage.googleapis.com");
+  const sendEffort = isGemini && !modelsWithoutEffort.has(model);
+  const reasoningEffort = sendEffort ? params.reasoningEffort : null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", onExternalAbort, { once: true });
   try {
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
-        temperature: 0.2,
+        // Thấp để trả lời bám sát dữ liệu/tài liệu, ít "sáng tác".
+        temperature: 0.1,
         max_tokens: maxTokens,
-        ...(baseUrl.includes("generativelanguage.googleapis.com") ? { reasoning_effort: reasoningEffort } : {}),
+        ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
         messages,
       }),
       signal: controller.signal,
@@ -49,7 +62,14 @@ export async function callModel(params: {
 
     const raw = await response.text();
     if (!response.ok) {
-      return { ok: false, model, reason: reasonFromStatus(response.status), status: response.status, detail: extractErrorMessage(raw) };
+      const detail = extractErrorMessage(raw);
+      if (reasoningEffort && isUnsupportedEffortError(response.status, detail)) {
+        modelsWithoutEffort.add(model);
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onExternalAbort);
+        return callModel(params); // gọi lại 1 lần, không gửi reasoning_effort
+      }
+      return { ok: false, model, reason: reasonFromStatus(response.status), status: response.status, detail };
     }
 
     let result: any;
@@ -77,9 +97,11 @@ export async function callModel(params: {
     };
   } catch (error) {
     const name = error instanceof Error ? error.name : "unknown";
-    return { ok: false, model, reason: name === "AbortError" ? "timeout" : "network", detail: error instanceof Error ? error.message : undefined };
+    if (name === "AbortError") return { ok: false, model, reason: signal?.aborted ? "cancelled" : "timeout" };
+    return { ok: false, model, reason: "network", detail: error instanceof Error ? error.message : undefined };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", onExternalAbort);
   }
 }
 

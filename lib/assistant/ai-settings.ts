@@ -12,6 +12,9 @@ export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
 export const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/;
 export const TIMEOUT_OPTIONS_MS = [10_000, 15_000, 20_000, 30_000] as const;
+export const MAX_MODELS = 10;
+/** Chờ model trước bao lâu rồi gọi thêm model kế tiếp song song (0 = gọi lần lượt). */
+export const DEFAULT_HEDGE_DELAY_MS = 3_000;
 
 export const modelSettingSchema = z.object({
   model: z.string().trim().regex(MODEL_NAME_PATTERN, "Tên model không hợp lệ"),
@@ -23,9 +26,11 @@ export const modelSettingSchema = z.object({
 
 export const aiSettingsSchema = z
   .object({
-    models: z.array(modelSettingSchema).min(1).max(8),
+    models: z.array(modelSettingSchema).min(1).max(MAX_MODELS),
     reasoningEffort: z.enum(REASONING_EFFORTS),
     perModelTimeoutMs: z.number().int().min(5_000).max(30_000),
+    /** Cài đặt cũ (trước AI-06) chưa có trường này → mặc định 3s. */
+    hedgeDelayMs: z.number().int().min(0).max(30_000).default(DEFAULT_HEDGE_DELAY_MS),
   })
   .refine((value) => value.models.some((item) => item.enabled), { message: "Cần bật ít nhất 1 model" })
   .refine((value) => new Set(value.models.map((item) => item.model)).size === value.models.length, {
@@ -75,14 +80,16 @@ export function getEnvSettings(): AiSettings {
   const fallbacks = process.env.AI_FALLBACK_MODELS === undefined ? DEFAULT_FALLBACK_MODELS : parseList(process.env.AI_FALLBACK_MODELS);
   const limits = envLimits();
   const effort = process.env.AI_REASONING_EFFORT?.trim() as ReasoningEffort | undefined;
+  const hedgeEnv = process.env.AI_HEDGE_DELAY_MS ? Number(process.env.AI_HEDGE_DELAY_MS) : NaN;
   return {
     models: Array.from(new Set([primary, ...fallbacks]))
       .filter((model) => MODEL_NAME_PATTERN.test(model))
-      .slice(0, 8)
+      .slice(0, MAX_MODELS)
       .map((model) => ({ model, enabled: true, rpm: limits[model]?.rpm ?? null, rpd: limits[model]?.rpd ?? null })),
     // "minimal": đo 18/12/2026 nhanh hơn "low" ~2,5s, chất lượng tra cứu như nhau.
     reasoningEffort: effort && REASONING_EFFORTS.includes(effort) ? effort : "minimal",
     perModelTimeoutMs: 20_000,
+    hedgeDelayMs: Number.isFinite(hedgeEnv) && hedgeEnv >= 0 && hedgeEnv <= 30_000 ? hedgeEnv : DEFAULT_HEDGE_DELAY_MS,
     source: "env",
     updatedAt: null,
     updatedByName: null,

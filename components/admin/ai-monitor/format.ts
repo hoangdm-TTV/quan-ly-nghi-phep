@@ -24,6 +24,7 @@ export const ERROR_LABELS: Record<string, string> = {
   empty: "Model trả về rỗng",
   bad_response: "Phản hồi không đọc được",
   network: "Lỗi mạng",
+  cancelled: "Huỷ (model khác trả lời trước)",
   all_failed: "Mọi model đều lỗi",
   no_time: "Hết thời gian trước khi gọi model",
   not_configured: "Chưa cấu hình AI_API_KEY",
