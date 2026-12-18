@@ -1,7 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
-import { Bot, MessageCircle, Send, X, LoaderCircle, Sparkles, SquarePen } from "lucide-react";
+import { FormEvent, type ReactNode, useEffect, useState } from "react";
+import { Bot, MessageCircle, Send, X, LoaderCircle, Sparkles, SquarePen, ThumbsUp, ThumbsDown } from "lucide-react";
 import SimpleMarkdown from "./simple-markdown";
 import {
   type ChatMessage as Message,
@@ -59,12 +59,13 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: toApiMessages(nextMessages) }),
       });
-      const data = await response.json().catch(() => null) as { answer?: string; error?: string } | null;
+      const data = await response.json().catch(() => null) as { answer?: string; logId?: string | null; error?: string } | null;
       if (!response.ok || !data?.answer) {
         throw new Error(data?.error || (response.status >= 500 ? "Máy chủ trợ lý đang bận hoặc phản hồi quá lâu. Vui lòng thử lại." : "Không gửi được câu hỏi."));
       }
       const answer = data.answer;
-      setMessages((current) => [...current, { role: "assistant" as const, content: answer }].slice(-MAX_MESSAGES));
+      const logId = data.logId || undefined;
+      setMessages((current) => [...current, { role: "assistant" as const, content: answer, logId }].slice(-MAX_MESSAGES));
     } catch (err) {
       // Bỏ câu hỏi lỗi khỏi lịch sử (tránh 2 tin "user" liên tiếp) và trả lại ô nhập để gửi lại.
       setMessages(messages);
@@ -72,6 +73,25 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
       setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Chấm câu trả lời; bấm lại cùng nút để bỏ chấm. Lỗi mạng thì trả lại trạng thái cũ. */
+  async function rateAnswer(logId: string, value: 1 | -1) {
+    const previous = messages.find((message) => message.logId === logId)?.feedback;
+    const next = previous === value ? undefined : value;
+    const apply = (feedback: 1 | -1 | undefined) =>
+      setMessages((current) => current.map((message) => (message.logId === logId ? { ...message, feedback } : message)));
+    apply(next);
+    try {
+      const response = await fetch("/api/assistant/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ logId, value: next ?? 0 }),
+      });
+      if (!response.ok) throw new Error();
+    } catch {
+      apply(previous);
     }
   }
 
@@ -90,7 +110,7 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
           </header>
           <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4" aria-live="polite">
             {messages.length === 0 && <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm"><div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><Sparkles className="h-4 w-4 text-emerald-700" />Xin chào{`!`}</div><p className="text-sm leading-relaxed text-slate-600">Tôi có thể giải thích quy định, tra cứu đơn của bạn và thống kê nghỉ phép, ra ngoài, đi muộn, về sớm trong phạm vi bạn được xem.</p><div className="mt-4 space-y-2">{suggestions.map((item) => <button key={item} type="button" onClick={() => void sendMessage(item)} className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700 hover:border-emerald-300 hover:bg-emerald-50">{item}</button>)}</div></div>}
-            {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${message.role === "user" ? "ml-auto whitespace-pre-wrap rounded-br-md bg-[#005a3c] text-white" : "mr-auto rounded-bl-md border border-slate-200 bg-white text-slate-800 shadow-sm"}`}>{message.role === "assistant" ? <SimpleMarkdown text={message.content} /> : message.content}</div>)}
+            {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${message.role === "user" ? "ml-auto whitespace-pre-wrap rounded-br-md bg-[#005a3c] text-white" : "mr-auto rounded-bl-md border border-slate-200 bg-white text-slate-800 shadow-sm"}`}>{message.role === "assistant" ? <SimpleMarkdown text={message.content} /> : message.content}{message.role === "assistant" && message.logId && <div className="mt-2 flex items-center justify-end gap-1 border-t border-slate-100 pt-1.5"><span className="mr-1 text-[11px] text-slate-400">Trả lời đúng không?</span><FeedbackButton active={message.feedback === 1} label="Đúng, hữu ích" onClick={() => void rateAnswer(message.logId!, 1)}><ThumbsUp className="h-3.5 w-3.5" /></FeedbackButton><FeedbackButton active={message.feedback === -1} label="Sai hoặc chưa tốt" onClick={() => void rateAnswer(message.logId!, -1)}><ThumbsDown className="h-3.5 w-3.5" /></FeedbackButton></div>}</div>)}
             {busy && <div className="flex items-center gap-2 text-xs text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" />Đang suy nghĩ…</div>}
             {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>}
           </div>
@@ -100,5 +120,13 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
       )}
       <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Đóng trợ lý AI" : "Mở trợ lý AI"} aria-expanded={open} className="fixed bottom-20 right-4 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-[#005a3c] px-4 text-sm font-semibold text-white shadow-lg transition hover:bg-[#044e3f] sm:right-6 lg:bottom-6 lg:z-50 lg:h-14"><MessageCircle className="h-5 w-5" /><span>Trợ lý AI</span></button>
     </>
+  );
+}
+
+function FeedbackButton({ active, label, onClick, children }: { active: boolean; label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={active} className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${active ? "bg-emerald-100 text-emerald-800" : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"}`}>
+      {children}
+    </button>
   );
 }

@@ -1,0 +1,232 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowUp, FlaskConical, LoaderCircle, Plus, RotateCcw, Save, Settings2, Trash2 } from "lucide-react";
+import type { AiSettings, ReasoningEffort } from "@/lib/assistant/ai-settings";
+import { errorLabel, formatSeconds } from "./format";
+
+const EFFORT_OPTIONS: Array<{ value: ReasoningEffort; label: string }> = [
+  { value: "none", label: "Tắt — nhanh nhất" },
+  { value: "minimal", label: "Tối thiểu — khuyên dùng" },
+  { value: "low", label: "Thấp — chậm hơn ~2–3s" },
+  { value: "medium", label: "Vừa — chậm" },
+  { value: "high", label: "Cao — chậm nhất" },
+];
+const TIMEOUT_OPTIONS = [10_000, 15_000, 20_000, 30_000];
+const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/;
+const MAX_MODELS = 8;
+
+type TestState = { status: "running" } | { status: "ok"; ms: number; sample: string } | { status: "fail"; ms: number; text: string };
+type Row = { key: number; model: string; enabled: boolean; rpm: string; rpd: string; test?: TestState };
+
+let nextKey = 1;
+const toRows = (settings: AiSettings): Row[] =>
+  settings.models.map((item) => ({ key: nextKey++, model: item.model, enabled: item.enabled, rpm: item.rpm?.toString() ?? "", rpd: item.rpd?.toString() ?? "" }));
+
+const toLimit = (value: string) => (value.trim() === "" ? null : Number(value));
+
+export default function AiSettingsForm({ settings, defaultOpen = false }: { settings: AiSettings; defaultOpen?: boolean }) {
+  const router = useRouter();
+  const [rows, setRows] = useState<Row[]>(() => toRows(settings));
+  const [effort, setEffort] = useState<ReasoningEffort>(settings.reasoningEffort);
+  const [timeoutMs, setTimeoutMs] = useState(settings.perModelTimeoutMs);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+
+  /** Model đã có trong cài đặt đang chạy thì không bắt thử lại; model mới phải "Thử" thành công mới cho lưu. */
+  const savedModels = useMemo(() => new Set(settings.models.map((item) => item.model)), [settings]);
+
+  const update = (key: number, patch: Partial<Row>) => setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  const move = (index: number, delta: number) =>
+    setRows((current) => {
+      const next = [...current];
+      const [item] = next.splice(index, 1);
+      next.splice(index + delta, 0, item);
+      return next;
+    });
+
+  function validate(): string | null {
+    if (!rows.length) return "Cần ít nhất 1 model.";
+    if (!rows.some((row) => row.enabled)) return "Cần bật ít nhất 1 model.";
+    const names = rows.map((row) => row.model.trim());
+    const invalid = names.find((name) => !MODEL_NAME_PATTERN.test(name));
+    if (invalid !== undefined) return `Tên model không hợp lệ: "${invalid || "(trống)"}".`;
+    if (new Set(names).size !== names.length) return "Có tên model bị trùng.";
+    for (const row of rows) {
+      for (const value of [row.rpm, row.rpd]) {
+        if (value.trim() !== "" && (!/^\d+$/.test(value.trim()) || Number(value) < 1)) return `Hạn mức của ${row.model} phải là số nguyên dương hoặc để trống.`;
+      }
+      if (row.enabled && !savedModels.has(row.model.trim()) && row.test?.status !== "ok") {
+        return `Hãy bấm "Thử" model mới ${row.model.trim()} thành công trước khi lưu.`;
+      }
+    }
+    return null;
+  }
+
+  async function testModel(row: Row) {
+    const model = row.model.trim();
+    if (!MODEL_NAME_PATTERN.test(model)) {
+      update(row.key, { test: { status: "fail", ms: 0, text: "Tên model không hợp lệ" } });
+      return;
+    }
+    update(row.key, { test: { status: "running" } });
+    try {
+      const response = await fetch("/api/admin/ai-settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, reasoningEffort: effort }),
+      });
+      const data = await response.json().catch(() => null);
+      if (data?.ok) update(row.key, { test: { status: "ok", ms: data.ms, sample: data.sample } });
+      else {
+        const text = data?.reason ? `${errorLabel(data.reason)}${data.status ? ` (${data.status})` : ""}${data.detail ? ` — ${data.detail}` : ""}` : data?.error || "Không thử được";
+        update(row.key, { test: { status: "fail", ms: data?.ms ?? 0, text } });
+      }
+    } catch {
+      update(row.key, { test: { status: "fail", ms: 0, text: "Không kết nối được máy chủ" } });
+    }
+  }
+
+  async function save() {
+    const problem = validate();
+    if (problem) {
+      setMessage({ tone: "error", text: problem });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/ai-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          models: rows.map((row) => ({ model: row.model.trim(), enabled: row.enabled, rpm: toLimit(row.rpm), rpd: toLimit(row.rpd) })),
+          reasoningEffort: effort,
+          perModelTimeoutMs: timeoutMs,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Không lưu được.");
+      setMessage({ tone: "ok", text: "Đã lưu. Áp dụng cho câu hỏi tiếp theo (chậm nhất sau 15 giây)." });
+      router.refresh();
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Không lưu được." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reset() {
+    if (!window.confirm("Xoá cài đặt trên web và dùng lại cấu hình trong .env?")) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/ai-settings", { method: "DELETE" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.settings) throw new Error(data?.error || "Không khôi phục được.");
+      setRows(toRows(data.settings));
+      setEffort(data.settings.reasoningEffort);
+      setTimeoutMs(data.settings.perModelTimeoutMs);
+      setMessage({ tone: "ok", text: "Đã khôi phục cấu hình mặc định từ .env." });
+      router.refresh();
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Không khôi phục được." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const input = "h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
+  const iconButton = "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40";
+  let position = 0;
+
+  return (
+    <details id="cai-dat-ai" open={defaultOpen || undefined} className="group scroll-mt-20 rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><Settings2 className="h-5 w-5 text-emerald-700" />Cài đặt AI</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            {settings.source === "db"
+              ? `Đang dùng cài đặt trên web · cập nhật ${settings.updatedAt ?? ""}${settings.updatedByName ? ` bởi ${settings.updatedByName}` : ""}`
+              : "Đang dùng cấu hình mặc định trong .env"}
+            {" · "}Model chính: <b>{settings.models.find((item) => item.enabled)?.model}</b>
+          </p>
+        </div>
+        <span className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 group-open:hidden">Mở</span>
+        <span className="hidden shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 group-open:inline">Đóng</span>
+      </summary>
+
+      <div className="space-y-4 border-t border-slate-200 p-4 sm:p-5">
+        <p className="text-xs text-slate-500">
+          Thứ tự từ trên xuống = thứ tự gọi: model bật đầu tiên là model chính, model sau chỉ được gọi khi model trước lỗi. Hạn mức (lượt/phút, lượt/ngày) chỉ để theo dõi — lấy trong Google AI Studio &gt; Rate limits. API key vẫn đặt trong .env.
+        </p>
+
+        <ol className="space-y-2">
+          {rows.map((row, index) => {
+            if (row.enabled) position += 1;
+            const label = !row.enabled ? "Tắt" : position === 1 ? "Chính" : `Dự phòng ${position - 1}`;
+            return (
+              <li key={row.key} className={`rounded-xl border p-3 ${row.enabled ? "border-slate-200" : "border-dashed border-slate-300 bg-slate-50"}`}>
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-[auto_minmax(0,1fr)_7rem_7rem_auto] md:items-center">
+                  <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                    <input type="checkbox" checked={row.enabled} onChange={(event) => update(row.key, { enabled: event.target.checked })} className="h-4 w-4 accent-emerald-700" />
+                    <span className="w-20">{label}</span>
+                  </label>
+                  <input value={row.model} onChange={(event) => update(row.key, { model: event.target.value, test: undefined })} maxLength={80} placeholder="vd. gemini-3.5-flash-lite" aria-label="Tên model" className={input} />
+                  <div className="grid grid-cols-2 gap-2 md:contents">
+                    <input value={row.rpm} onChange={(event) => update(row.key, { rpm: event.target.value })} inputMode="numeric" placeholder="Lượt/phút" aria-label="Hạn mức lượt mỗi phút" className={input} />
+                    <input value={row.rpd} onChange={(event) => update(row.key, { rpd: event.target.value })} inputMode="numeric" placeholder="Lượt/ngày" aria-label="Hạn mức lượt mỗi ngày" className={input} />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => void testModel(row)} disabled={busy || row.test?.status === "running"} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">
+                      {row.test?.status === "running" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}Thử
+                    </button>
+                    <button type="button" onClick={() => move(index, -1)} disabled={busy || index === 0} aria-label="Lên trên" className={iconButton}><ArrowUp className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => move(index, 1)} disabled={busy || index === rows.length - 1} aria-label="Xuống dưới" className={iconButton}><ArrowDown className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))} disabled={busy || rows.length === 1} aria-label="Xoá model" className={`${iconButton} hover:text-rose-700`}><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+                {row.test && row.test.status !== "running" && (
+                  <p className={`mt-2 break-words text-xs ${row.test.status === "ok" ? "text-emerald-700" : "text-rose-700"}`}>
+                    {row.test.status === "ok" ? `✓ Chạy được · ${formatSeconds(row.test.ms)} · “${row.test.sample}”` : `✗ ${row.test.text}${row.test.ms ? ` · ${formatSeconds(row.test.ms)}` : ""}`}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        <button type="button" onClick={() => setRows((current) => [...current, { key: nextKey++, model: "", enabled: true, rpm: "", rpd: "" }])} disabled={busy || rows.length >= MAX_MODELS} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+          <Plus className="h-4 w-4" />Thêm model
+        </button>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-medium text-slate-700">
+            Mức suy nghĩ (reasoning)
+            <select value={effort} onChange={(event) => setEffort(event.target.value as ReasoningEffort)} className={`mt-1 ${input}`}>
+              {EFFORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-medium text-slate-700">
+            Thời gian chờ mỗi model trước khi chuyển model dự phòng
+            <select value={timeoutMs} onChange={(event) => setTimeoutMs(Number(event.target.value))} className={`mt-1 ${input}`}>
+              {TIMEOUT_OPTIONS.map((ms) => <option key={ms} value={ms}>{ms / 1000} giây</option>)}
+            </select>
+          </label>
+        </div>
+
+        {message && <p role={message.tone === "error" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-sm ${message.tone === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"}`}>{message.text}</p>}
+
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" onClick={() => void reset()} disabled={busy || settings.source === "env"} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            <RotateCcw className="h-4 w-4" />Khôi phục mặc định (.env)
+          </button>
+          <button type="button" onClick={() => void save()} disabled={busy} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#005a3c] px-4 text-sm font-semibold text-white hover:bg-[#044e3f] disabled:opacity-50">
+            {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Lưu cài đặt
+          </button>
+        </div>
+      </div>
+    </details>
+  );
+}

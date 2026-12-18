@@ -23,3 +23,5 @@
 - 2026-12-17 RV-02: Chi tiết đơn nghỉ, dòng "Quy trình duyệt" chỉ xếp ngang từ xl (trước từ sm, 640–1279 bị hẹp ~150–180px).
 - 2026-12-17 RV-02: Trang hồ sơ: tiêu đề "Hồ sơ tài khoản" (khớp menu); bỏ câu sai "chữ ký mẫu dùng khi ký duyệt" (người duyệt ghi signature null).
 - 2026-12-17 RV-02: Nút bật thông báo đẩy dùng icon BellPlus để khác chuông danh sách thông báo; chi tiết đơn nghỉ: giá trị dài căn phải (min-w-0 text-right).
+- 2026-12-18 AI-04: Thêm nhật ký + trang Giám sát trợ lý AI; đổi model chính sang gemini-3.5-flash-lite (nhanh ~15 lần), reasoning minimal, sửa prompt bỏ câu "chưa tìm thấy quy định"/chữ null.
+- 2026-12-18 AI-05: Cài đặt AI trên web (bảng ai_settings): đổi model chính/dự phòng, hạn mức, reasoning, timeout, nút Thử model; tách lib/assistant/gemini-client.ts, ai-settings.ts.

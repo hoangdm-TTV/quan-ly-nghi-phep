@@ -1,6 +1,12 @@
 /** Lưu lịch sử chat trợ lý AI trong sessionStorage (chỉ dùng ở trình duyệt). */
 
-export type ChatMessage = { role: "user" | "assistant"; content: string };
+export type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+  /** Id nhật ký (ai_chat_logs) của câu trả lời AI, dùng để đánh giá 👍/👎. */
+  logId?: string;
+  feedback?: 1 | -1;
+};
 
 /** Số tin nhắn tối đa giữ lại (khớp giới hạn của API). */
 export const MAX_CHAT_MESSAGES = 8;
@@ -61,12 +67,13 @@ export function clearAllChatHistory() {
 }
 
 /** Câu trả lời AI có thể dài hơn giới hạn API: cắt bớt khi gửi lại làm ngữ cảnh. */
-export function toApiMessages(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map((message) =>
-    message.content.length > MAX_API_MESSAGE_LENGTH
-      ? { ...message, content: `${truncateUtf16(message.content, MAX_API_MESSAGE_LENGTH - 1)}…` }
-      : message,
-  );
+export function toApiMessages(messages: ChatMessage[]): Array<Pick<ChatMessage, "role" | "content">> {
+  return messages.map(({ role, content }) => ({
+    role,
+    content: content.length > MAX_API_MESSAGE_LENGTH
+      ? `${truncateUtf16(content, MAX_API_MESSAGE_LENGTH - 1)}…`
+      : content,
+  }));
 }
 
 /** Cắt theo đơn vị UTF-16 nhưng không để lại nửa cặp surrogate (emoji) ở cuối. */

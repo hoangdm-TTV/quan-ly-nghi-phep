@@ -31,6 +31,7 @@ import {
   FolderOpen,
   UsersRound,
   ShieldCheck,
+  Bot,
   X,
 } from "lucide-react";
 import BrandLogo from "@/components/brand/brand-logo";
@@ -264,6 +265,14 @@ export default function AppSidebar({
       name: "Quản trị nhân sự",
       href: "/admin/hr",
       icon: UsersRound,
+      show: canManageHr(user),
+      exact: false,
+    },
+    {
+      kind: "leaf",
+      name: "Giám sát trợ lý AI",
+      href: "/admin/ai-monitor",
+      icon: Bot,
       show: canManageHr(user),
       exact: false,
     },
