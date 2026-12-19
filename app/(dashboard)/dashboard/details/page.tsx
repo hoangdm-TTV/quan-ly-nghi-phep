@@ -1,3 +1,5 @@
+import EmployeeRequestsLink from "@/components/requests/employee-requests-link";
+import { canViewRequestScope } from "@/lib/auth/roles";
 import Link from "next/link";
 import { requireAuth } from "@/lib/auth/permissions";
 import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
@@ -304,7 +306,7 @@ export default async function DashboardDetailsPage({
                   <tr key={row.id} className="hover:bg-slate-50">
                     {scope !== "mine" && (
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-slate-900">{row.employee_name}</p>
+                        <p className="font-semibold text-slate-900"><EmployeeRequestsLink kind="leave" employeeId={row.employee_id} name={row.employee_name} enabled={canViewRequestScope(user)} /></p>
                         <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>
                       </td>
                     )}
@@ -397,7 +399,7 @@ export default async function DashboardDetailsPage({
                 <tr key={row.id} className="hover:bg-slate-50">
                   {scope !== "mine" && (
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{row.employee_name}</p>
+                      <p className="font-semibold text-slate-900"><EmployeeRequestsLink kind="out-office" employeeId={row.employee_id} name={row.employee_name} enabled={canViewRequestScope(user)} /></p>
                       <p className="text-xs text-slate-500">{row.department_name || "Chưa phân bổ"}</p>
                     </td>
                   )}

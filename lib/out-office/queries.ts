@@ -234,6 +234,7 @@ export async function getOutOfficeApprovalHistory(
 export async function getPendingOutOfficeRequestsForApprover(
   approver: SafeUser,
   pagination?: { limit: number; offset: number },
+  employeeId?: string,
 ): Promise<OutOfficeDetail[]> {
   if (!canApproveOutOfficeRequests(approver)) return [];
   const params: any[] = [approver.id];
@@ -275,6 +276,7 @@ export async function getPendingOutOfficeRequestsForApprover(
     WHERE oo.employee_id != $1
     AND oo.status = 'PENDING'
     AND ${pendingScope}
+    ${employeeId ? `AND oo.employee_id = $${params.push(employeeId)}::uuid` : ""}
     ORDER BY
     oo.request_date ASC,
       oo.start_time ASC
@@ -341,10 +343,16 @@ export async function getPendingOutOfficeApprovalSummary(
 export async function getPendingOutOfficeDepartureConfirmations(
   user: SafeUser,
   pagination?: { limit: number; offset: number },
+  employeeId?: string,
 ): Promise<OutOfficeDetail[]> {
   if (!canConfirmOutOfficeDepartures(user)) return [];
   const params: unknown[] = [user.id];
-  if (pagination) params.push(Math.min(100, pagination.limit) + 1, Math.max(0, pagination.offset));
+  const employeeCondition = employeeId
+    ? `AND oo.employee_id = $${params.push(employeeId)}::uuid`
+    : "";
+  const limitClause = pagination
+    ? `LIMIT $${params.push(Math.min(100, pagination.limit) + 1)} OFFSET $${params.push(Math.max(0, pagination.offset))}`
+    : "";
   const result = await query<OutOfficeDetail>(
     `SELECT oo.id, oo.employee_id, u.full_name AS employee_name, u.email AS employee_email,
             COALESCE(NULLIF(BTRIM(u.position), ''), u.role) AS employee_role,
@@ -358,8 +366,9 @@ export async function getPendingOutOfficeDepartureConfirmations(
        LEFT JOIN users app ON app.id = oo.approver_id
       WHERE oo.status = 'APPROVED' AND oo.request_kind IN ('OUTING', 'EARLY_DEPARTURE')
         AND oo.actual_departure_at IS NULL AND oo.employee_id <> $1
+        ${employeeCondition}
       ORDER BY oo.request_date ASC, oo.start_time ASC
-      ${pagination ? "LIMIT $2 OFFSET $3" : ""}`,
+      ${limitClause}`,
     params,
   );
   return result.rows;
@@ -378,15 +387,16 @@ export async function getPendingOutOfficeDepartureConfirmationCount(user: SafeUs
 export async function getPendingOutOfficeReturnConfirmations(
   user: SafeUser,
   pagination?: { limit: number; offset: number },
+  employeeId?: string,
 ): Promise<OutOfficeDetail[]> {
   if (!canConfirmOutOfficeReturns(user)) return [];
   const params: unknown[] = [user.id];
-  if (pagination) {
-    params.push(
-      Math.min(100, pagination.limit) + 1,
-      Math.max(0, pagination.offset),
-    );
-  }
+  const employeeCondition = employeeId
+    ? `AND oo.employee_id = $${params.push(employeeId)}::uuid`
+    : "";
+  const limitClause = pagination
+    ? `LIMIT $${params.push(Math.min(100, pagination.limit) + 1)} OFFSET $${params.push(Math.max(0, pagination.offset))}`
+    : "";
   const sql = `
     SELECT
       oo.id,
@@ -420,8 +430,9 @@ export async function getPendingOutOfficeReturnConfirmations(
       AND oo.request_kind = 'OUTING'
       AND oo.actual_departure_at IS NOT NULL
       AND oo.employee_id <> $1
+      ${employeeCondition}
     ORDER BY oo.request_date ASC, oo.start_time ASC
-    ${pagination ? `LIMIT $2 OFFSET $3` : ""}
+    ${limitClause}
   `;
   const result = await query<OutOfficeDetail>(sql, params);
   return result.rows;

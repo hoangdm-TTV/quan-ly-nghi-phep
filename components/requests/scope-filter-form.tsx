@@ -8,6 +8,7 @@ import {
   PeriodViewField,
   type PeriodFieldRenderer,
 } from "@/components/shared/period-fields";
+import EmployeeCombobox from "@/components/shared/employee-combobox";
 
 const scopeFilterControlClassName =
   "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm";
@@ -200,23 +201,16 @@ export default function ScopeFilterForm({
           >
             Nhân viên
           </label>
-          <select
+          <EmployeeCombobox
             id={`${basePath}-employee`}
-            name="employeeId"
+            users={users}
             value={selectedEmployee}
-            onChange={(event) => {
-              setSelectedEmployee(event.target.value);
+            onChange={(next) => {
+              setSelectedEmployee(next);
               submitAfterChange();
             }}
             className={scopeFilterControlClassName}
-          >
-            <option value="">Tất cả nhân viên</option>
-            {users.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.full_name}
-              </option>
-            ))}
-          </select>
+          />
         </div>
 
         {selectedView === "range" && (

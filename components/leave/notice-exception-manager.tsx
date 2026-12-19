@@ -8,6 +8,7 @@ import {
 } from "@/lib/leave/actions";
 import DateInput from "@/components/shared/date-input";
 import { formatDateVN as formatDate } from "@/lib/date-time";
+import { normalizeNameSearch, rankByName } from "@/lib/search/name-search";
 
 type EmployeeOption = {
   id: string;
@@ -26,15 +27,6 @@ type ActiveGrant = {
   expires_at: Date;
 };
 
-function normalizeSearch(value: string) {
-  return value
-    .toLocaleLowerCase("vi")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .trim();
-}
-
 export default function NoticeExceptionManager({
   employees,
   grants,
@@ -49,12 +41,13 @@ export default function NoticeExceptionManager({
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [employeeError, setEmployeeError] = useState("");
-  const normalizedSearch = normalizeSearch(employeeSearch);
+  const normalizedSearch = normalizeNameSearch(employeeSearch);
   const matchingEmployees = normalizedSearch
-    ? employees.filter((employee) =>
-        normalizeSearch(
-          `${employee.full_name} ${employee.employee_code || ""}`,
-        ).includes(normalizedSearch),
+    ? rankByName(
+        employees,
+        employeeSearch,
+        (employee) => employee.full_name,
+        (employee) => employee.employee_code || "",
       )
     : [];
 
@@ -112,7 +105,7 @@ export default function NoticeExceptionManager({
                 className="mt-1 max-h-52 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm"
               >
                 {matchingEmployees.length > 0 ? (
-                  matchingEmployees.slice(0, 50).map((employee) => (
+                  matchingEmployees.map((employee) => (
                     <button
                       key={employee.id}
                       type="button"

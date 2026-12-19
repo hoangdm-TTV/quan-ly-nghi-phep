@@ -1,3 +1,5 @@
+import EmployeeRequestsLink from "@/components/requests/employee-requests-link";
+import { canViewRequestScope } from "@/lib/auth/roles";
 import { notFound, redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/validation/uuid";
@@ -316,9 +318,13 @@ export default async function OutOfficeDetailPage({
             <div className="bg-slate-50 p-4 rounded-lg space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Họ và tên:</span>
-                <span className="font-semibold text-slate-900">
-                  {request.employee_name}
-                </span>
+                <EmployeeRequestsLink
+                  kind="out-office"
+                  employeeId={request.employee_id}
+                  name={request.employee_name}
+                  enabled={canViewRequestScope(currentUser) && request.employee_id !== currentUser.id}
+                  className="font-semibold text-slate-900"
+                />
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Chức vụ:</span>

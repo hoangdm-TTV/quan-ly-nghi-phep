@@ -2,19 +2,11 @@
 
 import { useRef, useState } from "react";
 import DateInput from "@/components/shared/date-input";
+import EmployeeCombobox from "@/components/shared/employee-combobox";
 
 const controlClassName =
   "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm";
 const labelClassName = "mb-1.5 block text-xs font-bold text-slate-700";
-
-function normalizeSearch(value: string) {
-  return value
-    .toLocaleLowerCase("vi")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d")
-    .trim();
-}
 
 type Props = {
   /** Các tham số giữ nguyên khi lọc (type, status, scope, late...). */
@@ -47,24 +39,9 @@ export default function DetailsFilterForm({
   const [to, setTo] = useState(toDate);
   const [department, setDepartment] = useState(departmentId);
   const [employee, setEmployee] = useState(employeeId);
-  const [employeeSearch, setEmployeeSearch] = useState(
-    () => users.find((item) => item.id === employeeId)?.full_name ?? "",
-  );
-  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-
   const submitAfterChange = () => {
     window.setTimeout(() => formRef.current?.requestSubmit(), 0);
   };
-
-  const normalizedSearch = normalizeSearch(employeeSearch);
-  const matchingUsers =
-    suggestionsOpen && normalizedSearch
-      ? users
-          .filter((item) =>
-            normalizeSearch(item.full_name).includes(normalizedSearch),
-          )
-          .slice(0, 50)
-      : [];
 
   const clearHref = `/dashboard/details?${new URLSearchParams(hiddenParams).toString()}`;
   const hasFilters = Boolean(
@@ -124,7 +101,6 @@ export default function DetailsFilterForm({
               onChange={(event) => {
                 setDepartment(event.target.value);
                 setEmployee("");
-                setEmployeeSearch("");
                 submitAfterChange();
               }}
               className={controlClassName}
@@ -138,71 +114,20 @@ export default function DetailsFilterForm({
               ))}
             </select>
           </div>
-          <div className="relative min-w-0">
+          <div className="min-w-0">
             <label htmlFor="details-employee" className={labelClassName}>
               Nhân viên
             </label>
-            <input type="hidden" name="employeeId" value={employee} />
-            <input
+            <EmployeeCombobox
               id="details-employee"
-              type="search"
-              value={employeeSearch}
-              onChange={(event) => {
-                const value = event.target.value;
-                setEmployeeSearch(value);
-                setSuggestionsOpen(true);
-                // Xoá trắng ô thì quay về "Tất cả nhân viên".
-                if (!value.trim() && employee) {
-                  setEmployee("");
-                  submitAfterChange();
-                }
+              users={users}
+              value={employee}
+              onChange={(next) => {
+                setEmployee(next);
+                submitAfterChange();
               }}
-              onFocus={() => setSuggestionsOpen(true)}
-              onBlur={() => window.setTimeout(() => setSuggestionsOpen(false), 150)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.preventDefault();
-                if (event.key === "Escape") setSuggestionsOpen(false);
-              }}
-              autoComplete="off"
-              role="combobox"
-              aria-expanded={matchingUsers.length > 0}
-              aria-controls="details-employee-options"
-              aria-autocomplete="list"
-              placeholder="Gõ tên nhân viên..."
               className={controlClassName}
             />
-            {suggestionsOpen && normalizedSearch && !(employee && users.find((item) => item.id === employee)?.full_name === employeeSearch) && (
-              <div
-                id="details-employee-options"
-                role="listbox"
-                className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"
-              >
-                {matchingUsers.length > 0 ? (
-                  matchingUsers.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="option"
-                      aria-selected={item.id === employee}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        setEmployee(item.id);
-                        setEmployeeSearch(item.full_name);
-                        setSuggestionsOpen(false);
-                        submitAfterChange();
-                      }}
-                      className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm text-slate-800 last:border-0 hover:bg-emerald-50"
-                    >
-                      {item.full_name}
-                    </button>
-                  ))
-                ) : (
-                  <p className="px-3 py-2 text-sm text-slate-500">
-                    Không tìm thấy nhân viên phù hợp.
-                  </p>
-                )}
-              </div>
-            )}
           </div>
         </>
       )}

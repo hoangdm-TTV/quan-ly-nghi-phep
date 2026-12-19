@@ -1,3 +1,9 @@
+import { isUuid } from "@/lib/validation/uuid";
+import QueueEmployeeFilter from "@/components/requests/queue-employee-filter";
+import EmployeeRequestsLink, {
+  uniqueEmployees,
+} from "@/components/requests/employee-requests-link";
+import { canViewRequestScope } from "@/lib/auth/roles";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
   canApproveWorkflowRequests,
@@ -31,7 +37,7 @@ export const metadata = {
 export default async function ApprovalsLeavePage({
   searchParams,
 }: {
-  searchParams?: { page?: string };
+  searchParams?: { page?: string; employeeId?: string };
 }) {
   const user = await requireAuth();
 
@@ -44,12 +50,18 @@ export default async function ApprovalsLeavePage({
     1,
     Math.min(100000, Number(searchParams?.page) || 1),
   );
-  const [fetchedRequests, summary] = await Promise.all([
-    getPendingLeaveRequestsForApprover(user, {
-      limit: pageSize,
-      offset: (pageNumber - 1) * pageSize,
-    }),
+  const employeeId = isUuid(searchParams?.employeeId)
+    ? searchParams.employeeId
+    : undefined;
+  const canOpenEmployee = canViewRequestScope(user);
+  const [fetchedRequests, summary, queueAll] = await Promise.all([
+    getPendingLeaveRequestsForApprover(
+      user,
+      { limit: pageSize, offset: (pageNumber - 1) * pageSize },
+      employeeId,
+    ),
     getPendingLeaveApprovalSummary(user),
+    getPendingLeaveRequestsForApprover(user),
   ]);
   const hasNextPage = fetchedRequests.length > pageSize;
   const pendingRequests = fetchedRequests.slice(0, pageSize);
@@ -127,6 +139,14 @@ export default async function ApprovalsLeavePage({
         </div>
       )}
 
+      {queueAll.length > 0 && (
+        <QueueEmployeeFilter
+          action="/approvals/leave"
+          employeeId={employeeId}
+          users={uniqueEmployees(queueAll)}
+        />
+      )}
+
       {pendingRequests.length === 0 ? (
         <QueueEmptyState
           icon={CheckSquare}
@@ -151,7 +171,12 @@ export default async function ApprovalsLeavePage({
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-slate-900">
-                      {req.employee_name}
+                      <EmployeeRequestsLink
+                        kind="leave"
+                        employeeId={req.employee_id}
+                        name={req.employee_name}
+                        enabled={canOpenEmployee}
+                      />
                     </h3>
                     <p className="text-xs text-slate-500 font-medium">
                       {req.employee_role} •{" "}
@@ -266,7 +291,7 @@ export default async function ApprovalsLeavePage({
       <SimplePagination
         page={pageNumber}
         hasNext={hasNextPage}
-        hrefFor={(p) => `/approvals/leave?page=${p}`}
+        hrefFor={(p) => `/approvals/leave?${new URLSearchParams({ page: String(p), ...(employeeId ? { employeeId } : {}) }).toString()}`}
         summary={<>Trang {pageNumber} · {needsActionCount} đơn thuộc hàng đợi</>}
       />
     </div>

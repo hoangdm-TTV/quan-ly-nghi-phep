@@ -1,3 +1,4 @@
+import EmployeeRequestsLink from "@/components/requests/employee-requests-link";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
   getVisibleOutOfficeRequests,
@@ -326,7 +327,7 @@ export default async function OutOfficeListPage({
                 <div className="min-w-0 space-y-1">
                   {activeTab === "scope" && (
                     <div>
-                      <p className="font-bold text-slate-900">{r.employee_name}</p>
+                      <p className="font-bold text-slate-900"><EmployeeRequestsLink kind="out-office" employeeId={r.employee_id} name={r.employee_name} enabled /></p>
                       <p className="text-xs font-medium text-slate-500">
                         {r.department_name || "—"}
                       </p>
@@ -440,7 +441,12 @@ export default async function OutOfficeListPage({
                   >
                     {activeTab === "scope" && (
                       <td className="px-3 py-4 font-bold text-slate-900 whitespace-nowrap">
-                        {r.employee_name}
+                        <EmployeeRequestsLink
+                          kind="out-office"
+                          employeeId={r.employee_id}
+                          name={r.employee_name}
+                          enabled
+                        />
                       </td>
                     )}
                     {activeTab === "scope" && (

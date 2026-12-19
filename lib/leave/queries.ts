@@ -236,6 +236,7 @@ function getLeaveApprovalQueueWhere(approver: SafeUser): string | null {
 export async function getPendingLeaveRequestsForApprover(
   approver: SafeUser,
   pagination?: { limit: number; offset: number },
+  employeeId?: string,
 ): Promise<LeaveRequestDetail[]> {
   const whereClause = getLeaveApprovalQueueWhere(approver);
   if (!whereClause) return [];
@@ -278,6 +279,7 @@ export async function getPendingLeaveRequestsForApprover(
     LEFT JOIN users app ON lr.approver_id = app.id
     WHERE lr.employee_id != $1
       AND ${whereClause}
+      ${employeeId ? `AND lr.employee_id = $${params.push(employeeId)}::uuid` : ""}
     ORDER BY lr.created_at ASC
     ${pagination ? `LIMIT $${params.length + 1} OFFSET $${params.length + 2}` : ""}
   `;

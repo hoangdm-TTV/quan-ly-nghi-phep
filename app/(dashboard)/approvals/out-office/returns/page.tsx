@@ -1,3 +1,9 @@
+import { isUuid } from "@/lib/validation/uuid";
+import QueueEmployeeFilter from "@/components/requests/queue-employee-filter";
+import EmployeeRequestsLink, {
+  uniqueEmployees,
+} from "@/components/requests/employee-requests-link";
+import { canViewRequestScope } from "@/lib/auth/roles";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canConfirmOutOfficeReturns } from "@/lib/auth/roles";
 import {
@@ -20,7 +26,7 @@ export const metadata = {
 export default async function OutOfficeReturnConfirmationsPage({
   searchParams,
 }: {
-  searchParams?: { page?: string };
+  searchParams?: { page?: string; employeeId?: string };
 }) {
   const user = await requireAuth();
   if (!canConfirmOutOfficeReturns(user)) redirect("/");
@@ -30,12 +36,18 @@ export default async function OutOfficeReturnConfirmationsPage({
     1,
     Math.min(100000, Number(searchParams?.page) || 1),
   );
-  const [requests, total] = await Promise.all([
-    getPendingOutOfficeReturnConfirmations(user, {
-      limit: pageSize,
-      offset: (pageNumber - 1) * pageSize,
-    }),
+  const employeeId = isUuid(searchParams?.employeeId)
+    ? searchParams.employeeId
+    : undefined;
+  const canOpenEmployee = canViewRequestScope(user);
+  const [requests, total, queueAll] = await Promise.all([
+    getPendingOutOfficeReturnConfirmations(
+      user,
+      { limit: pageSize, offset: (pageNumber - 1) * pageSize },
+      employeeId,
+    ),
     getPendingOutOfficeReturnConfirmationCount(user),
+    getPendingOutOfficeReturnConfirmations(user),
   ]);
   const hasNextPage = requests.length > pageSize;
   const pendingRequests = requests.slice(0, pageSize);
@@ -47,6 +59,14 @@ export default async function OutOfficeReturnConfirmationsPage({
         description="Xác nhận khi nhân viên đã quay lại làm việc. Có thể thêm ghi chú tùy chọn."
         badge={<>{total} đơn chờ xác nhận</>}
       />
+
+      {queueAll.length > 0 && (
+        <QueueEmployeeFilter
+          action="/approvals/out-office/returns"
+          employeeId={employeeId}
+          users={uniqueEmployees(queueAll)}
+        />
+      )}
 
       {pendingRequests.length === 0 ? (
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
@@ -65,7 +85,12 @@ export default async function OutOfficeReturnConfirmationsPage({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-bold text-slate-900">
-                    {request.employee_name}
+                    <EmployeeRequestsLink
+                      kind="out-office"
+                      employeeId={request.employee_id}
+                      name={request.employee_name}
+                      enabled={canOpenEmployee}
+                    />
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">
                     {request.department_name || "Chưa phân bổ"}
@@ -128,7 +153,7 @@ export default async function OutOfficeReturnConfirmationsPage({
       <SimplePagination
         page={pageNumber}
         hasNext={hasNextPage}
-        hrefFor={(p) => `/approvals/out-office/returns?page=${p}`}
+        hrefFor={(p) => `/approvals/out-office/returns?${new URLSearchParams({ page: String(p), ...(employeeId ? { employeeId } : {}) }).toString()}`}
         summary={<>Trang {pageNumber} · {total} đơn chờ xác nhận</>}
       />
     </div>

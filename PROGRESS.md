@@ -9,7 +9,9 @@
 - AI-04/05 Giám sát + Cài đặt AI trên web (`/admin/ai-monitor`): log câu hỏi/lỗi/model/tốc độ/token, 👍/👎, form đổi model/thứ tự/hạn mức/reasoning/timeout + nút Thử (bảng `ai_settings`, migration 016): xong, tsc OK, ui-check OK, test API OK; chưa commit.
 - AI-08 Tăng tốc lần 2 (code xong, tsc OK, chưa commit): **stream** (`gemini-client` đọc SSE, `model-race` lấy model ra chữ đầu tiên trước, route trả NDJSON, widget hiện chữ dần) → chữ đầu ~1,1s; **FAQ trả thẳng** khi câu hỏi đầu trùng ≥80% câu H: của FAQ đúng role (bỏ qua câu hỏi số liệu cá nhân/FAQ nhắc "trợ lý"), log model `faq`; **lưu câu trả lời** `lib/assistant/answer-cache.ts` (khoá = tài liệu + dữ liệu + giờ VN, 1 giờ, 500 mục), log model `cache`. Chờ: thử widget trên web (stream hiện dần, 👍/👎 vẫn có, lỗi giữa chừng giữ phần đã hiện) rồi commit.
 
+
 ## Việc tiếp theo
+- NV-01: commit (ô tìm nhân viên + lọc tên trang duyệt + bấm tên ra đơn); ui-check khi có phiên đăng nhập.
 - OT-02: chạy `migrations/013_overtime_cap.sql` trên production (nếu chưa), kiểm tra danh sách 180'; ui-check 375/768/1440: trang chi tiết đơn ra ngoài, `/dashboard/details?type=out-office&actual=1&overtime=1`, form nhân sự; commit.
 - HOL-01: test thêm/sửa/thêm trùng ngày lễ trên production (sau deploy).
 - Restart production server (`bodySizeLimit: 6mb`, `.env` AI mới); test widget AI với 7 role.
