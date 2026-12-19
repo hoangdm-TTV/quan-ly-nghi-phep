@@ -10,7 +10,7 @@ import {
   canApproveWorkflowRequests,
   canSubmitPersonalRequests,
 } from "@/lib/auth/roles";
-import { hasRole } from "@/lib/auth/roles";
+import { canManageLeaveNoticeExceptions, hasRole } from "@/lib/auth/roles";
 import {
   getSafeUserById,
   hasActiveManagerForDepartment,
@@ -233,7 +233,7 @@ export async function grantLeaveNoticeExceptionAction(
   formData: FormData,
 ): Promise<LeaveNoticeExceptionActionState> {
   const director = await requireAuth();
-  if (!hasRole(director, "DIRECTOR")) {
+  if (!canManageLeaveNoticeExceptions(director)) {
     return { error: "Chỉ Giám đốc mới có quyền mở ngoại lệ báo trước." };
   }
 

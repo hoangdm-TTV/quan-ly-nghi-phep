@@ -76,6 +76,11 @@ export function canViewRequestScope(role: RoleSubject): boolean {
   );
 }
 
+/** Mở ngoại lệ báo trước: Giám đốc (giao diện chỉ ghi "Giám đốc"), Admin dùng được ngầm. */
+export function canManageLeaveNoticeExceptions(role: RoleSubject): boolean {
+  return hasRole(role, "DIRECTOR") || hasRole(role, "ADMIN");
+}
+
 /** ADMIN can manage holidays. */
 export function canManageHolidays(role: RoleSubject): boolean {
   return hasRole(role, "ADMIN");

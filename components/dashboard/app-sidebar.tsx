@@ -1,4 +1,5 @@
 "use client";
+import { canManageLeaveNoticeExceptions } from "@/lib/auth/roles";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -193,7 +194,7 @@ export default function AppSidebar({
           name: "Ngoại lệ báo trước",
           href: "/approvals/leave/exceptions",
           icon: ShieldCheck,
-          show: hasRole(user, "DIRECTOR"),
+          show: canManageLeaveNoticeExceptions(user),
         },
       ],
     },

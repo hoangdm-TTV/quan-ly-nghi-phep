@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/permissions";
-import { hasRole } from "@/lib/auth/roles";
+import { canManageLeaveNoticeExceptions } from "@/lib/auth/roles";
 import {
   getLeaveNoticeExceptionManagerData,
 } from "@/lib/leave/notice-exceptions";
@@ -12,7 +12,7 @@ export const metadata = {
 
 export default async function LeaveNoticeExceptionsPage() {
   const user = await requireAuth();
-  if (!hasRole(user, "DIRECTOR")) redirect("/");
+  if (!canManageLeaveNoticeExceptions(user)) redirect("/");
 
   const { employees, grants } = await getLeaveNoticeExceptionManagerData();
   return (

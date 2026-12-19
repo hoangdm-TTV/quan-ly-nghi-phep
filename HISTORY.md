@@ -29,3 +29,4 @@
 - 2026-12-18 AI-07: system-prompt tách riêng, trọng tâm, today_at_a_glance, 8/8 câu đúng; đã commit e0fa124.
 - 2026-12-19 NV-01: ô tìm nhân viên dùng chung (không dấu, khớp cả họ tên) cho /leave, /out-office, /dashboard/details; lọc theo tên ở 4 trang duyệt; bấm tên → tất cả đơn cùng loại của người đó. Người dùng chấp nhận test, chưa commit.
 - 2026-12-19 NV-01b: tìm tên xếp hạng (đúng dấu > khớp tên cuối > khớp họ), bỏ giới hạn 50 người; lib/search/name-search.ts dùng cho ô chọn nhân viên + mở ngoại lệ báo trước. Chưa commit.
+- 2026-12-19 NV-02: Admin dùng được Ngoại lệ báo trước (canManageLeaveNoticeExceptions: trang, menu, action); chữ hiển thị vẫn chỉ ghi Giám đốc. Chưa commit.
