@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FlaskConical, LoaderCircle, Plus, RotateCcw, Save, Settings2, Trash2 } from "lucide-react";
 import type { AiSettings, ReasoningEffort } from "@/lib/assistant/ai-settings";
+import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import { errorLabel, formatSeconds } from "./format";
 
 const EFFORT_OPTIONS: Array<{ value: ReasoningEffort; label: string }> = [
-  { value: "none", label: "Tắt — nhanh nhất" },
+  { value: "none", label: "Không gửi — để model tự quyết" },
   { value: "minimal", label: "Tối thiểu — khuyên dùng" },
   { value: "low", label: "Thấp — chậm hơn ~2–3s" },
   { value: "medium", label: "Vừa — chậm" },
@@ -16,13 +17,10 @@ const EFFORT_OPTIONS: Array<{ value: ReasoningEffort; label: string }> = [
 const TIMEOUT_OPTIONS = [10_000, 15_000, 20_000, 30_000];
 const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/;
 const MAX_MODELS = 10;
-const HEDGE_OPTIONS = [
-  { value: 0, label: "Tắt — chỉ chuyển khi model trước lỗi" },
-  { value: 2_000, label: "2 giây — nhanh nhất, tốn lượt hơn" },
-  { value: 3_000, label: "3 giây — khuyên dùng" },
-  { value: 5_000, label: "5 giây" },
-  { value: 8_000, label: "8 giây — tiết kiệm lượt" },
-];
+const ROUND_OPTIONS = [3, 4, 5, 6, 8, 10];
+const ROLE_ORDER = ["STAFF", "TEAM_LEAD", "MANAGER", "ACCOUNTANT", "DIRECTOR", "SECURITY", "ADMIN"] as const;
+type RoleKey = (typeof ROLE_ORDER)[number];
+export type SourceOption = { key: string; label: string };
 
 type TestState = { status: "running" } | { status: "ok"; ms: number; sample: string } | { status: "fail"; ms: number; text: string };
 type Row = { key: number; model: string; enabled: boolean; rpm: string; rpd: string; test?: TestState };
@@ -33,12 +31,19 @@ const toRows = (settings: AiSettings): Row[] =>
 
 const toLimit = (value: string) => (value.trim() === "" ? null : Number(value));
 
-export default function AiSettingsForm({ settings, defaultOpen = false }: { settings: AiSettings; defaultOpen?: boolean }) {
+const toLimitInputs = (settings: AiSettings) =>
+  Object.fromEntries(ROLE_ORDER.map((role) => [role, settings.dailyLimits[role]?.toString() ?? ""])) as Record<RoleKey, string>;
+
+export default function AiSettingsForm({ settings, sources, defaultOpen = false }: { settings: AiSettings; sources: SourceOption[]; defaultOpen?: boolean }) {
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>(() => toRows(settings));
   const [effort, setEffort] = useState<ReasoningEffort>(settings.reasoningEffort);
   const [timeoutMs, setTimeoutMs] = useState(settings.perModelTimeoutMs);
-  const [hedgeMs, setHedgeMs] = useState(settings.hedgeDelayMs);
+  const [enabled, setEnabled] = useState(settings.enabled);
+  const [maxRounds, setMaxRounds] = useState(settings.maxRounds);
+  const [dailyLimits, setDailyLimits] = useState(() => toLimitInputs(settings));
+  const [disabledSources, setDisabledSources] = useState<string[]>(settings.disabledSources);
+  const [extraInstructions, setExtraInstructions] = useState(settings.extraInstructions);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
@@ -68,6 +73,10 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
       if (row.enabled && !savedModels.has(row.model.trim()) && row.test?.status !== "ok") {
         return `Hãy bấm "Thử" model mới ${row.model.trim()} thành công trước khi lưu.`;
       }
+    }
+    for (const role of ROLE_ORDER) {
+      const value = dailyLimits[role].trim();
+      if (value !== "" && !/^\d+$/.test(value)) return `Số câu/ngày của ${ROLE_LABELS[role]} phải là số nguyên không âm hoặc để trống.`;
     }
     return null;
   }
@@ -112,7 +121,11 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
           models: rows.map((row) => ({ model: row.model.trim(), enabled: row.enabled, rpm: toLimit(row.rpm), rpd: toLimit(row.rpd) })),
           reasoningEffort: effort,
           perModelTimeoutMs: timeoutMs,
-          hedgeDelayMs: hedgeMs,
+          enabled,
+          maxRounds,
+          dailyLimits: Object.fromEntries(ROLE_ORDER.filter((role) => dailyLimits[role].trim() !== "").map((role) => [role, Number(dailyLimits[role])])),
+          disabledSources,
+          extraInstructions,
         }),
       });
       const data = await response.json().catch(() => null);
@@ -137,7 +150,11 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
       setRows(toRows(data.settings));
       setEffort(data.settings.reasoningEffort);
       setTimeoutMs(data.settings.perModelTimeoutMs);
-      setHedgeMs(data.settings.hedgeDelayMs);
+      setEnabled(data.settings.enabled);
+      setMaxRounds(data.settings.maxRounds);
+      setDailyLimits(toLimitInputs(data.settings));
+      setDisabledSources(data.settings.disabledSources);
+      setExtraInstructions(data.settings.extraInstructions);
       setMessage({ tone: "ok", text: "Đã khôi phục cấu hình mặc định từ .env." });
       router.refresh();
     } catch (error) {
@@ -169,7 +186,7 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
 
       <div className="space-y-4 border-t border-slate-200 p-4 sm:p-5">
         <p className="text-xs text-slate-500">
-          Thứ tự từ trên xuống = thứ tự gọi: model bật đầu tiên là model chính, model sau chỉ được gọi khi model trước lỗi. Hạn mức (lượt/phút, lượt/ngày) chỉ để theo dõi — lấy trong Google AI Studio &gt; Rate limits. API key vẫn đặt trong .env.
+          Thứ tự từ trên xuống = thứ tự gọi: model bật đầu tiên là model chính, model sau chỉ được gọi khi model trước lỗi (429/404/quá tải/quá giờ); model bị treo được bỏ qua 10 phút. Hạn mức (lượt/phút, lượt/ngày) chỉ để theo dõi — lấy trong Google AI Studio &gt; Rate limits. API key vẫn đặt trong .env.
         </p>
 
         <ol className="space-y-2">
@@ -224,13 +241,49 @@ export default function AiSettingsForm({ settings, defaultOpen = false }: { sett
               {TIMEOUT_OPTIONS.map((ms) => <option key={ms} value={ms}>{ms / 1000} giây</option>)}
             </select>
           </label>
-          <label className="text-xs font-medium text-slate-700 sm:col-span-2">
-            Chưa có trả lời sau bao lâu thì gọi thêm model dự phòng song song (lấy câu trả lời đến trước)
-            <select value={hedgeMs} onChange={(event) => setHedgeMs(Number(event.target.value))} className={`mt-1 ${input}`}>
-              {HEDGE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          <label className="text-xs font-medium text-slate-700">
+            Số vòng tra dữ liệu tối đa mỗi câu hỏi
+            <select value={maxRounds} onChange={(event) => setMaxRounds(Number(event.target.value))} className={`mt-1 ${input}`}>
+              {ROUND_OPTIONS.map((value) => <option key={value} value={value}>{value} vòng{value === 6 ? " — khuyên dùng" : ""}</option>)}
             </select>
           </label>
+          <label className="flex items-center gap-2 self-end rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700">
+            <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} className="h-4 w-4 accent-emerald-700" />
+            Bật trợ lý AI cho người dùng
+          </label>
         </div>
+
+        <fieldset className="rounded-xl border border-slate-200 p-3">
+          <legend className="px-1 text-xs font-semibold text-slate-700">Số câu hỏi tối đa mỗi ngày theo vai trò</legend>
+          <p className="mb-2 text-xs text-slate-500">Để trống = không giới hạn. Người có nhiều vai trò dùng mức cao nhất. Câu trả lời ngay từ FAQ không tính lượt.</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ROLE_ORDER.map((role) => (
+              <label key={role} className="text-xs text-slate-600">
+                {ROLE_LABELS[role]}
+                <input value={dailyLimits[role]} onChange={(event) => setDailyLimits((current) => ({ ...current, [role]: event.target.value }))} inputMode="numeric" placeholder="Không giới hạn" className={`mt-1 ${input}`} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="rounded-xl border border-slate-200 p-3">
+          <legend className="px-1 text-xs font-semibold text-slate-700">Nguồn dữ liệu trợ lý được tra</legend>
+          <p className="mb-2 text-xs text-slate-500">Bỏ chọn để tắt một nguồn cho mọi người. Mỗi nguồn vẫn chỉ trả dữ liệu trong phạm vi quyền của người hỏi.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {sources.map((source) => (
+              <label key={source.key} className="flex items-center gap-2 text-sm text-slate-700">
+                <input type="checkbox" checked={!disabledSources.includes(source.key)} onChange={(event) => setDisabledSources((current) => (event.target.checked ? current.filter((key) => key !== source.key) : [...current, source.key]))} className="h-4 w-4 accent-emerald-700" />
+                {source.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="block text-xs font-medium text-slate-700">
+          Lời dặn thêm cho trợ lý (không bắt buộc)
+          <textarea value={extraInstructions} onChange={(event) => setExtraInstructions(event.target.value)} maxLength={2000} rows={3} placeholder="vd. Khi nhắc tới phép năm, luôn nhắc nhân viên nộp đơn trước 3 ngày." className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" />
+          <span className="mt-1 block text-right text-[11px] text-slate-400">{extraInstructions.length}/2000</span>
+        </label>
 
         {message && <p role={message.tone === "error" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-sm ${message.tone === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"}`}>{message.text}</p>}
 

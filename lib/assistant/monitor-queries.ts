@@ -1,5 +1,6 @@
 import { query } from "@/lib/db/pool";
 import { enabledModels, getAiSettings } from "@/lib/assistant/ai-settings";
+import type { ToolCallLog } from "@/lib/assistant/tools";
 
 export type ModelLimit = { rpm: number | null; rpd: number | null };
 
@@ -84,7 +85,10 @@ export type LogRow = {
   error_code: string | null;
   error_message: string | null;
   model: string | null;
-  attempts: Array<{ model: string; ok: boolean; reason?: string; status?: number; ms: number; detail?: string; thinkingTokens?: number }>;
+  attempts: Array<{ model: string; ok: boolean; reason?: string; status?: number; ms: number; detail?: string; thinkingTokens?: number; round?: number }>;
+  /** Các lần tra dữ liệu (cột thêm ở migration 017; chưa chạy → mảng rỗng). */
+  tool_calls: ToolCallLog[];
+  rounds: number | null;
   prepare_ms: number | null;
   ai_ms: number | null;
   total_ms: number | null;
@@ -104,7 +108,7 @@ export async function getMonitorSummary(period: MonitorPeriod): Promise<MonitorS
     `SELECT COUNT(*)::int AS total,
             COUNT(*) FILTER (WHERE status = 'ok')::int AS ok,
             COUNT(*) FILTER (WHERE status = 'error')::int AS errors,
-            COUNT(*) FILTER (WHERE status = 'ok' AND jsonb_array_length(attempts) > 1)::int AS fallback,
+            COUNT(*) FILTER (WHERE status = 'ok' AND EXISTS (SELECT 1 FROM jsonb_array_elements(attempts) x WHERE NOT (x->>'ok')::boolean))::int AS fallback,
             AVG(total_ms) FILTER (WHERE status = 'ok') AS avg_total_ms,
             percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE status = 'ok') AS p95_total_ms,
             AVG(ai_ms) FILTER (WHERE status = 'ok') AS avg_ai_ms,
@@ -239,7 +243,7 @@ const FILTER_SQL: Record<LogFilter, string> = {
   error: "l.status = 'error'",
   down: "l.feedback = -1",
   up: "l.feedback = 1",
-  fallback: "l.status = 'ok' AND jsonb_array_length(l.attempts) > 1",
+  fallback: "l.status = 'ok' AND EXISTS (SELECT 1 FROM jsonb_array_elements(l.attempts) x WHERE NOT (x->>'ok')::boolean)",
 };
 
 export async function getLogs(params: {
@@ -269,7 +273,9 @@ export async function getLogs(params: {
     `SELECT l.id,
             TO_CHAR(l.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI:SS DD/MM/YYYY') AS created_at,
             u.full_name, l.user_roles, l.question, l.answer, l.status, l.error_code, l.error_message,
-            l.model, l.attempts, l.prepare_ms, l.ai_ms, l.total_ms, l.prompt_tokens, l.completion_tokens, l.feedback
+            l.model, l.attempts, l.prepare_ms, l.ai_ms, l.total_ms, l.prompt_tokens, l.completion_tokens, l.feedback,
+            COALESCE(to_jsonb(l)->'tool_calls', '[]'::jsonb) AS tool_calls,
+            (to_jsonb(l)->>'rounds')::int AS rounds
        FROM ai_chat_logs l
        LEFT JOIN users u ON u.id = l.user_id
       WHERE ${where}

@@ -19,6 +19,7 @@ import { ErrorList, ModelTable, QuotaPanel, SummaryCards, TopQuestionList } from
 import LogList from "@/components/admin/ai-monitor/log-list";
 import AiSettingsForm from "@/components/admin/ai-monitor/ai-settings-form";
 import { getAiSettings } from "@/lib/assistant/ai-settings";
+import { SOURCES } from "@/lib/assistant/catalog";
 
 export const metadata = { title: "Giám sát trợ lý AI" };
 export const dynamic = "force-dynamic";
@@ -79,7 +80,7 @@ export default async function AiMonitorPage({ searchParams }: { searchParams?: S
         </div>
       </header>
 
-      <AiSettingsForm settings={settings} defaultOpen={searchParams?.settings === "open"} />
+      <AiSettingsForm settings={settings} sources={SOURCES.map(({ key, label }) => ({ key, label }))} defaultOpen={searchParams?.settings === "open"} />
 
       {!data ? (
         <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">

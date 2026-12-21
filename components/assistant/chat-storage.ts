@@ -8,10 +8,12 @@ export type ChatMessage = {
   feedback?: 1 | -1;
   /** Câu trả lời đang hiện dần (chưa nhận xong). */
   streaming?: boolean;
+  /** Các nguồn trợ lý đã tra để trả lời ("Đã tra: Đơn nghỉ phép…"). */
+  sources?: string[];
 };
 
-/** Số tin nhắn tối đa giữ lại (khớp giới hạn của API). */
-export const MAX_CHAT_MESSAGES = 8;
+/** Số tin nhắn tối đa giữ lại (máy chủ chỉ gửi AI 16 tin gần nhất). */
+export const MAX_CHAT_MESSAGES = 16;
 
 /** Độ dài tối đa mỗi tin gửi lên API (khớp schema ở app/api/assistant/chat/route.ts). */
 const MAX_API_MESSAGE_LENGTH = 2000;

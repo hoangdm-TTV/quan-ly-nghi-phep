@@ -7,14 +7,14 @@ const PERSONAL = [
   "Tôi còn bao nhiêu ngày phép năm nay?",
   "Đơn của tôi đang ở trạng thái nào?",
   "Tháng này tôi đi muộn, về sớm, ra ngoài mấy lần?",
-  "Cách tính ngày nghỉ phép ra sao?",
+  "Tháng trước tôi nghỉ những ngày nào?",
 ];
 
 const COMPANY = [
   "Hôm nay ai nghỉ, ai đi muộn, ai ra ngoài?",
   "Tự thống kê tuần này",
   "Có bao nhiêu đơn đang chờ duyệt?",
-  "Tháng này ai đi muộn nhiều nhất?",
+  "Tháng trước phòng nào nghỉ nhiều ngày nhất?",
 ];
 
 const TEAM = [
@@ -32,8 +32,8 @@ const ACCOUNTANT = [
 ];
 
 /**
- * Câu hỏi gợi ý cho trợ lý theo vai trò. Khớp phạm vi số liệu với `hasAggregateScope`
- * (lib/assistant/scope-stats.ts): người chỉ xem cá nhân thì chỉ gợi ý câu cá nhân.
+ * Câu hỏi gợi ý cho trợ lý theo vai trò. Khớp phạm vi số liệu với `hasWiderScope`
+ * (lib/assistant/catalog.ts): người chỉ xem cá nhân thì chỉ gợi ý câu cá nhân.
  */
 export function getAssistantSuggestions(user: SuggestionUser): string[] {
   if (hasRole(user, "ADMIN") || hasRole(user, "DIRECTOR")) return COMPANY;

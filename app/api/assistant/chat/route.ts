@@ -1,56 +1,51 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/permissions";
-import { query } from "@/lib/db/pool";
-import { findDirectFaqAnswer, searchInternalKnowledgeBase } from "@/lib/assistant/knowledge-base";
-import { answerCacheKey, getCachedAnswer, setCachedAnswer } from "@/lib/assistant/answer-cache";
+import { findDirectFaqAnswer } from "@/lib/assistant/knowledge-base";
 import {
-  getAssistantScopeStats,
-  getPersonalOutOfficeList,
-  getPersonalOvertimeStats,
-  hasAggregateScope,
-  OVERTIME_RULE_NOTE,
-} from "@/lib/assistant/scope-stats";
-import {
+  countQuestionsToday,
   insertChatLog,
   orderModelsByHealth,
+  takeRateLimit,
   type ModelAttempt,
 } from "@/lib/assistant/chat-log";
-import { enabledModels, getAiSettings } from "@/lib/assistant/ai-settings";
-import { resolveBaseUrl, type FailureReason, type ModelFailure } from "@/lib/assistant/gemini-client";
-import { raceModels } from "@/lib/assistant/model-race";
+import { dailyLimitFor, enabledModels, getAiSettings } from "@/lib/assistant/ai-settings";
+import type { FailureReason, ModelFailure } from "@/lib/assistant/gemini-client";
+import { runAgent, type Content } from "@/lib/assistant/gemini-agent";
+import { SOURCE_LABEL, sourcesFor } from "@/lib/assistant/catalog";
+import { runTool, toolDeclaration, type ToolArgs, type ToolCallLog } from "@/lib/assistant/tools";
 import { buildSystemPrompt } from "@/lib/assistant/system-prompt";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** Lịch sử chat do trình duyệt giữ; máy chủ chỉ gửi AI 16 tin gần nhất. */
+const MAX_HISTORY = 16;
+
 const requestSchema = z.object({
   messages: z.array(z.object({
     role: z.enum(["user", "assistant"]),
     content: z.string().trim().min(1).max(2000),
-  })).min(1).max(8),
+  })).min(1).max(40),
 });
 
-const statusLabels: Record<string, string> = {
-  PENDING: "Chờ duyệt",
-  APPROVED_BY_LEAD: "Chờ Giám đốc duyệt",
-  WAITING_FOR_DOC: "Chờ nộp giấy đã ký",
-  COMPLETED: "Đã hoàn tất",
-  REJECTED: "Đã từ chối",
-  CANCELLED: "Đã hủy",
-};
-
-/** Tổng thời gian tối đa cho cả chuỗi model (giữ dưới giới hạn chờ của trình duyệt/proxy). */
-const TOTAL_BUDGET_MS = 55_000;
-
-type FailureSummary = { code: string; message: string; status: number };
+/** Tổng thời gian tối đa cho cả vòng gọi hàm (giữa các vòng có sự kiện "tool" nên kết nối không bị coi là treo). */
+const TOTAL_BUDGET_MS = 75_000;
 
 /**
- * Câu trả lời gửi về dạng NDJSON (mỗi dòng 1 sự kiện) để chữ hiện dần:
- * {"type":"delta","text":"..."} … rồi {"type":"done","logId":"..."} hoặc {"type":"error","error":"..."}.
- * Lỗi xảy ra trước khi bắt đầu stream (đăng nhập, dữ liệu sai, thiếu cấu hình) vẫn trả JSON {error} như cũ.
+ * Câu trả lời gửi về dạng NDJSON (mỗi dòng 1 sự kiện):
+ *   {"type":"tool","labels":["Đơn nghỉ phép"]}  — đang tra dữ liệu
+ *   {"type":"delta","text":"..."}                — chữ trả lời hiện dần
+ *   {"type":"reset"}                             — xoá phần chữ đã hiện (model lỗi giữa chừng, đổi model)
+ *   {"type":"done","logId":"...","sources":[...]} hoặc {"type":"error","error":"..."}
+ * Lỗi trước khi bắt đầu stream (đăng nhập, dữ liệu sai, thiếu cấu hình, hết lượt) trả JSON {error}.
  */
-type StreamEvent = { type: "delta"; text: string } | { type: "done"; logId: string | null } | { type: "error"; error: string };
+type StreamEvent =
+  | { type: "delta"; text: string }
+  | { type: "reset" }
+  | { type: "tool"; labels: string[] }
+  | { type: "done"; logId: string | null; sources: string[] }
+  | { type: "error"; error: string };
 const encoder = new TextEncoder();
 
 function streamResponse(run: (send: (event: StreamEvent) => void) => Promise<void>) {
@@ -79,6 +74,17 @@ function streamResponse(run: (send: (event: StreamEvent) => void) => Promise<voi
   });
 }
 
+/** Khoá so sánh tham số gọi công cụ, không phụ thuộc thứ tự trường. */
+function stableKey(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableKey).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${key}:${stableKey((value as Record<string, unknown>)[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+type FailureSummary = { code: string; message: string; status: number };
+
 function describeFailure(failures: ModelFailure[]): FailureSummary {
   const reasons = new Set(failures.map((failure) => failure.reason));
   const all = (reason: FailureReason) => failures.length > 0 && failures.every((failure) => failure.reason === reason);
@@ -92,12 +98,12 @@ function describeFailure(failures: ModelFailure[]): FailureSummary {
     return { code: "timeout", status: 504, message: "Gemini phản hồi quá lâu. Thử lại sau ít phút hoặc rút gọn câu hỏi." };
   }
   if (all("not_found")) {
-    return { code: "not_found", status: 502, message: "Không tìm thấy model AI đã cấu hình. Báo quản trị viên kiểm tra AI_MODEL/AI_FALLBACK_MODELS." };
+    return { code: "not_found", status: 502, message: "Không tìm thấy model AI đã cấu hình. Báo quản trị viên kiểm tra danh sách model." };
   }
   if (all("empty")) {
-    return { code: "empty", status: 502, message: "Gemini chưa tạo được nội dung trả lời. Hãy gửi lại câu hỏi ngắn gọn hơn." };
+    return { code: "empty", status: 502, message: "Trợ lý chưa tạo được câu trả lời. Hãy gửi lại câu hỏi ngắn gọn hơn." };
   }
-  return { code: failures.length ? "all_failed" : "no_time", status: 503, message: `Các model AI đều đang quá tải (đã thử ${failures.length} model). Vui lòng thử lại sau ít phút.` };
+  return { code: failures.length ? "all_failed" : "no_time", status: 503, message: `Các model AI đều đang quá tải (đã thử ${failures.length} lượt). Vui lòng thử lại sau ít phút.` };
 }
 
 export async function POST(request: Request) {
@@ -110,14 +116,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Tin nhắn không hợp lệ (tối đa 2.000 ký tự)." }, { status: 400 });
   }
 
-  const userMessages = parsed.data.messages.filter((message) => message.role === "user");
-  const latestQuestion = userMessages[userMessages.length - 1]?.content || "";
+  const history = parsed.data.messages.slice(-MAX_HISTORY);
+  // Gemini cần lượt đầu là của người dùng.
+  while (history.length && history[0].role !== "user") history.shift();
+  const latestQuestion = history.filter((message) => message.role === "user").pop()?.content || "";
+  if (!latestQuestion || history[history.length - 1].role !== "user") {
+    return NextResponse.json({ error: "Tin nhắn cuối phải là câu hỏi." }, { status: 400 });
+  }
+
   const attempts: ModelAttempt[] = [];
   let prepareMs: number | null = null;
   let aiMs: number | null = null;
 
   /** Ghi nhật ký lỗi rồi trả lỗi cho người dùng. */
-  async function fail(code: string, message: string, status: number) {
+  async function fail(code: string, message: string, status: number, extra: { toolCalls?: ToolCallLog[]; rounds?: number } = {}) {
     await insertChatLog({
       userId: user!.id,
       userRoles: user!.roles,
@@ -129,181 +141,134 @@ export async function POST(request: Request) {
       prepareMs,
       aiMs,
       totalMs: Date.now() - startedAt,
+      ...extra,
     });
     return NextResponse.json({ error: message }, { status });
   }
 
-  /** Trả 1 câu trả lời có sẵn (FAQ/đã lưu) qua cùng định dạng stream để giao diện xử lý một kiểu. */
-  async function respondInstant(answer: string, model: string) {
-    const logId = await insertChatLog({
-      userId: user!.id,
-      userRoles: user!.roles,
-      question: latestQuestion,
-      answer,
-      status: "ok",
-      model,
-      attempts: [{ model, ok: true, ms: 0 }],
-      prepareMs: Date.now() - startedAt,
-      aiMs: 0,
-      totalMs: Date.now() - startedAt,
-    });
-    return streamResponse(async (send) => {
-      send({ type: "delta", text: answer });
-      send({ type: "done", logId });
-    });
-  }
-
+  // 1. Kiểm tra trước: có khoá AI? đang bật? còn lượt?
   const apiKey = process.env.AI_API_KEY;
   if (!apiKey) {
-    return fail("not_configured", "Trợ lý chưa được cấu hình. Hãy thiết lập AI_API_KEY, AI_MODEL và AI_BASE_URL trên máy chủ.", 503);
+    return fail("not_configured", "Trợ lý chưa được cấu hình. Hãy thiết lập AI_API_KEY trên máy chủ.", 503);
+  }
+  const settings = await getAiSettings();
+  if (!settings.enabled) {
+    return NextResponse.json({ error: "Trợ lý AI đang tạm tắt. Vui lòng quay lại sau." }, { status: 503 });
+  }
+  if (!takeRateLimit(user.id)) {
+    return NextResponse.json({ error: "Bạn hỏi hơi nhanh. Chờ khoảng 1 phút rồi hỏi tiếp nhé." }, { status: 429 });
   }
 
-  // Câu hỏi đầu tiên trùng gần như nguyên văn FAQ của vai trò → trả ngay, không cần tải dữ liệu hay gọi AI.
-  if (parsed.data.messages.length === 1) {
+  // Câu hỏi đầu tiên trùng gần như nguyên văn FAQ của vai trò → trả ngay, không gọi AI, không tính lượt.
+  if (history.length === 1) {
     const faq = await findDirectFaqAnswer(latestQuestion, user.roles).catch(() => null);
-    if (faq) return respondInstant(faq.answer, "faq");
+    if (faq) {
+      const logId = await insertChatLog({
+        userId: user.id,
+        userRoles: user.roles,
+        question: latestQuestion,
+        answer: faq.answer,
+        status: "ok",
+        model: "faq",
+        attempts: [{ model: "faq", ok: true, ms: 0 }],
+        prepareMs: Date.now() - startedAt,
+        aiMs: 0,
+        totalMs: Date.now() - startedAt,
+      });
+      return streamResponse(async (send) => {
+        send({ type: "delta", text: faq.answer });
+        send({ type: "done", logId, sources: ["Câu hỏi thường gặp"] });
+      });
+    }
   }
 
-  let stage = "load_user_data";
-  try {
-    const year = new Date().getFullYear();
-    const [entitlementResult, requestsResult, usageResult, scopeStats, personalOvertime, personalOutOffice] = await Promise.all([
-      query<{ entitled_days: string }>(
-        `SELECT entitled_days::text FROM leave_entitlements WHERE user_id = $1 AND leave_year = $2 LIMIT 1`,
-        [user.id, year],
-      ),
-      query<{ start_date: string; end_date: string; duration_days: string; status: string }>(
-        `SELECT TO_CHAR(start_date, 'DD/MM/YYYY') AS start_date,
-                TO_CHAR(end_date, 'DD/MM/YYYY') AS end_date,
-                duration_days::text, status
-           FROM leave_requests
-          WHERE employee_id = $1
-            AND start_date >= make_date($2, 1, 1)
-            AND end_date < make_date($2 + 1, 1, 1)
-          ORDER BY created_at DESC
-          LIMIT 10`,
-        [user.id, year],
-      ),
-      query<{ used_or_reserved_days: string }>(
-        `SELECT COALESCE(SUM(duration_days) FILTER (
-                  WHERE status IN ('PENDING', 'APPROVED_BY_LEAD', 'WAITING_FOR_DOC', 'COMPLETED')
-                ), 0)::text AS used_or_reserved_days
-           FROM leave_requests
-          WHERE employee_id = $1
-            AND start_date >= make_date($2, 1, 1)
-            AND end_date < make_date($2 + 1, 1, 1)`,
-        [user.id, year],
-      ),
-      getAssistantScopeStats(user, statusLabels),
-      getPersonalOvertimeStats(user.id),
-      // Người có số liệu tổng hợp đã thấy đơn của mình trong danh sách tuần; chỉ tải riêng cho người chỉ xem cá nhân.
-      hasAggregateScope(user) ? Promise.resolve(null) : getPersonalOutOfficeList(user.id),
-    ]);
+  const limit = dailyLimitFor(settings, user.roles);
+  if (limit !== null && (await countQuestionsToday(user.id)) >= limit) {
+    return NextResponse.json({ error: `Bạn đã dùng hết ${limit} câu hỏi hôm nay. Hạn mức được đặt lại vào 0 giờ.` }, { status: 429 });
+  }
 
-    const requests = requestsResult.rows.map((item) => ({
-      ...item,
-      status_label: statusLabels[item.status] || item.status,
-    }));
-    const reserved = Number(usageResult.rows[0]?.used_or_reserved_days || 0);
-    const entitlement = entitlementResult.rows[0]?.entitled_days;
-    const context = {
-      user: { full_name: user.full_name, role: user.role, roles: user.roles },
-      year,
-      leave_entitlement_days: entitlement === undefined ? null : Number(entitlement),
-      used_or_reserved_leave_days_for_requests_fully_within_year: Number(reserved.toFixed(1)),
-      estimated_remaining_days: entitlement === undefined ? null : Number((Number(entitlement) - reserved).toFixed(1)),
-      note: "Phần tổng hợp ngày sử dụng chỉ bao gồm các đơn có toàn bộ khoảng ngày nằm trong năm hiện tại; đơn bắc qua năm không được cộng để tránh tính sai. Các đơn đang chờ được tính là đã giữ chỗ.",
-      recent_personal_leave_requests: requests,
-      personal_overtime_and_late_return: personalOvertime,
-      ...(personalOutOffice ? {
-        personal_out_office_this_month: personalOutOffice.entries,
-        personal_out_office_this_month_truncated: personalOutOffice.truncated,
-      } : {}),
-      overtime_note: OVERTIME_RULE_NOTE,
-    };
+  // 2. Ghép lời dặn: quy tắc + tài liệu (cố định) → nguồn theo quyền → người hỏi + mốc ngày.
+  const sources = sourcesFor(user, settings.disabledSources);
+  const systemPrompt = buildSystemPrompt({ user, sources, extraInstructions: settings.extraInstructions });
+  const tool = toolDeclaration(sources);
+  const models = orderModelsByHealth(enabledModels(settings));
+  const contents: Content[] = history.map((message) => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: message.content }],
+  }));
+  prepareMs = Date.now() - startedAt;
 
-    stage = "load_knowledge_base";
-    const retrievalQuestion = latestQuestion.trim().split(/\s+/).length <= 5
-      ? userMessages.slice(-3).map((message) => message.content).join(" ")
-      : latestQuestion;
-    const knowledgeBase = await searchInternalKnowledgeBase(
-      retrievalQuestion,
-      user.roles,
-    );
-    const systemPrompt = buildSystemPrompt({ knowledgeBase, context, scopeStats });
-    const baseUrl = resolveBaseUrl();
-    const settings = await getAiSettings();
-    // Model vừa hết lượt/quá tải được đẩy xuống cuối để không mất thời gian chờ lỗi lặp lại.
-    const models = orderModelsByHealth(enabledModels(settings));
-    const chatMessages = [
-      { role: "system", content: systemPrompt },
-      ...parsed.data.messages.map((message) => ({ role: message.role, content: message.content })),
-    ];
-    const cacheKey = answerCacheKey({ knowledgeBase, context, scopeStats, messages: parsed.data.messages });
-    const cached = getCachedAnswer(cacheKey);
-    if (cached) return respondInstant(cached.answer, "cache");
+  return streamResponse(async (send) => {
+    const toolCalls: ToolCallLog[] = [];
+    const previousResults = new Map<string, Record<string, unknown>>();
+    const aiStartedAt = Date.now();
+    try {
+      // 3. Vòng gọi hàm: mỗi lần tra chạy bằng chính quyền người hỏi.
+      const result = await runAgent({
+        apiKey,
+        models,
+        systemPrompt,
+        contents,
+        tool,
+        maxRounds: settings.maxRounds,
+        reasoningEffort: settings.reasoningEffort,
+        perModelTimeoutMs: settings.perModelTimeoutMs,
+        totalBudgetMs: TOTAL_BUDGET_MS,
+        execute: async (call) => {
+          // Gọi lại y hệt lần trước (model nghi ngờ kết quả) → trả lại kết quả cũ, nhắc dùng luôn để trả lời.
+          const key = stableKey(call.args);
+          const seen = previousResults.get(key);
+          if (seen) return { ...seen, _ghi_chu: "Đã tra y hệt ở trên, kết quả chính xác. Dùng kết quả này để trả lời ngay." };
+          const { result: output, log } = await runTool(user, sources, call.args as ToolArgs);
+          toolCalls.push(log);
+          if (log.ok) previousResults.set(key, output);
+          return output;
+        },
+        emit: (event) => {
+          if (event.type === "tool") {
+            const labels = event.calls.map((call) => SOURCE_LABEL[String(call.args.nguon)] ?? "dữ liệu");
+            send({ type: "tool", labels: Array.from(new Set(labels)) });
+          } else {
+            send(event);
+          }
+        },
+      });
+      attempts.push(...result.attempts);
+      aiMs = Date.now() - aiStartedAt;
+      const usedLabels = Array.from(new Set(toolCalls.filter((call) => call.ok).map((call) => SOURCE_LABEL[call.source] ?? call.source)));
 
-    stage = "call_gemini";
-    prepareMs = Date.now() - startedAt;
-
-    return streamResponse(async (send) => {
-      try {
-        const race = await raceModels({
-          models,
-          baseUrl,
-          apiKey,
-          messages: chatMessages,
-          reasoningEffort: settings.reasoningEffort,
-          perModelTimeoutMs: settings.perModelTimeoutMs,
-          hedgeDelayMs: settings.hedgeDelayMs,
-          totalBudgetMs: TOTAL_BUDGET_MS,
-          onDelta: (text) => send({ type: "delta", text }),
+      if (result.ok) {
+        // 5. Nhật ký: câu hỏi, câu trả lời, từng lần tra, token.
+        const logId = await insertChatLog({
+          userId: user.id,
+          userRoles: user.roles,
+          question: latestQuestion,
+          answer: result.answer,
+          status: "ok",
+          model: result.model,
+          attempts,
+          prepareMs,
+          aiMs,
+          totalMs: Date.now() - startedAt,
+          promptTokens: result.usage.promptTokens,
+          completionTokens: result.usage.completionTokens,
+          thinkingTokens: result.usage.thinkingTokens,
+          cachedTokens: result.usage.cachedTokens,
+          toolCalls,
+          rounds: result.rounds,
         });
-        attempts.push(...race.attempts);
-        aiMs = race.aiMs;
-        const failures = race.failures;
-        if (race.ok) {
-          if (failures.length > 0) console.warn("[Assistant] Answered by fallback model", { model: race.model, skipped: failures.map((f) => `${f.model}:${f.reason}`) });
-          setCachedAnswer(cacheKey, race.answer, race.model);
-          const logId = await insertChatLog({
-            userId: user.id,
-            userRoles: user.roles,
-            question: latestQuestion,
-            answer: race.answer,
-            status: "ok",
-            model: race.model,
-            attempts,
-            prepareMs,
-            aiMs,
-            totalMs: Date.now() - startedAt,
-            promptTokens: race.usage.promptTokens,
-            completionTokens: race.usage.completionTokens,
-          });
-          send({ type: "done", logId });
-          return;
-        }
-        const summary = describeFailure(failures);
-        await fail(summary.code, summary.message, summary.status);
-        send({ type: "error", error: summary.message });
-      } catch (error) {
-        console.error("[Assistant] Stream failed", { errorName: error instanceof Error ? error.name : "unknown" });
-        const message = "Không kết nối được Gemini lúc này. Vui lòng thử lại sau.";
-        await fail("network", message, 502);
-        send({ type: "error", error: message });
+        send({ type: "done", logId, sources: usedLabels });
+        return;
       }
-    });
-  } catch (error) {
-    const errorName = error instanceof Error ? error.name : "unknown";
-    console.error("[Assistant] Request failed", { stage, errorName });
-    if (errorName === "AbortError") {
-      return fail("timeout", "Gemini phản hồi quá lâu. Thử lại sau ít phút hoặc rút gọn câu hỏi.", 504);
+      const summary = describeFailure(result.failures);
+      await fail(summary.code, summary.message, summary.status, { toolCalls, rounds: result.rounds });
+      send({ type: "error", error: summary.message });
+    } catch (error) {
+      console.error("[Assistant] Stream failed", { message: error instanceof Error ? error.message : "unknown" });
+      const message = "Không kết nối được Gemini lúc này. Vui lòng thử lại sau.";
+      aiMs = Date.now() - aiStartedAt;
+      await fail("network", message, 502, { toolCalls });
+      send({ type: "error", error: message });
     }
-    if (stage === "load_user_data") {
-      return fail("load_user_data", "Không truy vấn được dữ liệu ứng dụng lúc này. Vui lòng thử lại.", 503);
-    }
-    if (stage === "load_knowledge_base") {
-      return fail("load_knowledge_base", "Không đọc được tài liệu hướng dẫn của trợ lý. Vui lòng báo quản trị viên.", 500);
-    }
-    return fail("network", "Không kết nối được Gemini lúc này. Vui lòng thử lại sau.", 502);
-  }
+  });
 }

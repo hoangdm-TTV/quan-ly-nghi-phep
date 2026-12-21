@@ -30,3 +30,4 @@
 - 2026-12-19 NV-01: ô tìm nhân viên dùng chung (không dấu, khớp cả họ tên) cho /leave, /out-office, /dashboard/details; lọc theo tên ở 4 trang duyệt; bấm tên → tất cả đơn cùng loại của người đó. Người dùng chấp nhận test, chưa commit.
 - 2026-12-19 NV-01b: tìm tên xếp hạng (đúng dấu > khớp tên cuối > khớp họ), bỏ giới hạn 50 người; lib/search/name-search.ts dùng cho ô chọn nhân viên + mở ngoại lệ báo trước. Chưa commit.
 - 2026-12-19 NV-02: Admin dùng được Ngoại lệ báo trước (canManageLeaveNoticeExceptions: trang, menu, action); chữ hiển thị vẫn chỉ ghi Giám đốc. Chưa commit.
+- 2026-12-21 AI-09: Trợ lý chuyển sang gọi hàm (1 công cụ tra_cuu, 7 nguồn chỉ đọc theo quyền, tổng hợp phía máy chủ, Gemini REST gốc tối đa 6 vòng); bỏ scope-stats/model-race/answer-cache; cài đặt thêm bật/tắt, số vòng, câu/ngày theo vai trò, tắt nguồn, lời dặn thêm; migration 017 lưu các lần tra.

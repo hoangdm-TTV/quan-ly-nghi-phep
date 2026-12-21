@@ -65,7 +65,8 @@ export default function LogList({ rows, total, page, period, filter, model, sear
                     {row.status === "ok"
                       ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800">{row.model}</span>
                       : <span className="rounded-full bg-rose-50 px-2 py-0.5 font-medium text-rose-800">{errorLabel(row.error_code)}</span>}
-                    {row.attempts.length > 1 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{row.attempts.length} lượt gọi</span>}
+                    {row.tool_calls.length > 0 && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-800">{row.tool_calls.length} lần tra</span>}
+                    {row.attempts.some((attempt) => !attempt.ok) && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{row.attempts.length} lượt gọi</span>}
                     <span className={`font-semibold ${speedTone(row.total_ms)}`}>{formatSeconds(row.total_ms)}</span>
                     {row.feedback === 1 && <span title="Người dùng chấm đúng">👍</span>}
                     {row.feedback === -1 && <span title="Người dùng chấm sai">👎</span>}
@@ -75,6 +76,21 @@ export default function LogList({ rows, total, page, period, filter, model, sear
                   {row.answer
                     ? <div><p className="mb-1 text-xs font-semibold text-slate-500">Câu trả lời</p><p className="whitespace-pre-wrap break-words text-slate-800">{row.answer}</p></div>
                     : <p className="text-rose-700">{row.error_message}</p>}
+                  {row.tool_calls.length > 0 && (
+                    <div>
+                      <p className="mb-1 text-xs font-semibold text-slate-500">Dữ liệu đã tra{row.rounds ? ` · ${row.rounds} vòng` : ""}</p>
+                      <ol className="space-y-1 text-xs">
+                        {row.tool_calls.map((call, index) => (
+                          <li key={index} className="break-words">
+                            <span className={call.ok ? "text-emerald-700" : "text-rose-700"}>{call.ok ? "✓" : "✗"}</span>{" "}
+                            <b>{call.source}</b> · {formatSeconds(call.ms)}{call.rows !== undefined ? ` · ${call.rows} dòng` : ""}{call.truncated ? " · bị cắt bớt" : ""}
+                            {Object.keys(call.args).length > 0 && <code className="ml-1 rounded bg-slate-100 px-1 text-[11px] text-slate-600">{JSON.stringify(call.args)}</code>}
+                            {call.error && <span className="text-rose-700"> — {call.error}</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
                   <div>
                     <p className="mb-1 text-xs font-semibold text-slate-500">Các lượt gọi model</p>
                     <ol className="space-y-1 text-xs">
@@ -82,7 +98,7 @@ export default function LogList({ rows, total, page, period, filter, model, sear
                       {row.attempts.map((attempt, index) => (
                         <li key={index} className="break-words">
                           <span className={attempt.ok ? "text-emerald-700" : "text-rose-700"}>{attempt.ok ? "✓" : "✗"}</span>{" "}
-                          <b>{attempt.model}</b> · {formatSeconds(attempt.ms)}{attempt.thinkingTokens ? ` · ${attempt.thinkingTokens} token suy nghĩ` : ""}
+                          {attempt.round ? `Vòng ${attempt.round}: ` : ""}<b>{attempt.model}</b> · {formatSeconds(attempt.ms)}{attempt.thinkingTokens ? ` · ${attempt.thinkingTokens} token suy nghĩ` : ""}
                           {!attempt.ok && <> · {errorLabel(attempt.reason)}{attempt.status ? ` (${attempt.status})` : ""}{attempt.detail ? ` — ${attempt.detail}` : ""}</>}
                         </li>
                       ))}
