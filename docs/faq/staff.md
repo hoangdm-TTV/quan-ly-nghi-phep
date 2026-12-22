@@ -491,7 +491,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Được, vì khai báo đi muộn không cần người duyệt.
 
 **H:** Khai báo đi muộn rồi có huỷ được không?
-**Đ:** Không. Khai báo đi muộn đã ghi nhận thì không sửa hoặc huỷ được.
+**Đ:** Bạn không tự sửa hoặc huỷ được. Nếu khai báo sai, nhờ **Trưởng nhóm** hủy (đơn chuyển Đã hủy) rồi khai báo lại.
 
 **H:** Đi muộn có phải qua Bảo vệ hoặc Kế toán không?
 **Đ:** Không. Khai báo đi muộn không vào hàng đợi Bảo vệ/Kế toán.
@@ -520,7 +520,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Đơn về sớm đã duyệt, đang chờ Bảo vệ/Admin ghi nhận giờ rời công ty. Xuất trình đơn khi ra cổng.
 
 **H:** Đơn về sớm đã duyệt nhưng tôi không về nữa, hoặc chỉ ra ngoài rồi quay lại thì sao?
-**Đ:** Khi Bảo vệ **chưa** xác nhận bạn rời công ty, mở chi tiết đơn, mục **Thay đổi kế hoạch về sớm**: bấm **Hủy đơn về sớm** (nhập lý do, đơn chuyển sang Đã hủy) hoặc **Đổi thành đơn ra ngoài** (giữ giờ ra, nhập giờ dự kiến quay lại và mục đích). Đơn đổi vẫn là đã duyệt, không cần duyệt lại; sau đó đi như đơn ra ngoài: Bảo vệ xác nhận lúc ra, khi về tải ảnh Timemark hoặc Kế toán xác nhận. Người duyệt, Trưởng nhóm và Bảo vệ nhận thông báo. Bảo vệ đã xác nhận rồi thì không đổi/hủy được.
+**Đ:** Khi Bảo vệ **chưa** xác nhận bạn rời công ty, mở chi tiết đơn, mục **Thay đổi kế hoạch về sớm**: bấm **Hủy đơn về sớm** (nhập lý do, đơn chuyển sang Đã hủy) hoặc **Đổi thành đơn ra ngoài** (giữ giờ ra, nhập giờ dự kiến quay lại và mục đích). Đơn đổi quay về **Chờ duyệt** và **phải được duyệt lại** (đơn về sớm cũ hết hiệu lực, chưa được ra); duyệt xong thì đi như đơn ra ngoài: Bảo vệ xác nhận lúc ra, khi về tải ảnh Timemark hoặc Kế toán xác nhận. Người duyệt, Trưởng nhóm và Bảo vệ nhận thông báo. Bảo vệ đã xác nhận rồi thì không đổi/hủy được.
 
 ## Nhân viên – Đơn ra ngoài
 
@@ -576,10 +576,10 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Không. Kế toán xác nhận đã về là hoàn tất.
 
 **H:** Đơn ra ngoài đã duyệt nhưng tôi không ra nữa?
-**Đ:** Đơn ra ngoài đã duyệt không tự huỷ được. Báo Quản lý và Kế toán; Kế toán có thể huỷ đơn khi đã hoàn tất. Riêng **đơn về sớm** đã duyệt mà Bảo vệ chưa xác nhận rời công ty thì bạn tự **Hủy** hoặc **Đổi thành đơn ra ngoài** được (mục **Thay đổi kế hoạch về sớm** trong chi tiết đơn).
+**Đ:** Đơn ra ngoài đã duyệt không tự huỷ được. Báo **Trưởng nhóm** để hủy giúp (Trưởng nhóm hủy được đơn ra ngoài/đi muộn/về sớm chưa hoàn tất của thành viên); đơn đã hoàn tất thì Kế toán hủy. Riêng **đơn về sớm** đã duyệt mà Bảo vệ chưa xác nhận rời công ty thì bạn tự **Hủy** hoặc **Đổi thành đơn ra ngoài** được (mục **Thay đổi kế hoạch về sớm** trong chi tiết đơn).
 
 **H:** Sửa hoặc huỷ đơn ra ngoài thế nào?
-**Đ:** Đơn ra ngoài/về sớm còn **Chờ duyệt** thì sửa hoặc huỷ được trong trang chi tiết đơn; huỷ lúc này đơn bị xoá vĩnh viễn. Đơn về sớm **đã duyệt** (Bảo vệ chưa xác nhận rời công ty) chỉ hủy (cần lý do, đơn chuyển Đã hủy) hoặc đổi thành đơn ra ngoài được. Đơn đã **Hoàn tất** thì không tự hủy được, báo Kế toán hủy.
+**Đ:** Đơn ra ngoài/về sớm còn **Chờ duyệt** thì sửa hoặc huỷ được trong trang chi tiết đơn; huỷ lúc này đơn bị xoá vĩnh viễn. Đơn về sớm **đã duyệt** (Bảo vệ chưa xác nhận rời công ty) chỉ hủy (cần lý do, đơn chuyển Đã hủy) hoặc đổi thành đơn ra ngoài được. Các trường hợp khác chưa hoàn tất (đơn ra ngoài đã duyệt, khai báo đi muộn) nhờ **Trưởng nhóm** hủy. Đơn đã **Hoàn tất** thì không tự hủy được, báo Kế toán hủy.
 
 **H:** Xem đơn ra ngoài của tôi ở đâu?
 **Đ:** Vào **Ra ngoài → Đơn của tôi**.

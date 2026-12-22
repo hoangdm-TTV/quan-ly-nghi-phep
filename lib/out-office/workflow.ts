@@ -95,7 +95,7 @@ export function evaluateOutOfficeRejection(
 
 /**
  * Đơn về sớm đã duyệt nhưng Bảo vệ chưa xác nhận rời công ty: người nộp còn được
- * hủy đơn hoặc đổi sang đơn ra ngoài (giữ trạng thái đã duyệt, đi tiếp luồng ra ngoài).
+ * hủy đơn hoặc đổi sang đơn ra ngoài (đơn quay về Chờ duyệt, phải duyệt lại).
  */
 export function canChangeApprovedEarlyDeparture(
   userId: string,
@@ -111,5 +111,26 @@ export function canChangeApprovedEarlyDeparture(
     request.request_kind === "EARLY_DEPARTURE" &&
     request.status === "APPROVED" &&
     !request.actual_departure_at
+  );
+}
+
+/** Trạng thái Trưởng nhóm còn hủy được (đơn Hoàn tất chỉ Kế toán hủy). */
+const TEAM_LEAD_CANCELLABLE_STATUSES = ["PENDING", "APPROVED", "RECORDED"];
+
+/**
+ * Trưởng nhóm hủy đơn ra ngoài / đi muộn / về sớm của thành viên team mình phụ trách
+ * (hoặc người có mình là quản lý trực tiếp), khi đơn chưa hoàn tất.
+ */
+export function canTeamLeadCancelOutOffice(
+  user: SafeUser,
+  applicant: Pick<SafeUser, "id" | "manager_id" | "team_id">,
+  status: string,
+): boolean {
+  if (!hasRole(user, "TEAM_LEAD") || user.id === applicant.id) return false;
+  if (!TEAM_LEAD_CANCELLABLE_STATUSES.includes(status)) return false;
+  return (
+    applicant.manager_id === user.id ||
+    (Boolean(applicant.team_id) &&
+      getLedTeamIds(user).includes(applicant.team_id as string))
   );
 }

@@ -22,6 +22,7 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | Nhận thông báo khai báo đi muộn | – | – | Quản lý được gán* | – | Giám đốc dự phòng* | – | Chỉ nếu được gán quản lý trực tiếp |
 | Xác nhận giờ rời công ty (ra ngoài/về sớm) | – | – | – | – | – | ✓ | ✓ |
 | Xác nhận nhân viên đã về (chỉ đơn ra ngoài) | – | – | Chỉ khi là người duyệt thay cho Kế toán duy nhất | ✓, trừ đơn của mình | Chỉ khi là người duyệt thay cho Kế toán duy nhất | – | Mọi đơn Bảo vệ đã xác nhận ra |
+| Huỷ đơn ra ngoài/đi muộn/về sớm chưa hoàn tất của thành viên | – | ✓, trong team hoặc được gán trực tiếp | – | – | – | – | – |
 | Huỷ đơn đã hoàn tất (chuyển sang "Đã huỷ") | – | – | – | ✓, trừ đơn của mình | – | – | – |
 | Quản lý ngày lễ | – | – | – | – | – | – | ✓ |
 | Quản trị nhân sự | – | – | – | – | – | – | ✓ |
@@ -180,7 +181,9 @@ Với cả ba loại, nhập nội dung lý do và ký vào ô **Chữ ký ngư�
 
 **Quy trình đơn về sớm:** sau khi được duyệt, xuất trình đơn cho Bảo vệ lúc rời công ty. Bảo vệ (hoặc Admin) xác nhận thời điểm thực tế tại **Xác nhận bắt đầu ra**; đơn tự chuyển sang **Hoàn tất**, không qua hàng đợi Kế toán.
 
-**Đổi kế hoạch về sớm:** khi đơn về sớm đã duyệt mà Bảo vệ chưa xác nhận rời công ty, người nộp mở chi tiết đơn, mục **Thay đổi kế hoạch về sớm**: **Hủy đơn về sớm** (nhập lý do, đơn chuyển Đã hủy) hoặc **Đổi thành đơn ra ngoài** (giữ giờ ra, nhập giờ dự kiến quay lại và mục đích; vẫn là đã duyệt, sau đó đi theo quy trình đơn ra ngoài). Người duyệt, Trưởng nhóm và Bảo vệ nhận thông báo. Đơn đã **Hoàn tất** thì chỉ Kế toán hủy được.
+**Đổi kế hoạch về sớm:** khi đơn về sớm đã duyệt mà Bảo vệ chưa xác nhận rời công ty, người nộp mở chi tiết đơn, mục **Thay đổi kế hoạch về sớm**: **Hủy đơn về sớm** (nhập lý do, đơn chuyển Đã hủy) hoặc **Đổi thành đơn ra ngoài** (giữ giờ ra, nhập giờ dự kiến quay lại và mục đích; đơn quay về **Chờ duyệt**, phải được duyệt lại, sau đó đi theo quy trình đơn ra ngoài). Người duyệt, Trưởng nhóm và Bảo vệ nhận thông báo. Đơn đã **Hoàn tất** thì chỉ Kế toán hủy được.
+
+**Trưởng nhóm hủy đơn:** Trưởng nhóm hủy được đơn ra ngoài, khai báo đi muộn và đơn về sớm **chưa hoàn tất** (Chờ duyệt, Đã duyệt, Đã ghi nhận) của thành viên team mình phụ trách hoặc người có mình là quản lý trực tiếp: mở chi tiết đơn, bấm **Hủy đơn**, nhập lý do. Đơn chuyển **Đã hủy**; người nộp, quản lý trực tiếp và Bảo vệ (nếu đơn đã duyệt) nhận thông báo.
 
 | Trạng thái | Nghĩa là | Bạn cần làm gì |
 | --- | --- | --- |
@@ -191,7 +194,7 @@ Với cả ba loại, nhập nội dung lý do và ký vào ô **Chữ ký ngư�
 | Hoàn tất | Đơn ra ngoài đã được xác nhận về, hoặc đơn về sớm đã được Bảo vệ/Admin xác nhận rời công ty | Không cần làm gì |
 | Đã từ chối | Người duyệt không đồng ý | Mở đơn để xem lý do |
 
-Vào **Ra ngoài → Đơn của tôi** để xem các khai báo/đơn. Chỉ đơn ra ngoài hoặc về sớm còn **Chờ duyệt** mới sửa hoặc huỷ được; khai báo đi muộn đã ghi nhận thì không sửa hoặc huỷ được. Đơn đã huỷ bị xoá vĩnh viễn.
+Vào **Ra ngoài → Đơn của tôi** để xem các khai báo/đơn. Người nộp tự sửa hoặc huỷ được đơn ra ngoài/về sớm còn **Chờ duyệt** (huỷ lúc này là xoá vĩnh viễn), và hủy/đổi đơn về sớm đã duyệt khi Bảo vệ chưa xác nhận. Các trường hợp khác chưa hoàn tất (đơn ra ngoài đã duyệt, khai báo đi muộn) nhờ Trưởng nhóm hủy; đơn Hoàn tất do Kế toán hủy.
 
 ### B5. Thông báo bạn sẽ nhận về đơn của mình
 

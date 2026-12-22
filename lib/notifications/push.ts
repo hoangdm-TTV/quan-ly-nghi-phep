@@ -885,8 +885,9 @@ export async function notifyTeamLeadsOfOutOffice(
 }
 
 /**
- * Người nộp hủy đơn về sớm đã duyệt, hoặc đổi sang đơn ra ngoài: báo người duyệt,
- * quản lý trực tiếp, Trưởng nhóm và Bảo vệ (đơn đang chờ Bảo vệ xác nhận).
+ * Người nộp hủy đơn về sớm đã duyệt, hoặc đổi sang đơn ra ngoài: báo Trưởng nhóm và
+ * Bảo vệ (đơn về sớm đang chờ Bảo vệ xác nhận không còn hiệu lực). Khi hủy báo thêm
+ * người duyệt và quản lý trực tiếp; khi đổi thì quản lý nhận thông báo "cần duyệt" riêng.
  */
 export async function notifyEarlyDepartureChanged(
   requestId: string,
@@ -917,9 +918,10 @@ export async function notifyEarlyDepartureChanged(
     ),
     getTeamLeadIds(info.employee_id, []),
   ]);
+  const approvers = event === "CANCELLED" ? [info.manager_id, info.approver_id] : [];
   const recipientIds = Array.from(
     new Set(
-      [info.manager_id, info.approver_id, ...teamLeads, ...security.rows.map(({ id }) => id)]
+      [...approvers, ...teamLeads, ...security.rows.map(({ id }) => id)]
         .filter((id): id is string => Boolean(id) && id !== info.employee_id),
     ),
   );
@@ -934,7 +936,7 @@ export async function notifyEarlyDepartureChanged(
         }
       : {
           title: `${info.full_name} đổi đơn về sớm thành đơn ra ngoài`,
-          body: `Ra ngoài ${info.start_time}–${info.end_time}, ${date}; vẫn cần Bảo vệ xác nhận lúc ra.`,
+          body: `Ra ngoài ${info.start_time}–${info.end_time}, ${date}; đơn về sớm cũ hết hiệu lực, đơn ra ngoài đang chờ duyệt lại.`,
           url: `/out-office/${requestId}`,
         };
   await Promise.all([
@@ -943,5 +945,88 @@ export async function notifyEarlyDepartureChanged(
       ...notification,
       type: "OUT_OFFICE_CHANGED",
     }).catch((error) => console.error("[In-App Notification Error]", error)),
+  ]);
+}
+
+/**
+ * Trưởng nhóm hủy đơn ra ngoài / đi muộn / về sớm chưa hoàn tất: báo người nộp,
+ * quản lý trực tiếp, các Trưởng nhóm khác của team; đơn đã duyệt thì báo cả Bảo vệ.
+ */
+export async function notifyOutOfficeCancelledByTeamLead(
+  requestId: string,
+  actorId: string,
+  reason: string,
+  notifySecurity: boolean,
+): Promise<void> {
+  const result = await query<{
+    employee_id: string;
+    manager_id: string | null;
+    full_name: string;
+    actor_name: string | null;
+    request_kind: string;
+    request_date: string;
+    start_time: string;
+    end_time: string;
+  }>(
+    `SELECT oo.employee_id, u.manager_id, u.full_name,
+            (SELECT full_name FROM users WHERE id = $2) AS actor_name, oo.request_kind,
+            to_char(oo.request_date, 'YYYY-MM-DD') AS request_date,
+            to_char(oo.start_time, 'HH24:MI') AS start_time,
+            to_char(oo.end_time, 'HH24:MI') AS end_time
+       FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id
+      WHERE oo.id = $1`,
+    [requestId, actorId],
+  );
+  const info = result.rows[0];
+  if (!info) return;
+  const label =
+    info.request_kind === "LATE_ARRIVAL"
+      ? "Khai báo đi muộn"
+      : info.request_kind === "EARLY_DEPARTURE"
+        ? "Đơn về sớm"
+        : "Đơn ra ngoài";
+  const actor = info.actor_name || "Trưởng nhóm";
+  const url = `/out-office/${requestId}`;
+  const detail = `${info.start_time}–${info.end_time}, ${formatIsoDateVN(info.request_date)}. Lý do: ${reason}`.slice(0, 200);
+  const [security, teamLeads] = await Promise.all([
+    notifySecurity
+      ? query<{ id: string }>(
+          `SELECT id FROM users WHERE 'SECURITY' = ANY(roles) AND is_active = TRUE AND employment_status = 'ACTIVE'`,
+        )
+      : Promise.resolve({ rows: [] as Array<{ id: string }> }),
+    getTeamLeadIds(info.employee_id, [actorId]),
+  ]);
+  const others = Array.from(
+    new Set(
+      [info.manager_id, ...teamLeads, ...security.rows.map(({ id }) => id)].filter(
+        (id): id is string => Boolean(id) && id !== actorId && id !== info.employee_id,
+      ),
+    ),
+  );
+  const toEmployee = {
+    title: `${label} của bạn đã bị Trưởng nhóm hủy`,
+    body: detail,
+    url,
+  };
+  const toOthers = {
+    title: `${actor} đã hủy ${label.toLowerCase()} của ${info.full_name}`,
+    body: detail,
+    url,
+  };
+  await Promise.all([
+    sendPushToUsers([info.employee_id], toEmployee),
+    createInAppNotifications([info.employee_id], {
+      ...toEmployee,
+      type: "OUT_OFFICE_STATUS",
+    }).catch((error) => console.error("[In-App Notification Error]", error)),
+    ...(others.length
+      ? [
+          sendPushToUsers(others, toOthers),
+          createInAppNotifications(others, {
+            ...toOthers,
+            type: "OUT_OFFICE_CHANGED",
+          }).catch((error) => console.error("[In-App Notification Error]", error)),
+        ]
+      : []),
   ]);
 }

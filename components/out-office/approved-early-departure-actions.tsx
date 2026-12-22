@@ -21,7 +21,7 @@ function PendingLabel({ idle, busy }: { idle: string; busy: string }) {
 
 /**
  * Đơn về sớm đã duyệt, Bảo vệ chưa xác nhận rời công ty: người nộp có thể đổi sang
- * đơn ra ngoài (vẫn giữ đã duyệt, đi tiếp luồng ra ngoài) hoặc hủy đơn.
+ * đơn ra ngoài (quay về Chờ duyệt, phải duyệt lại) hoặc hủy đơn.
  */
 export default function ApprovedEarlyDepartureActions({
   request,
@@ -50,9 +50,10 @@ export default function ApprovedEarlyDepartureActions({
         </h3>
         <p className="mt-1 text-xs text-amber-900">
           Chỉ làm được trước khi Bảo vệ xác nhận bạn rời công ty. Đổi sang đơn
-          ra ngoài thì đơn vẫn giữ trạng thái đã duyệt: Bảo vệ xác nhận lúc ra,
-          khi quay lại tải ảnh Timemark hoặc Kế toán xác nhận như đơn ra ngoài
-          bình thường. Người duyệt, Trưởng nhóm và Bảo vệ sẽ nhận thông báo.
+          ra ngoài thì đơn quay về <strong>Chờ duyệt</strong> và phải được duyệt
+          lại; sau đó đi như đơn ra ngoài bình thường (Bảo vệ xác nhận lúc ra,
+          khi quay lại tải ảnh Timemark hoặc Kế toán xác nhận). Người duyệt,
+          Trưởng nhóm và Bảo vệ sẽ nhận thông báo.
         </p>
       </div>
 
@@ -121,7 +122,7 @@ export default function ApprovedEarlyDepartureActions({
               tone="primary"
               className={`${buttonBase} bg-[#005a3c] text-white`}
               title="Đổi thành đơn ra ngoài?"
-              message="Đơn về sớm sẽ chuyển thành đơn ra ngoài đã duyệt. Khi quay lại bạn cần xác nhận về như đơn ra ngoài."
+              message="Đơn về sớm hết hiệu lực; đơn ra ngoài quay về Chờ duyệt và phải được duyệt lại trước khi ra."
               confirmLabel="Đổi đơn"
             >
               <PendingLabel idle="Xác nhận đổi đơn" busy="Đang đổi..." />

@@ -11,8 +11,10 @@ import {
 import { getSafeUserById } from "@/lib/db/queries/users";
 import {
   canChangeApprovedEarlyDeparture,
+  canTeamLeadCancelOutOffice,
   evaluateOutOfficeApproval,
 } from "@/lib/out-office/workflow";
+import TeamLeadCancelRequest from "@/components/out-office/team-lead-cancel-request";
 import ApprovedEarlyDepartureActions from "@/components/out-office/approved-early-departure-actions";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
 import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
@@ -425,6 +427,18 @@ export default async function OutOfficeDetailPage({
             start_time: request.start_time,
             end_time: request.end_time,
           }}
+        />
+      )}
+      {canTeamLeadCancelOutOffice(currentUser, applicant, request.status) && (
+        <TeamLeadCancelRequest
+          requestId={request.id}
+          kindLabel={
+            request.request_kind === "LATE_ARRIVAL"
+              ? "khai báo đi muộn"
+              : request.request_kind === "EARLY_DEPARTURE"
+                ? "đơn về sớm"
+                : "đơn ra ngoài"
+          }
         />
       )}
       {canCancelCompletedRequest(currentUser, "OUT_OFFICE", request) && (

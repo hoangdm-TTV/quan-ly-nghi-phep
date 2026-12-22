@@ -19,6 +19,7 @@ import {
 } from "./calculator";
 import {
   canChangeApprovedEarlyDeparture,
+  canTeamLeadCancelOutOffice,
   evaluateOutOfficeApproval,
   evaluateOutOfficeRejection,
   OutOfficeStatus,
@@ -35,6 +36,7 @@ import {
   getOutOfficeTeamLeadInfo,
   notifyTeamLeadsOfOutOffice,
   notifyEarlyDepartureChanged,
+  notifyOutOfficeCancelledByTeamLead,
 } from "@/lib/notifications/push";
 import {
   cancelCompletedInputSchema,
@@ -1179,9 +1181,9 @@ export async function cancelApprovedEarlyDepartureAction(
 }
 
 /**
- * Người nộp đổi đơn về sớm đã duyệt thành đơn ra ngoài: giữ ngày, giờ ra, lý do và
- * trạng thái đã duyệt; nhập giờ quay lại + mục đích. Sau đó đi tiếp luồng ra ngoài
- * (Bảo vệ xác nhận ra → ảnh Timemark / Kế toán xác nhận về → hoàn tất).
+ * Người nộp đổi đơn về sớm đã duyệt thành đơn ra ngoài: giữ ngày, giờ ra, lý do;
+ * nhập giờ quay lại + mục đích. Đơn quay về Chờ duyệt (bỏ dấu duyệt cũ) và đi lại
+ * luồng ra ngoài từ đầu: duyệt → Bảo vệ xác nhận ra → ảnh Timemark / Kế toán xác nhận về.
  */
 export async function convertEarlyDepartureToOutingAction(
   _prevState: OutOfficeActionState | null,
@@ -1226,10 +1228,17 @@ export async function convertEarlyDepartureToOutingAction(
     await client.query(
       `UPDATE out_office_requests
           SET request_kind = 'OUTING', end_time = $1, estimated_hours = $2,
-              reason_type = $3, updated_at = NOW()
+              reason_type = $3, status = 'PENDING', approver_id = NULL, updated_at = NOW()
         WHERE id = $4`,
       [endTime, hours, reasonType, requestId],
     );
+    // Lần duyệt cũ là cho đơn về sớm: bỏ dấu duyệt trên giấy, người nộp ký lại theo nội dung mới.
+    await client.query(
+      `DELETE FROM request_signatures
+        WHERE request_type = 'OUT_OFFICE' AND request_id = $1 AND signer_role <> 'APPLICANT'`,
+      [requestId],
+    );
+    await refreshApplicantSignature(client, "OUT_OFFICE", requestId, user.id);
     await client.query(
       `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
        VALUES ('OUT_OFFICE', $1, $2, 'UPDATED', $3::jsonb, $4::jsonb)`,
@@ -1238,11 +1247,13 @@ export async function convertEarlyDepartureToOutingAction(
         user.id,
         JSON.stringify({
           request_kind: current.request_kind,
+          status: current.status,
           end_time: current.end_time,
           estimated_hours: current.estimated_hours,
         }),
         JSON.stringify({
           request_kind: "OUTING",
+          status: "PENDING",
           end_time: endTime,
           estimated_hours: hours,
           reason_type: reasonType,
@@ -1261,8 +1272,82 @@ export async function convertEarlyDepartureToOutingAction(
   }
   revalidateOutOfficeRequest(requestId);
   revalidatePath(`/out-office/${requestId}/form`);
-  await notifyEarlyDepartureChanged(requestId, "CONVERTED_TO_OUTING").catch((error) =>
-    console.error("[Early Departure Converted Notification Error]", error),
-  );
+  await Promise.all([
+    notifyOutOfficeApprovers(requestId).catch((error) =>
+      console.error("[Converted Out Office Approver Push Error]", error),
+    ),
+    notifyEarlyDepartureChanged(requestId, "CONVERTED_TO_OUTING").catch((error) =>
+      console.error("[Early Departure Converted Notification Error]", error),
+    ),
+  ]);
+  return { success: true };
+}
+
+/**
+ * Trưởng nhóm hủy đơn ra ngoài / đi muộn / về sớm của thành viên team khi đơn chưa
+ * hoàn tất (Chờ duyệt, Đã duyệt, Đã ghi nhận). Đơn chuyển "Đã hủy", không xoá.
+ */
+export async function cancelOutOfficeByTeamLeadAction(
+  _prevState: OutOfficeActionState | null,
+  formData: FormData,
+): Promise<OutOfficeActionState> {
+  const user = await requireAuth();
+  const parsed = cancelCompletedInputSchema.safeParse({
+    requestId: formData.get("requestId"),
+    cancelReason: formData.get("cancelReason"),
+  });
+  if (!parsed.success)
+    return { error: parsed.error.errors[0]?.message || "Thông tin hủy đơn không hợp lệ." };
+  const { requestId, cancelReason } = parsed.data;
+  const client = await pool.connect();
+  let previousStatus = "";
+  try {
+    await client.query("BEGIN");
+    const selected = await client.query<{ employee_id: string; status: string }>(
+      "SELECT employee_id, status FROM out_office_requests WHERE id = $1 FOR UPDATE",
+      [requestId],
+    );
+    const current = selected.rows[0];
+    const applicant = current ? await getSafeUserById(current.employee_id) : null;
+    if (!current || !applicant || !canTeamLeadCancelOutOffice(user, applicant, current.status)) {
+      await client.query("ROLLBACK");
+      return {
+        error:
+          "Chỉ Trưởng nhóm phụ trách mới hủy được đơn của thành viên, khi đơn chưa hoàn tất.",
+      };
+    }
+    previousStatus = current.status;
+    await client.query(
+      "UPDATE out_office_requests SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1",
+      [requestId],
+    );
+    await client.query(
+      `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
+       VALUES ('OUT_OFFICE', $1, $2, 'CANCELLED', $3::jsonb, $4::jsonb)`,
+      [
+        requestId,
+        user.id,
+        JSON.stringify({ status: current.status }),
+        JSON.stringify({ status: "CANCELLED", cancel_reason: cancelReason }),
+      ],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {}
+    console.error("[Team Lead Cancel Out Office Error]", error);
+    return { error: "Không thể hủy đơn lúc này. Vui lòng thử lại sau." };
+  } finally {
+    client.release();
+  }
+  revalidateOutOfficeRequest(requestId);
+  revalidatePath(`/out-office/${requestId}/form`);
+  await notifyOutOfficeCancelledByTeamLead(
+    requestId,
+    user.id,
+    cancelReason,
+    previousStatus === "APPROVED",
+  ).catch((error) => console.error("[Team Lead Cancel Notification Error]", error));
   return { success: true };
 }

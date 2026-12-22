@@ -32,7 +32,7 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 **Đ:** Không. Chỉ Giám đốc mở ngoại lệ báo trước.
 
 **H:** Trưởng nhóm có huỷ đơn của thành viên được không?
-**Đ:** Không. Đơn chờ duyệt chỉ chủ đơn tự huỷ; đơn đã hoàn tất do Kế toán huỷ.
+**Đ:** Với **đơn ra ngoài, khai báo đi muộn và đơn về sớm**: có, khi đơn **chưa hoàn tất** (Chờ duyệt, Đã duyệt, Đã ghi nhận) và người nộp thuộc team bạn phụ trách hoặc có bạn là quản lý trực tiếp. Mở chi tiết đơn, phần **Trưởng nhóm hủy …**, bấm **Hủy đơn**, nhập lý do (ít nhất 5 ký tự) rồi xác nhận. Đơn chuyển **Đã hủy** (không xoá), người nộp, quản lý trực tiếp, Trưởng nhóm khác của team và Bảo vệ (nếu đơn đã duyệt) nhận thông báo kèm lý do. Không hủy được đơn của chính mình. Đơn **Hoàn tất** do Kế toán huỷ. **Đơn nghỉ phép**: Trưởng nhóm không hủy được.
 
 **H:** Trưởng nhóm có quản lý ngày lễ hoặc nhân sự không?
 **Đ:** Không. Ngày lễ và quản trị nhân sự là quyền của Admin.
@@ -82,7 +82,7 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 **Đ:** Tài khoản của bạn có thể chưa được gán team; khi đó bạn chỉ thấy dữ liệu của chính mình. Liên hệ Admin.
 
 **H:** Đơn của thành viên đã huỷ khi còn chờ có hiện trong danh sách không?
-**Đ:** Không. Đơn chờ duyệt bị chủ đơn huỷ sẽ bị xoá vĩnh viễn. Đơn hoàn tất bị Kế toán huỷ thì vẫn hiện với trạng thái **Đã huỷ**.
+**Đ:** Không. Đơn chờ duyệt bị chủ đơn huỷ sẽ bị xoá vĩnh viễn. Đơn bị Trưởng nhóm huỷ hoặc đơn hoàn tất bị Kế toán huỷ thì vẫn hiện với trạng thái **Đã huỷ**.
 
 **H:** Thành viên báo đã gửi đơn nhưng tôi không thấy?
 **Đ:** Tải lại trang **Đơn trong team**; kiểm tra bộ lọc đang áp dụng; kiểm tra thành viên có thuộc team bạn không.
@@ -195,4 +195,4 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 **Đ:** Trưởng nhóm chỉ duyệt đơn ra ngoài/về sớm. Đề xuất với Admin/Ban giám đốc nếu cần thay đổi phân quyền đơn nghỉ phép.
 
 **H:** Nhân viên hủy hoặc đổi đơn về sớm tôi đã duyệt?
-**Đ:** Trước khi Bảo vệ xác nhận rời công ty, nhân viên được tự **hủy** đơn về sớm đã duyệt (kèm lý do, đơn chuyển Đã hủy) hoặc **đổi thành đơn ra ngoài** (giữ giờ ra, thêm giờ quay lại và mục đích). Đơn đổi vẫn là đã duyệt, không cần duyệt lại, rồi đi tiếp như đơn ra ngoài (Bảo vệ xác nhận ra, Kế toán hoặc ảnh Timemark xác nhận về). Người duyệt, quản lý trực tiếp và Trưởng nhóm nhận thông báo; lịch sử đơn ghi "Loại đơn: Về sớm → Ra ngoài".
+**Đ:** Trước khi Bảo vệ xác nhận rời công ty, nhân viên được tự **hủy** đơn về sớm đã duyệt (kèm lý do, đơn chuyển Đã hủy) hoặc **đổi thành đơn ra ngoài** (giữ giờ ra, thêm giờ quay lại và mục đích). Đơn đổi quay về **Chờ duyệt**, bạn nhận thông báo cần duyệt và phải **duyệt lại** như đơn ra ngoài mới; duyệt xong đi tiếp như đơn ra ngoài (Bảo vệ xác nhận ra, Kế toán hoặc ảnh Timemark xác nhận về). Quản lý trực tiếp, Trưởng nhóm và Bảo vệ nhận thông báo; lịch sử đơn ghi "Loại đơn: Về sớm → Ra ngoài".

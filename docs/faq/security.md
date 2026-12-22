@@ -52,7 +52,7 @@ Câu hỏi thường gặp riêng của Bảo vệ (vai trò SECURITY). Bảo v�
 **Đ:** Đơn tự chuyển **Hoàn tất**, không qua Kế toán.
 
 **H:** Đơn về sớm biến mất khỏi hàng đợi hoặc đổi thành đơn ra ngoài?
-**Đ:** Trước khi Bảo vệ xác nhận, nhân viên được tự **hủy** đơn về sớm đã duyệt (đơn chuyển Đã hủy, không còn hiệu lực ra cổng) hoặc **đổi thành đơn ra ngoài** (vẫn đã duyệt, có giờ quay lại). Bảo vệ nhận thông báo cả hai trường hợp. Đơn đã đổi thì xác nhận lúc ra như đơn ra ngoài bình thường; sau đó đơn sang hàng đợi Xác nhận đã về của Kế toán chứ không tự hoàn tất.
+**Đ:** Trước khi Bảo vệ xác nhận, nhân viên được tự **hủy** đơn về sớm đã duyệt (đơn chuyển Đã hủy, không còn hiệu lực ra cổng) hoặc **đổi thành đơn ra ngoài** (có giờ quay lại). Đơn đã đổi quay về **Chờ duyệt**, rời hàng đợi của Bảo vệ cho tới khi được duyệt lại; duyệt xong Bảo vệ nhận thông báo như đơn ra ngoài mới, xác nhận lúc ra như bình thường, sau đó đơn sang hàng đợi Xác nhận đã về của Kế toán chứ không tự hoàn tất. Trưởng nhóm cũng có thể hủy đơn ra ngoài/về sớm đã duyệt của thành viên; Bảo vệ nhận thông báo, đơn đã hủy thì không cho ra cổng.
 
 **H:** Có xác nhận trước giờ nhân viên ra được không?
 **Đ:** Không nên. Chỉ bấm xác nhận đúng thời điểm thực tế người đó rời công ty; không xác nhận trước hoặc thay người khác.
