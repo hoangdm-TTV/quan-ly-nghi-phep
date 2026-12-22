@@ -1,16 +1,18 @@
 import { query } from "@/lib/db/pool";
-import { buildReportDataScope } from "@/lib/auth/data-scope";
+import { buildReportDataScope, getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { normalizeNameSearch, rankByName } from "@/lib/search/name-search";
 import type { SafeUser } from "@/lib/types/user";
 import {
   OUT_OFFICE_KIND_FILTERS,
   STATUS_FILTERS,
   aggregate,
+  dateRange,
   fitResult,
   type Aggregation,
   type DataSource,
   type SourceParams,
 } from "@/lib/assistant/catalog";
+import { dateAnchors } from "@/lib/assistant/system-prompt";
 
 /**
  * Công cụ DUY NHẤT của trợ lý: tra_cuu(nguon: enum, …). Một công cụ dạng enum gọn hơn
@@ -23,6 +25,8 @@ export const TOOL_NAME = "tra_cuu";
 export const MAX_RESULT_CHARS = 50_000;
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** Kỳ có tên: máy chủ tự đổi ra ngày (model nhỏ hay chép sai năm khi tự điền tu_ngay/den_ngay). */
+export const PERIODS = ["hom_nay", "hom_qua", "ngay_mai", "tuan_nay", "tuan_truoc", "tuan_sau", "thang_nay", "thang_truoc", "thang_sau", "nam_nay", "nam_truoc"] as const;
 const SELF_WORDS = new Set(["toi", "minh", "ban than", "cua toi", "em", "chinh toi"]);
 
 /** Khai báo hàm cho Gemini (schema dạng OpenAPI). `nguon` chỉ gồm nguồn người hỏi được dùng. */
@@ -35,7 +39,8 @@ export function toolDeclaration(sources: DataSource[]) {
       type: "OBJECT",
       properties: {
         nguon: { type: "STRING", enum: sources.map((source) => source.key), description: "Nguồn dữ liệu (xem danh sách trong lời dặn)." },
-        tu_ngay: { type: "STRING", description: "Ngày bắt đầu YYYY-MM-DD (lấy từ MỐC NGÀY)." },
+        ky: { type: "STRING", enum: [...PERIODS], description: "Kỳ có tên — ƯU TIÊN dùng thay cho tu_ngay/den_ngay; máy chủ tự đổi ra ngày (và năm cho so_du_phep/ngay_le)." },
+        tu_ngay: { type: "STRING", description: "Ngày bắt đầu YYYY-MM-DD, chỉ khi kỳ không có trong ky (vd. ngày cụ thể, tháng 3)." },
         den_ngay: { type: "STRING", description: "Ngày kết thúc YYYY-MM-DD." },
         trang_thai: { type: "STRING", enum: [...STATUS_FILTERS], description: "Mặc định hieu_luc (không tính đơn bị từ chối/đã hủy)." },
         loai: { type: "STRING", enum: [...OUT_OFFICE_KIND_FILTERS], description: "Chỉ cho don_ra_ngoai." },
@@ -78,6 +83,7 @@ export function toolDeclaration(sources: DataSource[]) {
 
 export type ToolArgs = {
   nguon?: string;
+  ky?: string;
   tu_ngay?: string;
   den_ngay?: string;
   trang_thai?: string;
@@ -153,6 +159,11 @@ function validateAggregation(spec: unknown): string | null {
   if (loc !== undefined && (!Array.isArray(loc) || loc.some((item) => typeof item !== "object" || item === null || typeof item.truong !== "string" || typeof item.so_sanh !== "string"))) {
     return 'tong_hop.loc phải là mảng object, vd. [{"truong":"phut_tang_ca","so_sanh":"lon_hon","gia_tri":"0"}].';
   }
+  // Thiếu gia_tri thì bộ lọc khớp rỗng → AI kết luận sai "không có ai". Báo lỗi để AI gọi lại cho đúng.
+  const missing = (loc ?? []).find((item) => item.so_sanh !== "co_gia_tri" && !String(item.gia_tri ?? "").trim());
+  if (missing) {
+    return `Bộ lọc '${missing.truong} ${missing.so_sanh}' thiếu gia_tri. Đếm theo nhiều loại thì bỏ loc, dùng nhom_theo ["${missing.truong}"]; lọc nhiều giá trị thì so_sanh "trong" với gia_tri "A,B".`;
+  }
   for (const [name, value] of [["nhom_theo", nhom_theo], ["cong", cong]] as const) {
     if (value !== undefined && (!Array.isArray(value) || value.some((item) => typeof item !== "string"))) return `tong_hop.${name} phải là mảng tên trường.`;
   }
@@ -171,10 +182,40 @@ function validate(source: DataSource, args: ToolArgs): string | null {
   return validateAggregation(args.tong_hop);
 }
 
+/** "Đi muộn", "đi-muộn", "Chờ duyệt" → di_muon, cho_duyet: model nhỏ hay gửi nhãn thay vì mã, sửa luôn để khỏi tốn một vòng gọi lại. */
+function toCode(value: string | undefined, allowed: readonly string[]): string | undefined {
+  if (!value || allowed.includes(value)) return value;
+  const code = value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").trim().replace(/[^a-z0-9]+/g, "_");
+  return allowed.includes(code) ? code : value;
+}
+
 /** Chạy 1 lần gọi công cụ: kiểm tra → đổi tên → truy vấn trong phạm vi → tổng hợp → cắt gọn. */
 export async function runTool(user: SafeUser, sources: DataSource[], rawArgs: ToolArgs): Promise<{ result: Record<string, unknown>; log: ToolCallLog }> {
   const startedAt = Date.now();
-  const args: ToolArgs = { ...rawArgs, tong_hop: normalizeFilters(rawArgs.tong_hop) };
+  const args: ToolArgs = {
+    ...rawArgs,
+    nam: rawArgs.nam === undefined ? undefined : Number(rawArgs.nam),
+    loai: toCode(rawArgs.loai, OUT_OFFICE_KIND_FILTERS),
+    trang_thai: toCode(rawArgs.trang_thai, STATUS_FILTERS),
+    tong_hop: normalizeFilters(rawArgs.tong_hop),
+  };
+  // Kỳ có tên thắng ngày tự điền: luôn đúng theo giờ Việt Nam.
+  let periodNote: string | undefined;
+  const period = toCode(rawArgs.ky, PERIODS);
+  if (period && (PERIODS as readonly string[]).includes(period)) {
+    const range = dateAnchors()[period as (typeof PERIODS)[number]];
+    const [from, to] = Array.isArray(range) ? range : [range, range];
+    args.tu_ngay = from;
+    args.den_ngay = to;
+    if (period === "nam_nay" || period === "nam_truoc") args.nam = Number(from.slice(0, 4));
+    periodNote = `${from.split("-").reverse().join("/")} → ${to.split("-").reverse().join("/")}`;
+  } else if (rawArgs.ky) {
+    return {
+      result: { _loi: `ky '${rawArgs.ky}' không hợp lệ; dùng một trong: ${PERIODS.join(", ")} hoặc tu_ngay/den_ngay.` },
+      log: { source: rawArgs.nguon ?? "?", args: { ...rawArgs }, ok: false, ms: 0, error: "ky" },
+    };
+  }
+  delete args.ky;
   const source = sources.find((item) => item.key === args.nguon);
   const logArgs = Object.fromEntries(Object.entries(args).filter(([key]) => key !== "nguon"));
   const fail = (message: string) => ({
@@ -214,7 +255,19 @@ export async function runTool(user: SafeUser, sources: DataSource[], rawArgs: To
     const aggregated = aggregate(output.rows, args.tong_hop);
     if ("_loi" in aggregated) return fail(String(aggregated._loi));
     const meta: Record<string, unknown> = {};
+    // Kết quả rỗng không có nghĩa "cả công ty không ai" khi người hỏi chỉ xem được một phần.
+    if (source.key !== "ngay_le") {
+      const scope = getUserDataScopeLabel(user);
+      meta.pham_vi_xem = scope === "Cá nhân" ? "Cá nhân — chỉ có đơn/số liệu của chính người hỏi" : scope;
+    }
     if (employeeName) meta.nhan_vien_da_chon = employeeName;
+    // Luôn báo lại khoảng ngày THỰC SỰ đã tra để AI nêu đúng kỳ và không kết luận vượt khoảng đó.
+    if (source.params.includes("tu_ngay")) {
+      const [from, to] = dateRange(params);
+      meta.ky_da_tra = `${from.split("-").reverse().join("/")} → ${to.split("-").reverse().join("/")}`;
+    } else if (periodNote && source.params.includes("nam")) {
+      meta.ky_da_tra = periodNote;
+    }
     if (ignored.length) meta._bo_qua_tham_so = ignored.join(", ");
     if (output.truncatedAtSource) meta._cat_bot = true;
     const result = fitResult({ ...meta, ...aggregated }, MAX_RESULT_CHARS);

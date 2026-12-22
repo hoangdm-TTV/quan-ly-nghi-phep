@@ -58,15 +58,18 @@ export type AiSettings = AiSettingsInput & {
 /* ---------- Giá trị mặc định từ .env ---------- */
 
 /**
- * Đo 18/12/2026 với prompt thật (~4k token): flash-lite trả lời 1–2s, flash 10–20s+ (thường quá 20s rồi 429)
- * với chất lượng tra cứu tương đương → flash-lite làm model chính, flash làm dự phòng.
+ * Đo 22/12/2026 với prompt thật (~5k token, 8 câu × 7 model, có câu gọi công cụ):
+ *  - gemini-3.1-flash-lite: 8/8, trung vị 1,8s, chậm nhất 2,4s → model chính.
+ *  - gemini-flash-lite-latest: 8/8, 2,3s / 5,9s; gemini-3.5-flash-lite: 7/8 (503), 2,5s / 6,5s.
+ *  - nhóm flash (3.5/3.6/3.7/3.8): 5–24s, một nửa số lần 503/429 → chỉ để dự phòng cuối (3.7/3.8 quá chậm, bỏ).
  */
-const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-const DEFAULT_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"];
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+const DEFAULT_FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash"];
 
 /** Hạn mức ước lượng theo gói Free của Gemini — Admin sửa trên web hoặc qua AI_MODEL_LIMITS="model:rpm/rpd,...". */
 const DEFAULT_LIMITS: Record<string, { rpm: number | null; rpd: number | null }> = {
   "gemini-3.5-flash": { rpm: 10, rpd: 250 },
+  "gemini-3.6-flash": { rpm: 10, rpd: 250 },
   "gemini-3.5-flash-lite": { rpm: 15, rpd: 1000 },
   "gemini-3.1-flash-lite": { rpm: 15, rpd: 1000 },
   "gemini-flash-lite-latest": { rpm: 15, rpd: 1000 },
@@ -97,7 +100,8 @@ export function getEnvSettings(): AiSettings {
       .map((model) => ({ model, enabled: true, rpm: limits[model]?.rpm ?? null, rpd: limits[model]?.rpd ?? null })),
     // "minimal": đo 18/12/2026 nhanh hơn "low" ~2,5s, chất lượng tra cứu như nhau.
     reasoningEffort: effort && REASONING_EFFORTS.includes(effort) ? effort : "minimal",
-    perModelTimeoutMs: 20_000,
+    // Model lite trả chữ đầu trong 1–3s; quá 15s gần như là quá tải → chuyển model sau sớm hơn.
+    perModelTimeoutMs: 15_000,
     enabled: process.env.AI_ENABLED !== "false",
     maxRounds: DEFAULT_MAX_ROUNDS,
     dailyLimits: {},

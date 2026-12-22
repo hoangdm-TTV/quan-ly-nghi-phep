@@ -15,6 +15,8 @@ import { runAgent, type Content } from "@/lib/assistant/gemini-agent";
 import { SOURCE_LABEL, sourcesFor } from "@/lib/assistant/catalog";
 import { runTool, toolDeclaration, type ToolArgs, type ToolCallLog } from "@/lib/assistant/tools";
 import { buildSystemPrompt } from "@/lib/assistant/system-prompt";
+import { getApproverContext } from "@/lib/assistant/approvers";
+import { buildMySnapshot } from "@/lib/assistant/my-snapshot";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -151,6 +153,9 @@ export async function POST(request: Request) {
   if (!apiKey) {
     return fail("not_configured", "Trợ lý chưa được cấu hình. Hãy thiết lập AI_API_KEY trên máy chủ.", 503);
   }
+  // Chạy song song các truy vấn chuẩn bị (trước đây chạy lần lượt).
+  const approversPromise = getApproverContext(user).catch(() => null);
+  const countPromise = countQuestionsToday(user.id).catch(() => 0);
   const settings = await getAiSettings();
   if (!settings.enabled) {
     return NextResponse.json({ error: "Trợ lý AI đang tạm tắt. Vui lòng quay lại sau." }, { status: 503 });
@@ -183,13 +188,23 @@ export async function POST(request: Request) {
   }
 
   const limit = dailyLimitFor(settings, user.roles);
-  if (limit !== null && (await countQuestionsToday(user.id)) >= limit) {
+  if (limit !== null && (await countPromise) >= limit) {
     return NextResponse.json({ error: `Bạn đã dùng hết ${limit} câu hỏi hôm nay. Hạn mức được đặt lại vào 0 giờ.` }, { status: 429 });
   }
 
   // 2. Ghép lời dặn: quy tắc + tài liệu (cố định) → nguồn theo quyền → người hỏi + mốc ngày.
   const sources = sourcesFor(user, settings.disabledSources);
-  const systemPrompt = buildSystemPrompt({ user, sources, extraInstructions: settings.extraInstructions });
+  const snapshot = await buildMySnapshot(user, sources).catch((error) => {
+    console.error("[Assistant] Snapshot failed", { message: error instanceof Error ? error.message : "unknown" });
+    return null;
+  });
+  const systemPrompt = buildSystemPrompt({
+    user,
+    sources,
+    extraInstructions: settings.extraInstructions,
+    approvers: await approversPromise,
+    snapshot,
+  });
   const tool = toolDeclaration(sources);
   const models = orderModelsByHealth(enabledModels(settings));
   const contents: Content[] = history.map((message) => ({

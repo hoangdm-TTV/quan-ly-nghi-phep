@@ -56,6 +56,21 @@ export interface DataSource {
 const MAX_SOURCE_ROWS = 3000;
 const MAX_REASON_LENGTH = 120;
 
+/** Ai đã duyệt/từ chối đơn, theo thứ tự thời gian (bảng approval_history). */
+function approversSql(type: "LEAVE" | "OUT_OFFICE", requestColumn: string) {
+  return `(SELECT string_agg(
+             au.full_name || ' (' || CASE ah.action
+               WHEN 'APPROVED_LEAD' THEN 'duyệt cấp quản lý'
+               WHEN 'APPROVED_DIRECTOR' THEN 'Giám đốc duyệt'
+               WHEN 'APPROVED_ADMIN' THEN 'Admin duyệt'
+               ELSE 'từ chối' END
+             || ' lúc ' || TO_CHAR(ah.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM/YYYY') || ')',
+             '; ' ORDER BY ah.created_at)
+       FROM approval_history ah JOIN users au ON au.id = ah.approver_id
+      WHERE ah.request_type = '${type}' AND ah.request_id = ${requestColumn}
+        AND ah.action IN ('APPROVED_LEAD', 'APPROVED_DIRECTOR', 'APPROVED_ADMIN', 'REJECTED'))`;
+}
+
 export const LEAVE_STATUS_LABELS: Record<string, string> = {
   PENDING: "Chờ duyệt",
   APPROVED_BY_LEAD: "Chờ Giám đốc duyệt",
@@ -113,13 +128,17 @@ function monthRange(today: string): [string, string] {
   return [`${today.slice(0, 7)}-01`, `${today.slice(0, 7)}-${String(last).padStart(2, "0")}`];
 }
 
-/** Khoảng ngày của câu hỏi; thiếu thì mặc định tháng này, thiếu 1 đầu thì lấy đúng 1 ngày. */
-function dateRange(params: SourceParams): [string, string] {
+/**
+ * Khoảng ngày của câu hỏi; thiếu cả hai thì mặc định tháng này.
+ * Chỉ có tu_ngay → tới cuối tháng của tu_ngay (model hay gửi "tu_ngay=2026-12-01" cho "tháng 12";
+ * trước đây hiểu thành đúng 1 ngày nên đếm ra 0). Chỉ có den_ngay → từ đầu tháng của den_ngay.
+ */
+export function dateRange(params: Pick<SourceParams, "tu_ngay" | "den_ngay">): [string, string] {
   const from = params.tu_ngay;
   const to = params.den_ngay;
   if (!from && !to) return monthRange(vnToday());
-  const a = from || to!;
-  const b = to || from!;
+  const a = from || monthRange(to!)[0];
+  const b = to || monthRange(from!)[1];
   return a <= b ? [a, b] : [b, a];
 }
 
@@ -164,7 +183,7 @@ const leaveRequests: DataSource = {
   key: "don_nghi_phep",
   label: "Đơn nghỉ phép",
   desc: "Đơn nghỉ phép có khoảng ngày GIAO với [tu_ngay, den_ngay] (mặc định tháng này). Mặc định trang_thai=hieu_luc (không tính bị từ chối/đã hủy). Dùng cho: ai nghỉ hôm nay/tuần này, đơn của tôi, số ngày đã nghỉ, đơn chờ duyệt trong phạm vi.",
-  fields: "nhan_vien, phong_ban, team, tu_ngay, den_ngay (DD/MM/YYYY), buoi_bat_dau, buoi_ket_thuc, so_ngay (cả đơn), vuot_ky (true = đơn kéo dài ra ngoài khoảng ngày đã hỏi), trang_thai, ly_do, ngay_gui",
+  fields: "nhan_vien, phong_ban, team, tu_ngay, den_ngay (DD/MM/YYYY), buoi_bat_dau, buoi_ket_thuc, so_ngay (cả đơn), vuot_ky (true = đơn kéo dài ra ngoài khoảng ngày đã hỏi), trang_thai, nguoi_duyet (ai đã duyệt/từ chối, lúc nào; trống = chưa ai xử lý), ly_do, ngay_gui",
   params: ["tu_ngay", "den_ngay", "trang_thai", "nhan_vien"],
   allowed: () => true,
   async run(user, params) {
@@ -185,6 +204,7 @@ const leaveRequests: DataSource = {
               lr.duration_days::float AS so_ngay,
               (lr.start_date < ${f}::date OR lr.end_date > ${t}::date) AS vuot_ky,
               lr.status,
+              ${approversSql("LEAVE", "lr.id")} AS nguoi_duyet,
               LEFT(COALESCE(lr.reason, ''), ${MAX_REASON_LENGTH}) AS ly_do,
               TO_CHAR(lr.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM/YYYY') AS ngay_gui
          FROM leave_requests lr
@@ -209,7 +229,7 @@ const outOfficeRequests: DataSource = {
   key: "don_ra_ngoai",
   label: "Đơn ra ngoài/đi muộn/về sớm",
   desc: "Khai báo Đi muộn, đơn Về sớm, đơn Ra ngoài theo ngày làm đơn trong [tu_ngay, den_ngay] (mặc định tháng này). loai lọc 1 loại. Mặc định trang_thai=hieu_luc. Có số phút tăng ca và cờ về muộn của đơn ra ngoài đã hoàn tất.",
-  fields: "ngay (DD/MM/YYYY), nhan_vien, phong_ban, team, loai (Ra ngoài/Đi muộn/Về sớm), muc_dich (Việc công/Việc riêng), gio_dang_ky, gio_ra_thuc_te, gio_ve_thuc_te, so_gio_dang_ky, phut_tang_ca, ve_muon (true/false), trang_thai, ly_do",
+  fields: "ngay (DD/MM/YYYY), nhan_vien, phong_ban, team, loai (Ra ngoài/Đi muộn/Về sớm), muc_dich (Việc công/Việc riêng), gio_dang_ky, gio_ra_thuc_te, gio_ve_thuc_te, so_gio_dang_ky, phut_tang_ca, ve_muon (true/false), trang_thai, nguoi_duyet (ai đã duyệt/từ chối, lúc nào; trống = chưa ai xử lý; Đi muộn không cần duyệt), ly_do",
   params: ["tu_ngay", "den_ngay", "loai", "trang_thai", "nhan_vien"],
   allowed: () => true,
   async run(user, params) {
@@ -234,6 +254,7 @@ const outOfficeRequests: DataSource = {
               COALESCE(${OVERTIME_MINUTES_SQL}, 0)::int AS phut_tang_ca,
               COALESCE(${IS_LATE_RETURN_SQL}, FALSE) AS ve_muon,
               oo.status,
+              ${approversSql("OUT_OFFICE", "oo.id")} AS nguoi_duyet,
               LEFT(COALESCE(oo.reason, ''), ${MAX_REASON_LENGTH}) AS ly_do
          FROM out_office_requests oo
          JOIN users u ON u.id = oo.employee_id
