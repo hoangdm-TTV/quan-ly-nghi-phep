@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, FlaskConical, LoaderCircle, Plus, RotateCcw, Save, Settings2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FlaskConical, LoaderCircle, Plus, RotateCcw, Save, Settings2, Sparkles, Trash2 } from "lucide-react";
 import type { AiSettings, ReasoningEffort } from "@/lib/assistant/ai-settings";
 import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import { errorLabel, formatSeconds } from "./format";
@@ -15,6 +15,13 @@ const EFFORT_OPTIONS: Array<{ value: ReasoningEffort; label: string }> = [
   { value: "high", label: "Cao — chậm nhất" },
 ];
 const TIMEOUT_OPTIONS = [10_000, 15_000, 20_000, 30_000];
+const HEDGE_OPTIONS: Array<{ value: number; label: string }> = [
+  { value: 0, label: "Tắt — chỉ chuyển khi model trước lỗi" },
+  { value: 2_000, label: "Sau 2 giây" },
+  { value: 3_000, label: "Sau 3 giây — khuyên dùng" },
+  { value: 4_000, label: "Sau 4 giây" },
+  { value: 6_000, label: "Sau 6 giây" },
+];
 const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/;
 const MAX_MODELS = 10;
 const ROUND_OPTIONS = [3, 4, 5, 6, 8, 10];
@@ -34,11 +41,18 @@ const toLimit = (value: string) => (value.trim() === "" ? null : Number(value));
 const toLimitInputs = (settings: AiSettings) =>
   Object.fromEntries(ROLE_ORDER.map((role) => [role, settings.dailyLimits[role]?.toString() ?? ""])) as Record<RoleKey, string>;
 
-export default function AiSettingsForm({ settings, sources, defaultOpen = false }: { settings: AiSettings; sources: SourceOption[]; defaultOpen?: boolean }) {
+export default function AiSettingsForm({ settings, recommended, sources, defaultOpen = false }: {
+  settings: AiSettings;
+  /** Thứ tự model đề xuất (mặc định trong code/.env, đã đo tốc độ) — dùng cho nút "Dùng thứ tự đề xuất". */
+  recommended: AiSettings;
+  sources: SourceOption[];
+  defaultOpen?: boolean;
+}) {
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>(() => toRows(settings));
   const [effort, setEffort] = useState<ReasoningEffort>(settings.reasoningEffort);
   const [timeoutMs, setTimeoutMs] = useState(settings.perModelTimeoutMs);
+  const [hedgeMs, setHedgeMs] = useState(settings.hedgeDelayMs);
   const [enabled, setEnabled] = useState(settings.enabled);
   const [maxRounds, setMaxRounds] = useState(settings.maxRounds);
   const [dailyLimits, setDailyLimits] = useState(() => toLimitInputs(settings));
@@ -47,8 +61,26 @@ export default function AiSettingsForm({ settings, sources, defaultOpen = false 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
-  /** Model đã có trong cài đặt đang chạy thì không bắt thử lại; model mới phải "Thử" thành công mới cho lưu. */
-  const savedModels = useMemo(() => new Set(settings.models.map((item) => item.model)), [settings]);
+  /** Model đã có trong cài đặt đang chạy hoặc trong danh sách đề xuất thì không bắt thử lại; model mới phải "Thử" thành công mới cho lưu. */
+  const savedModels = useMemo(
+    () => new Set([...settings.models, ...recommended.models].map((item) => item.model)),
+    [settings, recommended],
+  );
+  const recommendedOrder = recommended.models.map((item) => item.model).join(",");
+  const differsFromRecommended =
+    settings.models.filter((item) => item.enabled).map((item) => item.model).join(",") !== recommendedOrder ||
+    settings.perModelTimeoutMs !== recommended.perModelTimeoutMs ||
+    settings.hedgeDelayMs !== recommended.hedgeDelayMs;
+  const formMatchesRecommended =
+    rows.filter((row) => row.enabled).map((row) => row.model.trim()).join(",") === recommendedOrder && timeoutMs === recommended.perModelTimeoutMs && hedgeMs === recommended.hedgeDelayMs;
+
+  /** Nạp thứ tự model + thời gian chờ đề xuất vào form (chưa lưu; Admin bấm Lưu để áp dụng). */
+  function applyRecommended() {
+    setRows(toRows(recommended));
+    setTimeoutMs(recommended.perModelTimeoutMs);
+    setHedgeMs(recommended.hedgeDelayMs);
+    setMessage({ tone: "ok", text: "Đã nạp thứ tự đề xuất vào form. Bấm \"Lưu cài đặt\" để áp dụng." });
+  }
 
   const update = (key: number, patch: Partial<Row>) => setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const move = (index: number, delta: number) =>
@@ -121,6 +153,7 @@ export default function AiSettingsForm({ settings, sources, defaultOpen = false 
           models: rows.map((row) => ({ model: row.model.trim(), enabled: row.enabled, rpm: toLimit(row.rpm), rpd: toLimit(row.rpd) })),
           reasoningEffort: effort,
           perModelTimeoutMs: timeoutMs,
+          hedgeDelayMs: hedgeMs,
           enabled,
           maxRounds,
           dailyLimits: Object.fromEntries(ROLE_ORDER.filter((role) => dailyLimits[role].trim() !== "").map((role) => [role, Number(dailyLimits[role])])),
@@ -150,6 +183,7 @@ export default function AiSettingsForm({ settings, sources, defaultOpen = false 
       setRows(toRows(data.settings));
       setEffort(data.settings.reasoningEffort);
       setTimeoutMs(data.settings.perModelTimeoutMs);
+      setHedgeMs(data.settings.hedgeDelayMs);
       setEnabled(data.settings.enabled);
       setMaxRounds(data.settings.maxRounds);
       setDailyLimits(toLimitInputs(data.settings));
@@ -176,7 +210,7 @@ export default function AiSettingsForm({ settings, sources, defaultOpen = false 
           <p className="mt-1 text-xs text-slate-500">
             {settings.source === "db"
               ? `Đang dùng cài đặt trên web · cập nhật ${settings.updatedAt ?? ""}${settings.updatedByName ? ` bởi ${settings.updatedByName}` : ""}`
-              : "Đang dùng cấu hình mặc định trong .env"}
+              : "Đang dùng cấu hình mặc định (.env / đề xuất trong code)"}
             {" · "}Model chính: <b>{settings.models.find((item) => item.enabled)?.model}</b>
           </p>
         </div>
@@ -189,6 +223,17 @@ export default function AiSettingsForm({ settings, sources, defaultOpen = false 
           Thứ tự từ trên xuống = thứ tự gọi: model bật đầu tiên là model chính, model sau chỉ được gọi khi model trước lỗi (429/404/quá tải/quá giờ); model bị treo được bỏ qua 10 phút. Hạn mức (lượt/phút, lượt/ngày) chỉ để theo dõi — lấy trong Google AI Studio &gt; Rate limits. API key vẫn đặt trong .env.
         </p>
 
+        {differsFromRecommended && (
+          <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+            <p className="min-w-0 break-words">
+              Thứ tự đang dùng khác thứ tự đề xuất (đã đo tốc độ): <b>{recommended.models.map((item) => item.model).join(" → ")}</b>, chờ chữ đầu {recommended.perModelTimeoutMs / 1000} giây, gửi lặp {recommended.hedgeDelayMs ? `sau ${recommended.hedgeDelayMs / 1000} giây` : "tắt"}.
+            </p>
+            <button type="button" onClick={applyRecommended} disabled={busy || formMatchesRecommended} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+              <Sparkles className="h-4 w-4" />Dùng thứ tự đề xuất
+            </button>
+          </div>
+        )}
+
         <ol className="space-y-2">
           {rows.map((row, index) => {
             if (row.enabled) position += 1;
@@ -200,7 +245,7 @@ export default function AiSettingsForm({ settings, sources, defaultOpen = false 
                     <input type="checkbox" checked={row.enabled} onChange={(event) => update(row.key, { enabled: event.target.checked })} className="h-4 w-4 accent-emerald-700" />
                     <span className="w-20">{label}</span>
                   </label>
-                  <input value={row.model} onChange={(event) => update(row.key, { model: event.target.value, test: undefined })} maxLength={80} placeholder="vd. gemini-3.5-flash-lite" aria-label="Tên model" className={input} />
+                  <input value={row.model} onChange={(event) => update(row.key, { model: event.target.value, test: undefined })} maxLength={80} placeholder="vd. gemini-3.1-flash-lite" aria-label="Tên model" className={input} />
                   <div className="grid grid-cols-2 gap-2 md:contents">
                     <input value={row.rpm} onChange={(event) => update(row.key, { rpm: event.target.value })} inputMode="numeric" placeholder="Lượt/phút" aria-label="Hạn mức lượt mỗi phút" className={input} />
                     <input value={row.rpd} onChange={(event) => update(row.key, { rpd: event.target.value })} inputMode="numeric" placeholder="Lượt/ngày" aria-label="Hạn mức lượt mỗi ngày" className={input} />
@@ -240,6 +285,13 @@ export default function AiSettingsForm({ settings, sources, defaultOpen = false 
             <select value={timeoutMs} onChange={(event) => setTimeoutMs(Number(event.target.value))} className={`mt-1 ${input}`}>
               {TIMEOUT_OPTIONS.map((ms) => <option key={ms} value={ms}>{ms / 1000} giây</option>)}
             </select>
+          </label>
+          <label className="text-xs font-medium text-slate-700">
+            Gửi lặp sang model dự phòng khi model đang gọi chậm
+            <select value={hedgeMs} onChange={(event) => setHedgeMs(Number(event.target.value))} className={`mt-1 ${input}`}>
+              {HEDGE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+            <span className="mt-1 block font-normal text-slate-500">Model chưa trả lời sau mức này → gọi thêm model kế tiếp, lấy model trả trước, huỷ model kia. Tốn thêm lượt gọi khi Gemini chậm.</span>
           </label>
           <label className="text-xs font-medium text-slate-700">
             Số vòng tra dữ liệu tối đa mỗi câu hỏi

@@ -108,7 +108,7 @@ export async function getMonitorSummary(period: MonitorPeriod): Promise<MonitorS
     `SELECT COUNT(*)::int AS total,
             COUNT(*) FILTER (WHERE status = 'ok')::int AS ok,
             COUNT(*) FILTER (WHERE status = 'error')::int AS errors,
-            COUNT(*) FILTER (WHERE status = 'ok' AND EXISTS (SELECT 1 FROM jsonb_array_elements(attempts) x WHERE NOT (x->>'ok')::boolean))::int AS fallback,
+            COUNT(*) FILTER (WHERE status = 'ok' AND EXISTS (SELECT 1 FROM jsonb_array_elements(attempts) x WHERE NOT (x->>'ok')::boolean AND COALESCE(x->>'reason', '') <> 'cancelled'))::int AS fallback,
             AVG(total_ms) FILTER (WHERE status = 'ok') AS avg_total_ms,
             percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE status = 'ok') AS p95_total_ms,
             AVG(ai_ms) FILTER (WHERE status = 'ok') AS avg_ai_ms,
@@ -243,7 +243,7 @@ const FILTER_SQL: Record<LogFilter, string> = {
   error: "l.status = 'error'",
   down: "l.feedback = -1",
   up: "l.feedback = 1",
-  fallback: "l.status = 'ok' AND EXISTS (SELECT 1 FROM jsonb_array_elements(l.attempts) x WHERE NOT (x->>'ok')::boolean)",
+  fallback: "l.status = 'ok' AND EXISTS (SELECT 1 FROM jsonb_array_elements(l.attempts) x WHERE NOT (x->>'ok')::boolean AND COALESCE(x->>'reason', '') <> 'cancelled')",
 };
 
 export async function getLogs(params: {

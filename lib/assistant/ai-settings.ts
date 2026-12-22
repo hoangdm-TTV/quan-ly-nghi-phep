@@ -12,6 +12,9 @@ export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
 export const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/;
 export const TIMEOUT_OPTIONS_MS = [10_000, 15_000, 20_000, 30_000] as const;
+/** Gửi lặp sang model dự phòng sau bấy nhiêu ms chưa có phản hồi; 0 = tắt. */
+export const HEDGE_OPTIONS_MS = [0, 2_000, 3_000, 4_000, 6_000] as const;
+export const DEFAULT_HEDGE_DELAY_MS = 3_000;
 export const MAX_MODELS = 10;
 export const ROLE_KEYS = ["STAFF", "TEAM_LEAD", "MANAGER", "ACCOUNTANT", "ADMIN", "DIRECTOR", "SECURITY"] as const;
 export const DEFAULT_MAX_ROUNDS = 6;
@@ -30,6 +33,8 @@ export const aiSettingsSchema = z
     models: z.array(modelSettingSchema).min(1).max(MAX_MODELS),
     reasoningEffort: z.enum(REASONING_EFFORTS),
     perModelTimeoutMs: z.number().int().min(5_000).max(30_000),
+    /** Gửi lặp (AI-13): model đang gọi chưa trả byte nào sau bấy nhiêu ms → gọi song song model kế tiếp, lấy model trả trước. 0 = tắt. */
+    hedgeDelayMs: z.number().int().min(0).max(15_000).default(DEFAULT_HEDGE_DELAY_MS),
     /* Các trường dưới đây thêm ở AI-07 (gọi hàm); cài đặt cũ chưa có → dùng mặc định. */
     /** Tắt = trợ lý báo tạm ngừng, không gọi AI. */
     enabled: z.boolean().default(true),
@@ -61,15 +66,24 @@ export type AiSettings = AiSettingsInput & {
  * Đo 22/12/2026 với prompt thật (~5k token, 8 câu × 7 model, có câu gọi công cụ):
  *  - gemini-3.1-flash-lite: 8/8, trung vị 1,8s, chậm nhất 2,4s → model chính.
  *  - gemini-flash-lite-latest: 8/8, 2,3s / 5,9s; gemini-3.5-flash-lite: 7/8 (503), 2,5s / 6,5s.
- *  - nhóm flash (3.5/3.6/3.7/3.8): 5–24s, một nửa số lần 503/429 → chỉ để dự phòng cuối (3.7/3.8 quá chậm, bỏ).
+ *  - nhóm flash (3.5/3.6/3.7/3.8): 5–24s, một nửa số lần 503/429 → chỉ để dự phòng, xếp sau các bản lite (3.7/3.8 chậm nhất nên cuối cùng).
  */
 const DEFAULT_MODEL = "gemini-3.1-flash-lite";
-const DEFAULT_FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash"];
+const DEFAULT_FALLBACK_MODELS = [
+  "gemini-flash-lite-latest",
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+];
 
 /** Hạn mức ước lượng theo gói Free của Gemini — Admin sửa trên web hoặc qua AI_MODEL_LIMITS="model:rpm/rpd,...". */
 const DEFAULT_LIMITS: Record<string, { rpm: number | null; rpd: number | null }> = {
   "gemini-3.5-flash": { rpm: 10, rpd: 250 },
   "gemini-3.6-flash": { rpm: 10, rpd: 250 },
+  "gemini-3.7-flash": { rpm: 10, rpd: 250 },
+  "gemini-3.8-flash": { rpm: 10, rpd: 250 },
   "gemini-3.5-flash-lite": { rpm: 15, rpd: 1000 },
   "gemini-3.1-flash-lite": { rpm: 15, rpd: 1000 },
   "gemini-flash-lite-latest": { rpm: 15, rpd: 1000 },
@@ -102,6 +116,10 @@ export function getEnvSettings(): AiSettings {
     reasoningEffort: effort && REASONING_EFFORTS.includes(effort) ? effort : "minimal",
     // Model lite trả chữ đầu trong 1–3s; quá 15s gần như là quá tải → chuyển model sau sớm hơn.
     perModelTimeoutMs: 15_000,
+    // Model lite thường trả byte đầu trong 1–2s; quá 3s gần như là đang nghẽn → gửi lặp sang model sau.
+    hedgeDelayMs: process.env.AI_HEDGE_DELAY_MS !== undefined && /^\d+$/.test(process.env.AI_HEDGE_DELAY_MS)
+      ? Math.min(Number(process.env.AI_HEDGE_DELAY_MS), 15_000)
+      : DEFAULT_HEDGE_DELAY_MS,
     enabled: process.env.AI_ENABLED !== "false",
     maxRounds: DEFAULT_MAX_ROUNDS,
     dailyLimits: {},

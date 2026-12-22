@@ -89,9 +89,15 @@ async function streamOnce(params: {
   firstChunkTimeoutMs: number;
   deadline: number;
   onText: (text: string) => void;
+  /** Huỷ từ bên ngoài (model khác trong lượt gửi lặp đã trả lời trước). */
+  signal?: AbortSignal;
+  /** Gọi 1 lần khi nhận byte đầu tiên của phản hồi. */
+  onFirstChunk?: () => void;
 }): Promise<StreamOutcome> {
   const { model } = params;
   const controller = new AbortController();
+  if (params.signal?.aborted) return { ok: false, model, reason: "cancelled", textSent: false };
+  params.signal?.addEventListener("abort", () => controller.abort(), { once: true });
   let timer = setTimeout(() => controller.abort(), params.firstChunkTimeoutMs);
   let textSent = false;
   try {
@@ -119,6 +125,7 @@ async function streamOnce(params: {
       if (done) break;
       if (!gotChunk) {
         gotChunk = true;
+        params.onFirstChunk?.();
         // Đã có phản hồi: phần còn lại được chạy tới hạn chót tổng.
         clearTimeout(timer);
         timer = setTimeout(() => controller.abort(), Math.max(1_000, params.deadline - Date.now()));
@@ -171,7 +178,7 @@ async function streamOnce(params: {
     return { ok: true, parts, usage, textSent };
   } catch (error) {
     const name = error instanceof Error ? error.name : "unknown";
-    if (name === "AbortError") return { ok: false, model, reason: "timeout", textSent };
+    if (name === "AbortError") return { ok: false, model, reason: params.signal?.aborted ? "cancelled" : "timeout", textSent };
     return { ok: false, model, reason: "network", detail: error instanceof Error ? error.message : undefined, textSent };
   } finally {
     clearTimeout(timer);
@@ -189,6 +196,102 @@ function extractError(raw: string): string {
   return raw.slice(0, 300);
 }
 
+type RaceHooks = { signal: AbortSignal; onFirstChunk: () => void; onText: (text: string) => void };
+
+/**
+ * Một vòng gọi model có GỬI LẶP (hedging):
+ *  - gọi model đầu; quá hedgeDelayMs chưa có byte nào → gọi thêm model kế tiếp song song (tối đa 2 cùng lúc);
+ *  - model nào ra byte đầu tiên trước thắng, model kia bị huỷ ngay (ghi "cancelled", không tính lỗi);
+ *  - chỉ chữ của model thắng được hiện; model thắng lỗi giữa chừng → "reset" rồi gọi model kế tiếp như cũ;
+ *  - model lỗi trước khi ra chữ → gọi ngay model kế tiếp (không chờ).
+ * Trả về phần trả lời của model thắng, null nếu hết model/hết giờ, "stop" nếu API key bị từ chối.
+ */
+function raceRound(params: {
+  models: string[];
+  hedgeDelayMs: number;
+  deadline: number;
+  call: (model: string, hooks: RaceHooks) => Promise<StreamOutcome>;
+  emit: (event: AgentEvent) => void;
+  onAttempt: (model: string, outcome: StreamOutcome, ms: number) => void;
+}): Promise<{ parts: Part[]; model: string } | "stop" | null> {
+  return new Promise((resolve) => {
+    const queue = [...params.models];
+    const running = new Map<string, AbortController>();
+    let winner: string | null = null;
+    let settled = false;
+    let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const finish = (value: { parts: Part[]; model: string } | "stop" | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hedgeTimer);
+      for (const controller of Array.from(running.values())) controller.abort();
+      resolve(value);
+    };
+
+    const armHedge = () => {
+      clearTimeout(hedgeTimer);
+      if (params.hedgeDelayMs <= 0 || !queue.length) return;
+      hedgeTimer = setTimeout(() => {
+        if (!settled && winner === null && running.size === 1) launchNext();
+      }, params.hedgeDelayMs);
+    };
+
+    function launchNext(): boolean {
+      if (settled) return false;
+      if (params.deadline - Date.now() < MIN_ATTEMPT_MS) return false;
+      const model = queue.shift();
+      if (!model) return false;
+      const controller = new AbortController();
+      running.set(model, controller);
+      const startedAt = Date.now();
+      const hooks: RaceHooks = {
+        signal: controller.signal,
+        onFirstChunk: () => {
+          if (winner !== null) return;
+          winner = model;
+          clearTimeout(hedgeTimer);
+          for (const [other, otherController] of Array.from(running.entries())) if (other !== model) otherController.abort();
+        },
+        onText: (text) => {
+          if (winner === model) params.emit({ type: "delta", text });
+        },
+      };
+      params.call(model, hooks).then((outcome) => {
+        running.delete(model);
+        if (settled) return;
+        const lost = !outcome.ok && outcome.reason === "cancelled";
+        params.onAttempt(model, outcome, Date.now() - startedAt);
+        if (outcome.ok && (winner === null || winner === model)) {
+          finish({ parts: outcome.parts, model });
+          return;
+        }
+        if (lost) {
+          if (!running.size && !launchNext()) finish(null);
+          return;
+        }
+        if (!outcome.ok && outcome.reason === "auth") {
+          finish("stop");
+          return;
+        }
+        if (winner === model) {
+          // Model thắng lỗi giữa chừng: xoá chữ đã hiện, nhường model sau.
+          if (!outcome.ok && outcome.textSent) params.emit({ type: "reset" });
+          winner = null;
+        }
+        if (running.size === 0) {
+          if (launchNext()) armHedge();
+          else finish(null);
+        }
+      });
+      return true;
+    }
+
+    if (!launchNext()) finish(null);
+    else armHedge();
+  });
+}
+
 export async function runAgent(params: {
   apiKey: string;
   models: string[];
@@ -200,6 +303,8 @@ export async function runAgent(params: {
   reasoningEffort: string;
   perModelTimeoutMs: number;
   totalBudgetMs: number;
+  /** Gửi lặp: sau bấy nhiêu ms model đang gọi chưa trả byte nào thì gọi song song model kế tiếp; 0 = tắt. */
+  hedgeDelayMs?: number;
   emit: (event: AgentEvent) => void;
 }): Promise<AgentResult> {
   const base = resolveNativeBase();
@@ -214,14 +319,9 @@ export async function runAgent(params: {
   for (let round = 1; round <= params.maxRounds; round += 1) {
     rounds = round;
     const final = round === params.maxRounds;
-    let roundResult: { parts: Part[]; model: string } | null = null;
-    let stopAll = false;
-
-    for (const model of params.models) {
-      const remaining = deadline - Date.now();
-      if (remaining < MIN_ATTEMPT_MS) break;
+    const body = (model: string) => {
       const thinking = thinkingConfig(model, params.reasoningEffort);
-      const body = {
+      return {
         systemInstruction: { parts: [{ text: params.systemPrompt }] },
         contents: contentsFor(model, contents),
         tools: [{ functionDeclarations: [params.tool] }],
@@ -232,49 +332,50 @@ export async function runAgent(params: {
           ...(thinking ? { thinkingConfig: thinking } : {}),
         },
       };
-      const callStartedAt = Date.now();
-      let outcome = await streamOnce({
-        base, apiKey: params.apiKey, model, body,
-        firstChunkTimeoutMs: Math.min(params.perModelTimeoutMs, remaining),
-        deadline,
-        onText: (text) => params.emit({ type: "delta", text }),
-      });
-      // Model không nhận mức suy nghĩ đã cài → gọi lại 1 lần không gửi thinkingConfig.
-      if (!outcome.ok && thinking && outcome.status === 400 && /thinking/i.test(outcome.detail ?? "")) {
-        modelsWithoutThinking.add(model);
-        const { thinkingConfig: _drop, ...generationConfig } = body.generationConfig as Record<string, unknown>;
-        outcome = await streamOnce({
-          base, apiKey: params.apiKey, model, body: { ...body, generationConfig },
-          firstChunkTimeoutMs: Math.min(params.perModelTimeoutMs, Math.max(MIN_ATTEMPT_MS, deadline - Date.now())),
-          deadline,
-          onText: (text) => params.emit({ type: "delta", text }),
-        });
-      }
-      const ms = Date.now() - callStartedAt;
-      if (outcome.ok) {
-        attempts.push({ model, ok: true, ms, round, thinkingTokens: outcome.usage.thinkingTokens || undefined });
-        markModelSuccess(model);
-        usage.promptTokens += outcome.usage.promptTokens;
-        usage.completionTokens += outcome.usage.completionTokens;
-        usage.thinkingTokens += outcome.usage.thinkingTokens;
-        usage.cachedTokens += outcome.usage.cachedTokens;
-        roundResult = { parts: outcome.parts, model };
-        break;
-      }
-      const { textSent, ...failure } = outcome;
-      attempts.push({ model, ok: false, reason: failure.reason, status: failure.status, ms, round, detail: failure.detail?.slice(0, 200) });
-      markModelFailure(model, failure.reason);
-      failures.push(failure);
-      console.error("[Assistant] Model failed", { model, round, reason: failure.reason, status: failure.status, detail: failure.detail });
-      if (textSent) params.emit({ type: "reset" });
-      if (failure.reason === "auth") {
-        stopAll = true;
-        break;
-      }
-    }
+    };
+    const roundOutcome = await raceRound({
+      models: params.models,
+      hedgeDelayMs: params.hedgeDelayMs ?? 0,
+      deadline,
+      call: async (model, hooks) => {
+        const request = body(model);
+        const common = { base, apiKey: params.apiKey, model, deadline, onText: hooks.onText, signal: hooks.signal, onFirstChunk: hooks.onFirstChunk };
+        let outcome = await streamOnce({ ...common, body: request, firstChunkTimeoutMs: Math.min(params.perModelTimeoutMs, deadline - Date.now()) });
+        // Model không nhận mức suy nghĩ đã cài → gọi lại 1 lần không gửi thinkingConfig.
+        if (!outcome.ok && "thinkingConfig" in request.generationConfig && outcome.status === 400 && /thinking/i.test(outcome.detail ?? "")) {
+          modelsWithoutThinking.add(model);
+          const { thinkingConfig: _drop, ...generationConfig } = request.generationConfig as Record<string, unknown>;
+          outcome = await streamOnce({
+            ...common,
+            body: { ...request, generationConfig },
+            firstChunkTimeoutMs: Math.min(params.perModelTimeoutMs, Math.max(MIN_ATTEMPT_MS, deadline - Date.now())),
+          });
+        }
+        return outcome;
+      },
+      emit: params.emit,
+      onAttempt: (model, outcome, ms) => {
+        if (outcome.ok) {
+          attempts.push({ model, ok: true, ms, round, thinkingTokens: outcome.usage.thinkingTokens || undefined });
+          markModelSuccess(model);
+          usage.promptTokens += outcome.usage.promptTokens;
+          usage.completionTokens += outcome.usage.completionTokens;
+          usage.thinkingTokens += outcome.usage.thinkingTokens;
+          usage.cachedTokens += outcome.usage.cachedTokens;
+          return;
+        }
+        const { textSent: _sent, ...failure } = outcome;
+        attempts.push({ model, ok: false, reason: failure.reason, status: failure.status, ms, round, detail: failure.detail?.slice(0, 200) });
+        if (failure.reason === "cancelled") return; // thua lượt gửi lặp: không phải lỗi của model
+        markModelFailure(model, failure.reason);
+        failures.push(failure);
+        console.error("[Assistant] Model failed", { model, round, reason: failure.reason, status: failure.status, detail: failure.detail });
+      },
+    });
+    const stopAll = roundOutcome === "stop";
+    const roundResult = roundOutcome === "stop" ? null : roundOutcome;
 
-    if (!roundResult) return { ok: false, failures, rounds, usage, attempts };
-    if (stopAll) break;
+    if (stopAll || !roundResult) return { ok: false, failures, rounds, usage, attempts };
 
     const { parts, model } = roundResult;
     contents.push({ role: "model", parts, by: model });

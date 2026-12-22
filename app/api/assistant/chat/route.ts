@@ -228,6 +228,7 @@ export async function POST(request: Request) {
         maxRounds: settings.maxRounds,
         reasoningEffort: settings.reasoningEffort,
         perModelTimeoutMs: settings.perModelTimeoutMs,
+        hedgeDelayMs: settings.hedgeDelayMs,
         totalBudgetMs: TOTAL_BUDGET_MS,
         execute: async (call) => {
           // Gọi lại y hệt lần trước (model nghi ngờ kết quả) → trả lại kết quả cũ, nhắc dùng luôn để trả lời.
