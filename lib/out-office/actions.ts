@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import type { PoolClient } from "pg";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { pool } from "@/lib/db/pool";
@@ -17,6 +18,7 @@ import {
   MAX_LIMITED_OUT_OFFICE_HOURS,
 } from "./calculator";
 import {
+  canChangeApprovedEarlyDeparture,
   evaluateOutOfficeApproval,
   evaluateOutOfficeRejection,
   OutOfficeStatus,
@@ -32,6 +34,7 @@ import {
   notifyRequestCancelled,
   getOutOfficeTeamLeadInfo,
   notifyTeamLeadsOfOutOffice,
+  notifyEarlyDepartureChanged,
 } from "@/lib/notifications/push";
 import {
   cancelCompletedInputSchema,
@@ -1072,6 +1075,194 @@ export async function cancelCompletedOutOfficeRequestAction(
   );
   await notifyTeamLeadsOfOutOffice(requestId, "CANCELLED_BY_ACCOUNTANT").catch(
     (error) => console.error("[Out Office Team Lead Notification Error]", error),
+  );
+  return { success: true };
+}
+
+const convertEarlyDepartureSchema = z.object({
+  requestId: z.string().uuid("Mã đơn không hợp lệ."),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/, "Giờ quay lại không hợp lệ (HH:MM)"),
+  reasonType: z.enum(["WORK", "PERSONAL"], {
+    errorMap: () => ({ message: "Vui lòng chọn mục đích ra ngoài." }),
+  }),
+});
+
+type EarlyDepartureRow = {
+  employee_id: string;
+  status: string;
+  request_kind: string;
+  actual_departure_at: Date | null;
+  request_date: string;
+  start_time: string;
+  end_time: string;
+  estimated_hours: number;
+  reason_type: string;
+  reason: string | null;
+};
+
+async function lockEarlyDeparture(
+  client: PoolClient,
+  requestId: string,
+): Promise<EarlyDepartureRow | undefined> {
+  const selected = await client.query<EarlyDepartureRow>(
+    `SELECT employee_id, status, request_kind, actual_departure_at,
+            request_date::text AS request_date,
+            TO_CHAR(start_time, 'HH24:MI') AS start_time, TO_CHAR(end_time, 'HH24:MI') AS end_time,
+            estimated_hours::float AS estimated_hours, reason_type, reason
+       FROM out_office_requests WHERE id = $1 FOR UPDATE`,
+    [requestId],
+  );
+  return selected.rows[0];
+}
+
+const EARLY_DEPARTURE_LOCKED_ERROR =
+  "Chỉ đổi/hủy được đơn về sớm đã duyệt của chính bạn, khi Bảo vệ chưa xác nhận rời công ty.";
+
+function revalidateOutOfficeRequest(requestId: string) {
+  revalidatePath("/out-office");
+  revalidatePath(`/out-office/${requestId}`);
+  revalidatePath("/approvals/out-office");
+  revalidatePath("/approvals/out-office/departures");
+  revalidatePath("/");
+}
+
+/** Người nộp hủy đơn về sớm đã duyệt (Bảo vệ chưa xác nhận): đơn chuyển sang "Đã hủy". */
+export async function cancelApprovedEarlyDepartureAction(
+  _prevState: OutOfficeActionState | null,
+  formData: FormData,
+): Promise<OutOfficeActionState> {
+  const user = await requireAuth();
+  const parsed = cancelCompletedInputSchema.safeParse({
+    requestId: formData.get("requestId"),
+    cancelReason: formData.get("cancelReason"),
+  });
+  if (!parsed.success)
+    return { error: parsed.error.errors[0]?.message || "Thông tin hủy đơn không hợp lệ." };
+  const { requestId, cancelReason } = parsed.data;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const current = await lockEarlyDeparture(client, requestId);
+    if (!current || !canChangeApprovedEarlyDeparture(user.id, current)) {
+      await client.query("ROLLBACK");
+      return { error: EARLY_DEPARTURE_LOCKED_ERROR };
+    }
+    await client.query(
+      "UPDATE out_office_requests SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1",
+      [requestId],
+    );
+    await client.query(
+      `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
+       VALUES ('OUT_OFFICE', $1, $2, 'CANCELLED', $3::jsonb, $4::jsonb)`,
+      [
+        requestId,
+        user.id,
+        JSON.stringify({ status: current.status }),
+        JSON.stringify({ status: "CANCELLED", cancel_reason: cancelReason }),
+      ],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {}
+    console.error("[Cancel Approved Early Departure Error]", error);
+    return { error: "Không thể hủy đơn về sớm lúc này. Vui lòng thử lại sau." };
+  } finally {
+    client.release();
+  }
+  revalidateOutOfficeRequest(requestId);
+  await notifyEarlyDepartureChanged(requestId, "CANCELLED").catch((error) =>
+    console.error("[Early Departure Cancelled Notification Error]", error),
+  );
+  return { success: true };
+}
+
+/**
+ * Người nộp đổi đơn về sớm đã duyệt thành đơn ra ngoài: giữ ngày, giờ ra, lý do và
+ * trạng thái đã duyệt; nhập giờ quay lại + mục đích. Sau đó đi tiếp luồng ra ngoài
+ * (Bảo vệ xác nhận ra → ảnh Timemark / Kế toán xác nhận về → hoàn tất).
+ */
+export async function convertEarlyDepartureToOutingAction(
+  _prevState: OutOfficeActionState | null,
+  formData: FormData,
+): Promise<OutOfficeActionState> {
+  const user = await requireAuth();
+  const parsed = convertEarlyDepartureSchema.safeParse({
+    requestId: formData.get("requestId"),
+    endTime: formData.get("endTime"),
+    reasonType: formData.get("reasonType") ?? undefined,
+  });
+  if (!parsed.success)
+    return { error: parsed.error.errors[0]?.message || "Thông tin đổi đơn không hợp lệ." };
+  const { requestId, endTime, reasonType } = parsed.data;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [user.id]);
+    const current = await lockEarlyDeparture(client, requestId);
+    if (!current || !canChangeApprovedEarlyDeparture(user.id, current)) {
+      await client.query("ROLLBACK");
+      return { error: EARLY_DEPARTURE_LOCKED_ERROR };
+    }
+    // Giờ quay lại phải trước giờ kết thúc ca, nếu không thì vẫn là về sớm.
+    if (endTime <= current.start_time || endTime >= current.end_time) {
+      await client.query("ROLLBACK");
+      return {
+        error: `Giờ quay lại phải sau ${current.start_time} và trước ${current.end_time}.`,
+      };
+    }
+    let hours: number;
+    try {
+      hours = calculateEstimatedHours(current.start_time, endTime);
+    } catch {
+      await client.query("ROLLBACK");
+      return { error: "Khoảng giờ không hợp lệ." };
+    }
+    if (reasonType === "PERSONAL" && hours > MAX_LIMITED_OUT_OFFICE_HOURS) {
+      await client.query("ROLLBACK");
+      return { error: "Đơn ra ngoài việc riêng không được vượt quá 4 giờ làm việc." };
+    }
+    await client.query(
+      `UPDATE out_office_requests
+          SET request_kind = 'OUTING', end_time = $1, estimated_hours = $2,
+              reason_type = $3, updated_at = NOW()
+        WHERE id = $4`,
+      [endTime, hours, reasonType, requestId],
+    );
+    await client.query(
+      `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
+       VALUES ('OUT_OFFICE', $1, $2, 'UPDATED', $3::jsonb, $4::jsonb)`,
+      [
+        requestId,
+        user.id,
+        JSON.stringify({
+          request_kind: current.request_kind,
+          end_time: current.end_time,
+          estimated_hours: current.estimated_hours,
+        }),
+        JSON.stringify({
+          request_kind: "OUTING",
+          end_time: endTime,
+          estimated_hours: hours,
+          reason_type: reasonType,
+        }),
+      ],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {}
+    console.error("[Convert Early Departure Error]", error);
+    return { error: "Không thể đổi đơn lúc này. Vui lòng thử lại sau." };
+  } finally {
+    client.release();
+  }
+  revalidateOutOfficeRequest(requestId);
+  revalidatePath(`/out-office/${requestId}/form`);
+  await notifyEarlyDepartureChanged(requestId, "CONVERTED_TO_OUTING").catch((error) =>
+    console.error("[Early Departure Converted Notification Error]", error),
   );
   return { success: true };
 }

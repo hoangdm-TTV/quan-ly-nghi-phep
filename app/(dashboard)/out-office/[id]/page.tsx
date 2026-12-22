@@ -9,7 +9,11 @@ import {
   getOutOfficeViewAccess,
 } from "@/lib/out-office/queries";
 import { getSafeUserById } from "@/lib/db/queries/users";
-import { evaluateOutOfficeApproval } from "@/lib/out-office/workflow";
+import {
+  canChangeApprovedEarlyDeparture,
+  evaluateOutOfficeApproval,
+} from "@/lib/out-office/workflow";
+import ApprovedEarlyDepartureActions from "@/components/out-office/approved-early-departure-actions";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
 import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
 import ReturnConfirmationActions from "@/components/out-office/return-confirmation-actions";
@@ -411,6 +415,15 @@ export default async function OutOfficeDetailPage({
             request_kind: request.request_kind,
             reason_type: request.reason_type,
             reason: request.reason,
+          }}
+        />
+      )}
+      {canChangeApprovedEarlyDeparture(currentUser.id, request) && (
+        <ApprovedEarlyDepartureActions
+          request={{
+            id: request.id,
+            start_time: request.start_time,
+            end_time: request.end_time,
           }}
         />
       )}

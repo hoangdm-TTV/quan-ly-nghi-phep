@@ -180,12 +180,14 @@ Với cả ba loại, nhập nội dung lý do và ký vào ô **Chữ ký ngư�
 
 **Quy trình đơn về sớm:** sau khi được duyệt, xuất trình đơn cho Bảo vệ lúc rời công ty. Bảo vệ (hoặc Admin) xác nhận thời điểm thực tế tại **Xác nhận bắt đầu ra**; đơn tự chuyển sang **Hoàn tất**, không qua hàng đợi Kế toán.
 
+**Đổi kế hoạch về sớm:** khi đơn về sớm đã duyệt mà Bảo vệ chưa xác nhận rời công ty, người nộp mở chi tiết đơn, mục **Thay đổi kế hoạch về sớm**: **Hủy đơn về sớm** (nhập lý do, đơn chuyển Đã hủy) hoặc **Đổi thành đơn ra ngoài** (giữ giờ ra, nhập giờ dự kiến quay lại và mục đích; vẫn là đã duyệt, sau đó đi theo quy trình đơn ra ngoài). Người duyệt, Trưởng nhóm và Bảo vệ nhận thông báo. Đơn đã **Hoàn tất** thì chỉ Kế toán hủy được.
+
 | Trạng thái | Nghĩa là | Bạn cần làm gì |
 | --- | --- | --- |
 | Đã ghi nhận | Khai báo đi muộn đã được lưu, không cần duyệt | Không cần thao tác thêm |
 | Chờ duyệt | Đơn về sớm/ra ngoài đã gửi, chưa được duyệt | Chờ; có thể sửa hoặc huỷ khi còn chờ |
 | Đã duyệt - Chờ xác nhận quy trình ra/về | Đơn ra ngoài đã duyệt; Bảo vệ/Admin cần ghi nhận giờ ra, sau đó Kế toán/Admin xác nhận khi nhân viên quay lại | Thực hiện đúng bước tiếp theo trong quy trình |
-| Đã duyệt - Chờ Bảo vệ xác nhận rời công ty | Đơn về sớm đã duyệt, đang chờ Bảo vệ/Admin ghi nhận giờ rời công ty | Xuất trình đơn khi rời công ty |
+| Đã duyệt - Chờ Bảo vệ xác nhận rời công ty | Đơn về sớm đã duyệt, đang chờ Bảo vệ/Admin ghi nhận giờ rời công ty | Xuất trình đơn khi rời công ty; không về nữa thì tự hủy hoặc đổi thành đơn ra ngoài trước khi Bảo vệ xác nhận |
 | Hoàn tất | Đơn ra ngoài đã được xác nhận về, hoặc đơn về sớm đã được Bảo vệ/Admin xác nhận rời công ty | Không cần làm gì |
 | Đã từ chối | Người duyệt không đồng ý | Mở đơn để xem lý do |
 

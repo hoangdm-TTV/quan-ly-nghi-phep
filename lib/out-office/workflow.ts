@@ -92,3 +92,24 @@ export function evaluateOutOfficeRejection(
   }
   return { allowed: true };
 }
+
+/**
+ * Đơn về sớm đã duyệt nhưng Bảo vệ chưa xác nhận rời công ty: người nộp còn được
+ * hủy đơn hoặc đổi sang đơn ra ngoài (giữ trạng thái đã duyệt, đi tiếp luồng ra ngoài).
+ */
+export function canChangeApprovedEarlyDeparture(
+  userId: string,
+  request: {
+    employee_id: string;
+    status: string;
+    request_kind: string;
+    actual_departure_at?: Date | string | null;
+  },
+): boolean {
+  return (
+    request.employee_id === userId &&
+    request.request_kind === "EARLY_DEPARTURE" &&
+    request.status === "APPROVED" &&
+    !request.actual_departure_at
+  );
+}

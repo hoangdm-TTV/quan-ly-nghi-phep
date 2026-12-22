@@ -883,3 +883,65 @@ export async function notifyTeamLeadsOfOutOffice(
     "OUT_OFFICE_TEAM",
   );
 }
+
+/**
+ * Người nộp hủy đơn về sớm đã duyệt, hoặc đổi sang đơn ra ngoài: báo người duyệt,
+ * quản lý trực tiếp, Trưởng nhóm và Bảo vệ (đơn đang chờ Bảo vệ xác nhận).
+ */
+export async function notifyEarlyDepartureChanged(
+  requestId: string,
+  event: "CANCELLED" | "CONVERTED_TO_OUTING",
+): Promise<void> {
+  const result = await query<{
+    employee_id: string;
+    manager_id: string | null;
+    approver_id: string | null;
+    full_name: string;
+    request_date: string;
+    start_time: string;
+    end_time: string;
+  }>(
+    `SELECT oo.employee_id, u.manager_id, oo.approver_id, u.full_name,
+            to_char(oo.request_date, 'YYYY-MM-DD') AS request_date,
+            to_char(oo.start_time, 'HH24:MI') AS start_time,
+            to_char(oo.end_time, 'HH24:MI') AS end_time
+       FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id
+      WHERE oo.id = $1`,
+    [requestId],
+  );
+  const info = result.rows[0];
+  if (!info) return;
+  const [security, teamLeads] = await Promise.all([
+    query<{ id: string }>(
+      `SELECT id FROM users WHERE 'SECURITY' = ANY(roles) AND is_active = TRUE AND employment_status = 'ACTIVE'`,
+    ),
+    getTeamLeadIds(info.employee_id, []),
+  ]);
+  const recipientIds = Array.from(
+    new Set(
+      [info.manager_id, info.approver_id, ...teamLeads, ...security.rows.map(({ id }) => id)]
+        .filter((id): id is string => Boolean(id) && id !== info.employee_id),
+    ),
+  );
+  if (!recipientIds.length) return;
+  const date = formatIsoDateVN(info.request_date);
+  const notification =
+    event === "CANCELLED"
+      ? {
+          title: `${info.full_name} đã hủy đơn về sớm`,
+          body: `Đơn về sớm từ ${info.start_time}, ${date} không còn hiệu lực.`,
+          url: `/out-office/${requestId}`,
+        }
+      : {
+          title: `${info.full_name} đổi đơn về sớm thành đơn ra ngoài`,
+          body: `Ra ngoài ${info.start_time}–${info.end_time}, ${date}; vẫn cần Bảo vệ xác nhận lúc ra.`,
+          url: `/out-office/${requestId}`,
+        };
+  await Promise.all([
+    sendPushToUsers(recipientIds, notification),
+    createInAppNotifications(recipientIds, {
+      ...notification,
+      type: "OUT_OFFICE_CHANGED",
+    }).catch((error) => console.error("[In-App Notification Error]", error)),
+  ]);
+}

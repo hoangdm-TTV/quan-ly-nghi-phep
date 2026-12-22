@@ -519,6 +519,9 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **H:** "Đã duyệt - Chờ Bảo vệ xác nhận rời công ty" nghĩa là gì?
 **Đ:** Đơn về sớm đã duyệt, đang chờ Bảo vệ/Admin ghi nhận giờ rời công ty. Xuất trình đơn khi ra cổng.
 
+**H:** Đơn về sớm đã duyệt nhưng tôi không về nữa, hoặc chỉ ra ngoài rồi quay lại thì sao?
+**Đ:** Khi Bảo vệ **chưa** xác nhận bạn rời công ty, mở chi tiết đơn, mục **Thay đổi kế hoạch về sớm**: bấm **Hủy đơn về sớm** (nhập lý do, đơn chuyển sang Đã hủy) hoặc **Đổi thành đơn ra ngoài** (giữ giờ ra, nhập giờ dự kiến quay lại và mục đích). Đơn đổi vẫn là đã duyệt, không cần duyệt lại; sau đó đi như đơn ra ngoài: Bảo vệ xác nhận lúc ra, khi về tải ảnh Timemark hoặc Kế toán xác nhận. Người duyệt, Trưởng nhóm và Bảo vệ nhận thông báo. Bảo vệ đã xác nhận rồi thì không đổi/hủy được.
+
 ## Nhân viên – Đơn ra ngoài
 
 **H:** Xin ra ngoài trong giờ làm như thế nào?
@@ -573,10 +576,10 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Không. Kế toán xác nhận đã về là hoàn tất.
 
 **H:** Đơn ra ngoài đã duyệt nhưng tôi không ra nữa?
-**Đ:** Đơn đã duyệt không tự huỷ được. Báo Quản lý và Kế toán; Kế toán có thể huỷ đơn khi đã hoàn tất.
+**Đ:** Đơn ra ngoài đã duyệt không tự huỷ được. Báo Quản lý và Kế toán; Kế toán có thể huỷ đơn khi đã hoàn tất. Riêng **đơn về sớm** đã duyệt mà Bảo vệ chưa xác nhận rời công ty thì bạn tự **Hủy** hoặc **Đổi thành đơn ra ngoài** được (mục **Thay đổi kế hoạch về sớm** trong chi tiết đơn).
 
 **H:** Sửa hoặc huỷ đơn ra ngoài thế nào?
-**Đ:** Chỉ đơn ra ngoài/về sớm còn **Chờ duyệt** mới sửa hoặc huỷ được, trong trang chi tiết đơn. Đơn huỷ bị xoá vĩnh viễn.
+**Đ:** Đơn ra ngoài/về sớm còn **Chờ duyệt** thì sửa hoặc huỷ được trong trang chi tiết đơn; huỷ lúc này đơn bị xoá vĩnh viễn. Đơn về sớm **đã duyệt** (Bảo vệ chưa xác nhận rời công ty) chỉ hủy (cần lý do, đơn chuyển Đã hủy) hoặc đổi thành đơn ra ngoài được. Đơn đã **Hoàn tất** thì không tự hủy được, báo Kế toán hủy.
 
 **H:** Xem đơn ra ngoài của tôi ở đâu?
 **Đ:** Vào **Ra ngoài → Đơn của tôi**.

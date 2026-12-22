@@ -134,6 +134,9 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **H:** Sau khi tôi duyệt đơn về sớm thì sao?
 **Đ:** Bảo vệ nhận thông báo; khi nhân viên rời công ty, Bảo vệ xác nhận thời điểm và đơn tự hoàn tất, không qua Kế toán.
 
+**H:** Nhân viên hủy hoặc đổi đơn về sớm tôi đã duyệt?
+**Đ:** Trước khi Bảo vệ xác nhận rời công ty, nhân viên được tự **hủy** đơn về sớm đã duyệt (kèm lý do, đơn chuyển Đã hủy) hoặc **đổi thành đơn ra ngoài** (giữ giờ ra, thêm giờ quay lại và mục đích). Đơn đổi vẫn là đã duyệt, không cần duyệt lại, rồi đi tiếp như đơn ra ngoài (Bảo vệ xác nhận ra, Kế toán hoặc ảnh Timemark xác nhận về). Người duyệt, quản lý trực tiếp và Trưởng nhóm nhận thông báo; lịch sử đơn ghi "Loại đơn: Về sớm → Ra ngoài".
+
 **H:** Đơn ra ngoài đã duyệt rồi có từ chối lại được không?
 **Đ:** Không. Chỉ từ chối được đơn đang Chờ duyệt.
 

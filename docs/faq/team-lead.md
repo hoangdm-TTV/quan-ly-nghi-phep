@@ -193,3 +193,6 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 
 **H:** Tôi muốn được quyền duyệt đơn của team?
 **Đ:** Trưởng nhóm chỉ duyệt đơn ra ngoài/về sớm. Đề xuất với Admin/Ban giám đốc nếu cần thay đổi phân quyền đơn nghỉ phép.
+
+**H:** Nhân viên hủy hoặc đổi đơn về sớm tôi đã duyệt?
+**Đ:** Trước khi Bảo vệ xác nhận rời công ty, nhân viên được tự **hủy** đơn về sớm đã duyệt (kèm lý do, đơn chuyển Đã hủy) hoặc **đổi thành đơn ra ngoài** (giữ giờ ra, thêm giờ quay lại và mục đích). Đơn đổi vẫn là đã duyệt, không cần duyệt lại, rồi đi tiếp như đơn ra ngoài (Bảo vệ xác nhận ra, Kế toán hoặc ảnh Timemark xác nhận về). Người duyệt, quản lý trực tiếp và Trưởng nhóm nhận thông báo; lịch sử đơn ghi "Loại đơn: Về sớm → Ra ngoài".

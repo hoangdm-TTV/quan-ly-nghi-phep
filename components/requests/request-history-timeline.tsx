@@ -68,6 +68,7 @@ const fieldLabels: Record<string, string> = {
   end_time: "Đến giờ",
   estimated_hours: "Số giờ",
   reason_type: "Mục đích",
+  request_kind: "Loại đơn",
   status: "Trạng thái",
   return_document_file_name: "Tên giấy xác nhận",
   actual_return_at: "Giờ về được ghi nhận",
@@ -125,6 +126,14 @@ function displayValue(key: string, value: unknown) {
     APPROVED: "Đã duyệt",
   };
   if (key === "status") return statuses[String(value)] || String(value);
+  if (key === "request_kind") {
+    const kinds: Record<string, string> = {
+      OUTING: "Ra ngoài",
+      LATE_ARRIVAL: "Đi muộn",
+      EARLY_DEPARTURE: "Về sớm",
+    };
+    return kinds[String(value)] || String(value);
+  }
   return String(value);
 }
 

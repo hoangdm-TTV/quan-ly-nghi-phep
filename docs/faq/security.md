@@ -51,6 +51,9 @@ Câu hỏi thường gặp riêng của Bảo vệ (vai trò SECURITY). Bảo v�
 **H:** Xác nhận xong đơn về sớm thì sao?
 **Đ:** Đơn tự chuyển **Hoàn tất**, không qua Kế toán.
 
+**H:** Đơn về sớm biến mất khỏi hàng đợi hoặc đổi thành đơn ra ngoài?
+**Đ:** Trước khi Bảo vệ xác nhận, nhân viên được tự **hủy** đơn về sớm đã duyệt (đơn chuyển Đã hủy, không còn hiệu lực ra cổng) hoặc **đổi thành đơn ra ngoài** (vẫn đã duyệt, có giờ quay lại). Bảo vệ nhận thông báo cả hai trường hợp. Đơn đã đổi thì xác nhận lúc ra như đơn ra ngoài bình thường; sau đó đơn sang hàng đợi Xác nhận đã về của Kế toán chứ không tự hoàn tất.
+
 **H:** Có xác nhận trước giờ nhân viên ra được không?
 **Đ:** Không nên. Chỉ bấm xác nhận đúng thời điểm thực tế người đó rời công ty; không xác nhận trước hoặc thay người khác.
 
