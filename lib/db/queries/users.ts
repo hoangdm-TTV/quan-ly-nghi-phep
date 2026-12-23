@@ -1,6 +1,7 @@
 import { query } from "../pool";
 import { SafeUser, UserWithPassword } from "@/lib/types/user";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
+import { sessionIdCandidates } from "@/lib/auth/session-token";
 
 export interface ScopedUserOption {
   id: string;
@@ -106,22 +107,18 @@ export async function getUserByLogin(
   return result.rows.length === 1 ? result.rows[0] : null;
 }
 
-/**
- * Lấy thông tin người dùng an toàn theo ID (đã loại bỏ password_hash)
- * Kèm theo tên phòng ban (department_name) và tên nhóm (team_name)
- */
-export async function getSafeUserById(id: string): Promise<SafeUser | null> {
-  const sql = `
-    SELECT 
-      u.id, 
-      u.email, 
-      u.full_name, 
-      u.role, 
+/** Cột + JOIN của SafeUser (đã loại bỏ password_hash), dùng chung cho các hàm bên dưới. */
+const SAFE_USER_SELECT = `
+    SELECT
+      u.id,
+      u.email,
+      u.full_name,
+      u.role,
       u.roles,
       u.position,
-      u.department_id, 
+      u.department_id,
       d.name AS department_name,
-      u.team_id, 
+      u.team_id,
       t.name AS team_name,
       COALESCE(lt.ids, ARRAY[]::text[]) AS led_team_ids,
       COALESCE(lt.names, ARRAY[]::text[]) AS led_team_names,
@@ -136,11 +133,36 @@ export async function getSafeUserById(id: string): Promise<SafeUser | null> {
              array_agg(tm.name::text ORDER BY tm.name) AS names
         FROM team_leads tl JOIN teams tm ON tm.id = tl.team_id
        WHERE tl.user_id = u.id
-    ) lt ON TRUE
+    ) lt ON TRUE`;
+
+/**
+ * Lấy thông tin người dùng an toàn theo ID (đã loại bỏ password_hash)
+ * Kèm theo tên phòng ban (department_name) và tên nhóm (team_name)
+ */
+export async function getSafeUserById(id: string): Promise<SafeUser | null> {
+  const result = await query<SafeUser>(
+    `${SAFE_USER_SELECT}
     WHERE u.id = $1
-    LIMIT 1
-  `;
-  const result = await query<SafeUser>(sql, [id]);
+    LIMIT 1`,
+    [id],
+  );
+  return result.rows[0] || null;
+}
+
+/**
+ * Lấy người dùng theo session còn hạn trong 1 query (thay cho getSession rồi
+ * getSafeUserById nối tiếp) — chạy ở mọi trang và API nên cần nhanh.
+ */
+export async function getSafeUserBySessionId(
+  sessionId: string,
+): Promise<SafeUser | null> {
+  const result = await query<SafeUser>(
+    `${SAFE_USER_SELECT}
+    JOIN sessions s ON s.user_id = u.id
+    WHERE s.id = ANY($1::text[]) AND s.expires_at > NOW()
+    LIMIT 1`,
+    [sessionIdCandidates(sessionId)],
+  );
   return result.rows[0] || null;
 }
 

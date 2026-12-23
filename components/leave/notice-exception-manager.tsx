@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState } from "react-dom";
+import { useState, useActionState } from "react";
 import {
   grantLeaveNoticeExceptionAction,
   LeaveNoticeExceptionActionState,
@@ -34,7 +33,7 @@ export default function NoticeExceptionManager({
   employees: EmployeeOption[];
   grants: ActiveGrant[];
 }) {
-  const [state, action] = useFormState<
+  const [state, action] = useActionState<
     LeaveNoticeExceptionActionState | null,
     FormData
   >(grantLeaveNoticeExceptionAction, {});

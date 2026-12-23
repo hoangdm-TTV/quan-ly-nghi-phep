@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { setLeaveEntitlementAction } from "@/lib/admin/actions";
 import type { HrLeaveEntitlement } from "@/lib/admin/queries";
 import Feedback from "@/components/admin/hr/feedback";
@@ -12,7 +12,7 @@ export default function EntitlementForm({
   year: number;
   employee: HrLeaveEntitlement;
 }) {
-  const [state, action] = useFormState(setLeaveEntitlementAction, {});
+  const [state, action] = useActionState(setLeaveEntitlementAction, {});
   return (
     <form
       action={action}

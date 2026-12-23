@@ -7,22 +7,23 @@ import { parseEmployeeFilters } from "@/lib/employees/filters";
 
 export const metadata = { title: "Quản trị nhân sự | Tri Thức Việt" };
 
-export default async function HrAdminPage({
-  searchParams,
-}: {
-  searchParams?: {
-    year?: string;
-    q?: string;
-    departmentId?: string;
-    teamId?: string;
-    position?: string;
-    unassignedOnly?: string;
-    employmentStatus?: string;
-    page?: string;
-    pageSize?: string;
-    section?: string;
-  };
-}) {
+export default async function HrAdminPage(
+  props: {
+    searchParams?: Promise<{
+      year?: string;
+      q?: string;
+      departmentId?: string;
+      teamId?: string;
+      position?: string;
+      unassignedOnly?: string;
+      employmentStatus?: string;
+      page?: string;
+      pageSize?: string;
+      section?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   if (!canManageHr(user)) redirect("/");
   const currentYear = Number(

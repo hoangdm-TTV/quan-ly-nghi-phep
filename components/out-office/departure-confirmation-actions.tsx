@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { confirmOutOfficeDepartureAction } from "@/lib/out-office/actions";
 import type { OutOfficeActionState } from "@/lib/out-office/actions";
 import { CheckCircle2, Loader2 } from "lucide-react";
@@ -14,7 +15,7 @@ function SubmitButton() {
 }
 
 export default function DepartureConfirmationActions({ requestId }: { requestId: string }) {
-  const [state, action] = useFormState(confirmOutOfficeDepartureAction, {} as OutOfficeActionState);
+  const [state, action] = useActionState(confirmOutOfficeDepartureAction, {} as OutOfficeActionState);
   return <form action={action} className="space-y-2">
     <input type="hidden" name="requestId" value={requestId} />
     {state.error && <p role="alert" className="text-xs text-rose-700">{state.error}</p>}

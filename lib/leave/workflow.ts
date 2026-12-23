@@ -83,6 +83,9 @@ export function evaluateLeaveApproval(
     };
   }
 
+  // Lưu ý: luồng duyệt xét VAI TRÒ CHÍNH của người nộp (`applicant.role`), không
+  // xét vai trò phụ — đồng bộ với hàng đợi SQL (getLeaveApprovalQueueWhere) và
+  // trợ lý AI (lib/assistant/approvers.ts). Đổi quy tắc thì phải đổi cả 3 nơi.
   // Giám đốc được duyệt đè Trưởng phòng với mọi đơn đang chờ duyệt (kể cả đơn
   // từ 1 ngày trở xuống); duyệt xong là hoàn tất luôn.
   if (hasRole(approver, "DIRECTOR") && applicant.role !== "DIRECTOR") {

@@ -1,13 +1,13 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { deleteEmployeeAction } from "@/lib/admin/actions";
 import type { HrUserRow } from "@/lib/admin/queries";
 import Feedback from "@/components/admin/hr/feedback";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 export default function DeleteEmployeeForm({ employee }: { employee: HrUserRow }) {
-  const [state, action] = useFormState(deleteEmployeeAction, {});
+  const [state, action] = useActionState(deleteEmployeeAction, {});
   return (
     <form
       action={action}

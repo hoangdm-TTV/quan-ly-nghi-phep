@@ -6,7 +6,9 @@ import {
   countQuestionsToday,
   insertChatLog,
   orderModelsByHealth,
+  releaseInFlight,
   takeRateLimit,
+  tryAcquireInFlight,
   type ModelAttempt,
 } from "@/lib/assistant/chat-log";
 import { dailyLimitFor, enabledModels, getAiSettings } from "@/lib/assistant/ai-settings";
@@ -17,6 +19,7 @@ import { runTool, toolDeclaration, type ToolArgs, type ToolCallLog } from "@/lib
 import { buildSystemPrompt } from "@/lib/assistant/system-prompt";
 import { getApproverContext } from "@/lib/assistant/approvers";
 import { buildMySnapshot } from "@/lib/assistant/my-snapshot";
+import { guardMutationRequest } from "@/lib/http/request-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -109,11 +112,14 @@ function describeFailure(failures: ModelFailure[]): FailureSummary {
 }
 
 export async function POST(request: Request) {
+  // 40 tin × 2.000 ký tự (tiếng Việt ~3 byte/ký tự) + JSON ≈ 250 KB.
+  const guard = await guardMutationRequest(request, { maxBytes: 400 * 1024 });
+  if ("response" in guard) return guard.response;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Phiên đăng nhập hết hạn." }, { status: 401 });
 
   const startedAt = Date.now();
-  const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = requestSchema.safeParse(guard.body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Tin nhắn không hợp lệ (tối đa 2.000 ký tự)." }, { status: 400 });
   }
@@ -155,7 +161,7 @@ export async function POST(request: Request) {
   }
   // Chạy song song các truy vấn chuẩn bị (trước đây chạy lần lượt).
   const approversPromise = getApproverContext(user).catch(() => null);
-  const countPromise = countQuestionsToday(user.id).catch(() => 0);
+  const countPromise = countQuestionsToday(user.id).catch(() => null);
   const settings = await getAiSettings();
   if (!settings.enabled) {
     return NextResponse.json({ error: "Trợ lý AI đang tạm tắt. Vui lòng quay lại sau." }, { status: 503 });
@@ -188,9 +194,20 @@ export async function POST(request: Request) {
   }
 
   const limit = dailyLimitFor(settings, user.roles);
-  if (limit !== null && (await countPromise) >= limit) {
-    return NextResponse.json({ error: `Bạn đã dùng hết ${limit} câu hỏi hôm nay. Hạn mức được đặt lại vào 0 giờ.` }, { status: 429 });
+  if (limit !== null) {
+    const usedToday = await countPromise;
+    if (usedToday === null) {
+      return NextResponse.json({ error: "Chưa kiểm tra được hạn mức câu hỏi. Vui lòng thử lại sau." }, { status: 503 });
+    }
+    if (usedToday >= limit) {
+      return NextResponse.json({ error: `Bạn đã dùng hết ${limit} câu hỏi hôm nay. Hạn mức được đặt lại vào 0 giờ.` }, { status: 429 });
+    }
   }
+  if (!tryAcquireInFlight(user.id)) {
+    return NextResponse.json({ error: "Câu hỏi trước vẫn đang được trả lời. Chờ xong rồi hỏi tiếp nhé." }, { status: 429 });
+  }
+  let handedToStream = false;
+  try {
 
   // 2. Ghép lời dặn: quy tắc + tài liệu (cố định) → nguồn theo quyền → người hỏi + mốc ngày.
   const sources = sourcesFor(user, settings.disabledSources);
@@ -213,7 +230,7 @@ export async function POST(request: Request) {
   }));
   prepareMs = Date.now() - startedAt;
 
-  return streamResponse(async (send) => {
+  const answerWithAi = async (send: (event: StreamEvent) => void) => {
     const toolCalls: ToolCallLog[] = [];
     const previousResults = new Map<string, Record<string, unknown>>();
     const aiStartedAt = Date.now();
@@ -286,5 +303,18 @@ export async function POST(request: Request) {
       await fail("network", message, 502, { toolCalls });
       send({ type: "error", error: message });
     }
+  };
+
+  handedToStream = true;
+  return streamResponse(async (send) => {
+    try {
+      await answerWithAi(send);
+    } finally {
+      releaseInFlight(user.id);
+    }
   });
+  } finally {
+    // Lỗi trước khi bắt đầu stream: trả chỗ ngay (stream tự trả chỗ khi chạy xong).
+    if (!handedToStream) releaseInFlight(user.id);
+  }
 }

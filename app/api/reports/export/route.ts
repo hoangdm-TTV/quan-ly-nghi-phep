@@ -11,6 +11,9 @@ import {
 } from "@/lib/out-office/queries";
 import * as XLSX from "xlsx";
 
+/** Chặn xuất quá lớn làm treo máy chủ (tạo file Excel giữ toàn bộ trong bộ nhớ). */
+const MAX_EXPORT_ROWS = 20_000;
+
 function csvCell(value: unknown) {
   let text = value == null ? "" : String(value);
   if (/^[\s]*[=+\-@]/.test(text)) text = `'${text}`;
@@ -116,15 +119,11 @@ export async function GET(request: NextRequest) {
           departmentId,
           teamId,
         })
-      : await getVisibleLeaveRequests(user, status);
-    const selected = hasScope
-      ? rows
-      : rows.filter(
-          (r) =>
-            (!fromDate || r.start_date >= fromDate) &&
-            (!toDate || r.start_date <= toDate),
-        );
-    records = selected.map((r) => [
+      : await getVisibleLeaveRequests(user, status, undefined, {
+          fromDate,
+          toDate,
+        });
+    records = rows.map((r) => [
       r.id,
       r.employee_name,
       r.employee_email,
@@ -150,15 +149,11 @@ export async function GET(request: NextRequest) {
           departmentId,
           teamId,
         })
-      : await getVisibleOutOfficeRequests(user, status);
-    const selected = hasScope
-      ? rows
-      : rows.filter(
-          (r) =>
-            (!fromDate || r.request_date >= fromDate) &&
-            (!toDate || r.request_date <= toDate),
-        );
-    records = selected.map((r) => [
+      : await getVisibleOutOfficeRequests(user, status, undefined, {
+          fromDate,
+          toDate,
+        });
+    records = rows.map((r) => [
       r.id,
       r.employee_name,
       r.employee_email,
@@ -193,6 +188,12 @@ export async function GET(request: NextRequest) {
       r.approver_name,
       r.rejection_reason,
     ]);
+  }
+  if (records.length > MAX_EXPORT_ROWS) {
+    return new NextResponse(
+      `Có ${records.length} dòng, vượt giới hạn ${MAX_EXPORT_ROWS} dòng mỗi lần xuất. Hãy thu hẹp khoảng ngày hoặc bộ lọc.`,
+      { status: 413, headers: { "Content-Type": "text/plain; charset=utf-8" } },
+    );
   }
   const baseName = type === "leave" ? "don-nghi-phep" : "don-ra-ngoai";
   const commonHeaders = {

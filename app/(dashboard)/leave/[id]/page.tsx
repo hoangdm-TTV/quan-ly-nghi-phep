@@ -45,11 +45,12 @@ export const metadata = {
   title: "Chi tiết đơn nghỉ phép",
 };
 
-export default async function LeaveDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function LeaveDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const currentUser = await requireAuth();
   if (!isUuid(params.id)) notFound();
   const request = await getLeaveRequestById(params.id);

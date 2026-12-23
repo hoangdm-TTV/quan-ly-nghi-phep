@@ -7,6 +7,7 @@ import { pool, query } from "@/lib/db/pool";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { clearLoginRateLimit } from "@/lib/auth/login-rate-limit";
 import { getSessionIdFromCookie } from "@/lib/auth/session";
+import { sessionIdCandidates } from "@/lib/auth/session-token";
 
 export type ProfileActionState = {
   success?: boolean;
@@ -84,7 +85,7 @@ const passwordSchema = z
     currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại."),
     newPassword: z
       .string()
-      .min(6, "Mật khẩu mới phải có ít nhất 6 ký tự.")
+      .min(8, "Mật khẩu mới phải có ít nhất 8 ký tự.")
       .refine(
         (value) => Buffer.byteLength(value, "utf8") <= 72,
         "Mật khẩu mới không được vượt quá 72 byte.",
@@ -109,7 +110,7 @@ export async function changePasswordAction(
   if (!parsed.success)
     return {
       error:
-        parsed.error.errors[0]?.message || "Thông tin mật khẩu không hợp lệ.",
+        parsed.error.issues[0]?.message || "Thông tin mật khẩu không hợp lệ.",
     };
   if (parsed.data.currentPassword === parsed.data.newPassword) {
     return { error: "Mật khẩu mới phải khác mật khẩu hiện tại." };
@@ -139,11 +140,12 @@ export async function changePasswordAction(
       [await hashPassword(parsed.data.newPassword), user.id],
     );
     await clearLoginRateLimit(client, result.rows[0]?.login_username);
-    const currentSessionId = getSessionIdFromCookie() || "";
-    await client.query("DELETE FROM sessions WHERE user_id = $1 AND id <> $2", [
-      user.id,
-      currentSessionId,
-    ]);
+    // Giữ phiên hiện tại, huỷ mọi phiên khác của tài khoản.
+    const currentSessionId = (await getSessionIdFromCookie()) || "";
+    await client.query(
+      "DELETE FROM sessions WHERE user_id = $1 AND id <> ALL($2::text[])",
+      [user.id, sessionIdCandidates(currentSessionId)],
+    );
     await client.query("COMMIT");
   } catch (error) {
     try {

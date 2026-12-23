@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useId, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import {
   createHolidayAction,
   updateHolidayAction,
@@ -63,7 +63,7 @@ export default function HolidayForm({
 }: HolidayFormProps) {
   const action = mode === "create" ? createHolidayAction : updateHolidayAction;
   const initialState: HolidayActionState = {};
-  const [state, formAction] = useFormState(action, initialState);
+  const [state, formAction] = useActionState(action, initialState);
   const titleId = useId();
 
   // Lưu thành công → đóng modal; danh sách tự cập nhật nhờ revalidatePath.

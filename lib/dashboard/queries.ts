@@ -481,32 +481,27 @@ export async function getAbsenceTrend(
   statusFilters: DashboardStatusFilters = defaultStatusFilters,
 ): Promise<AbsenceTrendItem[]> {
   const scope = buildReportDataScope(user, "u");
-  let trendFromDate = fromDate;
-  let trendToDate = toDate;
-  if (!trendFromDate || !trendToDate) {
-    const bounds = await query<{
-      from_date: string | null;
-      to_date: string | null;
-    }>(
-      `SELECT
-         LEAST(
-           (SELECT MIN(lr.start_date) FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE ${scope.whereSql}),
-           (SELECT MIN(oo.request_date) FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id WHERE ${scope.whereSql})
-         )::text AS from_date,
-         GREATEST(
-           (SELECT MAX(lr.end_date) FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE ${scope.whereSql}),
-           (SELECT MAX(oo.request_date) FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id WHERE ${scope.whereSql})
-         )::text AS to_date`,
-      scope.params,
-    );
-    trendFromDate = trendFromDate || bounds.rows[0]?.from_date || undefined;
-    trendToDate = trendToDate || bounds.rows[0]?.to_date || undefined;
-  }
-  if (!trendFromDate || !trendToDate) return [];
-
-  const params = [...scope.params, trendFromDate, trendToDate];
-  const fromParam = `$${scope.params.length + 1}`;
-  const toParam = `$${scope.params.length + 2}`;
+  // Thiếu đầu/cuối kỳ thì lấy ngày sớm/muộn nhất trong phạm vi — tính ngay
+  // trong CTE `bounds` của cùng câu query (trước đây là 1 query riêng chạy trước).
+  const params: unknown[] = [...scope.params, fromDate ?? null, toDate ?? null];
+  const boundsSql = `
+      SELECT COALESCE(
+               $${scope.params.length + 1}::date,
+               LEAST(
+                 (SELECT MIN(lr.start_date) FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE ${scope.whereSql}),
+                 (SELECT MIN(oo.request_date) FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id WHERE ${scope.whereSql})
+               )
+             ) AS from_date,
+             COALESCE(
+               $${scope.params.length + 2}::date,
+               GREATEST(
+                 (SELECT MAX(lr.end_date) FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE ${scope.whereSql}),
+                 (SELECT MAX(oo.request_date) FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id WHERE ${scope.whereSql})
+               )
+             ) AS to_date`;
+  // Không có đơn nào → bounds NULL → generate_series rỗng → trả [] như trước.
+  const fromParam = "(SELECT from_date FROM bounds)";
+  const toParam = "(SELECT to_date FROM bounds)";
   const leaveStatusCondition =
     statusFilters.leaveStatus === "ALL"
       ? "lr.status IN ('WAITING_FOR_DOC', 'COMPLETED')"
@@ -521,11 +516,6 @@ export async function getAbsenceTrend(
           params.push(statusFilters.outOfficeStatus);
           return `oo.status = $${params.length}`;
         })();
-  const dateSpanDays =
-    (Date.parse(`${trendToDate}T00:00:00Z`) -
-      Date.parse(`${trendFromDate}T00:00:00Z`)) /
-    (24 * 60 * 60 * 1000);
-
   const bucketSql = {
     day: `
       SELECT periods.period_start::date AS bucket_start,
@@ -574,7 +564,7 @@ export async function getAbsenceTrend(
         ) AS periods(period_start)`,
   }[grouping];
   const periodFormat = {
-    day: dateSpanDays > 365 ? "DD/MM/YY" : "DD/MM",
+    day: "DD/MM",
     week: "DD/MM",
     month: "MM/YYYY",
     year: "YYYY",
@@ -586,7 +576,13 @@ export async function getAbsenceTrend(
              THEN TO_CHAR(b.period_start, 'DD') || '-' || TO_CHAR(b.period_end, 'DD/MM')
            ELSE TO_CHAR(b.period_start, 'DD/MM') || '-' || TO_CHAR(b.period_end, 'DD/MM')
          END`
-      : `TO_CHAR(b.bucket_start, '${periodFormat}')`;
+      : grouping === "day"
+        ? // Kỳ dài hơn 1 năm thì nhãn ngày kèm năm để khỏi trùng.
+          `CASE WHEN ${toParam} - ${fromParam} > 365
+             THEN TO_CHAR(b.bucket_start, 'DD/MM/YY')
+             ELSE TO_CHAR(b.bucket_start, 'DD/MM')
+           END`
+        : `TO_CHAR(b.bucket_start, '${periodFormat}')`;
 
   const result = await query<{
     period: string;
@@ -597,7 +593,8 @@ export async function getAbsenceTrend(
     out_office_employees: number;
     out_office_requests: number;
   }>(
-    `WITH buckets AS (${bucketSql}),
+    `WITH bounds AS (${boundsSql}),
+     buckets AS (${bucketSql}),
      leave_rows AS (
        SELECT lr.id, lr.employee_id, lr.start_date, lr.end_date
          FROM leave_requests lr

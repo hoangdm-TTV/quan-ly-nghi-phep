@@ -166,7 +166,7 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
   return (
     <>
       {open && (
-        <section aria-label="Trợ lý AI" className="fixed bottom-36 right-4 z-50 flex h-[min(36rem,calc(100dvh-10rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:right-6 lg:bottom-24 lg:h-[min(38rem,calc(100dvh-8rem))]">
+        <section aria-label="Trợ lý AI" className="fixed bottom-36 right-4 z-50 flex h-[min(36rem,calc(var(--app-vh)-10rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:right-6 lg:bottom-24 lg:h-[min(38rem,calc(var(--app-vh)-8rem))]">
           <header className="flex items-center justify-between bg-[#005a3c] px-4 py-3 text-white">
             <div className="flex items-center gap-3"><span className="rounded-xl bg-white/15 p-2"><Bot className="h-5 w-5" /></span><div><p className="text-sm font-bold">Trợ lý AI</p><p className="text-xs text-emerald-100">Hỏi đáp nghỉ phép &amp; đơn từ</p></div></div>
             <div className="flex items-center gap-1">{messages.length > 0 && <button type="button" onClick={startNewChat} disabled={busy} aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới" className="rounded-lg p-2 hover:bg-white/10 disabled:opacity-50"><SquarePen className="h-5 w-5" /></button>}<button type="button" onClick={() => setOpen(false)} aria-label="Đóng trợ lý" className="rounded-lg p-2 hover:bg-white/10"><X className="h-5 w-5" /></button></div>

@@ -35,9 +35,25 @@ export default function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    loadNotifications();
-    const timer = window.setInterval(loadNotifications, 60_000);
-    return () => window.clearInterval(timer);
+    let lastLoadedAt = 0;
+    const load = () => {
+      lastLoadedAt = Date.now();
+      loadNotifications();
+    };
+    // Tab ẩn thì không gọi API; quay lại tab mà đã cũ ≥30s thì tải ngay.
+    const loadIfVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastLoadedAt < 30_000) return;
+      load();
+    };
+
+    load();
+    const timer = window.setInterval(loadIfVisible, 60_000);
+    document.addEventListener("visibilitychange", loadIfVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", loadIfVisible);
+    };
   }, [loadNotifications]);
 
   async function markRead(item: NotificationItem) {
@@ -119,7 +135,7 @@ export default function NotificationBell() {
               </button>
             )}
           </div>
-          <div className="max-h-[min(24rem,calc(100dvh-10rem))] overflow-y-auto max-lg:max-h-[min(24rem,calc(100dvh-17rem))]">
+          <div className="max-h-[min(24rem,calc(var(--app-vh)-10rem))] overflow-y-auto max-lg:max-h-[min(24rem,calc(var(--app-vh)-17rem))]">
             {items.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-400">
                 Chưa có thông báo nào.

@@ -22,7 +22,9 @@ export async function getLeaveNoticeExceptionManagerData() {
          FROM users
         WHERE is_active = TRUE
           AND employment_status = 'ACTIVE'
+          -- Xét cả vai trò phụ (roles[]), không chỉ vai trò chính.
           AND role NOT IN ('ADMIN', 'DIRECTOR')
+          AND NOT (roles && ARRAY['ADMIN', 'DIRECTOR']::varchar[])
         ORDER BY full_name`,
     ),
     query<{

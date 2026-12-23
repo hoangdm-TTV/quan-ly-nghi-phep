@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { CheckCircle2, XCircle, AlertCircle, Loader2 } from "lucide-react";
 
 export type ApprovalActionState = {
@@ -117,8 +117,8 @@ export default function RequestApprovalActions({
   canAct = true,
 }: ApprovalActionsProps) {
   const [mode, setMode] = useState<"idle" | "approve" | "reject">("idle");
-  const [approveState, approveFormAction] = useFormState(approveAction, initialState);
-  const [rejectState, rejectFormAction] = useFormState(rejectAction, initialState);
+  const [approveState, approveFormAction] = useActionState(approveAction, initialState);
+  const [rejectState, rejectFormAction] = useActionState(rejectAction, initialState);
   const toneClass = APPROVE_TONES[approveTone];
 
   return (

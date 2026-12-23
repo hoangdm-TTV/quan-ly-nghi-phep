@@ -68,21 +68,22 @@ function getRoleStyle(role: string) {
   return roleStyles[role] || "bg-slate-100 text-slate-700 ring-slate-200";
 }
 
-export default async function EmployeesPage({
-  searchParams,
-}: {
-  searchParams?: {
-    q?: string;
-    page?: string;
-    pageSize?: string;
-    departmentId?: string;
-    teamId?: string;
-    position?: string;
-    unassignedOnly?: string;
-    employmentStatus?: string;
-    missingEntitlementYear?: string;
-  };
-}) {
+export default async function EmployeesPage(
+  props: {
+    searchParams?: Promise<{
+      q?: string;
+      page?: string;
+      pageSize?: string;
+      departmentId?: string;
+      teamId?: string;
+      position?: string;
+      unassignedOnly?: string;
+      employmentStatus?: string;
+      missingEntitlementYear?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   const requestedPage = Number(searchParams?.page);
   const pageNumber =

@@ -36,3 +36,6 @@ Thumbs.db
 
 # AI
 .manus
+
+# Dữ liệu làm việc cục bộ (có dữ liệu nhân sự thật) - không đưa lên git
+.work/

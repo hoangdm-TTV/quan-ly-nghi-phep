@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import {
   createTeamAction,
   deleteTeamAction,
@@ -11,7 +11,7 @@ import Feedback from "@/components/admin/hr/feedback";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 export function TeamForm({ departments }: { departments: HrDepartment[] }) {
-  const [state, action] = useFormState(createTeamAction, {});
+  const [state, action] = useActionState(createTeamAction, {});
   return (
     <form action={action} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
       <input
@@ -51,8 +51,8 @@ export function TeamRow({
   team: HrTeam;
   departments: HrDepartment[];
 }) {
-  const [editState, editAction] = useFormState(updateTeamAction, {});
-  const [deleteState, deleteAction] = useFormState(deleteTeamAction, {});
+  const [editState, editAction] = useActionState(updateTeamAction, {});
+  const [deleteState, deleteAction] = useActionState(deleteTeamAction, {});
   return (
     <details className="border-b border-slate-100 last:border-0">
       <summary className="min-h-11 cursor-pointer break-words py-2.5 text-sm font-medium text-slate-700 sm:min-h-0">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { cancelCompletedLeaveRequestAction } from "@/lib/leave/actions";
 import { cancelCompletedOutOfficeRequestAction } from "@/lib/out-office/actions";
@@ -32,7 +32,7 @@ export default function CancelCompletedRequest({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useFormState(
+  const [state, formAction] = useActionState(
     requestType === "LEAVE"
       ? cancelCompletedLeaveRequestAction
       : cancelCompletedOutOfficeRequestAction,

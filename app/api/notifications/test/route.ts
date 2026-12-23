@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import { sendPushToUsers } from "@/lib/notifications/push";
+import { guardMutationRequest } from "@/lib/http/request-guard";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const guard = await guardMutationRequest(request, { readBody: false });
+  if ("response" in guard) return guard.response;
   const user = await getCurrentUser();
   if (!user)
     return NextResponse.json(

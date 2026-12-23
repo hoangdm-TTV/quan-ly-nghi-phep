@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "seed": "node scripts/seed-auth-data.js"
+    "seed": "node scripts/seed-auth-data.js",
+    "shrink-avatars": "node scripts/shrink-avatars.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -15,25 +16,36 @@
     "exifr": "^7.1.3",
     "html-to-image": "^1.11.13",
     "lucide-react": "^0.454.0",
-    "next": "^14.2.18",
+    "next": "^15.5.31",
     "pg": "^8.13.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwind-merge": "^2.5.4",
     "web-push": "^3.6.7",
-    "xlsx": "^0.18.5",
-    "zod": "^3.23.8"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.17.6",
     "@types/pg": "^8.11.10",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",
     "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.47",
+    "postcss": "^8.5.35",
     "tailwindcss": "^3.4.14",
     "typescript": "^5.6.3"
+  },
+  "browserslist": [
+    "chrome >= 64",
+    "edge >= 79",
+    "firefox >= 67",
+    "opera >= 51",
+    "safari >= 15",
+    "ios_saf >= 15"
+  ],
+  "overrides": {
+    "postcss": "$postcss"
   }
 }

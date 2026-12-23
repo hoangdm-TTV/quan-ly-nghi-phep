@@ -46,25 +46,26 @@ export const metadata = {
   title: "Đơn ra ngoài | Tri Thức Việt",
 };
 
-export default async function OutOfficeListPage({
-  searchParams,
-}: {
-  searchParams: {
-    status?: string;
-    tab?: string;
-    employeeId?: string;
-    departmentId?: string;
-    teamId?: string;
-    from?: string;
-    to?: string;
-    view?: string;
-    dayDate?: string;
-    weekDate?: string;
-    month?: string;
-    year?: string;
-    page?: string;
-  };
-}) {
+export default async function OutOfficeListPage(
+  props: {
+    searchParams: Promise<{
+      status?: string;
+      tab?: string;
+      employeeId?: string;
+      departmentId?: string;
+      teamId?: string;
+      from?: string;
+      to?: string;
+      view?: string;
+      dayDate?: string;
+      weekDate?: string;
+      month?: string;
+      year?: string;
+      page?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   const canSubmit = canSubmitPersonalRequests(user);
   const canTrackScope = canViewRequestScope(user);
@@ -343,11 +344,11 @@ export default async function OutOfficeListPage({
                     </span>
                   </p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
+                <div className="flex max-w-[10rem] shrink-0 flex-col items-end gap-1">
                   <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
                     {r.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : r.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}
                   </span>
-                  <OutOfficeStatusBadge status={r.status} requestKind={r.request_kind} />
+                  <OutOfficeStatusBadge status={r.status} requestKind={r.request_kind} wrap />
                 </div>
               </div>
               <p className="mt-2 line-clamp-2 text-sm text-slate-600">

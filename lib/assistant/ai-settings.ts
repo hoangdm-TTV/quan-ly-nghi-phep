@@ -1,3 +1,4 @@
+import "server-only";
 import { z } from "zod";
 import { query } from "@/lib/db/pool";
 
@@ -41,7 +42,7 @@ export const aiSettingsSchema = z
     /** Số vòng gọi Gemini tối đa cho 1 câu hỏi (vòng cuối ép trả lời bằng số liệu đã tra). */
     maxRounds: z.number().int().min(2).max(10).default(DEFAULT_MAX_ROUNDS),
     /** Số câu hỏi tối đa mỗi ngày theo vai trò; null/thiếu = không giới hạn. Người nhiều vai trò lấy mức cao nhất. */
-    dailyLimits: z.record(z.enum(ROLE_KEYS), z.number().int().min(0).max(10_000).nullable()).default({}),
+    dailyLimits: z.partialRecord(z.enum(ROLE_KEYS), z.number().int().min(0).max(10_000).nullable()).default({}),
     /** Nguồn dữ liệu bị tắt (key trong lib/assistant/catalog.ts). */
     disabledSources: z.array(z.string().max(40)).max(50).default([]),
     /** Lời dặn thêm cho AI (đặt sau tài liệu nghiệp vụ). */

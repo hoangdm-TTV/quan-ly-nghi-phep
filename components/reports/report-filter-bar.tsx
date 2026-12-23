@@ -67,19 +67,19 @@ export default function ReportFilterBar(props: Props) {
           <span className={labelClassName}>Xem theo</span>
           <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
             {groupingOptions.map((option) => (
-              <label
-                key={option.value}
-                className="cursor-pointer rounded-lg px-2 py-1.5 text-center text-sm font-semibold text-slate-600 has-[:checked]:bg-white has-[:checked]:text-emerald-800 has-[:checked]:shadow-xs"
-              >
+              // Dùng peer-checked thay :has() vì iOS < 15.4 không hỗ trợ :has().
+              <label key={option.value} className="relative cursor-pointer">
                 <input
                   type="radio"
                   name="grouping"
                   value={option.value}
                   defaultChecked={props.grouping === option.value}
                   onChange={submit}
-                  className="sr-only"
+                  className="peer sr-only"
                 />
-                {option.label}
+                <span className="block rounded-lg px-2 py-1.5 text-center text-sm font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-800 peer-checked:shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600">
+                  {option.label}
+                </span>
               </label>
             ))}
           </div>

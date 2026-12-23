@@ -47,25 +47,26 @@ export const metadata = {
   title: "Đơn nghỉ phép | Tri Thức Việt",
 };
 
-export default async function LeaveListPage({
-  searchParams,
-}: {
-  searchParams: {
-    status?: string;
-    tab?: string;
-    employeeId?: string;
-    departmentId?: string;
-    teamId?: string;
-    from?: string;
-    to?: string;
-    view?: string;
-    dayDate?: string;
-    weekDate?: string;
-    month?: string;
-    year?: string;
-    page?: string;
-  };
-}) {
+export default async function LeaveListPage(
+  props: {
+    searchParams: Promise<{
+      status?: string;
+      tab?: string;
+      employeeId?: string;
+      departmentId?: string;
+      teamId?: string;
+      from?: string;
+      to?: string;
+      view?: string;
+      dayDate?: string;
+      weekDate?: string;
+      month?: string;
+      year?: string;
+      page?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   const canSubmit = canSubmitPersonalRequests(user);
   const canTrackScope = canViewRequestScope(user);

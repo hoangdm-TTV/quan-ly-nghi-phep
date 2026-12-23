@@ -28,11 +28,12 @@ function formatDay(value: string) {
   return `${day}/${month}/${year}`;
 }
 
-export default async function LeaveFormPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function LeaveFormPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const currentUser = await requireAuth();
   if (!uuidPattern.test(params.id)) notFound();
   const request = await getLeaveRequestById(params.id);

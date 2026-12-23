@@ -80,7 +80,7 @@ export function buildEmployeeFilterConditions(
   }
   const search = filters.q?.trim().slice(0, 100);
   if (search) {
-    values.push(`%${search}%`);
+    values.push(`%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
     const p = `$${values.length}`;
     conditions.push(
       `(u.full_name ILIKE ${p} OR u.email ILIKE ${p} OR COALESCE(u.employee_code, '') ILIKE ${p} OR COALESCE(u.login_username, '') ILIKE ${p} OR COALESCE(u.position, '') ILIKE ${p})`,

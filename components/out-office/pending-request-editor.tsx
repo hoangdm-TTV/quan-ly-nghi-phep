@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   cancelPendingOutOfficeRequestAction,
@@ -37,11 +37,11 @@ export default function PendingOutOfficeEditor({
   };
 }) {
   const router = useRouter();
-  const [editState, editAction] = useFormState(
+  const [editState, editAction] = useActionState(
     updatePendingOutOfficeRequestAction,
     {},
   );
-  const [cancelState, cancelAction] = useFormState(
+  const [cancelState, cancelAction] = useActionState(
     cancelPendingOutOfficeRequestAction,
     {},
   );

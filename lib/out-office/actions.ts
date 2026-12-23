@@ -141,7 +141,7 @@ export async function createOutOfficeRequestAction(
 
   if (!validated.success) {
     return {
-      error: validated.error.errors[0]?.message || "Dữ liệu không hợp lệ.",
+      error: validated.error.issues[0]?.message || "Dữ liệu không hợp lệ.",
     };
   }
 
@@ -323,7 +323,7 @@ export async function approveOutOfficeRequestAction(
   if (!input.success)
     return {
       error:
-        input.error.errors[0]?.message || "Thông tin phê duyệt không hợp lệ.",
+        input.error.issues[0]?.message || "Thông tin phê duyệt không hợp lệ.",
     };
   const { requestId } = input.data;
   const comment = input.data.comment || null;
@@ -431,8 +431,10 @@ export async function confirmOutOfficeDepartureAction(
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const selected = await client.query<{ employee_id: string; status: OutOfficeStatus; request_kind: string; actual_departure_at: Date | null }>(
-      "SELECT employee_id, status, request_kind, actual_departure_at FROM out_office_requests WHERE id = $1 FOR UPDATE", [requestId],
+    const selected = await client.query<{ employee_id: string; status: OutOfficeStatus; request_kind: string; actual_departure_at: Date | null; is_future: boolean }>(
+      `SELECT employee_id, status, request_kind, actual_departure_at,
+              request_date > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS is_future
+         FROM out_office_requests WHERE id = $1 FOR UPDATE`, [requestId],
     );
     const request = selected.rows[0];
     if (!request) { await client.query("ROLLBACK"); return { error: "Không tìm thấy đơn." }; }
@@ -440,6 +442,10 @@ export async function confirmOutOfficeDepartureAction(
     if (request.status !== "APPROVED" || request.actual_departure_at) {
       await client.query("ROLLBACK");
       return { error: "Đơn chưa được duyệt hoặc thời điểm ra đã được xác nhận." };
+    }
+    if (request.is_future) {
+      await client.query("ROLLBACK");
+      return { error: "Chưa đến ngày ra ngoài của đơn này, không thể xác nhận." };
     }
     await client.query(
       `UPDATE out_office_requests
@@ -497,7 +503,7 @@ export async function confirmOutOfficeReturnAction(
   if (!parsed.success) {
     return {
       error:
-        parsed.error.errors[0]?.message || "Thông tin xác nhận không hợp lệ.",
+        parsed.error.issues[0]?.message || "Thông tin xác nhận không hợp lệ.",
     };
   }
   const { requestId } = parsed.data;
@@ -775,7 +781,7 @@ export async function rejectOutOfficeRequestAction(
   if (!input.success)
     return {
       error:
-        input.error.errors[0]?.message || "Thông tin từ chối không hợp lệ.",
+        input.error.issues[0]?.message || "Thông tin từ chối không hợp lệ.",
     };
   const { requestId, rejectionReason } = input.data;
 
@@ -865,7 +871,7 @@ export async function updatePendingOutOfficeRequestAction(
   });
   if (!parsed.success)
     return {
-      error: parsed.error.errors[0]?.message || "Thông tin đơn không hợp lệ.",
+      error: parsed.error.issues[0]?.message || "Thông tin đơn không hợp lệ.",
     };
   const { requestId, requestDate, startTime, endTime, reason } = parsed.data;
   let hours: number;
@@ -1058,7 +1064,7 @@ export async function cancelCompletedOutOfficeRequestAction(
   });
   if (!parsed.success)
     return {
-      error: parsed.error.errors[0]?.message || "Thông tin huỷ đơn không hợp lệ.",
+      error: parsed.error.issues[0]?.message || "Thông tin huỷ đơn không hợp lệ.",
     };
   const { requestId, cancelReason } = parsed.data;
   const result = await cancelCompletedRequest(
@@ -1085,7 +1091,7 @@ const convertEarlyDepartureSchema = z.object({
   requestId: z.string().uuid("Mã đơn không hợp lệ."),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, "Giờ quay lại không hợp lệ (HH:MM)"),
   reasonType: z.enum(["WORK", "PERSONAL"], {
-    errorMap: () => ({ message: "Vui lòng chọn mục đích ra ngoài." }),
+    error: "Vui lòng chọn mục đích ra ngoài.",
   }),
 });
 
@@ -1139,7 +1145,7 @@ export async function cancelApprovedEarlyDepartureAction(
     cancelReason: formData.get("cancelReason"),
   });
   if (!parsed.success)
-    return { error: parsed.error.errors[0]?.message || "Thông tin hủy đơn không hợp lệ." };
+    return { error: parsed.error.issues[0]?.message || "Thông tin hủy đơn không hợp lệ." };
   const { requestId, cancelReason } = parsed.data;
   const client = await pool.connect();
   try {
@@ -1196,7 +1202,7 @@ export async function convertEarlyDepartureToOutingAction(
     reasonType: formData.get("reasonType") ?? undefined,
   });
   if (!parsed.success)
-    return { error: parsed.error.errors[0]?.message || "Thông tin đổi đơn không hợp lệ." };
+    return { error: parsed.error.issues[0]?.message || "Thông tin đổi đơn không hợp lệ." };
   const { requestId, endTime, reasonType } = parsed.data;
   const client = await pool.connect();
   try {
@@ -1297,7 +1303,7 @@ export async function cancelOutOfficeByTeamLeadAction(
     cancelReason: formData.get("cancelReason"),
   });
   if (!parsed.success)
-    return { error: parsed.error.errors[0]?.message || "Thông tin hủy đơn không hợp lệ." };
+    return { error: parsed.error.issues[0]?.message || "Thông tin hủy đơn không hợp lệ." };
   const { requestId, cancelReason } = parsed.data;
   const client = await pool.connect();
   let previousStatus = "";

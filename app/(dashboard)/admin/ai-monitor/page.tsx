@@ -27,10 +27,11 @@ export const dynamic = "force-dynamic";
 type SearchParams = { settings?: string; period?: string; filter?: string; model?: string; q?: string; page?: string };
 
 function pick<T extends string>(value: string | undefined, allowed: Record<T, string>, fallback: T): T {
-  return value && value in allowed ? (value as T) : fallback;
+  return value && Object.prototype.hasOwnProperty.call(allowed, value) ? (value as T) : fallback;
 }
 
-export default async function AiMonitorPage({ searchParams }: { searchParams?: SearchParams }) {
+export default async function AiMonitorPage(props: { searchParams?: Promise<SearchParams> }) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   if (!canManageHr(user)) redirect("/");
 

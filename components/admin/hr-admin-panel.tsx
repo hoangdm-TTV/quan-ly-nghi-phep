@@ -79,7 +79,7 @@ export default function HrAdminPanel({
             </summary>
             <p className="mb-4 mt-2 text-xs text-slate-500">
               Tạo hồ sơ và tài khoản đăng nhập cùng lúc. Mật khẩu khởi tạo cần
-              tối thiểu 6 ký tự.
+              tối thiểu 8 ký tự.
             </p>
             <EmployeeForm
               departments={departments}

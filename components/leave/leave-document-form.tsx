@@ -1,7 +1,7 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { FormEvent, useRef, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { AlertCircle, Loader2, Upload, Sparkles } from "lucide-react";
 import {
   uploadLeaveDocumentAction,
@@ -93,7 +93,7 @@ export default function LeaveDocumentForm({
   compact?: boolean;
 }) {
   const initialState: LeaveActionState = {};
-  const [state, formAction] = useFormState(
+  const [state, formAction] = useActionState(
     uploadLeaveDocumentAction,
     initialState,
   );

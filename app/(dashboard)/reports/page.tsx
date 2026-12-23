@@ -46,18 +46,19 @@ function monthRange(iso: string) {
   return { fromDate: `${iso.slice(0, 7)}-01`, toDate: last };
 }
 
-export default async function ReportsPage({
-  searchParams,
-}: {
-  searchParams?: {
-    tab?: string;
-    grouping?: string;
-    from?: string;
-    to?: string;
-    departmentId?: string;
-    teamId?: string;
-  };
-}) {
+export default async function ReportsPage(
+  props: {
+    searchParams?: Promise<{
+      tab?: string;
+      grouping?: string;
+      from?: string;
+      to?: string;
+      departmentId?: string;
+      teamId?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   if (!canViewAdvancedReport(user)) redirect("/");
 

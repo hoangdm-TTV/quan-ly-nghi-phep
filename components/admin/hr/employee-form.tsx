@@ -1,7 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
-import { useState } from "react";
+import { useState, useActionState } from "react";
 import { saveEmployeeAction } from "@/lib/admin/actions";
 import type { HrDepartment, HrTeam, HrUserRow } from "@/lib/admin/queries";
 import type { UserRole } from "@/lib/types/user";
@@ -20,7 +19,7 @@ export default function EmployeeForm({
   teams: HrTeam[];
   managers: Pick<HrUserRow, "id" | "full_name" | "role" | "roles">[];
 }) {
-  const [state, action] = useFormState(saveEmployeeAction, {});
+  const [state, action] = useActionState(saveEmployeeAction, {});
   const [selectedDepartment, setSelectedDepartment] = useState(
     employee?.department_id || "",
   );
@@ -289,7 +288,7 @@ export default function EmployeeForm({
           : "Mật khẩu khởi tạo"}
         <PasswordInput
           name="password"
-          minLength={6}
+          minLength={8}
           maxLength={72}
           required={!employee}
           autoComplete="new-password"

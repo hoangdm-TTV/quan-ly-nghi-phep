@@ -34,11 +34,12 @@ export const metadata = {
   title: "Duyệt đơn nghỉ phép | Tri Thức Việt",
 };
 
-export default async function ApprovalsLeavePage({
-  searchParams,
-}: {
-  searchParams?: { page?: string; employeeId?: string };
-}) {
+export default async function ApprovalsLeavePage(
+  props: {
+    searchParams?: Promise<{ page?: string; employeeId?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
 
   if (!canApproveWorkflowRequests(user)) {

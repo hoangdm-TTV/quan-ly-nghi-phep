@@ -48,11 +48,12 @@ export const metadata = {
   title: "Chi tiết đơn ra ngoài",
 };
 
-export default async function OutOfficeDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function OutOfficeDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const currentUser = await requireAuth();
   if (!isUuid(params.id)) notFound();
   const request = await getOutOfficeRequestById(params.id);
@@ -104,7 +105,7 @@ export default async function OutOfficeDetailPage({
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/out-office"
           className="inline-flex items-center text-xs font-medium text-slate-600 hover:text-slate-900"

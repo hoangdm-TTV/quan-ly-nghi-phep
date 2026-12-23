@@ -81,7 +81,8 @@ export async function getHrAdminData(
   const pageSize = [10, 20, 50].includes(Math.trunc(filters.pageSize ?? 20))
     ? Math.trunc(filters.pageSize ?? 20)
     : 20;
-  const page = Math.max(1, Math.min(100_000, Math.trunc(filters.page ?? 1)));
+  const rawPage = Math.trunc(Number(filters.page ?? 1));
+  const page = Number.isFinite(rawPage) ? Math.max(1, Math.min(100_000, rawPage)) : 1;
   const values: unknown[] = [];
   const conditions = buildEmployeeFilterConditions(filters, values);
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";

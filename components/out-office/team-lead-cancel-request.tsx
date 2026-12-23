@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { cancelOutOfficeByTeamLeadAction } from "@/lib/out-office/actions";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
@@ -34,7 +34,7 @@ export default function TeamLeadCancelRequest({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useFormState(cancelOutOfficeByTeamLeadAction, {});
+  const [state, formAction] = useActionState(cancelOutOfficeByTeamLeadAction, {});
 
   useEffect(() => {
     if (state.success) router.refresh();

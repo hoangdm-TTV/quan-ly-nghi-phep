@@ -1,3 +1,5 @@
+import "server-only";
+
 /** Gọi model qua API tương thích OpenAI (mặc định Gemini). Dùng chung cho chat và nút "Thử model". */
 
 export const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";

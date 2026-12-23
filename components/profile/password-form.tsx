@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import PasswordInput from "@/components/ui/password-input";
 import {
@@ -23,7 +24,7 @@ function SubmitButton() {
 }
 
 export default function PasswordForm() {
-  const [state, action] = useFormState(
+  const [state, action] = useActionState(
     changePasswordAction,
     {} as ProfileActionState,
   );
@@ -59,7 +60,7 @@ export default function PasswordForm() {
             <PasswordInput
               name="newPassword"
               autoComplete="new-password"
-              minLength={6}
+              minLength={8}
               maxLength={72}
               required
               className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
@@ -72,7 +73,7 @@ export default function PasswordForm() {
             <PasswordInput
               name="confirmPassword"
               autoComplete="new-password"
-              minLength={6}
+              minLength={8}
               maxLength={72}
               required
               className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
@@ -81,7 +82,7 @@ export default function PasswordForm() {
         </label>
       </div>
       <p className="text-xs text-slate-500">
-        Mật khẩu mới cần có ít nhất 6 ký tự, tối đa 72 byte và khác mật khẩu
+        Mật khẩu mới cần có ít nhất 8 ký tự, tối đa 72 byte và khác mật khẩu
         hiện tại. Các phiên đăng nhập khác sẽ bị đăng xuất.
       </p>
       <SubmitButton />

@@ -18,7 +18,8 @@ import { formatIsoDateVN } from "@/lib/date-time";
 
 export const metadata = { title: "Xác nhận nhân viên bắt đầu ra | Tri Thức Việt" };
 
-export default async function OutOfficeDepartureConfirmationsPage({ searchParams }: { searchParams?: { page?: string; employeeId?: string } }) {
+export default async function OutOfficeDepartureConfirmationsPage(props: { searchParams?: Promise<{ page?: string; employeeId?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   if (!canConfirmOutOfficeDepartures(user)) redirect("/");
   const pageSize = 25;

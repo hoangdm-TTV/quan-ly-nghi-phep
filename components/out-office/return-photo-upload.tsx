@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { AlertCircle, Camera, Loader2, Upload } from "lucide-react";
 import {
   confirmReturnByPhotoAction,
@@ -37,7 +37,7 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
 /** Nhân viên tải ảnh Timemark để tự xác nhận đã quay lại (đơn tự hoàn tất). */
 export default function ReturnPhotoUpload({ requestId }: { requestId: string }) {
   const initialState: OutOfficeActionState = {};
-  const [state, formAction] = useFormState(
+  const [state, formAction] = useActionState(
     confirmReturnByPhotoAction,
     initialState,
   );

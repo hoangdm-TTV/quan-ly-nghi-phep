@@ -2,17 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import {
+  isAllowedPushEndpoint,
   removePushSubscription,
   savePushSubscription,
 } from "@/lib/notifications/push";
+import { guardMutationRequest } from "@/lib/http/request-guard";
 
 const subscriptionSchema = z.object({
-  endpoint: z.string().url().max(2048),
+  // Chỉ nhận endpoint của dịch vụ push thật (chặn SSRF tới mạng nội bộ).
+  endpoint: z
+    .string()
+    .url()
+    .max(2048)
+    .refine(isAllowedPushEndpoint, "Dịch vụ push không được hỗ trợ."),
   expirationTime: z.number().nullable().optional(),
-  keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
+  keys: z.object({
+    p256dh: z.string().min(1).max(200),
+    auth: z.string().min(1).max(100),
+  }),
 });
 
 export async function POST(request: NextRequest) {
+  const guard = await guardMutationRequest(request, { maxBytes: 8 * 1024 });
+  if ("response" in guard) return guard.response;
   const user = await getCurrentUser();
   if (!user)
     return NextResponse.json(
@@ -20,9 +32,7 @@ export async function POST(request: NextRequest) {
       { status: 401 },
     );
 
-  const parsed = subscriptionSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+  const parsed = subscriptionSchema.safeParse(guard.body);
   if (!parsed.success)
     return NextResponse.json(
       { error: "Thông tin thiết bị không hợp lệ." },
@@ -34,6 +44,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const guard = await guardMutationRequest(request, { maxBytes: 8 * 1024 });
+  if ("response" in guard) return guard.response;
   const user = await getCurrentUser();
   if (!user)
     return NextResponse.json(
@@ -43,7 +55,7 @@ export async function DELETE(request: NextRequest) {
 
   const body = z
     .object({ endpoint: z.string().url().max(2048) })
-    .safeParse(await request.json().catch(() => null));
+    .safeParse(guard.body);
   if (!body.success)
     return NextResponse.json(
       { error: "Thiếu thông tin thiết bị." },

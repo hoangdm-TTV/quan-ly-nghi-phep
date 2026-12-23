@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import {
   createDepartmentAction,
   deleteDepartmentAction,
@@ -11,7 +11,7 @@ import Feedback from "@/components/admin/hr/feedback";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 export function DepartmentForm() {
-  const [state, action] = useFormState(createDepartmentAction, {});
+  const [state, action] = useActionState(createDepartmentAction, {});
   return (
     <form action={action} className="flex flex-wrap gap-2">
       <input
@@ -33,8 +33,8 @@ export function DepartmentForm() {
 }
 
 export function DepartmentRow({ department }: { department: HrDepartment }) {
-  const [editState, editAction] = useFormState(updateDepartmentAction, {});
-  const [deleteState, deleteAction] = useFormState(deleteDepartmentAction, {});
+  const [editState, editAction] = useActionState(updateDepartmentAction, {});
+  const [deleteState, deleteAction] = useActionState(deleteDepartmentAction, {});
   return (
     <details className="border-b border-slate-100 last:border-0">
       <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-slate-700 sm:min-h-0">

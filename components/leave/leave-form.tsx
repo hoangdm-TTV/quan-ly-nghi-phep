@@ -1,7 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { FormEvent, useEffect, useRef, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import {
   createLeaveRequestAction,
   LeaveActionState,
@@ -59,7 +59,7 @@ export default function LeaveForm({
   noticeExceptionDates: string[];
 }) {
   const initialState: LeaveActionState = {};
-  const [state, formAction] = useFormState(
+  const [state, formAction] = useActionState(
     createLeaveRequestAction,
     initialState,
   );

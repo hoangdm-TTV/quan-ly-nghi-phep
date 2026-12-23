@@ -50,7 +50,7 @@ export default function OutOfficeRequestPreview({
         onClose={() => setOpen(false)}
         title={`Đơn ra ngoài · ${employeeName}`}
         size="lg"
-        panelClassName="h-[100dvh] max-h-[100dvh] max-w-none rounded-none sm:h-[90dvh] sm:max-h-[90dvh] sm:max-w-4xl sm:rounded-2xl"
+        panelClassName="h-[var(--app-vh)] max-h-[var(--app-vh)] max-w-none rounded-none sm:h-[calc(var(--app-vh)*0.9)] sm:max-h-[calc(var(--app-vh)*0.9)] sm:max-w-4xl sm:rounded-2xl"
         overlayClassName="p-0 sm:p-4"
         bodyClassName="flex flex-col gap-3 px-3 py-3 sm:px-5"
         footer={

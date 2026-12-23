@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { query } from "@/lib/db/pool";
 import { SafeUser, UserRole } from "@/lib/types/user";
 import {
@@ -96,6 +97,7 @@ export async function getVisibleOutOfficeRequests(
   user: SafeUser,
   statusFilter?: string,
   pagination?: { limit: number; offset: number },
+  dateRange?: { fromDate?: string; toDate?: string },
 ): Promise<OutOfficeDetail[]> {
   if (!canSubmitPersonalRequests(user)) return [];
   let sql = `
@@ -137,6 +139,15 @@ export async function getVisibleOutOfficeRequests(
   if (statusFilter && statusFilter !== "ALL") {
     params.push(statusFilter);
     sql += ` AND oo.status = $` + params.length;
+  }
+  // Lọc ngày ngay trong SQL (xuất Excel) thay vì tải hết rồi lọc trong JS.
+  if (dateRange?.fromDate) {
+    params.push(dateRange.fromDate);
+    sql += ` AND oo.request_date >= $${params.length}::date`;
+  }
+  if (dateRange?.toDate) {
+    params.push(dateRange.toDate);
+    sql += ` AND oo.request_date <= $${params.length}::date`;
   }
 
   sql += ` ORDER BY oo.created_at DESC`;
@@ -293,29 +304,11 @@ export async function getPendingOutOfficeRequestsForApprover(
   return res.rows;
 }
 
-/** Đếm nhanh hàng đợi ra ngoài để hiển thị badge, không tải toàn bộ chi tiết đơn. */
-export async function getPendingOutOfficeApprovalCount(
-  approver: SafeUser,
-): Promise<number> {
-  if (!canApproveOutOfficeRequests(approver)) return 0;
-  const params: Array<string | string[]> = [approver.id];
-  let pendingScope = "u.manager_id = $1";
-  if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
-    pendingScope = "TRUE";
-  } else if (getLedTeamIds(approver).length) {
-    params.push(getLedTeamIds(approver));
-    pendingScope = "(u.manager_id = $1 OR u.team_id = ANY($2::uuid[]))";
-  }
-  const result = await query<{ count: number }>(
-    `SELECT COUNT(*)::int AS count
-       FROM out_office_requests oo JOIN users u ON oo.employee_id = u.id
-      WHERE oo.employee_id != $1 AND oo.status = 'PENDING' AND ${pendingScope}`,
-    params,
-  );
-  return Number(result.rows[0]?.count || 0);
-}
-
-export async function getPendingOutOfficeApprovalSummary(
+/**
+ * Tổng hợp hàng đợi duyệt ra ngoài. Bọc `cache()` để layout (badge) và trang
+ * dùng chung một query trong cùng một lần render.
+ */
+export const getPendingOutOfficeApprovalSummary = cache(async function getPendingOutOfficeApprovalSummary(
   approver: SafeUser,
 ): Promise<{ total: number }> {
   if (!canApproveOutOfficeRequests(approver)) return { total: 0 };
@@ -337,6 +330,13 @@ export async function getPendingOutOfficeApprovalSummary(
   return {
     total: Number(row?.total || 0),
   };
+});
+
+/** Đếm nhanh hàng đợi ra ngoài để hiển thị badge (dùng chung kết quả với summary). */
+export async function getPendingOutOfficeApprovalCount(
+  approver: SafeUser,
+): Promise<number> {
+  return (await getPendingOutOfficeApprovalSummary(approver)).total;
 }
 
 /** Hàng đợi các đơn được duyệt, chưa có thời điểm ra, dành cho Bảo vệ. */
@@ -374,14 +374,14 @@ export async function getPendingOutOfficeDepartureConfirmations(
   return result.rows;
 }
 
-export async function getPendingOutOfficeDepartureConfirmationCount(user: SafeUser): Promise<number> {
+export const getPendingOutOfficeDepartureConfirmationCount = cache(async function getPendingOutOfficeDepartureConfirmationCount(user: SafeUser): Promise<number> {
   if (!canConfirmOutOfficeDepartures(user)) return 0;
   const result = await query<{ count: number }>(
     "SELECT COUNT(*)::int AS count FROM out_office_requests WHERE status = 'APPROVED' AND request_kind IN ('OUTING', 'EARLY_DEPARTURE') AND actual_departure_at IS NULL AND employee_id <> $1",
     [user.id],
   );
   return Number(result.rows[0]?.count || 0);
-}
+});
 
 /** Hàng đợi toàn công ty các đơn đã duyệt, chờ xác nhận nhân viên đã về. */
 export async function getPendingOutOfficeReturnConfirmations(
@@ -438,7 +438,7 @@ export async function getPendingOutOfficeReturnConfirmations(
   return result.rows;
 }
 
-export async function getPendingOutOfficeReturnConfirmationCount(
+export const getPendingOutOfficeReturnConfirmationCount = cache(async function getPendingOutOfficeReturnConfirmationCount(
   user: SafeUser,
 ): Promise<number> {
   if (!canConfirmOutOfficeReturns(user)) return 0;
@@ -449,7 +449,7 @@ export async function getPendingOutOfficeReturnConfirmationCount(
     [user.id],
   );
   return Number(result.rows[0]?.count || 0);
-}
+});
 
 /** Allows Admin, another accountant, or the approver when the applicant is the sole accountant. */
 export async function canConfirmOutOfficeReturn(

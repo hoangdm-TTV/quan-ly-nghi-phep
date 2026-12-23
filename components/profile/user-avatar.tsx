@@ -7,9 +7,16 @@ let avatarBlobRequest: {
   promise: Promise<Blob | null>;
 } | null = null;
 
+/** Ảnh vừa đổi thì lần tải kế tiếp bỏ qua cache HTTP của trình duyệt. */
+let forceReload = false;
+
 function loadAvatarBlob(userId: string): Promise<Blob | null> {
   if (!avatarBlobRequest || avatarBlobRequest.userId !== userId) {
-    const promise = fetch("/api/profile/avatar", { cache: "no-store" })
+    // Không dùng no-store: API trả Cache-Control + ETag nên F5 / tab mới
+    // dùng lại ảnh đã tải thay vì tải lại cả file.
+    const promise = fetch(`/api/profile/avatar?u=${encodeURIComponent(userId)}`, {
+      cache: forceReload ? "reload" : "default",
+    })
       .then((response) => (response.ok ? response.blob() : null))
       .catch(() => null);
     avatarBlobRequest = { userId, promise };
@@ -32,6 +39,7 @@ export default function UserAvatar({
   useEffect(() => {
     const refreshAvatar = () => {
       avatarBlobRequest = null;
+      forceReload = true;
       setImageSrc(null);
       setVersion(Date.now());
     };

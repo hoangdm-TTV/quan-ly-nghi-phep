@@ -1,17 +1,6 @@
 import { requireAuth } from "@/lib/auth/permissions";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
-import {
-  canApproveWorkflowRequests,
-  canApproveOutOfficeRequests,
-  canConfirmOutOfficeReturns,
-  canConfirmOutOfficeDepartures,
-} from "@/lib/auth/roles";
-import { getPendingLeaveApprovalCount } from "@/lib/leave/queries";
-import {
-  getPendingOutOfficeApprovalCount,
-  getPendingOutOfficeReturnConfirmationCount,
-  getPendingOutOfficeDepartureConfirmationCount,
-} from "@/lib/out-office/queries";
+import { getApprovalCounts } from "@/lib/dashboard/approval-counts";
 
 export default async function DashboardLayout({
   children,
@@ -19,36 +8,10 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const user = await requireAuth();
-  const [
-    pendingLeaveCount,
-    pendingOutOfficeCount,
-    pendingOutOfficeReturnCount,
-    pendingOutOfficeDepartureCount,
-  ] = await Promise.all([
-    canApproveWorkflowRequests(user)
-      ? getPendingLeaveApprovalCount(user)
-      : Promise.resolve(0),
-    canApproveOutOfficeRequests(user)
-      ? getPendingOutOfficeApprovalCount(user)
-      : Promise.resolve(0),
-    canConfirmOutOfficeReturns(user)
-      ? getPendingOutOfficeReturnConfirmationCount(user)
-      : Promise.resolve(0),
-    canConfirmOutOfficeDepartures(user)
-      ? getPendingOutOfficeDepartureConfirmationCount(user)
-      : Promise.resolve(0),
-  ]);
+  const approvalCounts = await getApprovalCounts(user);
 
   return (
-    <DashboardShell
-      user={user}
-      approvalCounts={{
-        leave: pendingLeaveCount,
-        outOffice: pendingOutOfficeCount,
-        outOfficeReturns: pendingOutOfficeReturnCount,
-        outOfficeDepartures: pendingOutOfficeDepartureCount,
-      }}
-    >
+    <DashboardShell user={user} approvalCounts={approvalCounts}>
       {children}
     </DashboardShell>
   );

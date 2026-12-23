@@ -57,27 +57,28 @@ const outOfficeLabels: Record<string, string> = {
 
 export const metadata = { title: "Chi tiết thống kê | Tri Thức Việt" };
 
-export default async function DashboardDetailsPage({
-  searchParams,
-}: {
-  searchParams?: {
-    type?: string;
-    status?: string;
-    scope?: string;
-    from?: string;
-    to?: string;
-    late?: string;
-    lateEarly?: string;
-    actual?: string;
-    overtime?: string;
-    long?: string;
-    employeeId?: string;
-    departmentId?: string;
-    requestId?: string;
-    sort?: string;
-    page?: string;
-  };
-}) {
+export default async function DashboardDetailsPage(
+  props: {
+    searchParams?: Promise<{
+      type?: string;
+      status?: string;
+      scope?: string;
+      from?: string;
+      to?: string;
+      late?: string;
+      lateEarly?: string;
+      actual?: string;
+      overtime?: string;
+      long?: string;
+      employeeId?: string;
+      departmentId?: string;
+      requestId?: string;
+      sort?: string;
+      page?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   const type = searchParams?.type === "out-office"
     ? "out-office"
@@ -374,7 +375,7 @@ export default async function DashboardDetailsPage({
                   {actualTracking && <p className="text-xs font-semibold text-slate-700">Kế toán chốt: {formatActualDuration(row.actual_duration_minutes)}</p>}
                   <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
                 </div>
-                <div className="shrink-0"><OutOfficeStatusBadge status={row.status} /></div>
+                <div className="max-w-[7rem] shrink-0"><OutOfficeStatusBadge status={row.status} wrap /></div>
               </Link>
             </li>
           ))}

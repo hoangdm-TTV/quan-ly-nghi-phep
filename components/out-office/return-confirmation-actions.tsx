@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import {
   confirmOutOfficeReturnAction,
@@ -36,7 +37,7 @@ export default function ReturnConfirmationActions({
   requestId: string;
 }) {
   const initialState: OutOfficeActionState = {};
-  const [state, formAction] = useFormState(
+  const [state, formAction] = useActionState(
     confirmOutOfficeReturnAction,
     initialState,
   );

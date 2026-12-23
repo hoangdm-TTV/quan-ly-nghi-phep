@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
 import SignatureField from "@/components/signature/signature-field";
 import {
@@ -29,7 +29,7 @@ function SaveButton() {
 
 export default function SignatureForm() {
   const initialState: SignatureActionState = {};
-  const [state, formAction] = useFormState(saveSignatureAction, initialState);
+  const [state, formAction] = useActionState(saveSignatureAction, initialState);
   const [version, setVersion] = useState(0);
 
   // Lưu xong thì nạp lại ô chữ ký để hiển thị chữ ký mẫu mới.

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getSessionIdFromCookie, getSession } from "./session";
-import { getSafeUserById } from "@/lib/db/queries/users";
+import { getSessionIdFromCookie } from "./session";
+import { getSafeUserBySessionId } from "@/lib/db/queries/users";
 import { SafeUser } from "@/lib/types/user";
 import { getLedTeamIds, hasRole } from "@/lib/auth/roles";
 
@@ -11,13 +11,11 @@ import { getLedTeamIds, hasRole } from "@/lib/auth/roles";
  */
 export const getCurrentUser = cache(
   async function getCurrentUser(): Promise<SafeUser | null> {
-    const sessionId = getSessionIdFromCookie();
+    const sessionId = await getSessionIdFromCookie();
     if (!sessionId) return null;
 
-    const session = await getSession(sessionId);
-    if (!session) return null;
-
-    const user = await getSafeUserById(session.user_id);
+    // Session còn hạn + thông tin user trong cùng 1 query.
+    const user = await getSafeUserBySessionId(sessionId);
     if (!user || !user.is_active || user.employment_status !== "ACTIVE") {
       return null;
     }

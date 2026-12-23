@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { query } from "@/lib/db/pool";
 import { SafeUser, UserRole } from "@/lib/types/user";
 import { canSubmitPersonalRequests } from "@/lib/auth/roles";
@@ -55,6 +56,7 @@ export async function getVisibleLeaveRequests(
   user: SafeUser,
   statusFilter?: string,
   pagination?: { limit: number; offset: number },
+  dateRange?: { fromDate?: string; toDate?: string },
 ): Promise<LeaveRequestDetail[]> {
   if (!canSubmitPersonalRequests(user)) return [];
   let sql = `
@@ -99,6 +101,15 @@ export async function getVisibleLeaveRequests(
   if (statusFilter && statusFilter !== "ALL") {
     params.push(statusFilter);
     sql += ` AND lr.status = $` + params.length;
+  }
+  // Lọc ngày ngay trong SQL (xuất Excel) thay vì tải hết rồi lọc trong JS.
+  if (dateRange?.fromDate) {
+    params.push(dateRange.fromDate);
+    sql += ` AND lr.start_date >= $${params.length}::date`;
+  }
+  if (dateRange?.toDate) {
+    params.push(dateRange.toDate);
+    sql += ` AND lr.start_date <= $${params.length}::date`;
   }
 
   sql += ` ORDER BY lr.created_at DESC`;
@@ -294,22 +305,11 @@ export async function getPendingLeaveRequestsForApprover(
   return res.rows;
 }
 
-/** Đếm nhanh hàng đợi nghỉ phép để hiển thị badge, không tải toàn bộ chi tiết đơn. */
-export async function getPendingLeaveApprovalCount(
-  approver: SafeUser,
-): Promise<number> {
-  const whereClause = getLeaveApprovalQueueWhere(approver);
-  if (!whereClause) return 0;
-
-  const params: any[] = [approver.id];
-  const result = await query<{ count: number }>(
-    `SELECT COUNT(*)::int AS count FROM leave_requests lr JOIN users u ON lr.employee_id = u.id WHERE lr.employee_id != $1 AND ${whereClause}`,
-    params,
-  );
-  return Number(result.rows[0]?.count || 0);
-}
-
-export async function getPendingLeaveApprovalSummary(
+/**
+ * Tổng hợp hàng đợi duyệt nghỉ phép. Bọc `cache()` để layout (badge) và trang
+ * dùng chung một query trong cùng một lần render.
+ */
+export const getPendingLeaveApprovalSummary = cache(async function getPendingLeaveApprovalSummary(
   approver: SafeUser,
 ): Promise<{ total: number; firstLevel: number; finalLevel: number }> {
   const whereClause = getLeaveApprovalQueueWhere(approver);
@@ -333,6 +333,13 @@ export async function getPendingLeaveApprovalSummary(
     firstLevel: Number(row?.first_level || 0),
     finalLevel: Number(row?.final_level || 0),
   };
+});
+
+/** Đếm nhanh hàng đợi nghỉ phép để hiển thị badge (dùng chung kết quả với summary). */
+export async function getPendingLeaveApprovalCount(
+  approver: SafeUser,
+): Promise<number> {
+  return (await getPendingLeaveApprovalSummary(approver)).total;
 }
 
 export interface ScopedLeaveFilter {

@@ -182,22 +182,24 @@ export async function restoreRequestSignatures(
     `DELETE FROM request_signatures WHERE request_type = $1 AND request_id = $2`,
     [requestType, requestId],
   );
-  for (const item of signatures) {
-    await client.query(
-      `INSERT INTO request_signatures
-         (request_type, request_id, signer_role, signer_id, signer_name, signature_data, signed_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        requestType,
-        requestId,
-        item.signer_role,
-        item.signer_id,
-        item.signer_name,
-        item.signature_data ?? "",
-        item.signed_at,
-      ],
-    );
-  }
+  if (!signatures.length) return;
+  // Chèn cả bộ chữ ký bằng 1 câu INSERT (thay vì 1 câu mỗi chữ ký).
+  await client.query(
+    `INSERT INTO request_signatures
+       (request_type, request_id, signer_role, signer_id, signer_name, signature_data, signed_at)
+     SELECT $1, $2, s.signer_role, s.signer_id, s.signer_name, s.signature_data, s.signed_at
+       FROM unnest($3::varchar[], $4::uuid[], $5::varchar[], $6::text[], $7::timestamptz[])
+         AS s(signer_role, signer_id, signer_name, signature_data, signed_at)`,
+    [
+      requestType,
+      requestId,
+      signatures.map((item) => item.signer_role),
+      signatures.map((item) => item.signer_id),
+      signatures.map((item) => item.signer_name),
+      signatures.map((item) => item.signature_data ?? ""),
+      signatures.map((item) => item.signed_at),
+    ],
+  );
 }
 
 export async function hasApplicantSignature(

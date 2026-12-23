@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   cancelApprovedEarlyDepartureAction,
@@ -30,11 +30,11 @@ export default function ApprovedEarlyDepartureActions({
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("idle");
-  const [convertState, convertAction] = useFormState(
+  const [convertState, convertAction] = useActionState(
     convertEarlyDepartureToOutingAction,
     {},
   );
-  const [cancelState, cancelAction] = useFormState(
+  const [cancelState, cancelAction] = useActionState(
     cancelApprovedEarlyDepartureAction,
     {},
   );

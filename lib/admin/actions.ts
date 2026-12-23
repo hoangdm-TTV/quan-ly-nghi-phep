@@ -97,7 +97,7 @@ export async function saveEmployeeAction(
   if (!parsed.success)
     return {
       error:
-        parsed.error.errors[0]?.message || "Thông tin nhân sự không hợp lệ.",
+        parsed.error.issues[0]?.message || "Thông tin nhân sự không hợp lệ.",
     };
   const data = parsed.data;
   const employeeId = data.id || undefined;
@@ -127,17 +127,17 @@ export async function saveEmployeeAction(
   if (
     !employeeId &&
     (!data.password ||
-      data.password.length < 6 ||
+      data.password.length < 8 ||
       Buffer.byteLength(data.password, "utf8") > 72)
   ) {
-    return { error: "Tài khoản mới cần mật khẩu từ 6 ký tự, tối đa 72 byte." };
+    return { error: "Tài khoản mới cần mật khẩu từ 8 ký tự, tối đa 72 byte." };
   }
   if (
     employeeId &&
     data.password &&
-    (data.password.length < 6 || Buffer.byteLength(data.password, "utf8") > 72)
+    (data.password.length < 8 || Buffer.byteLength(data.password, "utf8") > 72)
   ) {
-    return { error: "Mật khẩu mới cần từ 6 ký tự và tối đa 72 byte." };
+    return { error: "Mật khẩu mới cần từ 8 ký tự và tối đa 72 byte." };
   }
   if (
     employeeId &&

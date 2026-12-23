@@ -2,10 +2,7 @@ import { requireAuth } from "@/lib/auth/permissions";
 import {
   getDashboardStats,
   getRecentActivities,
-  getScopeReport,
-  getHrAdvancedReport,
   emptyHrAdvancedReport,
-  getAbsenceTrend,
   type DashboardStats,
   type ScopeReport,
   type RecentActivityItem,
@@ -43,6 +40,7 @@ import {
 } from "@/lib/auth/roles";
 import { hasRole } from "@/lib/auth/roles";
 import { getAbsenceCalendar } from "@/lib/dashboard/calendar";
+import { getCachedDashboardReports } from "@/lib/dashboard/cached-reports";
 import AbsenceCalendar from "@/components/dashboard/absence-calendar";
 import AdvancedReportSection from "@/components/dashboard/advanced-report-section";
 import ReportSection from "@/components/dashboard/home/report-section";
@@ -110,21 +108,22 @@ const emptyReport: ScopeReport = {
 
 const emptyAdvancedReport: HrAdvancedReport = emptyHrAdvancedReport;
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams?: {
-    from?: string;
-    to?: string;
-    view?: string;
-    dayDate?: string;
-    weekDate?: string;
-    month?: string;
-    year?: string;
-    leaveStatus?: string;
-    outOfficeStatus?: string;
-  };
-}) {
+export default async function DashboardPage(
+  props: {
+    searchParams?: Promise<{
+      from?: string;
+      to?: string;
+      view?: string;
+      dayDate?: string;
+      weekDate?: string;
+      month?: string;
+      year?: string;
+      leaveStatus?: string;
+      outOfficeStatus?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   const currentDateVN = getVietnamCurrentDate();
   const dateFilter = getDashboardDateFilterSelection(searchParams);
@@ -171,10 +170,8 @@ export default async function DashboardPage({
     pendingOutOffices,
     pendingLeaveSummary,
     pendingOutOfficeSummary,
-    scopeReport,
-    advancedReport,
+    reports,
     absenceItems,
-    trend,
     pendingDepartures,
     pendingDepartureCount,
     pendingReturns,
@@ -198,18 +195,23 @@ export default async function DashboardPage({
     isOutOfficeApprover
       ? getPendingOutOfficeApprovalSummary(user)
       : Promise.resolve({ total: 0 }),
+    // Báo cáo phạm vi: cache theo phạm vi dữ liệu + bộ lọc + phiên bản dữ liệu.
     needsReport
-      ? getScopeReport(user, reportFrom, reportTo, statusFilters)
-      : Promise.resolve(emptyReport),
-    needsReport
-      ? getHrAdvancedReport(user, reportFrom, reportTo, statusFilters)
-      : Promise.resolve(emptyAdvancedReport),
+      ? getCachedDashboardReports(
+          user,
+          reportFrom,
+          reportTo,
+          groupBy,
+          statusFilters,
+        )
+      : Promise.resolve({
+          scopeReport: emptyReport,
+          advancedReport: emptyAdvancedReport,
+          trend: [] as AbsenceTrendItem[],
+        }),
     !needsReport
       ? getAbsenceCalendar(user, calendarFrom, calendarTo)
       : Promise.resolve([]),
-    needsReport
-      ? getAbsenceTrend(user, reportFrom, reportTo, groupBy, statusFilters)
-      : Promise.resolve([] as AbsenceTrendItem[]),
     isDepartureConfirmer
       ? getPendingOutOfficeDepartureConfirmations(user, { limit: 3, offset: 0 })
       : Promise.resolve([]),
@@ -223,6 +225,8 @@ export default async function DashboardPage({
       ? getPendingOutOfficeReturnConfirmationCount(user)
       : Promise.resolve(0),
   ]);
+
+  const { scopeReport, advancedReport, trend } = reports;
 
   const roleDescription = isAccountant
     ? "Theo dõi toàn công ty · Xác nhận nhân viên đã quay lại sau khi ra ngoài"

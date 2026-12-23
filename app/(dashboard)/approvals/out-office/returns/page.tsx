@@ -23,11 +23,12 @@ export const metadata = {
   title: "Xác nhận nhân viên đã về | Tri Thức Việt",
 };
 
-export default async function OutOfficeReturnConfirmationsPage({
-  searchParams,
-}: {
-  searchParams?: { page?: string; employeeId?: string };
-}) {
+export default async function OutOfficeReturnConfirmationsPage(
+  props: {
+    searchParams?: Promise<{ page?: string; employeeId?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   if (!canConfirmOutOfficeReturns(user)) redirect("/");
 

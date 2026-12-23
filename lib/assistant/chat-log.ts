@@ -85,7 +85,7 @@ export async function insertChatLog(input: ChatLogInput): Promise<string | null>
 }
 
 /** Số câu hỏi người này đã hỏi AI hôm nay (giờ Việt Nam; không tính câu trả lời ngay từ FAQ và câu lỗi). */
-export async function countQuestionsToday(userId: string): Promise<number> {
+export async function countQuestionsToday(userId: string): Promise<number | null> {
   try {
     const { rows } = await query<{ count: number }>(
       `SELECT COUNT(*)::int AS count FROM ai_chat_logs
@@ -96,9 +96,29 @@ export async function countQuestionsToday(userId: string): Promise<number> {
       [userId],
     );
     return rows[0]?.count ?? 0;
-  } catch {
-    return 0; // chưa có bảng nhật ký: không chặn
+  } catch (error) {
+    // Không đếm được thì báo lỗi để nơi gọi chặn (fail-closed) khi có hạn mức.
+    console.error("[Assistant] Cannot count questions today", { message: error instanceof Error ? error.message : String(error) });
+    return null;
   }
+}
+
+/* ---------- Mỗi người chỉ 1 câu hỏi AI đang chạy: tránh gửi song song để vượt hạn mức ngày. ---------- */
+
+const IN_FLIGHT_STALE_MS = 3 * 60_000;
+const inFlightQuestions = new Map<string, number>();
+
+/** true = được chạy (đã giữ chỗ); nhớ gọi releaseInFlight khi xong. */
+export function tryAcquireInFlight(userId: string): boolean {
+  const now = Date.now();
+  const startedAt = inFlightQuestions.get(userId);
+  if (startedAt !== undefined && now - startedAt < IN_FLIGHT_STALE_MS) return false;
+  inFlightQuestions.set(userId, now);
+  return true;
+}
+
+export function releaseInFlight(userId: string) {
+  inFlightQuestions.delete(userId);
 }
 
 /* ---------- Giới hạn tốc độ: tối đa 10 câu/phút mỗi người (bộ nhớ trong tiến trình). ---------- */

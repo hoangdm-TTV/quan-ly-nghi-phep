@@ -66,7 +66,18 @@ export default function PushNotificationSetup({
       navigator.serviceWorker
         .register("/service-worker.js")
         .then((registration) => registration.pushManager.getSubscription())
-        .then((subscription) => setEnabled(Boolean(subscription)))
+        .then((subscription) => {
+          setEnabled(Boolean(subscription));
+          // Đăng xuất chỉ gỡ đăng ký khỏi tài khoản cũ trên server: gắn lại
+          // đăng ký sẵn có của trình duyệt cho tài khoản đang đăng nhập.
+          if (subscription) {
+            return fetch("/api/notifications/subscription", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(subscription.toJSON()),
+            });
+          }
+        })
         .catch(() => undefined);
     }
 

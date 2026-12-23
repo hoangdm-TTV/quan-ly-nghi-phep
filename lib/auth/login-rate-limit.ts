@@ -11,6 +11,16 @@ export function loginRateKey(identifier: string): string {
     .digest("hex");
 }
 
+/** Khoá đếm theo địa chỉ IP (chống thử 1 mật khẩu trên nhiều tài khoản). */
+export function loginIpRateKey(ip: string): string {
+  return loginRateKey(`ip:${ip}`);
+}
+
+/** Khoá đếm theo cặp IP + tài khoản (giới hạn chặt nhất, không làm phiền người khác). */
+export function loginIpAccountRateKey(ip: string, identifier: string): string {
+  return loginRateKey(`ip-account:${ip}|${identifier.trim().toLowerCase()}`);
+}
+
 /** Xoá bộ đếm đăng nhập sai của một tài khoản (dùng khi đổi/đặt lại mật khẩu). */
 export async function clearLoginRateLimit(
   db: Queryable,

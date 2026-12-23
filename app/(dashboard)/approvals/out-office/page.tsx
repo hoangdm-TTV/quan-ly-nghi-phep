@@ -28,11 +28,12 @@ export const metadata = {
   title: "Duyệt đơn ra ngoài | Tri Thức Việt",
 };
 
-export default async function ApprovalsOutOfficePage({
-  searchParams,
-}: {
-  searchParams?: { page?: string; employeeId?: string };
-}) {
+export default async function ApprovalsOutOfficePage(
+  props: {
+    searchParams?: Promise<{ page?: string; employeeId?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
 
   if (!canApproveOutOfficeRequests(user)) {

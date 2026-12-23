@@ -55,11 +55,12 @@ function SignedPlaceDate({ value }: { value?: Date }) {
   );
 }
 
-export default async function OutOfficeFormPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function OutOfficeFormPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const currentUser = await requireAuth();
   if (!uuidPattern.test(params.id)) notFound();
   const request = await getOutOfficeRequestById(params.id);

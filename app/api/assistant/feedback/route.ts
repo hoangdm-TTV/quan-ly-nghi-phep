@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import { query } from "@/lib/db/pool";
+import { guardMutationRequest } from "@/lib/http/request-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,10 +15,12 @@ const schema = z.object({
 
 /** Người dùng chấm câu trả lời AI của chính mình (dùng đo độ chính xác ở trang Giám sát AI). */
 export async function POST(request: Request) {
+  const guard = await guardMutationRequest(request, { maxBytes: 4 * 1024 });
+  if ("response" in guard) return guard.response;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Phiên đăng nhập hết hạn." }, { status: 401 });
 
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const parsed = schema.safeParse(guard.body);
   if (!parsed.success) return NextResponse.json({ error: "Dữ liệu không hợp lệ." }, { status: 400 });
 
   const { logId, value } = parsed.data;

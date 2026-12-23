@@ -93,7 +93,7 @@ export default function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={twMerge(
-          "flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl focus:outline-none",
+          "flex max-h-[calc(var(--app-vh)-2rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl focus:outline-none",
           sizeClassNames[size],
           panelClassName,
         )}

@@ -1,23 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { SafeUser } from "@/lib/types/user";
+import type { ApprovalCounts } from "@/lib/dashboard/approval-counts";
 import AppSidebar from "./app-sidebar";
 import AppHeader from "./app-header";
 import MobileBottomNav from "./mobile-bottom-nav";
 import AssistantWidget from "@/components/assistant/assistant-widget";
 import { getAssistantSuggestions } from "@/lib/assistant/suggestions";
 
+/** Hỏi số đếm badge (rẻ: chỉ vài COUNT) theo chu kỳ này. */
+const COUNTS_POLL_MS = 15_000;
+/** Refresh toàn trang (chạy lại mọi query server) tối đa theo chu kỳ này. */
+const FULL_REFRESH_MS = 60_000;
+/** Tránh refresh dồn dập khi số đếm vừa đổi và trang đang tải lại. */
+const MIN_REFRESH_GAP_MS = 3_000;
+
 interface DashboardShellProps {
   user: SafeUser;
-  approvalCounts: {
-    leave: number;
-    outOffice: number;
-    outOfficeReturns: number;
-    outOfficeDepartures: number;
-  };
+  approvalCounts: ApprovalCounts;
   children: React.ReactNode;
+}
+
+function sameCounts(a: ApprovalCounts, b: ApprovalCounts): boolean {
+  return (
+    a.leave === b.leave &&
+    a.outOffice === b.outOffice &&
+    a.outOfficeReturns === b.outOfficeReturns &&
+    a.outOfficeDepartures === b.outOfficeDepartures
+  );
 }
 
 export default function DashboardShell({
@@ -28,33 +40,72 @@ export default function DashboardShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  const openSidebar = useCallback(() => setSidebarOpen(true), []);
+  const assistantSuggestions = useMemo(
+    () => getAssistantSuggestions(user),
+    [user],
+  );
 
   // Đổi trang bằng logo, nút Back… cũng đóng menu trái trên mobile.
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
+
   const lastRefreshAt = useRef(Date.now());
+  const latestCounts = useRef(approvalCounts);
+  useEffect(() => {
+    latestCounts.current = approvalCounts;
+  }, [approvalCounts]);
+
+  // Chuyển trang cũng là một lần tải dữ liệu mới từ server.
+  useEffect(() => {
+    lastRefreshAt.current = Date.now();
+  }, [pathname]);
 
   useEffect(() => {
-    const refreshIfStale = () => {
-      if (document.visibilityState !== "visible") return;
-      if (Date.now() - lastRefreshAt.current < 10_000) return;
+    let checking = false;
+
+    const refresh = () => {
       lastRefreshAt.current = Date.now();
       router.refresh();
     };
 
-    const interval = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      lastRefreshAt.current = Date.now();
-      router.refresh();
-    }, 10_000);
-    document.addEventListener("visibilitychange", refreshIfStale);
-    window.addEventListener("focus", refreshIfStale);
+    const tick = async () => {
+      if (document.visibilityState !== "visible" || checking) return;
+      const sinceRefresh = Date.now() - lastRefreshAt.current;
+      if (sinceRefresh >= FULL_REFRESH_MS) {
+        refresh();
+        return;
+      }
+      checking = true;
+      try {
+        const response = await fetch("/api/approval-counts", {
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const counts = (await response.json()) as ApprovalCounts;
+        if (
+          !sameCounts(counts, latestCounts.current) &&
+          Date.now() - lastRefreshAt.current >= MIN_REFRESH_GAP_MS
+        ) {
+          refresh();
+        }
+      } catch {
+        // Mất mạng tạm thời: bỏ qua, lần sau thử lại.
+      } finally {
+        checking = false;
+      }
+    };
+
+    const interval = window.setInterval(tick, COUNTS_POLL_MS);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
 
     return () => {
       window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", refreshIfStale);
-      window.removeEventListener("focus", refreshIfStale);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
     };
   }, [router]);
 
@@ -65,7 +116,7 @@ export default function DashboardShell({
         user={user}
         approvalCounts={approvalCounts}
         isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        onClose={closeSidebar}
       />
 
       {/* Main layout container (offset 256px on desktop for w-64) */}
@@ -73,7 +124,7 @@ export default function DashboardShell({
         <AppHeader
           user={user}
           approvalCounts={approvalCounts}
-          onOpenSidebar={() => setSidebarOpen(true)}
+          onOpenSidebar={openSidebar}
         />
 
         <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-36 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
@@ -81,7 +132,7 @@ export default function DashboardShell({
         </main>
       </div>
       <MobileBottomNav user={user} approvalCounts={approvalCounts} />
-      <AssistantWidget userId={user.id} suggestions={getAssistantSuggestions(user)} />
+      <AssistantWidget userId={user.id} suggestions={assistantSuggestions} />
     </div>
   );
 }

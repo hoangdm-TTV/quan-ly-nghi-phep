@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Loader2, XCircle } from "lucide-react";
 import Modal from "@/components/shared/modal";
@@ -38,7 +38,7 @@ function RejectForm({
   onCancel: () => void;
 }) {
   const router = useRouter();
-  const [state, formAction] = useFormState(
+  const [state, formAction] = useActionState(
     requestType === "LEAVE" ? rejectLeaveRequestAction : rejectOutOfficeRequestAction,
     {},
   );

@@ -34,16 +34,17 @@ function formatDays(value: number): string {
   return value.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
 }
 
-export default async function LeaveRankingPage({
-  searchParams,
-}: {
-  searchParams?: {
-    from?: string;
-    to?: string;
-    leaveStatus?: string;
-    page?: string;
-  };
-}) {
+export default async function LeaveRankingPage(
+  props: {
+    searchParams?: Promise<{
+      from?: string;
+      to?: string;
+      leaveStatus?: string;
+      page?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireAuth();
   if (!canViewAdvancedReport(user)) redirect("/");
 

@@ -188,6 +188,38 @@ const editLeaveSchema = z.object({
     .max(1000, "Lý do quá dài"),
 });
 
+/** Đơn dài nhất cho phép (đủ cho nghỉ thai sản 6 tháng). */
+const MAX_LEAVE_SPAN_DAYS = 366;
+
+/**
+ * Chặn khoảng ngày bất thường trước khi tính số ngày nghỉ (hàm tính lặp từng
+ * ngày, nên khoảng 0001→9999 sẽ treo máy chủ). Chỉ nhận năm trước → năm sau.
+ */
+function leaveRangeError(startDate: string, endDate: string): string | null {
+  const currentYear = Number(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      year: "numeric",
+    }).format(new Date()),
+  );
+  const startYear = Number(startDate.slice(0, 4));
+  const endYear = Number(endDate.slice(0, 4));
+  if (
+    startYear < currentYear - 1 ||
+    endYear > currentYear + 1
+  ) {
+    return `Chỉ tạo đơn nghỉ trong khoảng năm ${currentYear - 1}–${currentYear + 1}.`;
+  }
+  const spanDays =
+    (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) /
+      86_400_000 +
+    1;
+  if (spanDays > MAX_LEAVE_SPAN_DAYS) {
+    return `Một đơn nghỉ tối đa ${MAX_LEAVE_SPAN_DAYS} ngày.`;
+  }
+  return null;
+}
+
 function isRealDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -244,7 +276,7 @@ export async function grantLeaveNoticeExceptionAction(
   });
   if (!parsed.success) {
     return {
-      error: parsed.error.errors[0]?.message || "Thông tin ngoại lệ không hợp lệ.",
+      error: parsed.error.issues[0]?.message || "Thông tin ngoại lệ không hợp lệ.",
     };
   }
 
@@ -273,7 +305,8 @@ export async function grantLeaveNoticeExceptionAction(
         AND id <> $2
         AND is_active = TRUE
         AND employment_status = 'ACTIVE'
-        AND role NOT IN ('ADMIN', 'DIRECTOR')`,
+        AND role NOT IN ('ADMIN', 'DIRECTOR')
+        AND NOT (roles && ARRAY['ADMIN', 'DIRECTOR']::varchar[])`,
     [employeeId, director.id],
   );
   if (employee.rowCount === 0) {
@@ -514,7 +547,7 @@ export async function createLeaveRequestAction(
 
   if (!validated.success) {
     return {
-      error: validated.error.errors[0]?.message || "Dữ liệu không hợp lệ.",
+      error: validated.error.issues[0]?.message || "Dữ liệu không hợp lệ.",
     };
   }
 
@@ -530,6 +563,8 @@ export async function createLeaveRequestAction(
   } = validated.data;
   if (endDate < startDate)
     return { error: "Ngày kết thúc không được trước ngày bắt đầu." };
+  const rangeError = leaveRangeError(startDate, endDate);
+  if (rangeError) return { error: rangeError };
 
   if (
     startDate === endDate &&
@@ -784,7 +819,7 @@ export async function approveLeaveRequestAction(
   if (!input.success)
     return {
       error:
-        input.error.errors[0]?.message || "Thông tin phê duyệt không hợp lệ.",
+        input.error.issues[0]?.message || "Thông tin phê duyệt không hợp lệ.",
     };
   const { requestId } = input.data;
   const comment = input.data.comment || null;
@@ -931,7 +966,7 @@ export async function rejectLeaveRequestAction(
   if (!input.success)
     return {
       error:
-        input.error.errors[0]?.message || "Thông tin từ chối không hợp lệ.",
+        input.error.issues[0]?.message || "Thông tin từ chối không hợp lệ.",
     };
   const { requestId, rejectionReason } = input.data;
 
@@ -1070,7 +1105,7 @@ export async function updatePendingLeaveRequestAction(
   });
   if (!parsed.success)
     return {
-      error: parsed.error.errors[0]?.message || "Thông tin đơn không hợp lệ.",
+      error: parsed.error.issues[0]?.message || "Thông tin đơn không hợp lệ.",
     };
   const {
     requestId,
@@ -1083,6 +1118,8 @@ export async function updatePendingLeaveRequestAction(
   } = parsed.data;
   if (endDate < startDate)
     return { error: "Ngày kết thúc không được trước ngày bắt đầu." };
+  const rangeError = leaveRangeError(startDate, endDate);
+  if (rangeError) return { error: rangeError };
   if (
     startDate === endDate &&
     startDayPart === "AFTERNOON" &&
@@ -1438,7 +1475,7 @@ export async function cancelCompletedLeaveRequestAction(
   });
   if (!parsed.success)
     return {
-      error: parsed.error.errors[0]?.message || "Thông tin huỷ đơn không hợp lệ.",
+      error: parsed.error.issues[0]?.message || "Thông tin huỷ đơn không hợp lệ.",
     };
   const { requestId, cancelReason } = parsed.data;
   const result = await cancelCompletedRequest(user, "LEAVE", requestId, cancelReason);

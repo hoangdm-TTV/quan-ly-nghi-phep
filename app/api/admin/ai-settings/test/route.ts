@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/permissions";
 import { canManageHr } from "@/lib/auth/admin-account";
 import { MODEL_NAME_PATTERN, REASONING_EFFORTS } from "@/lib/assistant/ai-settings";
 import { callModel, resolveBaseUrl } from "@/lib/assistant/gemini-client";
+import { guardMutationRequest } from "@/lib/http/request-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,11 +16,13 @@ const schema = z.object({
 
 /** Nút "Thử model": gửi 1 câu mẫu (không chứa dữ liệu người dùng) để xem model chạy được không và mất bao lâu. */
 export async function POST(request: Request) {
+  const guard = await guardMutationRequest(request, { maxBytes: 4 * 1024 });
+  if ("response" in guard) return guard.response;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Phiên đăng nhập hết hạn." }, { status: 401 });
   if (!canManageHr(user)) return NextResponse.json({ error: "Không có quyền." }, { status: 403 });
 
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const parsed = schema.safeParse(guard.body);
   if (!parsed.success) return NextResponse.json({ error: "Tên model không hợp lệ." }, { status: 400 });
 
   const apiKey = process.env.AI_API_KEY;

@@ -19,10 +19,8 @@ function notFound() {
   });
 }
 
-export async function GET(
-  _request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return new Response("Unauthorized", {

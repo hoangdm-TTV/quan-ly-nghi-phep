@@ -58,7 +58,7 @@ export async function createHolidayAction(
 
   if (!validated.success) {
     return {
-      error: validated.error.errors[0]?.message || "Dữ liệu không hợp lệ.",
+      error: validated.error.issues[0]?.message || "Dữ liệu không hợp lệ.",
     };
   }
 
@@ -105,7 +105,7 @@ export async function updateHolidayAction(
 
   if (!validated.success) {
     return {
-      error: validated.error.errors[0]?.message || "Dữ liệu không hợp lệ.",
+      error: validated.error.issues[0]?.message || "Dữ liệu không hợp lệ.",
     };
   }
 

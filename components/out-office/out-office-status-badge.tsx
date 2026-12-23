@@ -3,11 +3,14 @@ import { OutOfficeRequestKind, OutOfficeStatus } from "@/lib/out-office/workflow
 interface OutOfficeStatusBadgeProps {
   status: OutOfficeStatus;
   requestKind?: OutOfficeRequestKind;
+  /** Cho nhãn dài xuống dòng (thẻ trên điện thoại); mặc định giữ 1 dòng như trong bảng. */
+  wrap?: boolean;
 }
 
 export default function OutOfficeStatusBadge({
   status,
   requestKind = "OUTING",
+  wrap = false,
 }: OutOfficeStatusBadgeProps) {
   const configs: Record<OutOfficeStatus, { label: string; className: string }> =
     {
@@ -47,9 +50,13 @@ export default function OutOfficeStatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium border ${current.className}`}
+      className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+        wrap ? "items-start whitespace-normal text-left" : "items-center whitespace-nowrap"
+      } ${current.className}`}
     >
-      <span className="w-1.5 h-1.5 rounded-full mr-1.5 bg-current opacity-70"></span>
+      <span
+        className={`w-1.5 h-1.5 shrink-0 rounded-full mr-1.5 bg-current opacity-70 ${wrap ? "mt-1.5" : ""}`}
+      ></span>
       {current.label}
     </span>
   );

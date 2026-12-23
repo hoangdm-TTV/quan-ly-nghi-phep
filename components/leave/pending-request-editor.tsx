@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useEffect, useState, useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   cancelPendingLeaveRequestAction,
@@ -78,11 +78,11 @@ export default function PendingLeaveEditor({
   const router = useRouter();
   const copy = COPY[mode];
   const [open, setOpen] = useState(mode !== "REVISE");
-  const [editState, editAction] = useFormState(
+  const [editState, editAction] = useActionState(
     updatePendingLeaveRequestAction,
     {},
   );
-  const [cancelState, cancelAction] = useFormState(
+  const [cancelState, cancelAction] = useActionState(
     cancelPendingLeaveRequestAction,
     {},
   );

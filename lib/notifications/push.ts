@@ -42,6 +42,32 @@ function configureWebPush(): boolean {
   return true;
 }
 
+/**
+ * Chỉ gửi push tới dịch vụ push thật của trình duyệt (https, cổng mặc định).
+ * Chặn SSRF: nếu nhận URL tuỳ ý, máy chủ sẽ tự gửi request tới địa chỉ nội bộ.
+ */
+const PUSH_SERVICE_HOST_SUFFIXES = [
+  "fcm.googleapis.com", // Chrome, Edge (mới), Opera, Samsung Internet
+  "push.services.mozilla.com", // Firefox
+  "notify.windows.com", // Edge cũ / Windows
+  "push.apple.com", // Safari (web.push.apple.com)
+];
+
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || (url.port && url.port !== "443")) return false;
+  if (url.username || url.password) return false;
+  const host = url.hostname.toLowerCase();
+  return PUSH_SERVICE_HOST_SUFFIXES.some(
+    (suffix) => host === suffix || host.endsWith(`.${suffix}`),
+  );
+}
+
 export function getVapidPublicKey(): string | null {
   return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null;
 }
@@ -92,6 +118,13 @@ export async function sendPushToUsers(
   let failureCode: string | undefined;
   await Promise.all(
     subscriptions.rows.map(async ({ id, subscription }) => {
+      // Dòng cũ lưu trước khi có kiểm tra endpoint: bỏ qua và xoá.
+      if (!isAllowedPushEndpoint(subscription.endpoint)) {
+        await query("DELETE FROM push_subscriptions WHERE id = $1", [id]).catch(
+          () => undefined,
+        );
+        return;
+      }
       try {
         await webpush.sendNotification(subscription, serialized, {
           TTL: 60 * 60,

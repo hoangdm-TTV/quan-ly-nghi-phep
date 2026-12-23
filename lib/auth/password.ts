@@ -1,6 +1,8 @@
 import bcrypt from "bcryptjs";
 
 const SALT_ROUNDS = 10;
+/** Độ dài tối thiểu cho mật khẩu MỚI (mật khẩu cũ 6–7 ký tự vẫn đăng nhập được). */
+export const MIN_NEW_PASSWORD_LENGTH = 8;
 
 /**
  * Băm mật khẩu bằng bcrypt (an toàn một chiều)
@@ -8,11 +10,11 @@ const SALT_ROUNDS = 10;
 export async function hashPassword(plainPassword: string): Promise<string> {
   if (
     !plainPassword ||
-    plainPassword.length < 6 ||
+    plainPassword.length < MIN_NEW_PASSWORD_LENGTH ||
     Buffer.byteLength(plainPassword, "utf8") > 72
   ) {
     throw new Error(
-      "Password must be at least 6 characters and no more than 72 UTF-8 bytes.",
+      `Password must be at least ${MIN_NEW_PASSWORD_LENGTH} characters and no more than 72 UTF-8 bytes.`,
     );
   }
   return bcrypt.hash(plainPassword, SALT_ROUNDS);

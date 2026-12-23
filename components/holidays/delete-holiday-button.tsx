@@ -1,7 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
-import { useFormState } from "react-dom";
+import { useId, useState, useTransition, useActionState } from "react";
 import {
   deleteHolidayAction,
   HolidayActionState,
@@ -22,7 +21,7 @@ export default function DeleteHolidayButton({
   const titleId = useId();
   const [isPending, startTransition] = useTransition();
   const initialState: HolidayActionState = {};
-  const [state, formAction] = useFormState(deleteHolidayAction, initialState);
+  const [state, formAction] = useActionState(deleteHolidayAction, initialState);
 
   return (
     <>
