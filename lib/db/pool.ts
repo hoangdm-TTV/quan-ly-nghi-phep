@@ -19,7 +19,6 @@ const poolConfig: PoolConfig = connectionString
 
 // Sử dụng globalThis để giữ singleton connection pool trong môi trường Next.js development (hot reload)
 declare global {
-  // eslint-disable-next-line no-var
   var __pgPool: Pool | undefined;
 }
 
@@ -40,18 +39,18 @@ if (process.env.NODE_ENV !== "production") {
  * Hàm truy vấn database có tham số ($1, $2...) chống SQL Injection
  * Xử lý lỗi an toàn không để lộ connection string hay thông tin nhạy cảm
  */
-export async function query<T extends QueryResultRow = any>(
+export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
-  params?: any[],
+  params?: unknown[],
 ): Promise<QueryResult<T>> {
   const start = Date.now();
   try {
     const res = await pool.query<T>(text, params);
     return res;
-  } catch (error: any) {
+  } catch (error) {
     // Không log connection string, chỉ log thông điệp lỗi kỹ thuật nội bộ phía server
     console.error("[DB Error]", {
-      code: error.code,
+      code: (error as { code?: string }).code,
       duration: `${Date.now() - start}ms`,
     });
     throw new Error("Database query failed.");

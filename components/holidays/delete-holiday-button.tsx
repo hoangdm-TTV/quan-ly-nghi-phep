@@ -29,6 +29,7 @@ export default function DeleteHolidayButton({
         onClick={() => setShowConfirm(true)}
         className="inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-red-600 rounded-md hover:bg-red-50 transition-colors sm:h-9 sm:w-9"
         title="Xóa ngày lễ"
+        aria-label={`Xóa ngày lễ ${holidayName}`}
       >
         <Trash2 className="w-4 h-4" />
       </button>

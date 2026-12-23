@@ -1,0 +1,34 @@
+import { expect, test } from "@playwright/test";
+import { fixtures } from "./support/db";
+import { login, loginAs, logout } from "./support/ui";
+
+test.describe("Đăng nhập / đăng xuất / phân quyền", () => {
+  test("chưa đăng nhập thì bị chuyển về trang đăng nhập", async ({ page }) => {
+    await page.goto("/leave");
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole("button", { name: "Đăng nhập hệ thống" })).toBeVisible();
+  });
+
+  test("sai mật khẩu: báo lỗi rõ ràng, ở lại trang đăng nhập", async ({ page }) => {
+    await login(page, fixtures().users.staff, "mat-khau-sai-123");
+    await expect(page.getByText("Tên đăng nhập hoặc mật khẩu không chính xác")).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("đăng nhập đúng vào trang tổng quan, đăng xuất xoá phiên", async ({ page }) => {
+    const { staff } = fixtures().users;
+    await loginAs(page, staff);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText(staff.fullName).first()).toBeVisible();
+
+    await logout(page);
+    await page.goto("/leave");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("nhân viên thường không vào được trang quản trị nhân sự", async ({ page }) => {
+    await loginAs(page, fixtures().users.staff);
+    await page.goto("/admin/hr");
+    await expect(page).toHaveURL(/\/$/);
+  });
+});

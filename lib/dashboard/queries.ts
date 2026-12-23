@@ -752,7 +752,7 @@ export async function getLeaveRanking(
   if (!canViewAdvancedReport(user)) return { items: [], total: 0 };
 
   const scope = buildReportDataScope(user, "u");
-  const params: any[] = [...scope.params];
+  const params: unknown[] = [...scope.params];
   const conditions = [scope.whereSql];
   addReportStatusCondition(
     params,
@@ -792,7 +792,7 @@ export async function getLeaveRanking(
   );
 
   return {
-    items: res.rows.map((row: any) => ({
+    items: res.rows.map((row) => ({
       employeeId: row.employee_id,
       employeeName: row.employee_name,
       departmentName: row.department_name,
@@ -813,7 +813,7 @@ export async function getHrAdvancedReport(
   if (!canViewAdvancedReport(user)) return emptyHrAdvancedReport;
 
   const scope = buildReportDataScope(user, "u");
-  const dateFilter = (column: string, params: any[], conditions: string[]) => {
+  const dateFilter = (column: string, params: unknown[], conditions: string[]) => {
     if (fromDate) {
       params.push(fromDate);
       conditions.push(`${column} >= $${params.length}`);
@@ -824,7 +824,7 @@ export async function getHrAdvancedReport(
     }
   };
 
-  const lateParams: any[] = [...scope.params];
+  const lateParams: unknown[] = [...scope.params];
   const lateConditions = [scope.whereSql];
   addReportStatusCondition(
     lateParams,
@@ -834,7 +834,7 @@ export async function getHrAdvancedReport(
     "oo.status = 'COMPLETED'",
   );
   dateFilter("oo.request_date", lateParams, lateConditions);
-  const lateDetailParams: any[] = [...scope.params];
+  const lateDetailParams: unknown[] = [...scope.params];
   const lateDetailConditions = [
     scope.whereSql,
     IS_LATE_RETURN_SQL,
@@ -847,7 +847,7 @@ export async function getHrAdvancedReport(
     "oo.status = 'COMPLETED'",
   );
   dateFilter("oo.request_date", lateDetailParams, lateDetailConditions);
-  const longLeaveParams: any[] = [...scope.params];
+  const longLeaveParams: unknown[] = [...scope.params];
   const longLeaveConditions = [
     scope.whereSql,
     `lr.duration_days > 2`,
@@ -1125,7 +1125,7 @@ export async function getApprovalMetricDetails(
       WHERE ${conditions.join(" AND ")}
       ORDER BY ah.created_at DESC
       LIMIT $${limitParam} OFFSET $${offsetParam}`,
-    params as any[],
+    params as unknown[],
   );
   return result.rows;
 }

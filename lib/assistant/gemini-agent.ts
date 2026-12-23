@@ -14,6 +14,18 @@ const SKIP_SIGNATURE = "skip_thought_signature_validator";
 const MIN_ATTEMPT_MS = 4_000;
 const MAX_CALLS_PER_ROUND = 8;
 
+/** Phần JSON trong mỗi sự kiện stream của Gemini mà code này có đọc. */
+type GeminiStreamEvent = {
+  candidates?: { content?: { parts?: Part[] }; finishReason?: string }[];
+  promptFeedback?: { blockReason?: string };
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+    cachedContentTokenCount?: number;
+  };
+};
+
 export type Part = {
   text?: string;
   thought?: boolean;
@@ -136,7 +148,7 @@ async function streamOnce(params: {
         const line = buffer.slice(0, newline).trim();
         buffer = buffer.slice(newline + 1);
         if (!line.startsWith("data:")) continue;
-        let event: any;
+        let event: GeminiStreamEvent | null;
         try {
           event = JSON.parse(line.slice(5).trim());
         } catch {

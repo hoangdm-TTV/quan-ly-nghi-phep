@@ -6,6 +6,7 @@ import {
   LeaveNoticeExceptionActionState,
 } from "@/lib/leave/actions";
 import DateInput from "@/components/shared/date-input";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import { formatDateVN as formatDate } from "@/lib/date-time";
 import { normalizeNameSearch, rankByName } from "@/lib/search/name-search";
 
@@ -52,7 +53,7 @@ export default function NoticeExceptionManager({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <h2 className="text-lg font-black text-slate-900">
           Mở ngoại lệ báo trước
         </h2>
@@ -91,7 +92,7 @@ export default function NoticeExceptionManager({
               aria-autocomplete="list"
               disabled={employees.length === 0}
               placeholder="Gõ tên hoặc mã nhân viên..."
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"
+              className="mt-1 block min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"
             />
             {selectedEmployeeId ? (
               <p className="mt-1 text-xs font-medium text-emerald-700">
@@ -117,7 +118,7 @@ export default function NoticeExceptionManager({
                         );
                         setEmployeeError("");
                       }}
-                      className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm last:border-0 hover:bg-emerald-50"
+                      className="block min-h-11 w-full border-b border-slate-100 px-3 py-2 text-left text-sm last:border-0 hover:bg-emerald-50"
                     >
                       <span className="font-medium text-slate-800">{employee.full_name}</span>
                       {employee.employee_code && (
@@ -159,18 +160,18 @@ export default function NoticeExceptionManager({
           </label>
 
           <div className="sm:col-span-2">
-            <button
-              type="submit"
+            <PendingSubmitButton
               disabled={employees.length === 0}
-              className="rounded-lg bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              pendingLabel="Đang mở quyền..."
+              className="min-h-11 w-full rounded-lg bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#044e3f] sm:min-h-10 sm:w-auto"
             >
               Mở quyền nộp một đơn
-            </button>
+            </PendingSubmitButton>
             {state?.error && (
-              <p className="mt-2 text-sm text-rose-700">{state.error}</p>
+              <p role="alert" className="mt-2 text-sm text-rose-700">{state.error}</p>
             )}
             {state?.success && (
-              <p className="mt-2 text-sm text-emerald-700">{state.success}</p>
+              <p role="status" className="mt-2 text-sm text-emerald-700">{state.success}</p>
             )}
             {employees.length === 0 && (
               <p className="mt-2 text-sm text-slate-500">
@@ -181,7 +182,7 @@ export default function NoticeExceptionManager({
         </form>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <h2 className="text-lg font-black text-slate-900">
           Ngoại lệ đang mở ({grants.length})
         </h2>

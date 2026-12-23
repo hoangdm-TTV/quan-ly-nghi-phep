@@ -73,9 +73,9 @@ export async function createHolidayAction(
        VALUES ($1, $2, $3, $4)`,
       [name, startDate, endDate, isActive === "true"],
     );
-  } catch (err: any) {
+  } catch (err) {
     if (isUniqueViolation(err)) return { error: DUPLICATE_ERROR };
-    console.error("[Create Holiday Error]", err.message);
+    console.error("[Create Holiday Error]", err instanceof Error ? err.message : err);
     return { error: "Không thể tạo ngày lễ lúc này. Vui lòng thử lại sau." };
   }
 
@@ -124,9 +124,9 @@ export async function updateHolidayAction(
     if (result.rowCount === 0) {
       return { error: "Không tìm thấy ngày lễ cần cập nhật." };
     }
-  } catch (err: any) {
+  } catch (err) {
     if (isUniqueViolation(err)) return { error: DUPLICATE_ERROR };
-    console.error("[Update Holiday Error]", err.message);
+    console.error("[Update Holiday Error]", err instanceof Error ? err.message : err);
     return {
       error: "Không thể cập nhật ngày lễ lúc này. Vui lòng thử lại sau.",
     };
@@ -154,8 +154,8 @@ export async function deleteHolidayAction(
     if (result.rowCount === 0) {
       return { error: "Không tìm thấy ngày lễ cần xóa." };
     }
-  } catch (err: any) {
-    console.error("[Delete Holiday Error]", err.message);
+  } catch (err) {
+    console.error("[Delete Holiday Error]", err instanceof Error ? err.message : err);
     return { error: "Không thể xóa ngày lễ lúc này. Vui lòng thử lại sau." };
   }
 

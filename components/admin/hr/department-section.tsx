@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin/actions";
 import type { HrDepartment } from "@/lib/admin/queries";
 import Feedback from "@/components/admin/hr/feedback";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 export function DepartmentForm() {
@@ -22,9 +23,12 @@ export function DepartmentForm() {
         placeholder="Tên phòng ban"
         className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
       />
-      <button className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white sm:min-h-10">
+      <PendingSubmitButton
+        pendingLabel="Đang thêm..."
+        className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white sm:min-h-10"
+      >
         Thêm
-      </button>
+      </PendingSubmitButton>
       <div className="basis-full empty:hidden">
         <Feedback state={state} />
       </div>
@@ -48,9 +52,9 @@ export function DepartmentRow({ department }: { department: HrDepartment }) {
             defaultValue={department.name}
             className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
-          <button className="min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white sm:min-h-10">
+          <PendingSubmitButton className="min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white sm:min-h-10">
             Đổi tên
-          </button>
+          </PendingSubmitButton>
           <div className="basis-full empty:hidden">
             <Feedback state={editState} />
           </div>

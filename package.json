@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "seed": "node scripts/seed-auth-data.js",
     "shrink-avatars": "node scripts/shrink-avatars.js"
   },
@@ -26,16 +30,22 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@playwright/test": "^1.66.1",
     "@types/bcryptjs": "^2.4.6",
-    "@types/node": "^20.17.6",
+    "@types/node": "^22.20.8",
     "@types/pg": "^8.11.10",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",
     "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.31",
     "postcss": "^8.5.35",
     "tailwindcss": "^3.4.14",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^5.1.2"
   },
   "browserslist": [
     "chrome >= 64",

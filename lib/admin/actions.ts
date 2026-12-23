@@ -161,54 +161,59 @@ export async function saveEmployeeAction(
       error: "Hãy đổi mật khẩu của chính bạn trong trang Hồ sơ tài khoản.",
     };
   }
-  if (employeeId) {
-    const current = await pool.query<{
-      role: string;
-      roles: string[];
-      employment_status: string;
-    }>("SELECT role, roles, employment_status FROM users WHERE id = $1", [employeeId]);
-    if (
-      current.rows[0]?.role === "DIRECTOR" &&
-      data.role !== "DIRECTOR"
-    )
-      return {
-        error: "Không thể đổi vai trò chính của Giám đốc từ trang quản trị nhân sự.",
-      };
-    const currentRoles = current.rows[0]?.roles || [];
-    if (
-      currentRoles.includes("DIRECTOR") &&
-      !data.roles.includes("DIRECTOR")
-    )
-      return {
-        error: "Không thể đổi vai trò Giám đốc từ trang quản trị nhân sự.",
-      };
-    if (
-      data.roles.includes("DIRECTOR") &&
-      !currentRoles.includes("DIRECTOR")
-    )
+  try {
+    if (employeeId) {
+      const current = await pool.query<{
+        role: string;
+        roles: string[];
+        employment_status: string;
+      }>("SELECT role, roles, employment_status FROM users WHERE id = $1", [employeeId]);
+      if (
+        current.rows[0]?.role === "DIRECTOR" &&
+        data.role !== "DIRECTOR"
+      )
+        return {
+          error: "Không thể đổi vai trò chính của Giám đốc từ trang quản trị nhân sự.",
+        };
+      const currentRoles = current.rows[0]?.roles || [];
+      if (
+        currentRoles.includes("DIRECTOR") &&
+        !data.roles.includes("DIRECTOR")
+      )
+        return {
+          error: "Không thể đổi vai trò Giám đốc từ trang quản trị nhân sự.",
+        };
+      if (
+        data.roles.includes("DIRECTOR") &&
+        !currentRoles.includes("DIRECTOR")
+      )
+        return {
+          error: "Không thể cấp vai trò Giám đốc từ trang quản trị nhân sự.",
+        };
+    } else if (data.roles.includes("DIRECTOR")) {
       return {
         error: "Không thể cấp vai trò Giám đốc từ trang quản trị nhân sự.",
       };
-  } else if (data.roles.includes("DIRECTOR")) {
-    return {
-      error: "Không thể cấp vai trò Giám đốc từ trang quản trị nhân sự.",
-    };
-  }
-  if (employeeId && data.managerId === employeeId)
-    return {
-      error: "Nhân viên không thể là quản lý trực tiếp của chính mình.",
-    };
-  if (loginUsername) {
-    const duplicate = await pool.query<{ id: string }>(
-      `SELECT id FROM users
-        WHERE LOWER(BTRIM(login_username)) = $1
-          AND id <> COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000')
-        LIMIT 1`,
-      [loginUsername, employeeId || null],
-    );
-    if (duplicate.rows.length > 0) {
-      return { error: "Tên tài khoản đăng nhập đã được sử dụng." };
     }
+    if (employeeId && data.managerId === employeeId)
+      return {
+        error: "Nhân viên không thể là quản lý trực tiếp của chính mình.",
+      };
+    if (loginUsername) {
+      const duplicate = await pool.query<{ id: string }>(
+        `SELECT id FROM users
+          WHERE LOWER(BTRIM(login_username)) = $1
+            AND id <> COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000')
+          LIMIT 1`,
+        [loginUsername, employeeId || null],
+      );
+      if (duplicate.rows.length > 0) {
+        return { error: "Tên tài khoản đăng nhập đã được sử dụng." };
+      }
+    }
+  } catch (error) {
+    console.error("[HR Save Employee Precheck Error]", error);
+    return { error: "Không thể kiểm tra hồ sơ nhân viên lúc này. Vui lòng thử lại sau." };
   }
 
   // Chỉ lưu team phụ trách khi có vai trò TEAM_LEAD; bỏ vai trò thì xoá hết liên kết.
@@ -464,13 +469,18 @@ export async function deleteDepartmentAction(
   await requireHrAdmin();
   const id = z.string().uuid().safeParse(formData.get("id"));
   if (!id.success) return { error: "Mã phòng ban không hợp lệ." };
-  const usage = await pool.query<{ used: boolean }>(
-    `SELECT EXISTS(SELECT 1 FROM users WHERE department_id=$1) OR EXISTS(SELECT 1 FROM teams WHERE department_id=$1) AS used`,
-    [id.data],
-  );
-  if (usage.rows[0]?.used)
-    return { error: "Chuyển nhân sự và team ra khỏi phòng ban trước khi xóa." };
-  await pool.query("DELETE FROM departments WHERE id = $1", [id.data]);
+  try {
+    const usage = await pool.query<{ used: boolean }>(
+      `SELECT EXISTS(SELECT 1 FROM users WHERE department_id=$1) OR EXISTS(SELECT 1 FROM teams WHERE department_id=$1) AS used`,
+      [id.data],
+    );
+    if (usage.rows[0]?.used)
+      return { error: "Chuyển nhân sự và team ra khỏi phòng ban trước khi xóa." };
+    await pool.query("DELETE FROM departments WHERE id = $1", [id.data]);
+  } catch (error) {
+    console.error("[HR Delete Department Error]", error);
+    return { error: "Không thể xóa phòng ban lúc này. Vui lòng thử lại sau." };
+  }
   revalidatePath("/admin/hr");
   return { success: "Đã xóa phòng ban." };
 }
@@ -531,13 +541,18 @@ export async function deleteTeamAction(
   await requireHrAdmin();
   const id = z.string().uuid().safeParse(formData.get("id"));
   if (!id.success) return { error: "Mã team không hợp lệ." };
-  const usage = await pool.query<{ used: boolean }>(
-    "SELECT EXISTS(SELECT 1 FROM users WHERE team_id=$1) AS used",
-    [id.data],
-  );
-  if (usage.rows[0]?.used)
-    return { error: "Chuyển nhân sự ra khỏi team trước khi xóa." };
-  await pool.query("DELETE FROM teams WHERE id=$1", [id.data]);
+  try {
+    const usage = await pool.query<{ used: boolean }>(
+      "SELECT EXISTS(SELECT 1 FROM users WHERE team_id=$1) AS used",
+      [id.data],
+    );
+    if (usage.rows[0]?.used)
+      return { error: "Chuyển nhân sự ra khỏi team trước khi xóa." };
+    await pool.query("DELETE FROM teams WHERE id=$1", [id.data]);
+  } catch (error) {
+    console.error("[HR Delete Team Error]", error);
+    return { error: "Không thể xóa team lúc này. Vui lòng thử lại sau." };
+  }
   revalidatePath("/admin/hr");
   return { success: "Đã xóa team." };
 }

@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin/actions";
 import type { HrDepartment, HrTeam } from "@/lib/admin/queries";
 import Feedback from "@/components/admin/hr/feedback";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 
 export function TeamForm({ departments }: { departments: HrDepartment[] }) {
@@ -34,9 +35,12 @@ export function TeamForm({ departments }: { departments: HrDepartment[] }) {
           </option>
         ))}
       </select>
-      <button className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white sm:min-h-10">
+      <PendingSubmitButton
+        pendingLabel="Đang thêm..."
+        className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white sm:min-h-10"
+      >
         Thêm team
-      </button>
+      </PendingSubmitButton>
       <div className="sm:col-span-3">
         <Feedback state={state} />
       </div>
@@ -80,9 +84,9 @@ export function TeamRow({
               </option>
             ))}
           </select>
-          <button className="min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white sm:min-h-10">
+          <PendingSubmitButton className="min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white sm:min-h-10">
             Lưu team
-          </button>
+          </PendingSubmitButton>
           <Feedback state={editState} />
         </form>
         <form action={deleteAction}>

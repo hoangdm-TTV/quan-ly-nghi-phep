@@ -72,6 +72,7 @@ export default function ErrorFallback({ error, reset, showHomeLink = true }: Err
         </button>
         {showHomeLink ? (
           // Dùng <a> thay <Link> để tải lại hẳn trang, bỏ trạng thái client đang lỗi.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- cố ý tải lại toàn trang
           <a
             href="/"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"

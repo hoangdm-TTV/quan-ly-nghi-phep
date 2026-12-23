@@ -185,16 +185,24 @@ export default function HrAdminPanel({
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
             <h2 className="text-base font-bold text-slate-900">Phòng ban</h2>
             <DepartmentForm />
-            {departments.map((d) => (
-              <DepartmentRow key={d.id} department={d} />
-            ))}
+            {departments.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">Chưa có phòng ban nào. Thêm phòng ban đầu tiên ở ô phía trên.</p>
+            ) : (
+              departments.map((d) => (
+                <DepartmentRow key={d.id} department={d} />
+              ))
+            )}
           </section>
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
             <h2 className="text-base font-bold text-slate-900">Team</h2>
             <TeamForm departments={departments} />
-            {teams.map((t) => (
-              <TeamRow key={t.id} team={t} departments={departments} />
-            ))}
+            {teams.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">{departments.length === 0 ? "Cần tạo phòng ban trước khi thêm team." : "Chưa có team nào."}</p>
+            ) : (
+              teams.map((t) => (
+                <TeamRow key={t.id} team={t} departments={departments} />
+              ))
+            )}
           </section>
         </div>
       )}
@@ -211,13 +219,17 @@ export default function HrAdminPanel({
               trong năm đó.
             </p>
           </div>
-          {entitlements.map((employee) => (
-            <EntitlementForm
-              key={employee.user_id}
-              employee={employee}
-              year={year}
-            />
-          ))}
+          {entitlements.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">Chưa có nhân viên đang làm việc để thiết lập hạn mức.</p>
+          ) : (
+            entitlements.map((employee) => (
+              <EntitlementForm
+                key={employee.user_id}
+                employee={employee}
+                year={year}
+              />
+            ))
+          )}
         </section>
       )}
     </div>

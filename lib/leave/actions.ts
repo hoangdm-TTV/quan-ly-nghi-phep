@@ -298,37 +298,42 @@ export async function grantLeaveNoticeExceptionAction(
     };
   }
 
-  const employee = await pool.query(
-    `SELECT id
-       FROM users
-      WHERE id = $1
-        AND id <> $2
-        AND is_active = TRUE
-        AND employment_status = 'ACTIVE'
-        AND role NOT IN ('ADMIN', 'DIRECTOR')
-        AND NOT (roles && ARRAY['ADMIN', 'DIRECTOR']::varchar[])`,
-    [employeeId, director.id],
-  );
-  if (employee.rowCount === 0) {
-    return { error: "Không tìm thấy nhân viên đang hoạt động để cấp ngoại lệ." };
-  }
+  try {
+    const employee = await pool.query(
+      `SELECT id
+         FROM users
+        WHERE id = $1
+          AND id <> $2
+          AND is_active = TRUE
+          AND employment_status = 'ACTIVE'
+          AND role NOT IN ('ADMIN', 'DIRECTOR')
+          AND NOT (roles && ARRAY['ADMIN', 'DIRECTOR']::varchar[])`,
+      [employeeId, director.id],
+    );
+    if (employee.rowCount === 0) {
+      return { error: "Không tìm thấy nhân viên đang hoạt động để cấp ngoại lệ." };
+    }
 
-  const grant = await pool.query(
-    `INSERT INTO leave_notice_exceptions
-       (employee_id, leave_start_date, granted_by, reason, expires_at)
-     VALUES (
-       $1, $2, $3, $4,
-       (($5::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
-     )
-     ON CONFLICT (employee_id, leave_start_date) WHERE used_at IS NULL
-     DO NOTHING
-     RETURNING id`,
-    [employeeId, leaveStartDate, director.id, reason, expiryDate],
-  );
-  if (grant.rowCount === 0) {
-    return {
-      error: "Đã có ngoại lệ đang mở cho nhân viên này và ngày nghỉ đã chọn.",
-    };
+    const grant = await pool.query(
+      `INSERT INTO leave_notice_exceptions
+         (employee_id, leave_start_date, granted_by, reason, expires_at)
+       VALUES (
+         $1, $2, $3, $4,
+         (($5::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+       )
+       ON CONFLICT (employee_id, leave_start_date) WHERE used_at IS NULL
+       DO NOTHING
+       RETURNING id`,
+      [employeeId, leaveStartDate, director.id, reason, expiryDate],
+    );
+    if (grant.rowCount === 0) {
+      return {
+        error: "Đã có ngoại lệ đang mở cho nhân viên này và ngày nghỉ đã chọn.",
+      };
+    }
+  } catch (error) {
+    console.error("[Leave Notice Exception Error]", error);
+    return { error: "Không thể mở ngoại lệ lúc này. Vui lòng thử lại sau." };
   }
 
   revalidatePath("/approvals/leave/exceptions");

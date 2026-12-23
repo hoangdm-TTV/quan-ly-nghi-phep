@@ -21,16 +21,21 @@ export default function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  // idle: chưa tải lần nào; ready: đã có dữ liệu; error: lần tải gần nhất thất bại.
+  const [status, setStatus] = useState<"idle" | "ready" | "error">("idle");
+  const [actionError, setActionError] = useState("");
 
   const loadNotifications = useCallback(async () => {
     try {
       const response = await fetch("/api/notifications", { cache: "no-store" });
-      if (!response.ok) return;
+      if (!response.ok) throw new Error(String(response.status));
       const data = await response.json();
       setItems(data.notifications || []);
       setUnread(Number(data.unread || 0));
+      setStatus("ready");
     } catch {
-      // Thông báo là tính năng bổ trợ, không làm ảnh hưởng giao diện chính.
+      // Thông báo là tính năng bổ trợ: chỉ báo lỗi trong khung thông báo, giữ dữ liệu cũ nếu có.
+      setStatus((current) => (current === "ready" ? current : "error"));
     }
   }, []);
 
@@ -78,19 +83,26 @@ export default function NotificationBell() {
 
   async function markAllRead() {
     setLoading(true);
-    await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ all: true }),
-    }).catch(() => undefined);
-    setItems((current) =>
-      current.map((item) => ({
-        ...item,
-        read_at: item.read_at || new Date().toISOString(),
-      })),
-    );
-    setUnread(0);
-    setLoading(false);
+    setActionError("");
+    try {
+      const response = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all: true }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      setItems((current) =>
+        current.map((item) => ({
+          ...item,
+          read_at: item.read_at || new Date().toISOString(),
+        })),
+      );
+      setUnread(0);
+    } catch {
+      setActionError("Không đánh dấu được. Vui lòng thử lại.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -136,7 +148,31 @@ export default function NotificationBell() {
             )}
           </div>
           <div className="max-h-[min(24rem,calc(var(--app-vh)-10rem))] overflow-y-auto max-lg:max-h-[min(24rem,calc(var(--app-vh)-17rem))]">
-            {items.length === 0 ? (
+            {actionError && (
+              <p role="alert" className="border-b border-rose-100 bg-rose-50 px-4 py-2 text-xs text-rose-700">
+                {actionError}
+              </p>
+            )}
+            {status === "idle" && items.length === 0 ? (
+              <p className="flex items-center justify-center gap-2 p-6 text-xs text-slate-500">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                Đang tải thông báo...
+              </p>
+            ) : status === "error" && items.length === 0 ? (
+              <div role="alert" className="p-6 text-center text-xs text-slate-600">
+                <p>Không tải được thông báo. Kiểm tra kết nối mạng.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatus("idle");
+                    void loadNotifications();
+                  }}
+                  className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9"
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : items.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-400">
                 Chưa có thông báo nào.
               </p>

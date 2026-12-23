@@ -134,7 +134,7 @@ export async function getVisibleOutOfficeRequests(
     WHERE oo.employee_id = $1
   `;
 
-  const params: any[] = [user.id];
+  const params: unknown[] = [user.id];
 
   if (statusFilter && statusFilter !== "ALL") {
     params.push(statusFilter);
@@ -248,7 +248,7 @@ export async function getPendingOutOfficeRequestsForApprover(
   employeeId?: string,
 ): Promise<OutOfficeDetail[]> {
   if (!canApproveOutOfficeRequests(approver)) return [];
-  const params: any[] = [approver.id];
+  const params: unknown[] = [approver.id];
   let pendingScope = "u.manager_id = $1";
   if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
     pendingScope = "TRUE";
@@ -510,7 +510,7 @@ export async function getScopedOutOfficeRequests(
   pagination?: { limit: number; offset: number },
 ): Promise<OutOfficeDetail[]> {
   const scope = buildReportDataScope(user, "u");
-  const params: any[] = [...scope.params];
+  const params: unknown[] = [...scope.params];
   const conditions: string[] = [scope.whereSql];
 
   if (filter.status && filter.status !== "ALL") {

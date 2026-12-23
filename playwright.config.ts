@@ -1,0 +1,67 @@
+import { defineConfig, devices } from "@playwright/test";
+import { E2E_CLIENT_IP } from "./tests/e2e/support/db";
+
+/**
+ * E2E chạy trên bản build production (`npm run build` trước) ở cổng riêng 3100,
+ * dùng database trong .env (chỉ chấp nhận localhost — xem tests/e2e/support/db.ts).
+ *
+ *   npm run build && npm run test:e2e
+ *
+ * Biến môi trường:
+ *   E2E_PORT              cổng server thử (mặc định 3100)
+ *   E2E_BROWSER_CHANNEL   "chrome" (mặc định, dùng Chrome đã cài) | "msedge" | "bundled"
+ *   E2E_KEEP_DATA=1       không xoá dữ liệu mẫu sau khi chạy (để debug)
+ */
+const port = Number(process.env.E2E_PORT || 3100);
+const baseURL = `http://localhost:${port}`;
+const channel = process.env.E2E_BROWSER_CHANNEL ?? "chrome";
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  // Các luồng dùng chung một database: chạy tuần tự cho ổn định.
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [["list"], ["html", { open: "never" }]],
+  globalSetup: "./tests/e2e/support/global-setup.ts",
+  globalTeardown: "./tests/e2e/support/global-teardown.ts",
+  use: {
+    baseURL,
+    locale: "vi-VN",
+    timezoneId: "Asia/Ho_Chi_Minh",
+    // Bộ đếm đăng nhập sai theo IP của E2E tách khỏi người dùng thật (dọn được sau khi chạy).
+    extraHTTPHeaders: { "x-forwarded-for": E2E_CLIENT_IP },
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    {
+      name: "desktop",
+      testIgnore: /responsive\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], ...(channel === "bundled" ? {} : { channel }) },
+    },
+    {
+      name: "mobile-375",
+      testMatch: /responsive\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(channel === "bundled" ? {} : { channel }),
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+  ],
+  webServer: {
+    command: `npx next start -p ${port}`,
+    url: `${baseURL}/login`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      // Tắt Web Push: không gửi thông báo thật tới điện thoại người dùng có trong DB local.
+      VAPID_PRIVATE_KEY: "",
+    },
+  },
+});

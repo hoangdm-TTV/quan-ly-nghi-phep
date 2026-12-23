@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { setLeaveEntitlementAction } from "@/lib/admin/actions";
 import type { HrLeaveEntitlement } from "@/lib/admin/queries";
 import Feedback from "@/components/admin/hr/feedback";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 
 export default function EntitlementForm({
   year,
@@ -40,9 +41,9 @@ export default function EntitlementForm({
           className="min-h-10 w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-900"
         />
       </label>
-      <button className="min-h-11 rounded-lg border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-800 sm:min-h-10">
+      <PendingSubmitButton className="min-h-11 rounded-lg border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-800 sm:min-h-10">
         Lưu
-      </button>
+      </PendingSubmitButton>
       <div className="sm:col-span-3 empty:hidden">
         <Feedback state={state} />
       </div>

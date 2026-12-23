@@ -228,14 +228,14 @@ export async function runTool(user: SafeUser, sources: DataSource[], rawArgs: To
 
   try {
     const ignored = unusedParams(source, args);
-    const use = <K extends keyof ToolArgs>(key: K) => (ignored.includes(key as never) ? undefined : args[key]);
+    const arg = <K extends keyof ToolArgs>(key: K) => (ignored.includes(key as never) ? undefined : args[key]);
     const params: SourceParams = {
-      tu_ngay: use("tu_ngay"),
-      den_ngay: use("den_ngay"),
-      trang_thai: use("trang_thai") as SourceParams["trang_thai"],
-      loai: use("loai") as SourceParams["loai"],
-      nam: use("nam"),
-      tu_khoa: use("tu_khoa"),
+      tu_ngay: arg("tu_ngay"),
+      den_ngay: arg("den_ngay"),
+      trang_thai: arg("trang_thai") as SourceParams["trang_thai"],
+      loai: arg("loai") as SourceParams["loai"],
+      nam: arg("nam"),
+      tu_khoa: arg("tu_khoa"),
     };
     let employeeName: string | undefined;
     if (args.nhan_vien?.trim()) {

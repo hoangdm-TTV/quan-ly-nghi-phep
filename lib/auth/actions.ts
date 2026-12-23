@@ -185,7 +185,7 @@ export async function loginAction(
 
     // 5. Thiết lập Cookie HttpOnly an toàn
     await setSessionCookie(sessionId, expiresAt);
-  } catch (err: any) {
+  } catch (err) {
     console.error("[Login Action Error]", err);
     return {
       error:

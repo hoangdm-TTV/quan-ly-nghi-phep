@@ -27,7 +27,7 @@ export async function getUsersInScope(
   teamId?: string,
 ): Promise<ScopedUserOption[]> {
   const scope = buildReportDataScope(user, "u");
-  const params: any[] = [...scope.params];
+  const params: unknown[] = [...scope.params];
   const conditions = [scope.whereSql];
   if (departmentId && UUID_PATTERN.test(departmentId)) {
     params.push(departmentId);
@@ -57,7 +57,7 @@ export async function getFilterOptionsInScope(
   teamId?: string,
 ): Promise<ScopedFilterOptions> {
   const scope = buildReportDataScope(user, "u");
-  const baseParams: any[] = [...scope.params];
+  const baseParams: unknown[] = [...scope.params];
   const conditions = [scope.whereSql];
   if (departmentId && UUID_PATTERN.test(departmentId)) {
     baseParams.push(departmentId);

@@ -96,7 +96,7 @@ export async function getVisibleLeaveRequests(
     WHERE lr.employee_id = $1
   `;
 
-  const params: any[] = [user.id];
+  const params: unknown[] = [user.id];
 
   if (statusFilter && statusFilter !== "ALL") {
     params.push(statusFilter);
@@ -252,7 +252,7 @@ export async function getPendingLeaveRequestsForApprover(
   const whereClause = getLeaveApprovalQueueWhere(approver);
   if (!whereClause) return [];
 
-  const params: any[] = [approver.id];
+  const params: unknown[] = [approver.id];
 
   const sql = `
     SELECT 
@@ -315,7 +315,7 @@ export const getPendingLeaveApprovalSummary = cache(async function getPendingLea
   const whereClause = getLeaveApprovalQueueWhere(approver);
   if (!whereClause) return { total: 0, firstLevel: 0, finalLevel: 0 };
 
-  const params: any[] = [approver.id];
+  const params: unknown[] = [approver.id];
   const result = await query<{
     total: number;
     first_level: number;
@@ -363,7 +363,7 @@ export async function getScopedLeaveRequests(
   pagination?: { limit: number; offset: number },
 ): Promise<LeaveRequestDetail[]> {
   const scope = buildReportDataScope(user, "u");
-  const params: any[] = [...scope.params];
+  const params: unknown[] = [...scope.params];
   const conditions: string[] = [scope.whereSql];
 
   if (filter.status && filter.status !== "ALL") {

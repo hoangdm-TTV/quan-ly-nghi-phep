@@ -13,7 +13,7 @@ type Props = {
 };
 
 const buttonClass =
-  "inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 sm:min-h-10";
 
 function download(href: string, name: string) {
   const link = document.createElement("a");

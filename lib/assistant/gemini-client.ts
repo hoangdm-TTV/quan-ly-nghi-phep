@@ -87,7 +87,7 @@ export async function callModel(params: {
       return { ok: false, model, reason: reasonFromStatus(response.status), status: response.status, detail };
     }
 
-    let result: any;
+    let result: OpenAiPayload | null;
     try {
       result = JSON.parse(raw);
     } catch {
@@ -108,14 +108,32 @@ export async function callModel(params: {
   }
 }
 
-function parseUsage(usage: any): ModelUsage {
+/** Phần JSON trả về của API kiểu OpenAI mà code này có đọc. */
+type OpenAiUsage = { prompt_tokens?: unknown; completion_tokens?: unknown; total_tokens?: unknown };
+type OpenAiPayload = {
+  choices?: {
+    message?: { content?: unknown };
+    delta?: { content?: unknown };
+    finish_reason?: string | null;
+  }[];
+  usage?: OpenAiUsage;
+};
+
+const finiteOrNull = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+function parseUsage(usage: OpenAiUsage | null | undefined): ModelUsage {
+  const prompt = finiteOrNull(usage?.prompt_tokens);
+  const completion = finiteOrNull(usage?.completion_tokens);
+  const total = finiteOrNull(usage?.total_tokens);
   return {
-    promptTokens: Number.isFinite(usage?.prompt_tokens) ? usage.prompt_tokens : null,
-    completionTokens: Number.isFinite(usage?.completion_tokens) ? usage.completion_tokens : null,
+    promptTokens: prompt,
+    completionTokens: completion,
     // Gemini tính token "suy nghĩ" vào total_tokens nhưng không vào completion_tokens.
-    thinkingTokens: Number.isFinite(usage?.total_tokens) && Number.isFinite(usage?.prompt_tokens) && Number.isFinite(usage?.completion_tokens)
-      ? Math.max(0, usage.total_tokens - usage.prompt_tokens - usage.completion_tokens)
-      : null,
+    thinkingTokens:
+      total !== null && prompt !== null && completion !== null
+        ? Math.max(0, total - prompt - completion)
+        : null,
   };
 }
 
@@ -131,7 +149,7 @@ async function readStream(
   const decoder = new TextDecoder();
   let buffer = "";
   let answer = "";
-  let usage: any = null;
+  let usage: OpenAiUsage | null = null;
   let finishReason: string | null = null;
   for (;;) {
     const { done, value } = await reader.read();
@@ -144,7 +162,7 @@ async function readStream(
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
       if (!data || data === "[DONE]") continue;
-      let event: any;
+      let event: OpenAiPayload | null;
       try {
         event = JSON.parse(data);
       } catch {

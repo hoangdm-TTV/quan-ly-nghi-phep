@@ -6,6 +6,7 @@ import type { HrDepartment, HrTeam, HrUserRow } from "@/lib/admin/queries";
 import type { UserRole } from "@/lib/types/user";
 import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import Feedback from "@/components/admin/hr/feedback";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import PasswordInput from "@/components/ui/password-input";
 
 export default function EmployeeForm({
@@ -296,9 +297,9 @@ export default function EmployeeForm({
         />
       </label>
       <div className="sm:col-span-2 lg:col-span-3">
-        <button className="min-h-11 w-full rounded-lg bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#044e3f] sm:min-h-10 sm:w-auto">
+        <PendingSubmitButton className="min-h-11 w-full rounded-lg bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#044e3f] sm:min-h-10 sm:w-auto">
           {employee ? "Lưu hồ sơ" : "Tạo tài khoản"}
-        </button>
+        </PendingSubmitButton>
         <Feedback state={state} />
       </div>
     </form>

@@ -204,6 +204,26 @@ Không đưa `VAPID_PRIVATE_KEY` vào client hoặc Git. Web Push đã được 
 
 Để nhắc các đơn chờ quá 24 giờ, cấu hình cron bên ngoài gọi `GET /api/notifications/reminders` mỗi ngày với header `Authorization: Bearer <CRON_SECRET>`. Endpoint sử dụng các bảng đã có trong `000_initial_database.sql`; không công khai `CRON_SECRET` phía client.
 
+## Kiểm tra chất lượng (type-check, lint, test)
+
+Chạy trong PowerShell/cmd từ đường dẫn ổ đĩa viết HOA (`D:\quan-ly-nghi-phep`). Chạy từ Git Bash (`d:\...`) làm Vitest/Next nạp trùng module và báo lỗi khó hiểu.
+
+| Lệnh | Việc làm |
+|---|---|
+| `npm run typecheck` | Kiểm tra kiểu TypeScript (cả code test) |
+| `npm run lint` | ESLint (`eslint.config.mjs`, chuẩn `next/core-web-vitals` + TypeScript) |
+| `npm test` | Unit test Vitest (`tests/unit/`): tính ngày nghỉ, luồng duyệt, giờ ra ngoài, phân quyền, ngày giờ VN, tìm tên |
+| `npm run build && npm run test:e2e` | E2E Playwright (`tests/e2e/`) trên bản build production, cổng 3100 |
+
+E2E bao phủ: đăng nhập/đăng xuất/phân quyền; nộp đơn nghỉ → Trưởng phòng duyệt / từ chối, chặn đơn trùng ngày; đơn ra ngoài → Trưởng nhóm duyệt; thêm/sửa/xoá phòng ban và ngày lễ; các trang chính không tràn ngang ở 375px.
+
+Dữ liệu E2E:
+
+- Chỉ chạy với database `localhost` trong `.env` (đặt `E2E_ALLOW_REMOTE_DB=1` mới cho DB khác; **không** dùng với production).
+- Trước khi chạy, tự tạo tài khoản `e2e_admin`, `e2e_manager`, `e2e_lead`, `e2e_staff` (`@e2e.test`, mật khẩu ngẫu nhiên) cùng phòng ban/team `[E2E] ...`. Sau khi chạy, xoá sạch các dữ liệu này, đơn của họ và thông báo liên quan (kể cả thông báo đã gửi cho Giám đốc/Bảo vệ thật trong DB). `E2E_KEEP_DATA=1` để giữ lại khi debug.
+- Server E2E chạy với `VAPID_PRIVATE_KEY` rỗng nên không gửi Web Push thật.
+- Mặc định dùng Chrome đã cài (`E2E_BROWSER_CHANNEL=msedge` hoặc `bundled` để đổi). Báo cáo lỗi kèm ảnh/trace ở `playwright-report/`, xem bằng `npx playwright show-report`.
+
 ## Dữ liệu kiểm thử
 
 `npm run seed` chạy `scripts/seed-auth-data.js`, tạo/cập nhật tài khoản và dữ liệu demo dùng chung mật khẩu kiểm thử. Script từ chối chạy trong production và yêu cầu đặt `ALLOW_DEMO_SEED=1`. Chỉ chạy trong database phát triển/thử nghiệm cô lập; không chạy trên database nhân viên thật. Sau khi kiểm thử, xóa dữ liệu demo hoặc đổi mật khẩu.
