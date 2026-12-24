@@ -65,8 +65,10 @@ export interface OutOfficeDetail {
   /** Chỉ có ở chi tiết đơn: cách xác nhận về (ACCOUNTANT | PHOTO). */
   return_method?: "ACCOUNTANT" | "PHOTO" | null;
   has_return_photo?: boolean;
-  /** Giờ chụp ảnh Timemark đọc từ EXIF (giờ VN). */
+  /** Giờ chụp ảnh Timemark (giờ VN): từ EXIF, hoặc giờ in trên ảnh khi mất EXIF. */
   return_photo_taken_at?: string | null;
+  /** Nguồn giờ chụp: EXIF | WATERMARK (chữ giờ in trên ảnh). */
+  return_photo_time_source?: "EXIF" | "WATERMARK" | null;
   /** Lúc tải ảnh lên − lúc chụp (phút). */
   return_photo_gap_minutes?: number | null;
   return_photo_before_departure?: boolean | null;
@@ -199,6 +201,7 @@ export async function getOutOfficeRequestById(
       oo.return_method,
       (oo.return_photo_data IS NOT NULL) AS has_return_photo,
       TO_CHAR(oo.return_photo_taken_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS return_photo_taken_at,
+      oo.return_photo_time_source,
       ROUND(EXTRACT(EPOCH FROM (oo.actual_return_at - oo.return_photo_taken_at)) / 60)::int AS return_photo_gap_minutes,
       (oo.return_photo_taken_at < oo.actual_departure_at) AS return_photo_before_departure
     FROM out_office_requests oo

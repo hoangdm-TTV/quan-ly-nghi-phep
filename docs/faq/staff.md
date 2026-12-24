@@ -599,10 +599,10 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Với đơn ra ngoài, thời gian ở ngoài sau 18:00 được tính là tăng ca, từ 18:00 (hoặc từ lúc ra nếu ra sau 18:00) đến giờ về. Nhân viên thường được tính tối đa 1 giờ; lái xe, tạp vụ, bảo vệ tối đa 3 giờ. Mức tối đa do HR/Admin cài cho từng người.
 
 **H:** Giờ về được lấy theo giờ nào?
-**Đ:** Nếu bạn tải ảnh Timemark, hệ thống lấy giờ chụp ảnh; ảnh không có giờ chụp thì lấy giờ tải lên. Nếu Kế toán xác nhận, lấy giờ Kế toán ghi nhận. Nên chụp và tải ảnh ngay khi về để giờ được ghi đúng.
+**Đ:** Nếu bạn tải ảnh Timemark, hệ thống lấy giờ chụp ảnh (đọc cả giờ Timemark in trên ảnh); không đọc được giờ chụp thì lấy giờ tải lên. Nếu Kế toán xác nhận, lấy giờ Kế toán ghi nhận. Nên chụp và tải ảnh ngay khi về để giờ được ghi đúng.
 
 **H:** Đơn của tôi có nhãn "cần xem lại giờ" là sao?
-**Đ:** Ảnh Timemark không có giờ chụp, hoặc giờ chụp lệch giờ tải lên quá 30 phút. Kế toán sẽ đối chiếu khi chốt tăng ca.
+**Đ:** Hệ thống không đọc được giờ chụp (cả EXIF lẫn giờ in trên ảnh, ví dụ ảnh mờ hoặc bị cắt mất phần giờ), hoặc giờ chụp lệch giờ tải lên quá 30 phút. Kế toán sẽ đối chiếu khi chốt tăng ca.
 
 ## Nhân viên – Lỗi thường gặp và hỗ trợ
 

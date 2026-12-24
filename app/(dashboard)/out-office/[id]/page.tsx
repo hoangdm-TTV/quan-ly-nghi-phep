@@ -274,12 +274,20 @@ export default async function OutOfficeDetailPage(
             {isPhotoReturn && (
               <div className="space-y-2 pt-1">
                 <p className="text-xs text-slate-700">
-                  Giờ chụp ảnh (EXIF):{" "}
+                  Giờ chụp ảnh:{" "}
                   <span className="font-semibold">
                     {request.return_photo_taken_at
                       ? formatIsoDateVN(request.return_photo_taken_at)
-                      : "Không có"}
+                      : "Không đọc được"}
                   </span>
+                  {request.return_photo_taken_at && (
+                    <span className="text-slate-500">
+                      {" "}
+                      ({request.return_photo_time_source === "WATERMARK"
+                        ? "đọc từ giờ in trên ảnh"
+                        : "theo dữ liệu EXIF của ảnh"})
+                    </span>
+                  )}
                 </p>
                 {returnPhotoWarning && (
                   <div className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">

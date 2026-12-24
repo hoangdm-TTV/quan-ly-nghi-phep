@@ -177,7 +177,7 @@ Với cả ba loại, nhập nội dung lý do và ký vào ô **Chữ ký ngư�
 
 - 18:00 là hết giờ hành chính. Về sau 18:00 thì đơn vẫn ghi giờ về và số phút lệch so với giờ đăng ký, nhưng **không tính về muộn**.
 - Thời gian ở ngoài sau 18:00 là **tăng ca**: tối đa 1 giờ với nhân viên thường, 3 giờ với lái xe, tạp vụ, bảo vệ (HR/Admin cài cho từng người).
-- Giờ về: tải ảnh Timemark thì lấy giờ chụp ảnh (không có thì giờ tải); Kế toán xác nhận thì lấy giờ Kế toán ghi nhận.
+- Giờ về: tải ảnh Timemark thì lấy giờ chụp ảnh (EXIF, hoặc giờ Timemark in trên ảnh; không đọc được thì giờ tải); Kế toán xác nhận thì lấy giờ Kế toán ghi nhận.
 
 **Quy trình đơn về sớm:** sau khi được duyệt, xuất trình đơn cho Bảo vệ lúc rời công ty. Bảo vệ (hoặc Admin) xác nhận thời điểm thực tế tại **Xác nhận bắt đầu ra**; đơn tự chuyển sang **Hoàn tất**, không qua hàng đợi Kế toán.
 

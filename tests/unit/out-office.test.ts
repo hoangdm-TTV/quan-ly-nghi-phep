@@ -15,6 +15,7 @@ import {
   detectReturnPhotoType,
   getReturnPhotoWarning,
   minutesBetweenDates,
+  parseWatermarkAnswer,
 } from "@/lib/out-office/return-photo";
 import { makeUser } from "./helpers";
 
@@ -184,6 +185,21 @@ describe("ảnh xác nhận về", () => {
     expect(
       minutesBetweenDates(new Date("2026-12-23T10:31:20Z"), new Date("2026-12-23T10:00:00Z")),
     ).toBe(31);
+  });
+
+  it("parseWatermarkAnswer đọc giờ Timemark (giờ VN), loại kết quả sai hoặc lệch xa", () => {
+    const ref = new Date("2026-12-22T08:40:00Z");
+    expect(parseWatermarkAnswer('{"date":"2026-12-22","time":"15:29"}', ref)?.toISOString()).toBe(
+      "2026-12-22T08:29:00.000Z",
+    );
+    expect(parseWatermarkAnswer('```json\n{"date":"2026-12-22","time":"9:05"}\n```', ref)?.toISOString()).toBe(
+      "2026-12-22T02:05:00.000Z",
+    );
+    expect(parseWatermarkAnswer('{"date":null,"time":"15:29"}', ref)).toBeNull();
+    expect(parseWatermarkAnswer('{"date":"2026-02-30","time":"15:29"}', ref)).toBeNull();
+    expect(parseWatermarkAnswer('{"date":"2026-12-22","time":"25:00"}', ref)).toBeNull();
+    expect(parseWatermarkAnswer('{"date":"2026-11-22","time":"15:29"}', ref)).toBeNull();
+    expect(parseWatermarkAnswer("không đọc được", ref)).toBeNull();
   });
 
   it("cảnh báo Kế toán theo thứ tự: thiếu EXIF → chụp trước giờ ra → lệch quá 30 phút", () => {

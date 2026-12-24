@@ -49,7 +49,9 @@ import {
   MAX_RETURN_PHOTO_SIZE,
   minutesBetweenDates,
   readPhotoTakenAt,
+  type PhotoTimeSource,
 } from "./return-photo";
+import { readWatermarkTakenAt } from "./watermark-time";
 import {
   recordRequestSignature,
   refreshApplicantSignature,
@@ -644,8 +646,8 @@ export async function confirmOutOfficeReturnAction(
 
 /**
  * Server Action: Nhân viên tự xác nhận đã về bằng ảnh Timemark.
- * Lưu giờ máy chủ lúc nhận ảnh + giờ chụp EXIF; giờ về dùng để tính lấy giờ chụp EXIF
- * nếu hợp lệ (xem RETURN_AT_SQL trong time-deviation.ts).
+ * Lưu giờ máy chủ lúc nhận ảnh + giờ chụp (EXIF, mất EXIF thì giờ Timemark in trên ảnh
+ * do Gemini đọc); giờ về dùng để tính lấy giờ chụp nếu hợp lệ (xem RETURN_AT_SQL trong time-deviation.ts).
  * Tải xong đơn tự hoàn tất và báo Kế toán.
  */
 export async function confirmReturnByPhotoAction(
@@ -675,7 +677,27 @@ export async function confirmReturnByPhotoAction(
   if (!photoType) {
     return { error: "Chỉ nhận ảnh JPEG hoặc PNG." };
   }
-  const takenAt = await readPhotoTakenAt(photoBytes);
+  // Kiểm tra nhanh trước khi đọc giờ in trên ảnh (gọi Gemini vài giây) để không tốn lượt
+  // cho đơn không hợp lệ; trong transaction bên dưới vẫn kiểm tra lại có khoá dòng.
+  const precheck = await pool.query<{ employee_id: string; status: OutOfficeStatus; request_kind: string }>(
+    `SELECT employee_id, status, request_kind FROM out_office_requests WHERE id = $1`,
+    [requestId],
+  );
+  const pre = precheck.rows[0];
+  if (!pre || pre.employee_id !== currentUser.id || pre.request_kind !== "OUTING" || pre.status !== "APPROVED") {
+    return { error: "Đơn này không còn chờ xác nhận đã quay lại." };
+  }
+
+  // Giờ chụp: EXIF trước; ảnh mất EXIF thì đọc giờ Timemark in trên ảnh.
+  let takenAt = await readPhotoTakenAt(photoBytes);
+  let timeSource: PhotoTimeSource | null = takenAt ? "EXIF" : null;
+  if (!takenAt) {
+    takenAt = await readWatermarkTakenAt(photoBytes, photoType, new Date()).catch((error) => {
+      console.error("[Return Photo Watermark Error]", error);
+      return null;
+    });
+    if (takenAt) timeSource = "WATERMARK";
+  }
 
   let warning: string | null = null;
   const client = await pool.connect();
@@ -718,10 +740,11 @@ export async function confirmReturnByPhotoAction(
               return_photo_data = $2,
               return_photo_type = $3,
               return_photo_taken_at = $4,
+              return_photo_time_source = $5,
               updated_at = NOW()
         WHERE id = $1 AND status = 'APPROVED'
         RETURNING actual_return_at`,
-      [requestId, photoBytes, photoType, takenAt],
+      [requestId, photoBytes, photoType, takenAt, timeSource],
     );
     const returnedAt = updateResult.rows[0]?.actual_return_at;
     if (updateResult.rowCount !== 1 || !returnedAt) {

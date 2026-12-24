@@ -22,7 +22,7 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
       {pending ? (
         <>
           <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-          Đang gửi ảnh...
+          Đang gửi và đọc giờ trên ảnh...
         </>
       ) : (
         <>
@@ -76,8 +76,8 @@ export default function ReturnPhotoUpload({ requestId }: { requestId: string }) 
       <input type="hidden" name="requestId" value={requestId} />
       <p className="text-xs text-slate-600">
         Khi đã quay lại công ty, chụp ảnh bằng app Timemark rồi tải lên ngay. Đơn sẽ
-        tự hoàn tất; giờ về tính theo giờ chụp ảnh (ảnh không có giờ chụp thì theo
-        lúc tải lên). Về sau 18:00 được tính tăng ca.
+        tự hoàn tất; giờ về tính theo giờ chụp ảnh (hệ thống đọc cả giờ Timemark in
+        trên ảnh; không đọc được thì theo lúc tải lên). Về sau 18:00 được tính tăng ca.
       </p>
       <label
         htmlFor={inputId}

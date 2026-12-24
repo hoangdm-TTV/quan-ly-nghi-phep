@@ -137,7 +137,7 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 **Đ:** Chỉ với đơn ra ngoài: từ 18:00 (hoặc từ giờ ra nếu ra sau 18:00) đến giờ về, tối đa theo mức của từng người (thường 1 giờ; lái xe, tạp vụ, bảo vệ 3 giờ). Xem tổng ở ô **tăng ca** trên Tổng quan và cột **Tăng ca sau 18:00 (phút)** khi xuất CSV.
 
 **H:** Đơn tải ảnh Timemark lấy giờ về nào?
-**Đ:** Giờ chụp ảnh (EXIF) nếu hợp lệ, không thì giờ tải. Đơn không có giờ chụp hoặc lệch giờ tải quá 30 phút được đánh dấu **cần xem lại giờ** để bạn đối chiếu ảnh.
+**Đ:** Giờ chụp ảnh nếu hợp lệ: lấy từ EXIF; ảnh mất EXIF (qua Zalo, Timemark lưu lại ảnh...) thì hệ thống tự đọc giờ Timemark in trên ảnh. Không đọc được thì lấy giờ tải. Trang chi tiết đơn ghi rõ giờ chụp lấy từ EXIF hay từ giờ in trên ảnh. Đơn không có giờ chụp hoặc lệch giờ tải quá 30 phút được đánh dấu **cần xem lại giờ** để bạn đối chiếu ảnh.
 
 ## Kế toán – Huỷ đơn đã hoàn tất
 
