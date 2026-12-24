@@ -1,6 +1,7 @@
 import "server-only";
 import { resolveNativeBase } from "@/lib/assistant/gemini-agent";
-import { enabledModels, getAiSettings } from "@/lib/assistant/ai-settings";
+import { assistantModelChain, getAiSettings } from "@/lib/assistant/ai-settings";
+import { orderModelsByHealth } from "@/lib/assistant/chat-log";
 import { parseWatermarkAnswer } from "@/lib/out-office/return-photo";
 
 /**
@@ -64,7 +65,7 @@ export async function readWatermarkTakenAt(
   const apiKey = process.env.AI_API_KEY;
   if (!apiKey) return null;
   const settings = await getAiSettings();
-  const models = enabledModels(settings).slice(0, MAX_MODELS_TRIED);
+  const models = orderModelsByHealth(assistantModelChain(settings)).slice(0, MAX_MODELS_TRIED);
   if (!models.length) return null;
 
   const base = process.env.AI_BASE_URL?.trim() && !process.env.AI_BASE_URL.includes("generativelanguage.googleapis.com")

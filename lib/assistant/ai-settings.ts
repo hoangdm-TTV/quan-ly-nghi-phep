@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { query } from "@/lib/db/pool";
+import { buildModelChain, DEFAULT_FALLBACK_MODELS, DEFAULT_MODEL } from "@/lib/assistant/model-chain";
 
 /**
  * Cài đặt trợ lý AI do Admin chỉnh trên trang /admin/ai-monitor (bảng ai_settings, 1 dòng).
@@ -63,28 +64,13 @@ export type AiSettings = AiSettingsInput & {
 
 /* ---------- Giá trị mặc định từ .env ---------- */
 
-/**
- * Đo 22/12/2026 với prompt thật (~5k token, 8 câu × 7 model, có câu gọi công cụ):
- *  - gemini-3.1-flash-lite: 8/8, trung vị 1,8s, chậm nhất 2,4s → model chính.
- *  - gemini-flash-lite-latest: 8/8, 2,3s / 5,9s; gemini-3.5-flash-lite: 7/8 (503), 2,5s / 6,5s.
- *  - nhóm flash (3.5/3.6/3.7/3.8): 5–24s, một nửa số lần 503/429 → chỉ để dự phòng, xếp sau các bản lite (3.7/3.8 chậm nhất nên cuối cùng).
- */
-const DEFAULT_MODEL = "gemini-3.1-flash-lite";
-const DEFAULT_FALLBACK_MODELS = [
-  "gemini-flash-lite-latest",
-  "gemini-3.5-flash-lite",
-  "gemini-3.5-flash",
-  "gemini-3.6-flash",
-  "gemini-3.7-flash",
-  "gemini-3.8-flash",
-];
+/* Thứ tự model đề xuất + số liệu đo: lib/assistant/model-chain.ts */
 
 /** Hạn mức ước lượng theo gói Free của Gemini — Admin sửa trên web hoặc qua AI_MODEL_LIMITS="model:rpm/rpd,...". */
 const DEFAULT_LIMITS: Record<string, { rpm: number | null; rpd: number | null }> = {
+  "gemini-3-flash-preview": { rpm: 10, rpd: 250 },
   "gemini-3.5-flash": { rpm: 10, rpd: 250 },
   "gemini-3.6-flash": { rpm: 10, rpd: 250 },
-  "gemini-3.7-flash": { rpm: 10, rpd: 250 },
-  "gemini-3.8-flash": { rpm: 10, rpd: 250 },
   "gemini-3.5-flash-lite": { rpm: 15, rpd: 1000 },
   "gemini-3.1-flash-lite": { rpm: 15, rpd: 1000 },
   "gemini-flash-lite-latest": { rpm: 15, rpd: 1000 },
@@ -191,4 +177,12 @@ export function dailyLimitFor(settings: AiSettings, roles: string[]): number | n
 /** Các model đang bật, theo thứ tự ưu tiên. */
 export function enabledModels(settings: AiSettings): string[] {
   return settings.models.filter((item) => item.enabled).map((item) => item.model);
+}
+
+/**
+ * Chuỗi model máy chủ thực sự gọi (xem buildModelChain): model đang bật + model đề xuất tự nối thêm làm đường lui,
+ * model trả lời kém (DEMOTED_MODELS) luôn ở cuối. Dùng cho chat và đọc giờ Timemark.
+ */
+export function assistantModelChain(settings: AiSettings): string[] {
+  return buildModelChain(settings.models).map((entry) => entry.model);
 }

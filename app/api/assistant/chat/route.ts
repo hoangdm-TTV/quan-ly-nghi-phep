@@ -11,7 +11,7 @@ import {
   tryAcquireInFlight,
   type ModelAttempt,
 } from "@/lib/assistant/chat-log";
-import { dailyLimitFor, enabledModels, getAiSettings } from "@/lib/assistant/ai-settings";
+import { assistantModelChain, dailyLimitFor, getAiSettings } from "@/lib/assistant/ai-settings";
 import type { FailureReason, ModelFailure } from "@/lib/assistant/gemini-client";
 import { runAgent, type Content } from "@/lib/assistant/gemini-agent";
 import { SOURCE_LABEL, sourcesFor } from "@/lib/assistant/catalog";
@@ -223,7 +223,7 @@ export async function POST(request: Request) {
     snapshot,
   });
   const tool = toolDeclaration(sources);
-  const models = orderModelsByHealth(enabledModels(settings));
+  const models = orderModelsByHealth(assistantModelChain(settings));
   const contents: Content[] = history.map((message) => ({
     role: message.role === "assistant" ? "model" : "user",
     parts: [{ text: message.content }],

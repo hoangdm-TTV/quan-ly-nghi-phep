@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FlaskConical, LoaderCircle, Plus, RotateCcw, Save, Settings2, Sparkles, Trash2 } from "lucide-react";
 import type { AiSettings, ReasoningEffort } from "@/lib/assistant/ai-settings";
+import { buildModelChain, DEMOTED_MODELS } from "@/lib/assistant/model-chain";
+import ModelChainPreview from "./model-chain-preview";
 import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import { errorLabel, formatSeconds } from "./format";
 
@@ -81,6 +83,14 @@ export default function AiSettingsForm({ settings, recommended, sources, default
     setHedgeMs(recommended.hedgeDelayMs);
     setMessage({ tone: "ok", text: "Đã nạp thứ tự đề xuất vào form. Bấm \"Lưu cài đặt\" để áp dụng." });
   }
+
+  /** Thứ tự máy chủ sẽ gọi theo form hiện tại (cùng logic với máy chủ) và theo cài đặt đang lưu. */
+  const chain = useMemo(
+    () => buildModelChain(rows.map((row) => ({ model: row.model.trim(), enabled: row.enabled })).filter((row) => MODEL_NAME_PATTERN.test(row.model))),
+    [rows],
+  );
+  const savedChain = useMemo(() => buildModelChain(settings.models), [settings]);
+  const formChanged = chain.map((entry) => entry.model).join(",") !== savedChain.map((entry) => entry.model).join(",");
 
   const update = (key: number, patch: Partial<Row>) => setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const move = (index: number, delta: number) =>
@@ -200,8 +210,6 @@ export default function AiSettingsForm({ settings, recommended, sources, default
 
   const input = "h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
   const iconButton = "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40";
-  let position = 0;
-
   return (
     <details id="cai-dat-ai" open={defaultOpen || undefined} className="group scroll-mt-20 rounded-2xl border border-slate-200 bg-white shadow-xs">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5">
@@ -211,7 +219,7 @@ export default function AiSettingsForm({ settings, recommended, sources, default
             {settings.source === "db"
               ? `Đang dùng cài đặt trên web · cập nhật ${settings.updatedAt ?? ""}${settings.updatedByName ? ` bởi ${settings.updatedByName}` : ""}`
               : "Đang dùng cấu hình mặc định (.env / đề xuất trong code)"}
-            {" · "}Model chính: <b>{settings.models.find((item) => item.enabled)?.model}</b>
+            {" · "}Model chính: <b>{savedChain[0]?.model}</b>{" · "}{savedChain.length} model trong chuỗi
           </p>
         </div>
         <span className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 group-open:hidden">Mở</span>
@@ -236,8 +244,10 @@ export default function AiSettingsForm({ settings, recommended, sources, default
 
         <ol className="space-y-2">
           {rows.map((row, index) => {
-            if (row.enabled) position += 1;
-            const label = !row.enabled ? "Tắt" : position === 1 ? "Chính" : `Dự phòng ${position - 1}`;
+            const name = row.model.trim();
+            const demotedReason = Object.prototype.hasOwnProperty.call(DEMOTED_MODELS, name) ? DEMOTED_MODELS[name] : null;
+            const position = chain.findIndex((entry) => entry.model === name);
+            const label = !row.enabled ? "Tắt" : demotedReason ? "Luôn cuối" : position === 0 ? "Chính" : position > 0 ? `Dự phòng ${position}` : "—";
             return (
               <li key={row.key} className={`rounded-xl border p-3 ${row.enabled ? "border-slate-200" : "border-dashed border-slate-300 bg-slate-50"}`}>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-[auto_minmax(0,1fr)_7rem_7rem_auto] md:items-center">
@@ -259,6 +269,11 @@ export default function AiSettingsForm({ settings, recommended, sources, default
                     <button type="button" onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))} disabled={busy || rows.length === 1} aria-label="Xoá model" className={`${iconButton} hover:text-rose-700`}><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </div>
+                {demotedReason && row.enabled && (
+                  <p className="mt-2 break-words text-xs text-amber-800">
+                    Model này luôn được gọi sau cùng, dù đặt ở vị trí nào: {demotedReason}. Muốn bỏ hẳn thì bỏ tích để tắt.
+                  </p>
+                )}
                 {row.test && row.test.status !== "running" && (
                   <p className={`mt-2 break-words text-xs ${row.test.status === "ok" ? "text-emerald-700" : "text-rose-700"}`}>
                     {row.test.status === "ok" ? `✓ Chạy được · ${formatSeconds(row.test.ms)} · “${row.test.sample}”` : `✗ ${row.test.text}${row.test.ms ? ` · ${formatSeconds(row.test.ms)}` : ""}`}
@@ -272,6 +287,8 @@ export default function AiSettingsForm({ settings, recommended, sources, default
         <button type="button" onClick={() => setRows((current) => [...current, { key: nextKey++, model: "", enabled: true, rpm: "", rpd: "" }])} disabled={busy || rows.length >= MAX_MODELS} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
           <Plus className="h-4 w-4" />Thêm model
         </button>
+
+        <ModelChainPreview chain={chain} unsaved={formChanged} />
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-medium text-slate-700">

@@ -122,7 +122,7 @@ DATABASE_URL=postgresql://postgres:your_password@localhost:5432/quan_ly_nghi_phe
 CRON_SECRET=thay_bang_chuoi_ngau_nhien_dai_va_bao_mat
 AI_API_KEY=gemini_api_key_lay_tu_google_ai_studio
 AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
-AI_MODEL=gemini-4-hydrogen
+AI_MODEL=gemini-3.1-flash-lite
 ```
 
 `lib/db/pool.ts` cũng hỗ trợ cấu hình riêng `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` nếu không đặt `DATABASE_URL`.
