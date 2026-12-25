@@ -1,18 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-
-/**
- * Host ngoài được coi là cùng app khi đi qua proxy/tunnel đổi Host
- * (giữ khớp với `allowedOrigins` trong next.config.mjs).
- */
-const PROJECT_TUNNEL_HOST = "l4dgp5bs-3000.asse.devtunnels.ms";
-
-function extraAllowedHosts(): string[] {
-  return (process.env.SERVER_ACTION_ALLOWED_ORIGINS || "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-}
+import { getAllowedOriginHosts } from "./allowed-origins.mjs";
 
 /**
  * Chống CSRF cho API route thay đổi dữ liệu (POST/PUT/PATCH/DELETE).
@@ -43,8 +31,7 @@ export function isSameOriginRequest(request: Request): boolean {
     .filter(Boolean);
   return (
     hosts.includes(originHost) ||
-    originHost === PROJECT_TUNNEL_HOST ||
-    extraAllowedHosts().includes(originHost)
+    getAllowedOriginHosts().includes(originHost)
   );
 }
 

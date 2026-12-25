@@ -77,7 +77,11 @@ vi.mock("@/lib/auth/session", () => ({
   clearSessionCookie: async () => undefined,
   getSessionIdFromCookie: async () => null,
 }));
-vi.mock("@/lib/auth/permissions", () => ({ requireAuth: async () => ({ id: "user1" }) }));
+vi.mock("@/lib/auth/permissions", () => ({
+  getCurrentUser: async () => null,
+  requireAuth: async () => ({ id: "user1" }),
+}));
+vi.mock("@/lib/notifications/push", () => ({ removePushSubscription: async () => undefined }));
 
 import { loginAction } from "@/lib/auth/actions";
 import { changePasswordAction } from "@/lib/profile/actions";

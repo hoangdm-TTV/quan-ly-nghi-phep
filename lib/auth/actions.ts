@@ -15,8 +15,10 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getUserByLogin } from "@/lib/db/queries/users";
 import { query } from "@/lib/db/pool";
+import { removePushSubscription } from "@/lib/notifications/push";
 import { UserWithPassword } from "@/lib/types/user";
 import { verifyPassword } from "./password";
+import { getCurrentUser } from "./permissions";
 import {
   createSession,
   setSessionCookie,
@@ -144,10 +146,25 @@ export async function loginAction(
   redirect("/");
 }
 
+const pushEndpointSchema = z.string().url().max(2048);
+
 /**
- * Server Action xử lý đăng xuất an toàn
+ * Server Action xử lý đăng xuất an toàn.
+ * `pushEndpoint`: đăng ký push của thiết bị đang đăng xuất (nếu có). Xoá TRƯỚC
+ * khi huỷ phiên vì cần phiên để biết chủ đăng ký; chỉ xoá được của chính mình.
  */
-export async function logoutAction(): Promise<void> {
+export async function logoutAction(pushEndpoint?: string | null): Promise<void> {
+  const endpoint = pushEndpointSchema.safeParse(pushEndpoint);
+  if (endpoint.success) {
+    try {
+      const user = await getCurrentUser();
+      if (user) await removePushSubscription(user.id, endpoint.data);
+    } catch (err) {
+      // Không để lỗi gỡ push chặn việc đăng xuất.
+      console.error("[Logout Push Cleanup Error]", err);
+    }
+  }
+
   const sessionId = await getSessionIdFromCookie();
   if (sessionId) {
     try {

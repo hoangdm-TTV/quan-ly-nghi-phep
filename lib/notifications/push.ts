@@ -72,6 +72,13 @@ export function getVapidPublicKey(): string | null {
   return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null;
 }
 
+/**
+ * Gắn thiết bị (endpoint) với `userId`. Endpoint thuộc về TRÌNH DUYỆT, không
+ * thuộc về tài khoản: trên máy dùng chung, người đăng nhập sau có cùng endpoint
+ * nên ON CONFLICT phải chuyển nó sang họ — nếu giữ chủ cũ, máy sẽ tiếp tục nhận
+ * thông báo của người trước. An toàn vì `userId` luôn là người đang đăng nhập
+ * (lấy từ session ở API subscription), KHÔNG BAO GIỜ lấy từ dữ liệu client gửi.
+ */
 export async function savePushSubscription(
   userId: string,
   subscription: webpush.PushSubscription,

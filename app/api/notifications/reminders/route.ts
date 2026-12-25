@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import { pool } from "@/lib/db/pool";
 import { sendPushToUsers } from "@/lib/notifications/push";
 import { createInAppNotificationsBatch } from "@/lib/notifications/in-app";
@@ -17,16 +17,18 @@ function localDate() {
   return parts;
 }
 
+function sha256(value: string) {
+  return createHash("sha256").update(value).digest();
+}
+
 function authorized(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const token =
     request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
   if (!secret || !token) return false;
-  const expected = Buffer.from(secret);
-  const received = Buffer.from(token);
-  return (
-    expected.length === received.length && timingSafeEqual(expected, received)
-  );
+  // Băm về cùng 32 byte trước khi so sánh: timingSafeEqual cần hai buffer cùng
+  // độ dài, còn kiểm tra độ dài trước thì làm lộ độ dài của CRON_SECRET.
+  return timingSafeEqual(sha256(secret), sha256(token));
 }
 
 export async function GET(request: NextRequest) {

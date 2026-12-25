@@ -1,21 +1,9 @@
-const isDev = process.env.NODE_ENV === "development";
+import {
+  DEV_TUNNEL_HOST,
+  getAllowedOriginHosts,
+} from "./lib/http/allowed-origins.mjs";
 
-/**
- * Origin ngoài được phép gọi Server Actions (khi truy cập qua proxy/tunnel đổi Host).
- * Chỉ liệt kê ĐÚNG host — KHÔNG dùng wildcard kiểu "*.devtunnels.ms" vì ai cũng
- * tạo được subdomain ở đó và dùng nó để giả mạo request (CSRF).
- * Thêm host khác qua biến môi trường SERVER_ACTION_ALLOWED_ORIGINS (phân cách dấu phẩy).
- */
-const PROJECT_TUNNEL_HOST = "l4dgp5bs-3000.asse.devtunnels.ms";
-const extraAllowedOrigins = (process.env.SERVER_ACTION_ALLOWED_ORIGINS || "")
-  .split(",")
-  .map((value) => value.trim())
-  .filter(Boolean);
-const allowedOrigins = [
-  PROJECT_TUNNEL_HOST,
-  ...(isDev ? ["localhost:3000"] : []),
-  ...extraAllowedOrigins,
-];
+const isDev = process.env.NODE_ENV === "development";
 
 /**
  * CSP: chỉ tải tài nguyên từ chính app. 'unsafe-inline' cho script/style vì
@@ -64,7 +52,7 @@ const nextConfig = {
   poweredByHeader: false,
 
   // Dev server nhận request qua đúng tunnel của dự án (không wildcard).
-  ...(isDev ? { allowedDevOrigins: [PROJECT_TUNNEL_HOST] } : {}),
+  ...(isDev ? { allowedDevOrigins: [DEV_TUNNEL_HOST] } : {}),
 
   // Tách riêng thư mục build dev và prod để tránh xung đột cache
   distDir: isDev ? ".next-dev" : ".next",
@@ -77,7 +65,7 @@ const nextConfig = {
     serverActions: {
       // Tệp lớn nhất là ảnh đại diện / giấy cũ 5MB; chừa thêm cho multipart/form-data.
       bodySizeLimit: "6mb",
-      allowedOrigins,
+      allowedOrigins: getAllowedOriginHosts(),
     },
   },
 

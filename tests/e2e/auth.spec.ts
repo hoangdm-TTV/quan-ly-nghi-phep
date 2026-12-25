@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { fixtures } from "./support/db";
+import { db, closeDb, fixtures } from "./support/db";
 import { login, loginAs, logout } from "./support/ui";
 
 test.describe("Đăng nhập / đăng xuất / phân quyền", () => {
+  test.afterAll(closeDb);
+
   test("chưa đăng nhập thì bị chuyển về trang đăng nhập", async ({ page }) => {
     await page.goto("/leave");
     await expect(page).toHaveURL(/\/login/);
@@ -24,6 +26,52 @@ test.describe("Đăng nhập / đăng xuất / phân quyền", () => {
     await logout(page);
     await page.goto("/leave");
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("đăng xuất gỡ push của đúng thiết bị này, giữ thiết bị khác", async ({ page }) => {
+    const { staff, lead } = fixtures().users;
+    const base = `https://fcm.googleapis.com/fcm/send/e2e-${staff.id}`;
+    const thisDevice = `${base}-may-nay`;
+    const otherDevice = `${base}-dien-thoai`;
+    const leadDevice = `${base}-cua-nguoi-khac`;
+    for (const [userId, endpoint] of [
+      [staff.id, thisDevice],
+      [staff.id, otherDevice],
+      [lead.id, leadDevice],
+    ]) {
+      await db().query(
+        "INSERT INTO push_subscriptions (user_id, endpoint, subscription) VALUES ($1, $2, $3::jsonb)",
+        [userId, endpoint, JSON.stringify({ endpoint, keys: { p256dh: "x", auth: "x" } })],
+      );
+    }
+    const remaining = async () =>
+      (
+        await db().query<{ endpoint: string }>(
+          "SELECT endpoint FROM push_subscriptions WHERE endpoint LIKE $1 ORDER BY endpoint",
+          [`${base}%`],
+        )
+      ).rows.map((row) => row.endpoint);
+
+    // Trình duyệt test không đăng ký push thật được: giả lập đăng ký sẵn có của máy.
+    let currentEndpoint = thisDevice;
+    await page.exposeFunction("e2ePushEndpoint", () => currentEndpoint);
+    await page.addInitScript(() => {
+      const w = window as unknown as { e2ePushEndpoint: () => Promise<string> };
+      navigator.serviceWorker.getRegistration = async () =>
+        ({
+          pushManager: { getSubscription: async () => ({ endpoint: await w.e2ePushEndpoint() }) },
+        }) as unknown as ServiceWorkerRegistration;
+    });
+
+    await loginAs(page, staff);
+    await logout(page);
+    expect(await remaining()).toEqual([leadDevice, otherDevice].sort());
+
+    // Gửi endpoint của người khác lên cũng không xoá được.
+    currentEndpoint = leadDevice;
+    await loginAs(page, staff);
+    await logout(page);
+    expect(await remaining()).toEqual([leadDevice, otherDevice].sort());
   });
 
   test("nhân viên thường không vào được trang quản trị nhân sự", async ({ page }) => {

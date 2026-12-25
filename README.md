@@ -270,4 +270,5 @@ scripts/                     Seed dữ liệu kiểm thử
   - **Production hiện tại (Cloudflare Tunnel `cloudflared` → Next.js): đặt `1`.** Thêm một proxy nữa (ví dụ Nginx) nối IP vào `X-Forwarded-For` giữa `cloudflared` và app thì đặt `2`.
   - Máy phát triển, không có proxy: giữ `0`.
   - Khi đặt từ `1` trở lên, chỉ cho truy cập qua tunnel: chặn cổng của app trên tường lửa, vì người vào thẳng cổng đó tự điền được `X-Forwarded-For`.
+- `SERVER_ACTION_ALLOWED_ORIGINS`: các host ngoài được phép gửi dữ liệu khi proxy đổi `Host` (phân cách dấu phẩy, chỉ ghi host). Production chỉ tin danh sách này; host devtunnel trong `lib/http/allowed-origins.mjs` chỉ có hiệu lực khi chạy `npm run dev`. Đặt biến trước khi build, đổi giá trị thì build lại và khởi động lại.
 - Tài khoản seed, mật khẩu dùng chung và dữ liệu mẫu chỉ dành cho môi trường thử nghiệm.
