@@ -123,6 +123,7 @@ CRON_SECRET=thay_bang_chuoi_ngau_nhien_dai_va_bao_mat
 AI_API_KEY=gemini_api_key_lay_tu_google_ai_studio
 AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 AI_MODEL=gemini-3.1-flash-lite
+TRUSTED_PROXY_HOPS=0
 ```
 
 `lib/db/pool.ts` cũng hỗ trợ cấu hình riêng `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` nếu không đặt `DATABASE_URL`.
@@ -264,4 +265,9 @@ scripts/                     Seed dữ liệu kiểm thử
 - Mật khẩu dùng bcrypt. Session token ngẫu nhiên được lưu phía server; cookie production đặt `Secure`.
 - Giấy nghỉ phép lưu trong PostgreSQL, không phải URL công khai; tải giấy cần đăng nhập và quyền xem.
 - Dùng tài khoản PostgreSQL quyền tối thiểu, bật HTTPS khi triển khai, quản lý secrets ngoài source và sao lưu/khôi phục định kỳ.
+- Giới hạn nhập sai trong 15 phút: đăng nhập 8 lần theo IP + tài khoản, 30 lần theo IP, 50 lần theo tài khoản; đổi mật khẩu 5 lần theo tài khoản. Đăng nhập đúng không bị đếm.
+- `TRUSTED_PROXY_HOPS` là số reverse proxy đứng trước app, dùng để lấy đúng IP người dùng từ `X-Forwarded-For`. Đổi giá trị thì phải khởi động lại app.
+  - **Production hiện tại (Cloudflare Tunnel `cloudflared` → Next.js): đặt `1`.** Thêm một proxy nữa (ví dụ Nginx) nối IP vào `X-Forwarded-For` giữa `cloudflared` và app thì đặt `2`.
+  - Máy phát triển, không có proxy: giữ `0`.
+  - Khi đặt từ `1` trở lên, chỉ cho truy cập qua tunnel: chặn cổng của app trên tường lửa, vì người vào thẳng cổng đó tự điền được `X-Forwarded-For`.
 - Tài khoản seed, mật khẩu dùng chung và dữ liệu mẫu chỉ dành cho môi trường thử nghiệm.

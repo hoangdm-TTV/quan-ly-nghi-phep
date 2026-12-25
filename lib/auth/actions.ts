@@ -1,10 +1,15 @@
 "use server";
 
 import { z } from "zod";
+import { parseTrustedProxyHops, resolveClientIp } from "./client-ip";
 import {
+  clearRateLimits,
+  isRateLimited,
   loginIpAccountRateKey,
-  loginIpRateKey,
   loginRateKey,
+  loginRateLimits,
+  RATE_LIMITED_MESSAGE,
+  recordFailedAttempt,
 } from "./login-rate-limit";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -30,19 +35,6 @@ const loginSchema = z.object({
       "Mật khẩu không hợp lệ",
     ),
 });
-const LOGIN_WINDOW_MINUTES = 15;
-/** Giới hạn trong mỗi cửa sổ 15 phút. */
-const LOGIN_LIMITS = {
-  /** Cùng IP + cùng tài khoản: chặt nhất, không ảnh hưởng người khác. */
-  ipAccount: 8,
-  /** Cùng IP, mọi tài khoản: chống thử 1 mật khẩu phổ biến trên nhiều tài khoản. */
-  ip: 30,
-  /**
-   * Cùng tài khoản, mọi IP: chống dò mật khẩu từ nhiều máy. Đặt cao để người
-   * ngoài khó cố tình khoá tài khoản của người khác.
-   */
-  account: 50,
-} as const;
 
 /**
  * Hash bcrypt giả (cùng cost với mật khẩu thật) để tài khoản không tồn tại vẫn
@@ -52,46 +44,14 @@ const LOGIN_LIMITS = {
 const DUMMY_PASSWORD_HASH =
   "$2a$10$rqxLm.ss9smlpTsiUIbwzOTOeX/F78cHlc38HZt/6Ol7k57UeBJtu";
 
-/** IP người dùng (qua reverse proxy: X-Forwarded-For đầu tiên, hoặc X-Real-IP). */
+/** Truy vấn qua `query` để lỗi DB không lộ chi tiết kết nối. */
+const db = { query };
+
 async function getClientIp(): Promise<string> {
-  const headerList = await headers();
-  const forwarded = headerList.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headerList.get("x-real-ip")?.trim() || "unknown";
-}
-
-async function cleanupLoginRateLimits(): Promise<void> {
-  // Keep abandoned login-identifier hashes from accumulating indefinitely.
-  await query(
-    `DELETE FROM login_rate_limits
-      WHERE rate_key IN (
-        SELECT rate_key FROM login_rate_limits
-         WHERE window_started_at < NOW() - INTERVAL '1 day'
-         ORDER BY window_started_at
-         LIMIT 100
-      )`,
+  return resolveClientIp(
+    await headers(),
+    parseTrustedProxyHops(process.env.TRUSTED_PROXY_HOPS),
   );
-}
-
-/** Tăng bộ đếm của các khoá trong cùng 1 câu lệnh; trả về số lần mới theo khoá. */
-async function reserveLoginAttempts(
-  keys: string[],
-): Promise<Map<string, number>> {
-  const result = await query<{ rate_key: string; attempt_count: number }>(
-    `INSERT INTO login_rate_limits (rate_key, window_started_at, failed_attempts)
-     SELECT key, NOW(), 1 FROM unnest($1::text[]) AS key
-     ON CONFLICT (rate_key) DO UPDATE SET
-       failed_attempts = CASE
-         WHEN login_rate_limits.window_started_at <= NOW() - ($2 * INTERVAL '1 minute') THEN 1
-         ELSE login_rate_limits.failed_attempts + 1
-       END,
-       window_started_at = CASE
-         WHEN login_rate_limits.window_started_at <= NOW() - ($2 * INTERVAL '1 minute') THEN NOW()
-         ELSE login_rate_limits.window_started_at
-       END
-     RETURNING rate_key, failed_attempts::int AS attempt_count`,
-    [keys, LOGIN_WINDOW_MINUTES],
-  );
-  return new Map(result.rows.map((row) => [row.rate_key, row.attempt_count]));
 }
 
 export type ActionState = {
@@ -128,25 +88,11 @@ export async function loginAction(
     user = await getUserByLogin(identifier);
     const accountName = user?.login_username || identifier;
     const ip = await getClientIp();
-    const accountKey = loginRateKey(accountName);
-    const ipKey = loginIpRateKey(ip);
-    const ipAccountKey = loginIpAccountRateKey(ip, accountName);
+    const limits = loginRateLimits(ip, accountName);
 
-    await cleanupLoginRateLimits();
-    const counts = await reserveLoginAttempts([
-      ipAccountKey,
-      ipKey,
-      accountKey,
-    ]);
-    const overLimit =
-      (counts.get(ipAccountKey) ?? Infinity) > LOGIN_LIMITS.ipAccount ||
-      (counts.get(ipKey) ?? Infinity) > LOGIN_LIMITS.ip ||
-      (counts.get(accountKey) ?? Infinity) > LOGIN_LIMITS.account;
-    if (overLimit) {
-      return {
-        error:
-          "Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại sau 15 phút.",
-      };
+    // 1. Chỉ kiểm tra ngưỡng; lần thử chỉ được đếm khi mật khẩu sai (bước 2).
+    if (await isRateLimited(db, limits)) {
+      return { error: RATE_LIMITED_MESSAGE };
     }
 
     // 2. Xác minh mật khẩu trước để người ngoài không dò được tình trạng tài khoản.
@@ -156,6 +102,7 @@ export async function loginAction(
       user?.password_hash || DUMMY_PASSWORD_HASH,
     );
     if (!user || !user.password_hash || !isPasswordValid) {
+      await recordFailedAttempt(db, limits);
       return { error: "Tên đăng nhập hoặc mật khẩu không chính xác" };
     }
 
@@ -171,10 +118,10 @@ export async function loginAction(
 
     // Đăng nhập đúng: xoá bộ đếm của tài khoản (giữ bộ đếm theo IP, để không
     // reset được bằng cách xen kẽ đăng nhập vào tài khoản của chính mình).
-    await query(
-      "DELETE FROM login_rate_limits WHERE rate_key = ANY($1::text[])",
-      [[accountKey, ipAccountKey]],
-    );
+    await clearRateLimits(db, [
+      loginRateKey(accountName),
+      loginIpAccountRateKey(ip, accountName),
+    ]);
 
     // Trình duyệt còn cookie phiên cũ: huỷ phiên đó trong DB.
     const previousSessionId = await getSessionIdFromCookie();

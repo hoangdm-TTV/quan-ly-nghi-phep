@@ -5,7 +5,14 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
 import { pool, query } from "@/lib/db/pool";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { clearLoginRateLimit } from "@/lib/auth/login-rate-limit";
+import {
+  clearLoginRateLimit,
+  clearRateLimits,
+  isRateLimited,
+  passwordChangeRateLimit,
+  RATE_LIMITED_MESSAGE,
+  recordFailedAttempt,
+} from "@/lib/auth/login-rate-limit";
 import { getSessionIdFromCookie } from "@/lib/auth/session";
 import { sessionIdCandidates } from "@/lib/auth/session-token";
 
@@ -116,6 +123,7 @@ export async function changePasswordAction(
     return { error: "Mật khẩu mới phải khác mật khẩu hiện tại." };
   }
 
+  const rateLimit = passwordChangeRateLimit(user.id);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -126,12 +134,19 @@ export async function changePasswordAction(
       "SELECT password_hash, login_username FROM users WHERE id = $1 AND is_active = true FOR UPDATE",
       [user.id],
     );
+    // Kiểm tra sau FOR UPDATE: các lần thử song song của cùng tài khoản phải xếp hàng.
+    if (await isRateLimited(client, [rateLimit])) {
+      await client.query("ROLLBACK");
+      return { error: RATE_LIMITED_MESSAGE };
+    }
     const passwordHash = result.rows[0]?.password_hash;
     if (
       !passwordHash ||
       !(await verifyPassword(parsed.data.currentPassword, passwordHash))
     ) {
-      await client.query("ROLLBACK");
+      // COMMIT để giữ lại lần đếm; giao dịch chưa ghi gì khác.
+      await recordFailedAttempt(client, [rateLimit]);
+      await client.query("COMMIT");
       return { error: "Mật khẩu hiện tại không chính xác." };
     }
 
@@ -140,6 +155,7 @@ export async function changePasswordAction(
       [await hashPassword(parsed.data.newPassword), user.id],
     );
     await clearLoginRateLimit(client, result.rows[0]?.login_username);
+    await clearRateLimits(client, [rateLimit.key]);
     // Giữ phiên hiện tại, huỷ mọi phiên khác của tài khoản.
     const currentSessionId = (await getSessionIdFromCookie()) || "";
     await client.query(

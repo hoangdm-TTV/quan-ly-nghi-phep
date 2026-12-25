@@ -32,7 +32,7 @@ export default defineConfig({
     locale: "vi-VN",
     timezoneId: "Asia/Ho_Chi_Minh",
     // Bộ đếm đăng nhập sai theo IP của E2E tách khỏi người dùng thật (dọn được sau khi chạy).
-    extraHTTPHeaders: { "x-forwarded-for": E2E_CLIENT_IP },
+    extraHTTPHeaders: { "x-real-ip": E2E_CLIENT_IP },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -62,6 +62,8 @@ export default defineConfig({
     env: {
       // Tắt Web Push: không gửi thông báo thật tới điện thoại người dùng có trong DB local.
       VAPID_PRIVATE_KEY: "",
+      // Lấy IP từ X-Real-IP của E2E, không theo cấu hình proxy trong .env.
+      TRUSTED_PROXY_HOPS: "0",
     },
   },
 });
