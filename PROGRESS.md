@@ -1,6 +1,6 @@
 # PROGRESS
 ## Đang làm
-- CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong, chờ Đợt 4 (hội thoại mới).
+- CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong; Đợt 4 đã tách `leave/actions.ts` (CC-05, chờ commit), còn lại xem Việc tiếp theo.
 - AI-02 + AI-03A/C (trợ lý có danh sách ra ngoài/đi muộn/về sớm, top tháng, markdown đậm/gạch đầu dòng; gợi ý theo vai trò `lib/assistant/suggestions.ts`; lịch sử chat sessionStorage theo userId + nút Cuộc trò chuyện mới): code xong, tsc OK; chờ test widget với Admin/Trưởng nhóm/Nhân viên (F5 giữ lịch sử, header 375px) + ui-check.
 - BC-01 trang `/reports` (nghỉ phép; ra ngoài/đi muộn/về sớm theo ngày-tuần-tháng, team, người): code xong, chờ ui-check 375/768/1440 + thử tài khoản Trưởng nhóm.
 - RV-01 sửa 14 lỗi code review (bottom nav, popup tạo đơn, lịch vắng mặt `compact`, chat AI cắt tin >2000 + xoá lịch sử khi đăng xuất, chân sidebar hiện tên, badge chờ, ô tăng ca 375px chiếm cả hàng không gãy dòng): code xong, tsc OK; ui-check 375/768/1440 OK (tài khoản Giám đốc, 6 trang, không tràn); còn: xem lịch `compact` bằng tài khoản STAFF, thử tay popup tạo đơn/menu trái/dropdown thông báo trên điện thoại; chưa commit.
@@ -36,7 +36,7 @@
 - Restart production server (`bodySizeLimit: 6mb`, `.env` AI mới); test widget AI với 7 role.
 - Thử trên môi trường test: đăng nhập tài khoản bị khoá (S1), route `/api/notifications/reminders` (S3).
 - NT-01: test thông báo Trưởng nhóm (STAFF + TEAM_LEAD cùng team), xem chuông TEAM_LEAD.
-- Đợt 4+: tách `lib/` (lõi duyệt/từ chối/huỷ, `leave/actions.ts`, `dashboard/queries.ts`, `push.ts`); gom validation vào `lib/validation/`.
+- Đợt 4+: tách `lib/` (lõi duyệt/từ chối/huỷ, `dashboard/queries.ts`, `push.ts`); gom validation vào `lib/validation/`.
 - BC-02: xuất Excel trang `/reports` (thư viện `xlsx` có sẵn).
 - AI-09: chạy `migrations/017_ai_tool_calls.sql` trên production (local đã chạy; chưa chạy thì nhật ký vẫn ghi theo cột cũ, không có "Dữ liệu đã tra"); thử widget: "Đang tra…", "Đã tra: …", câu hỏi kỳ bất kỳ/tên người; xem /admin/ai-monitor phần Dữ liệu đã tra.
 - AI-04/05 production: chạy `migrations/016_ai_chat_logs.sql`, restart; vào /admin/ai-monitor > Cài đặt AI chỉnh model/hạn mức (không cần sửa .env); sau 1 tuần xem tỷ lệ 👎.

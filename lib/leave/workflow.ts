@@ -9,6 +9,34 @@ export type LeaveStatus =
   | "REJECTED"
   | "CANCELLED";
 
+/** Hằng trạng thái đơn nghỉ: kiểu buộc phải đủ và đúng mọi giá trị của LeaveStatus. */
+export const LEAVE_STATUS: { readonly [Status in LeaveStatus]: Status } = {
+  PENDING: "PENDING",
+  APPROVED_BY_LEAD: "APPROVED_BY_LEAD",
+  WAITING_FOR_DOC: "WAITING_FOR_DOC",
+  COMPLETED: "COMPLETED",
+  REJECTED: "REJECTED",
+  CANCELLED: "CANCELLED",
+};
+
+/** Còn trong luồng duyệt. */
+export const IN_REVIEW_LEAVE_STATUSES: readonly LeaveStatus[] = [
+  LEAVE_STATUS.PENDING,
+  LEAVE_STATUS.APPROVED_BY_LEAD,
+];
+
+/** Đã duyệt xong: tính là ngày phép đã dùng, người nộp có thể gửi cập nhật để duyệt lại. */
+export const APPROVED_LEAVE_STATUSES: readonly LeaveStatus[] = [
+  LEAVE_STATUS.WAITING_FOR_DOC,
+  LEAVE_STATUS.COMPLETED,
+];
+
+/** Không còn hiệu lực: không chiếm ngày nghỉ. */
+export const INACTIVE_LEAVE_STATUSES: readonly LeaveStatus[] = [
+  LEAVE_STATUS.REJECTED,
+  LEAVE_STATUS.CANCELLED,
+];
+
 export type ApprovalAction =
   | "APPROVED_LEAD"
   | "APPROVED_DIRECTOR"
