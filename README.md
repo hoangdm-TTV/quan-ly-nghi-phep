@@ -107,7 +107,7 @@ Luồng thông thường được duyệt trước khi đi một cấp. Team Lea
 
 - Node.js tương thích Next.js 14 (khuyến nghị Node.js 20 LTS).
 - PostgreSQL.
-- `psql` nếu khởi tạo database bằng dòng lệnh; có thể dùng DBeaver thay thế.
+- `psql`/`pg_dump` để sao lưu và kiểm tra database (khởi tạo dùng `npm run migrate`, không cần `psql`).
 
 ### Cấu hình
 
@@ -132,41 +132,81 @@ TRUSTED_PROXY_HOPS=0
 
 Trợ lý xuất hiện ở góc dưới trong khu vực dashboard sau khi đăng nhập. Mặc định dùng Google Gemini API với endpoint tương thích OpenAI Chat Completions. Lấy API key trong Google AI Studio rồi đặt `AI_API_KEY` trong `.env.local`; giữ key phía server và không commit/chia sẻ key. Có thể tùy chỉnh `AI_BASE_URL` và `AI_MODEL`. Nếu thiếu khóa, trợ lý trả thông báo cấu hình thay vì gọi mô hình. Mỗi lượt hỏi, server tìm kiếm đệ quy các tệp `.md`, `.markdown`, `.txt` và `.csv` trong `docs/`, chia theo tiêu đề/đoạn, xếp hạng từ khóa và chỉ gửi tối đa 5 đoạn liên quan (tối đa 1.800 ký tự mỗi đoạn) cho Gemini; lời nhắc tiếp nối ngắn sử dụng thêm các câu hỏi gần nhất để giữ chủ đề. Hiện có `docs/HUONG-DAN-SU-DUNG.md`, trong đó mô tả quy trình đơn về sớm và ra ngoài. Nếu không tìm thấy đoạn phù hợp, AI phải nói rõ thay vì tự suy đoán. Tệp PDF/Word chưa được parser trong MVP. Trợ lý cũng tra cứu hạn mức/trạng thái đơn nghỉ phép cá nhân. Dữ liệu truy vấn giới hạn theo ID tài khoản hiện tại; không gửi lý do, chữ ký, tệp hồ sơ hoặc dữ liệu đơn của người khác. Bản MVP chỉ trả lời, không tạo/sửa/duyệt/hủy đơn. Tổng ngày dùng/giữ chỗ chỉ tính các đơn có toàn bộ khoảng ngày nằm trong năm hiện tại; đơn bắc qua năm được loại trừ và được thông báo rõ để tránh tính sai.
 
-### Tạo database mới và khởi tạo một lần
+### Database: khởi tạo và migration
 
-PostgreSQL phải có database đích trước khi khởi tạo. Ví dụ lỗi `database "quan_ly_nghi_phep" does not exist` xảy ra khi kết nối đến database chưa được tạo; tạo database từ một database quản trị có sẵn trước:
+Schema nằm trong nhiều file ở `migrations/`: `000_initial_database.sql` tạo schema gốc và dữ liệu ban đầu, các file `001` trở đi bổ sung dần. **Chỉ chạy `000` là chưa đủ.** `npm run migrate` ([`scripts/migrate.js`](scripts/migrate.js)) chạy những file chưa áp dụng, mỗi file trong một transaction, và ghi tên file vào bảng `schema_migrations(version, applied_at)`. File lỗi được rollback và quá trình dừng lại; sửa nguyên nhân rồi chạy lại lệnh. Ứng dụng **không tự thay đổi schema khi khởi động**.
+
+Lệnh dùng `DATABASE_URL` (hoặc `PGHOST`, `PGPORT`...) theo thứ tự ưu tiên: biến môi trường của terminal, `.env.local`, `.env`. Dòng đầu tiên in ra là database đang kết nối; hãy kiểm tra đúng database.
+
+#### Database mới (rỗng)
+
+Tạo database từ một database quản trị có sẵn, nếu không sẽ gặp lỗi `database "quan_ly_nghi_phep" does not exist`:
 
 ```sql
 CREATE DATABASE quan_ly_nghi_phep;
 ```
 
-Sau đó kết nối **đúng database `quan_ly_nghi_phep`** và chạy duy nhất file [`migrations/000_initial_database.sql`](migrations/000_initial_database.sql). File này đã chứa toàn bộ schema, index, khóa ngoại, constraint và dữ liệu khởi tạo từ database local. Có thể dùng DBeaver (chọn đúng connection/database và chạy bằng chế độ **Execute SQL Script**) hoặc `psql`. Nếu dùng PowerShell, nạp URI vào biến môi trường của cửa sổ terminal hiện tại (thay bằng thông tin thật; không ghi mật khẩu thật vào README/Git):
-
-```powershell
-$env:DATABASE_URL = "postgresql://postgres:your_password@localhost:5432/quan_ly_nghi_phep"
-
-psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f migrations/000_initial_database.sql
-if ($LASTEXITCODE -ne 0) { throw "Khởi tạo database thất bại" }
+```bash
+npm run migrate
 ```
 
-Chạy file này **một lần duy nhất trên database rỗng**. File có transaction và các câu `SELECT` kiểm tra cuối file để DBeaver hiển thị số bản ghi sau khi chạy. Không chạy lại file trên database đã có schema/dữ liệu. Ứng dụng **không tự thay đổi schema database khi khởi động**.
+#### Database đang chạy (production, chưa có bảng `schema_migrations`)
 
-Database đã khởi tạo trước đó: sao lưu database rồi chạy các migration chưa áp dụng trong thư mục `migrations` theo thứ tự số. Database mới: chạy `000_initial_database.sql` trước, sau đó chạy các migration cần thiết. Migration `001` lấy phần trước `@` làm username ban đầu cho email `@trithucvietbn.com`; sau đó có thể đổi riêng từng tên (kể cả giá trị số như `123456`) bằng SQL `UPDATE users SET login_username = '123456' WHERE email = 'email-day-du@trithucvietbn.com';`. Migration `002` bổ sung dữ liệu giấy xác nhận khi về; `004` thêm chữ ký online và hỗ trợ xác nhận của Kế toán; `005` cho phép trạng thái chờ duyệt cấp 2 của đơn nghỉ phép; `006` cho phép ghi lịch sử phê duyệt và chữ ký xác nhận của Admin; `009` cho phép lưu đơn nghỉ chỉ có Chủ nhật với số ngày phép bằng 0; `010` thêm ngoại lệ báo trước đơn nghỉ phép do Giám đốc cấp một lần cho đúng nhân viên và ngày nghỉ; `014` thêm danh sách vai trò và điền role chính hiện tại vào danh sách cho nhân viên hiện có. Với migration `010`, quyền ngoại lệ hết hạn vào cuối ngày nghỉ được chọn, có lưu người cấp và lý do, và không thay đổi luồng duyệt đơn. Không xóa hoặc thay email liên hệ.
+Làm **một lần** để runner biết những file nào đã được chạy tay. Khi chưa baseline, `npm run migrate` từ chối chạy.
 
-Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là lỗi phát sinh sau một câu lệnh trước đó đã thất bại trong transaction. Tìm lỗi đầu tiên trong log, xử lý nguyên nhân rồi chạy lại toàn bộ file trên database rỗng; không coi `25P02` là nguyên nhân gốc. Với database đã chạy `000`, tuyệt đối không chạy lại file khởi tạo; chỉ chạy các migration chưa áp dụng.
+1. Sao lưu: `pg_dump "$DATABASE_URL" -Fc -f backup.dump` (PowerShell: `$env:DATABASE_URL`).
+2. Xác nhận database đã có đủ các migration tới `018`. Baseline chỉ đánh dấu, **không kiểm tra**: file bị đánh dấu nhầm sẽ không bao giờ được chạy. Câu sau kiểm tra các file gần nhất, mọi cột phải là `true`:
+
+   ```sql
+   SELECT to_regclass('public.leave_notice_exceptions') IS NOT NULL AS m010,
+          to_regclass('public.team_leads') IS NOT NULL AS m015,
+          to_regclass('public.ai_chat_logs') IS NOT NULL AS m016,
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'leave_requests' AND column_name = 'approved_snapshot') AS m011,
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'out_office_requests' AND column_name = 'return_method') AS m012,
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'overtime_cap_minutes') AS m013,
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'roles') AS m014,
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'ai_chat_logs' AND column_name = 'tool_calls') AS m017,
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'out_office_requests' AND column_name = 'return_photo_time_source') AS m018;
+   ```
+
+   File nào còn thiếu thì chạy tay bằng `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/<tên file>` trước khi baseline.
+3. Đánh dấu tới `018`, rồi chạy phần còn lại (từ `019`):
+
+   ```bash
+   node scripts/migrate.js --baseline=018
+   npm run migrate
+   ```
+
+`--baseline` không kèm số đánh dấu **mọi** file hiện có, kể cả `019`; chỉ dùng khi database thật sự đã có tất cả. Gọi thẳng `node scripts/migrate.js` khi có tham số, vì `npm run migrate --baseline` (thiếu `--`) không chuyển tham số tới script.
+
+Những lần cập nhật sau chỉ cần `npm run migrate`.
+
+#### Quy ước
+
+- Thứ tự chạy là thứ tự tên file. Có hai file số `006`, chạy lần lượt: `006_admin_workflow_permissions.sql` (cần `004`), rồi `006_leave_contact_phone.sql` (độc lập). Không có file `008`.
+- **Không đổi tên, không sửa file đã chạy**; tên file là khoá trong `schema_migrations`. Thay đổi mới thì thêm file `020_...sql` trở đi.
+- Mỗi file có tối đa một cặp `BEGIN;` / `COMMIT;`, mỗi lệnh nằm riêng một dòng. Runner bỏ cặp này và tự mở transaction.
+- Không chạy lại bằng tay các file cũ: `010` và `014` sẽ báo lỗi đối tượng đã tồn tại, còn `003` **xoá vĩnh viễn** mọi đơn `CANCELLED`.
+- `019` tạo index bằng `CREATE INDEX` thường, chặn ghi vào bảng trong lúc tạo. Nên chạy ngoài giờ làm việc; cách tạo trước bằng `CONCURRENTLY` ghi ở đầu file.
+
+#### Ghi chú từng migration
+
+Migration `001` lấy phần trước `@` làm username ban đầu cho email `@trithucvietbn.com`; sau đó có thể đổi riêng từng tên (kể cả giá trị số như `123456`) bằng SQL `UPDATE users SET login_username = '123456' WHERE email = 'email-day-du@trithucvietbn.com';`. Migration `002` bổ sung dữ liệu giấy xác nhận khi về; `004` thêm chữ ký online và hỗ trợ xác nhận của Kế toán; `005` cho phép trạng thái chờ duyệt cấp 2 của đơn nghỉ phép; `006` cho phép ghi lịch sử phê duyệt và chữ ký xác nhận của Admin; `009` cho phép lưu đơn nghỉ chỉ có Chủ nhật với số ngày phép bằng 0; `010` thêm ngoại lệ báo trước đơn nghỉ phép do Giám đốc cấp một lần cho đúng nhân viên và ngày nghỉ; `014` thêm danh sách vai trò và điền role chính hiện tại vào danh sách cho nhân viên hiện có. Với migration `010`, quyền ngoại lệ hết hạn vào cuối ngày nghỉ được chọn, có lưu người cấp và lý do, và không thay đổi luồng duyệt đơn. Không xóa hoặc thay email liên hệ.
+
+Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là lỗi phát sinh sau một câu lệnh trước đó đã thất bại trong transaction. Tìm lỗi đầu tiên trong log, xử lý nguyên nhân rồi chạy lại `npm run migrate`; không coi `25P02` là nguyên nhân gốc.
 
 | File | Nội dung chính |
 | --- | --- |
-| `000_initial_database.sql` | File khởi tạo đầy đủ: schema, dữ liệu nhân sự/phòng ban/team/ngày lễ, index, khóa ngoại, constraint, hạn mức, audit log, push và thông báo nội bộ. |
+| `000_initial_database.sql` | Schema gốc (chưa gồm thay đổi từ `001` trở đi), dữ liệu nhân sự/phòng ban/team/ngày lễ, index, khóa ngoại, constraint, hạn mức, audit log, push và thông báo nội bộ. |
 | `001_login_usernames.sql` | Migration bổ sung username đăng nhập riêng; không thay đổi email liên hệ. |
 | `002_out_office_return_document.sql` | Thêm nơi lưu giấy xác nhận và thời điểm về cho hồ sơ ra ngoài cũ; điền thời điểm từ `updated_at` cho hồ sơ đã hoàn tất trước đó. |
 | `003_delete_cancelled_requests.sql` | Xóa dữ liệu đơn đã hủy theo chính sách lưu trữ hiện hành. |
 | `004_online_signatures.sql` | Thêm chữ ký online và action xác nhận nhân viên đã quay lại của Kế toán. |
 | `005_leave_approval_status.sql` | Bổ sung `APPROVED_BY_LEAD` vào constraint trạng thái đơn nghỉ phép. |
 | `006_admin_workflow_permissions.sql` | Chạy sau `004_online_signatures.sql`; mở rộng kiểu sự kiện lịch sử để ghi nhận Admin duyệt đơn và cho phép Admin được lưu trong chữ ký phê duyệt. |
+| `006_leave_contact_phone.sql` | Thêm số điện thoại liên hệ trên đơn nghỉ phép. |
 | `014_multiple_user_roles.sql` | Thêm danh sách vai trò, giữ nguyên role chính và gán role đó làm vai trò ban đầu cho nhân viên hiện có. |
-
-Với database cũ đã chạy `000_initial_database.sql`, chạy lần lượt migration chưa áp dụng; không chạy lại file khởi tạo.
+| `019_schema_fixes_and_indexes.sql` | Bổ sung khoá ngoại `out_office_requests.departure_confirmed_by` (`ON DELETE SET NULL`) và 8 index cho danh sách, lịch sử, thông báo. |
 
 ### Chạy ở chế độ phát triển và production
 
@@ -183,7 +223,7 @@ npm run build
 npm run start
 ```
 
-Các lệnh được khai báo trong `package.json`: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm run seed`. Checkout hiện chưa có ESLint binary/config nên `npm run lint` cần được cấu hình trước khi dùng; kiểm tra TypeScript bằng `npx tsc --noEmit`. Repo chưa khai báo bộ test tự động riêng.
+Các lệnh được khai báo trong `package.json`: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm run migrate`, `npm run seed`. Checkout hiện chưa có ESLint binary/config nên `npm run lint` cần được cấu hình trước khi dùng; kiểm tra TypeScript bằng `npx tsc --noEmit`. Repo chưa khai báo bộ test tự động riêng.
 
 ## Web Push và nhắc việc (tùy chọn)
 
@@ -227,7 +267,7 @@ Dữ liệu E2E:
 
 ## Dữ liệu kiểm thử
 
-`npm run seed` chạy `scripts/seed-auth-data.js`, tạo/cập nhật tài khoản và dữ liệu demo dùng chung mật khẩu kiểm thử. Script từ chối chạy trong production và yêu cầu đặt `ALLOW_DEMO_SEED=1`. Chỉ chạy trong database phát triển/thử nghiệm cô lập; không chạy trên database nhân viên thật. Sau khi kiểm thử, xóa dữ liệu demo hoặc đổi mật khẩu.
+`npm run seed` chạy `scripts/seed-auth-data.js`, tạo/cập nhật tài khoản và dữ liệu demo dùng chung mật khẩu kiểm thử. Database phải có schema trước (`npm run migrate`). Script từ chối chạy trong production và yêu cầu đặt `ALLOW_DEMO_SEED=1`. Chỉ chạy trong database phát triển/thử nghiệm cô lập; không chạy trên database nhân viên thật. Sau khi kiểm thử, xóa dữ liệu demo hoặc đổi mật khẩu.
 
 PowerShell:
 
@@ -255,8 +295,8 @@ lib/leave/                   Workflow, query và action nghỉ phép
 lib/out-office/              Workflow, query và action đơn ra ngoài
 lib/holidays/                Ngày lễ
 lib/notifications/           Thông báo và Web Push
-migrations/                  File khởi tạo PostgreSQL duy nhất
-scripts/                     Seed dữ liệu kiểm thử
+migrations/                  Schema gốc (000) và các migration, chạy bằng npm run migrate
+scripts/                     Chạy migration, seed dữ liệu kiểm thử, công cụ một lần
 ```
 
 ## Bảo mật và vận hành

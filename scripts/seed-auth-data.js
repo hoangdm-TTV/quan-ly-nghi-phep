@@ -63,18 +63,8 @@ async function main() {
   try {
     await client.query("BEGIN");
 
-    // 1. Chạy migration 02 nếu chưa chạy
-    const migrationFile = path.resolve(
-      process.cwd(),
-      "migrations/02_auth_and_extensions.sql",
-    );
-    if (fs.existsSync(migrationFile)) {
-      const migrationSql = fs.readFileSync(migrationFile, "utf-8");
-      await client.query(migrationSql);
-      console.log("✓ Đã áp dụng migration 02_auth_and_extensions.sql");
-    }
-
-    // 2. Tạo phòng ban mẫu
+    // Schema phải có sẵn (npm run migrate); script này chỉ thêm dữ liệu.
+    // 1. Tạo phòng ban mẫu
     const deptRes = await client.query(`
       INSERT INTO departments (name)
       VALUES ('Phòng Công Nghệ'), ('Phòng Kế Toán'), ('Ban Giám Đốc')
@@ -88,7 +78,7 @@ async function main() {
     const accDept = allDepts.rows.find((d) => d.name === "Phòng Kế Toán")?.id;
     const dirDept = allDepts.rows.find((d) => d.name === "Ban Giám Đốc")?.id;
 
-    // 3. Tạo team mẫu
+    // 2. Tạo team mẫu
     await client.query(
       `
       INSERT INTO teams (department_id, name)
@@ -101,11 +91,11 @@ async function main() {
     const allTeams = await client.query("SELECT id, name FROM teams");
     const feTeam = allTeams.rows.find((t) => t.name === "Team Frontend")?.id;
 
-    // 4. Mật khẩu mẫu chung cho tài khoản test nội bộ (123456)
+    // 3. Mật khẩu mẫu chung cho tài khoản test nội bộ (123456)
     const defaultPasswordHash = await bcrypt.hash("123456", 10);
 
-    // 5. Tạo 5 tài khoản mẫu đại diện cho 5 vai trò
-    // 5.1 Giám đốc (DIRECTOR)
+    // 4. Tạo 5 tài khoản mẫu đại diện cho 5 vai trò
+    // 4.1 Giám đốc (DIRECTOR)
     const directorRes = await client.query(
       `
       INSERT INTO users (email, full_name, role, department_id, password_hash, is_active)
@@ -117,7 +107,7 @@ async function main() {
     );
     const directorId = directorRes.rows[0].id;
 
-    // 5.2 Kế toán (ACCOUNTANT)
+    // 4.2 Kế toán (ACCOUNTANT)
     await client.query(
       `
       INSERT INTO users (email, full_name, role, department_id, manager_id, password_hash, is_active)
@@ -127,7 +117,7 @@ async function main() {
       [accDept, directorId, defaultPasswordHash],
     );
 
-    // 5.3 Trưởng phòng IT (MANAGER)
+    // 4.3 Trưởng phòng IT (MANAGER)
     const managerRes = await client.query(
       `
       INSERT INTO users (email, full_name, role, department_id, manager_id, password_hash, is_active)
@@ -139,7 +129,7 @@ async function main() {
     );
     const managerId = managerRes.rows[0].id;
 
-    // 5.4 Trưởng nhóm Frontend (TEAM_LEAD)
+    // 4.4 Trưởng nhóm Frontend (TEAM_LEAD)
     const leadRes = await client.query(
       `
       INSERT INTO users (email, full_name, role, department_id, team_id, manager_id, password_hash, is_active)
@@ -151,7 +141,7 @@ async function main() {
     );
     const leadId = leadRes.rows[0].id;
 
-    // 5.5 Nhân viên Frontend (STAFF)
+    // 4.5 Nhân viên Frontend (STAFF)
     await client.query(
       `
       INSERT INTO users (email, full_name, role, department_id, team_id, manager_id, password_hash, is_active)
@@ -161,7 +151,7 @@ async function main() {
       [itDept, feTeam, leadId, defaultPasswordHash],
     );
 
-    // 5.6 Tài khoản bị khóa (để test tài khoản vô hiệu hóa)
+    // 4.6 Tài khoản bị khóa (để test tài khoản vô hiệu hóa)
     await client.query(
       `
       INSERT INTO users (email, full_name, role, department_id, password_hash, is_active)

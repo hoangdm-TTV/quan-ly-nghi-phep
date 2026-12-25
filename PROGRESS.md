@@ -20,7 +20,9 @@
 - SEC-02 Giới hạn đăng nhập (25/12, code xong, tsc + 97 test OK, chưa build/e2e, chưa commit): chỉ đếm lần SAI; IP lấy theo `TRUSTED_PROXY_HOPS` (`lib/auth/client-ip.ts`, mặc định 0); không rõ IP thì bỏ bộ đếm chung theo IP; thông báo riêng khi bị chặn; đổi mật khẩu sai 5 lần/15 phút thì chặn. Production: Cloudflare Tunnel → Next.js nên đặt `TRUSTED_PROXY_HOPS=1` (đã ghi README). Chờ: thêm biến vào `.env` production + build + restart; chặn cổng 3000 từ LAN nếu mọi người đều vào qua tên miền.
 - SEC-03 Ba lỗi bảo mật nhỏ (25/12, code xong, tsc + lint + unit + build + e2e auth OK, chưa commit): host devtunnel gom về `lib/http/allowed-origins.mjs`, chỉ nhận khi development, production chỉ dùng `SERVER_ACTION_ALLOWED_ORIGINS`; CRON_SECRET băm sha256 trước timingSafeEqual; `logoutAction(pushEndpoint)` xoá push của thiết bị ngay trên server trước khi huỷ phiên (thay fetch DELETE bị bỏ dở sau 1,5s). Chờ: build + restart production.
 - DB-02 Cạn pool PostgreSQL (25/12, code xong, tsc + 111 test + build + e2e 14/14 trên DB tạm OK, chưa commit): 6 action duyệt/từ chối/xác nhận về/Trưởng nhóm hủy dùng `withTransaction` (`lib/db/transaction.ts`), truyền `client` vào `getSafeUserById`/`hasActiveManagerForDepartment`; `PG_POOL_MAX`, statement_timeout 15s, idle_in_transaction 30s; `query()` ném `DbError` (giữ code/constraint). Quy ước: trong transaction không gọi `pool`/`query()` thiếu client. Chờ: build + restart production.
+- DB-03 Theo dõi migration (25/12, code xong, tsc + lint + 119 test OK, thử trên cụm PostgreSQL tạm OK, chưa commit): `scripts/migrate.js` + `npm run migrate`, bảng `schema_migrations`, `--baseline[=018]`; `019_schema_fixes_and_indexes.sql` (FK departure_confirmed_by + 8 index); sửa thông báo "migration 008", bỏ tham chiếu file không tồn tại trong seed; README mới.
 ## Việc tiếp theo
+- DB-03: trên từng DB đang chạy (local, production): sao lưu → chạy câu kiểm tra 010–018 trong README → `node scripts/migrate.js --baseline=018` → `npm run migrate` (chạy 019, nên ngoài giờ). Chưa chạy trên DB thật nào. KHÔNG dùng `--baseline` trống vì sẽ bỏ qua 019.
 - SEC-01 việc vận hành (không sửa bằng code): đổi mật khẩu DB mặc định/yếu; `SESSION_SECRET` không dùng nhưng từng commit → xoá khỏi .env; thêm `CRON_SECRET` (local thiếu → cron 401); xem repo GitHub có public không (file nhân sự còn trong lịch sử git); nếu production chạy Windows thì càng phải deploy bản Next 15.5.31 sớm.
 - NV-01: commit (ô tìm nhân viên + lọc tên trang duyệt + bấm tên ra đơn); ui-check khi có phiên đăng nhập.
 - OT-02: chạy `migrations/013_overtime_cap.sql` trên production (nếu chưa), kiểm tra danh sách 180'; ui-check 375/768/1440: trang chi tiết đơn ra ngoài, `/dashboard/details?type=out-office&actual=1&overtime=1`, form nhân sự; commit.
@@ -53,6 +55,6 @@
 ## Vấn đề còn treo
 - PW-EYE + DB-01 (tổng quan Bảo vệ/Kế toán) chưa kiểm tra giao diện ở 375/768/1440.
 - Có thể xoá hẳn chức năng upload giấy sau khi xác nhận không còn đơn `WAITING_FOR_DOC`.
-- Migrations có 2 file `006_*`, thiếu `008` (chỉ ghi chú, không đổi tên file cũ).
+- Migrations có 2 file `006_*`, thiếu `008`: giữ nguyên tên, thứ tự ghi trong README và `scripts/migrate.js`.
 - Đợt 2–3 chưa chạy `ui-check` (thiếu `UI_SESSION_ID`).
 - Dự án chưa có cấu hình ESLint → chưa lint được.

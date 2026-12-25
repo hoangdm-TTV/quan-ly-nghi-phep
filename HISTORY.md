@@ -33,3 +33,4 @@
 - 2026-12-21 AI-09: Trợ lý chuyển sang gọi hàm (1 công cụ tra_cuu, 7 nguồn chỉ đọc theo quyền, tổng hợp phía máy chủ, Gemini REST gốc tối đa 6 vòng); bỏ scope-stats/model-race/answer-cache; cài đặt thêm bật/tắt, số vòng, câu/ngày theo vai trò, tắt nguồn, lời dặn thêm; migration 017 lưu các lần tra.
 - 2026-12-23 IOS-01: Hỗ trợ iOS 15 — browserslist safari/ios_saf ≥15 (tiền tố -webkit-backdrop-filter), đổi dvh sang biến --app-vh có dự phòng vh.
 - 2026-12-23 IOS-02: Rà tương thích iOS 15 bằng quét AST bundle; bỏ :has() ở bộ lọc báo cáo; thêm Error Boundary 3 tầng + tự tải lại khi lỗi chunk.
+- 2026-12-25 DB-03: Thêm runner migration (scripts/migrate.js, npm run migrate, bảng schema_migrations, --baseline[=số]); migration 019 bổ sung FK departure_confirmed_by ON DELETE SET NULL + 8 index; sửa thông báo "migration 008", dọn seed script, viết lại phần database trong README. Chưa commit, chưa chạy trên DB thật.

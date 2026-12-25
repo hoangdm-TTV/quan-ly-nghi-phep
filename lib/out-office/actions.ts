@@ -277,7 +277,7 @@ export async function createOutOfficeRequestAction(
     ) {
       return {
         error:
-          "Cơ sở dữ liệu chưa được cập nhật loại lý do cho đơn đi muộn/về sớm. Vui lòng chạy migration 008.",
+          "Cơ sở dữ liệu chưa được cập nhật loại lý do cho đơn đi muộn/về sớm. Vui lòng báo quản trị viên áp dụng migrations/007_out_office_security_departure_and_request_kinds.sql.",
       };
     }
     return {

@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed-auth-data.js",
     "shrink-avatars": "node scripts/shrink-avatars.js"
   },
