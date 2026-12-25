@@ -41,6 +41,7 @@ import {
   notifyRequestCancelled,
   getLeaveTeamLeadInfo,
   notifyTeamLeadsOfLeave,
+  settleNotifications,
 } from "@/lib/notifications/push";
 import {
   hasApplicantSignature,
@@ -793,14 +794,10 @@ export async function createLeaveRequestAction(
   }
 
   if (requestId) {
-    await notifyLeaveApprovers(requestId).catch((error) => {
-      console.error("[Leave Push Notification Error]", error);
-    });
-    await notifyDirectorsOfNewLeave(requestId).catch((error) => {
-      console.error("[Leave Director Notification Error]", error);
-    });
-    await notifyTeamLeadsOfLeave(requestId, "CREATED").catch((error) => {
-      console.error("[Leave Team Lead Notification Error]", error);
+    await settleNotifications(requestId, {
+      approvers: notifyLeaveApprovers(requestId),
+      directors: notifyDirectorsOfNewLeave(requestId),
+      teamLeads: notifyTeamLeadsOfLeave(requestId, "CREATED"),
     });
   }
   revalidatePath("/leave");
@@ -927,17 +924,17 @@ export async function approveLeaveRequestAction(
     };
   }
 
-  if (nextStatus === "APPROVED_BY_LEAD") {
-    await notifyLeaveApprovers(requestId).catch((error) => {
-      console.error("[Leave Push Notification Error]", error);
-    });
-  }
-  await notifyLeaveRequester(
-    requestId,
-    nextStatus === "APPROVED_BY_LEAD" || nextStatus === "COMPLETED"
-      ? nextStatus
-      : "WAITING_FOR_DOC",
-  ).catch((error) => console.error("[Leave Requester Push Error]", error));
+  await settleNotifications(requestId, {
+    ...(nextStatus === "APPROVED_BY_LEAD"
+      ? { approvers: notifyLeaveApprovers(requestId) }
+      : {}),
+    requester: notifyLeaveRequester(
+      requestId,
+      nextStatus === "APPROVED_BY_LEAD" || nextStatus === "COMPLETED"
+        ? nextStatus
+        : "WAITING_FOR_DOC",
+    ),
+  });
   revalidatePath("/approvals/leave");
   revalidatePath("/leave");
   revalidatePath(`/leave/${requestId}`);
@@ -1068,12 +1065,12 @@ export async function rejectLeaveRequestAction(
   revalidatePath("/leave");
   revalidatePath(`/leave/${requestId}`);
   revalidatePath(`/leave/${requestId}/form`);
-  await notifyLeaveRequester(
-    requestId,
-    revisionRejected ? "REVISION_REJECTED" : "REJECTED",
-  ).catch((error) =>
-    console.error("[Leave Requester Push Error]", error),
-  );
+  await settleNotifications(requestId, {
+    requester: notifyLeaveRequester(
+      requestId,
+      revisionRejected ? "REVISION_REJECTED" : "REJECTED",
+    ),
+  });
   return { success: true };
 }
 
@@ -1341,12 +1338,10 @@ export async function updatePendingLeaveRequestAction(
   revalidatePath(`/leave/${requestId}/form`);
   revalidatePath("/approvals/leave");
   revalidatePath("/");
-  await notifyLeaveApprovers(requestId).catch((error) =>
-    console.error("[Leave Updated Request Push Error]", error),
-  );
-  await notifyTeamLeadsOfLeave(requestId, "UPDATED").catch((error) =>
-    console.error("[Leave Team Lead Notification Error]", error),
-  );
+  await settleNotifications(requestId, {
+    approvers: notifyLeaveApprovers(requestId),
+    teamLeads: notifyTeamLeadsOfLeave(requestId, "UPDATED"),
+  });
   return { success: true };
 }
 
@@ -1444,10 +1439,12 @@ export async function cancelPendingLeaveRequestAction(
   revalidatePath("/approvals/leave");
   revalidatePath("/");
   // Hủy bản cập nhật: đọc lại đơn đã khôi phục; hủy hẳn: dùng thông tin lấy trước.
-  await notifyTeamLeadsOfLeave(
-    revisionCancelled ? requestId : teamLeadInfo,
-    revisionCancelled ? "REVISION_CANCELLED" : "CANCELLED_BY_EMPLOYEE",
-  ).catch((error) => console.error("[Leave Team Lead Notification Error]", error));
+  await settleNotifications(requestId, {
+    teamLeads: notifyTeamLeadsOfLeave(
+      revisionCancelled ? requestId : teamLeadInfo,
+      revisionCancelled ? "REVISION_CANCELLED" : "CANCELLED_BY_EMPLOYEE",
+    ),
+  });
   return { success: true, revisionCancelled };
 }
 
@@ -1472,11 +1469,9 @@ export async function cancelCompletedLeaveRequestAction(
   revalidatePath(`/leave/${requestId}`);
   revalidatePath(`/leave/${requestId}/form`);
   revalidatePath("/");
-  await notifyRequestCancelled("LEAVE", requestId, cancelReason).catch((error) =>
-    console.error("[Leave Cancelled Push Error]", error),
-  );
-  await notifyTeamLeadsOfLeave(requestId, "CANCELLED_BY_ACCOUNTANT").catch(
-    (error) => console.error("[Leave Team Lead Notification Error]", error),
-  );
+  await settleNotifications(requestId, {
+    requester: notifyRequestCancelled("LEAVE", requestId, cancelReason),
+    teamLeads: notifyTeamLeadsOfLeave(requestId, "CANCELLED_BY_ACCOUNTANT"),
+  });
   return { success: true };
 }

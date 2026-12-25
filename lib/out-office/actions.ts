@@ -38,6 +38,7 @@ import {
   notifyTeamLeadsOfOutOffice,
   notifyEarlyDepartureChanged,
   notifyOutOfficeCancelledByTeamLead,
+  settleNotifications,
 } from "@/lib/notifications/push";
 import {
   cancelCompletedInputSchema,
@@ -288,20 +289,14 @@ export async function createOutOfficeRequestAction(
   }
 
   if (requestId) {
-    if (requestKind === "LATE_ARRIVAL") {
-      await notifyOutOfficeLateArrival(requestId).catch((error) => {
-        console.error("[Out Office Late Arrival Notification Error]", error);
-      });
-    } else {
-      await notifyOutOfficeApprovers(requestId).catch((error) => {
-        console.error("[Out Office Push Notification Error]", error);
-      });
-      await notifyDirectorsOfNewOutOffice(requestId).catch((error) => {
-        console.error("[Out Office Director Notification Error]", error);
-      });
-    }
-    await notifyTeamLeadsOfOutOffice(requestId, "CREATED").catch((error) => {
-      console.error("[Out Office Team Lead Notification Error]", error);
+    await settleNotifications(requestId, {
+      ...(requestKind === "LATE_ARRIVAL"
+        ? { lateArrival: notifyOutOfficeLateArrival(requestId) }
+        : {
+            approvers: notifyOutOfficeApprovers(requestId),
+            directors: notifyDirectorsOfNewOutOffice(requestId),
+          }),
+      teamLeads: notifyTeamLeadsOfOutOffice(requestId, "CREATED"),
     });
   }
   revalidatePath("/out-office");
@@ -399,14 +394,10 @@ export async function approveOutOfficeRequestAction(
 
   revalidatePath("/approvals/out-office");
   revalidatePath(`/out-office/${requestId}`);
-  await Promise.all([
-    notifyOutOfficeRequester(requestId, "APPROVED").catch((error) =>
-      console.error("[Out Office Requester Push Error]", error),
-    ),
-    notifyOutOfficeSecurityOfApprovedRequest(requestId).catch((error) =>
-      console.error("[Out Office Security Notification Error]", error),
-    ),
-  ]);
+  await settleNotifications(requestId, {
+    requester: notifyOutOfficeRequester(requestId, "APPROVED"),
+    security: notifyOutOfficeSecurityOfApprovedRequest(requestId),
+  });
   return { success: true };
 }
 
@@ -421,6 +412,7 @@ export async function confirmOutOfficeDepartureAction(
   const parsed = z.string().uuid().safeParse(formData.get("requestId"));
   if (!parsed.success) return { error: "Mã đơn không hợp lệ." };
   const requestId = parsed.data;
+  let requestKind = "";
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -440,6 +432,7 @@ export async function confirmOutOfficeDepartureAction(
       await client.query("ROLLBACK");
       return { error: "Chưa đến ngày ra ngoài của đơn này, không thể xác nhận." };
     }
+    requestKind = request.request_kind;
     await client.query(
       `UPDATE out_office_requests
           SET actual_departure_at = NOW(), departure_confirmed_by = $1,
@@ -461,19 +454,12 @@ export async function confirmOutOfficeDepartureAction(
   revalidatePath("/approvals/out-office/departures");
   revalidatePath(`/out-office/${requestId}`);
   revalidatePath("/");
-  const kindResult = await pool.query<{ request_kind: string }>(
-    "SELECT request_kind FROM out_office_requests WHERE id = $1",
-    [requestId],
+  await settleNotifications(
+    requestId,
+    requestKind === "EARLY_DEPARTURE"
+      ? { requester: notifyOutOfficeRequester(requestId, "COMPLETED") }
+      : { accountants: notifyOutOfficeAccountantsOfReturnConfirmation(requestId) },
   );
-  if (kindResult.rows[0]?.request_kind === "EARLY_DEPARTURE") {
-    await notifyOutOfficeRequester(requestId, "COMPLETED").catch((error) =>
-      console.error("[Early Departure Completion Notification Error]", error),
-    );
-  } else {
-    await notifyOutOfficeAccountantsOfReturnConfirmation(requestId).catch((error) =>
-      console.error("[Out Office Accountant Notification Error]", error),
-    );
-  }
   return { success: true };
 }
 
@@ -617,9 +603,9 @@ export async function confirmOutOfficeReturnAction(
   revalidatePath("/approvals/out-office/returns");
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
-  await notifyOutOfficeRequester(requestId, "COMPLETED").catch((error) =>
-    console.error("[Out Office Requester Push Error]", error),
-  );
+  await settleNotifications(requestId, {
+    requester: notifyOutOfficeRequester(requestId, "COMPLETED"),
+  });
   return { success: true };
 }
 
@@ -759,9 +745,9 @@ export async function confirmReturnByPhotoAction(
   revalidatePath("/approvals/out-office/returns");
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
-  await notifyOutOfficeAccountantsOfReturnPhoto(requestId, warning).catch(
-    (error) => console.error("[Out Office Return Photo Push Error]", error),
-  );
+  await settleNotifications(requestId, {
+    accountants: notifyOutOfficeAccountantsOfReturnPhoto(requestId, warning),
+  });
   return { success: true };
 }
 
@@ -842,9 +828,9 @@ export async function rejectOutOfficeRequestAction(
 
   revalidatePath("/approvals/out-office");
   revalidatePath(`/out-office/${requestId}`);
-  await notifyOutOfficeRequester(requestId, "REJECTED").catch((error) =>
-    console.error("[Out Office Requester Push Error]", error),
-  );
+  await settleNotifications(requestId, {
+    requester: notifyOutOfficeRequester(requestId, "REJECTED"),
+  });
   return { success: true };
 }
 
@@ -962,12 +948,10 @@ export async function updatePendingOutOfficeRequestAction(
   revalidatePath(`/out-office/${requestId}`);
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
-  await notifyOutOfficeApprovers(requestId).catch((error) =>
-    console.error("[Out Office Updated Request Push Error]", error),
-  );
-  await notifyTeamLeadsOfOutOffice(requestId, "UPDATED").catch((error) =>
-    console.error("[Out Office Team Lead Notification Error]", error),
-  );
+  await settleNotifications(requestId, {
+    approvers: notifyOutOfficeApprovers(requestId),
+    teamLeads: notifyTeamLeadsOfOutOffice(requestId, "UPDATED"),
+  });
   return { success: true };
 }
 
@@ -1038,9 +1022,9 @@ export async function cancelPendingOutOfficeRequestAction(
   revalidatePath(`/out-office/${requestId}`);
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
-  await notifyTeamLeadsOfOutOffice(teamLeadInfo, "CANCELLED_BY_EMPLOYEE").catch(
-    (error) => console.error("[Out Office Team Lead Notification Error]", error),
-  );
+  await settleNotifications(requestId, {
+    teamLeads: notifyTeamLeadsOfOutOffice(teamLeadInfo, "CANCELLED_BY_EMPLOYEE"),
+  });
   return { success: true };
 }
 
@@ -1070,12 +1054,10 @@ export async function cancelCompletedOutOfficeRequestAction(
   revalidatePath(`/out-office/${requestId}`);
   revalidatePath(`/out-office/${requestId}/form`);
   revalidatePath("/");
-  await notifyRequestCancelled("OUT_OFFICE", requestId, cancelReason).catch(
-    (error) => console.error("[Out-office Cancelled Push Error]", error),
-  );
-  await notifyTeamLeadsOfOutOffice(requestId, "CANCELLED_BY_ACCOUNTANT").catch(
-    (error) => console.error("[Out Office Team Lead Notification Error]", error),
-  );
+  await settleNotifications(requestId, {
+    requester: notifyRequestCancelled("OUT_OFFICE", requestId, cancelReason),
+    teamLeads: notifyTeamLeadsOfOutOffice(requestId, "CANCELLED_BY_ACCOUNTANT"),
+  });
   return { success: true };
 }
 
@@ -1172,9 +1154,9 @@ export async function cancelApprovedEarlyDepartureAction(
     client.release();
   }
   revalidateOutOfficeRequest(requestId);
-  await notifyEarlyDepartureChanged(requestId, "CANCELLED").catch((error) =>
-    console.error("[Early Departure Cancelled Notification Error]", error),
-  );
+  await settleNotifications(requestId, {
+    earlyDepartureCancelled: notifyEarlyDepartureChanged(requestId, "CANCELLED"),
+  });
   return { success: true };
 }
 
@@ -1270,14 +1252,10 @@ export async function convertEarlyDepartureToOutingAction(
   }
   revalidateOutOfficeRequest(requestId);
   revalidatePath(`/out-office/${requestId}/form`);
-  await Promise.all([
-    notifyOutOfficeApprovers(requestId).catch((error) =>
-      console.error("[Converted Out Office Approver Push Error]", error),
-    ),
-    notifyEarlyDepartureChanged(requestId, "CONVERTED_TO_OUTING").catch((error) =>
-      console.error("[Early Departure Converted Notification Error]", error),
-    ),
-  ]);
+  await settleNotifications(requestId, {
+    approvers: notifyOutOfficeApprovers(requestId),
+    earlyDepartureConverted: notifyEarlyDepartureChanged(requestId, "CONVERTED_TO_OUTING"),
+  });
   return { success: true };
 }
 
@@ -1336,11 +1314,13 @@ export async function cancelOutOfficeByTeamLeadAction(
   }
   revalidateOutOfficeRequest(requestId);
   revalidatePath(`/out-office/${requestId}/form`);
-  await notifyOutOfficeCancelledByTeamLead(
-    requestId,
-    user.id,
-    cancelReason,
-    previousStatus === "APPROVED",
-  ).catch((error) => console.error("[Team Lead Cancel Notification Error]", error));
+  await settleNotifications(requestId, {
+    teamLeadCancelled: notifyOutOfficeCancelledByTeamLead(
+      requestId,
+      user.id,
+      cancelReason,
+      previousStatus === "APPROVED",
+    ),
+  });
   return { success: true };
 }

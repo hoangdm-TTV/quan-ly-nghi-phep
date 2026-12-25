@@ -23,6 +23,7 @@
 - DB-03 Theo dõi migration (25/12, code xong, tsc + lint + 119 test OK, thử trên cụm PostgreSQL tạm OK, chưa commit): `scripts/migrate.js` + `npm run migrate`, bảng `schema_migrations`, `--baseline[=018]`; `019_schema_fixes_and_indexes.sql` (FK departure_confirmed_by + 8 index); sửa thông báo "migration 008", bỏ tham chiếu file không tồn tại trong seed; README mới.
 - PERF-03 Lọc không tải lại trang + giảm refresh nền: code xong, tsc/lint/unit/E2E OK (desktop + 375px); chưa commit. Form lọc mới phải bọc `components/shared/remount-on-url-change.tsx` (key gồm URL và giá trị lọc trong props, thiếu props thì Back hiện giá trị cũ).
 - PERF-04 404 tiếng Việt, tách khung chat AI, `<Suspense>` trang chủ + bản vá React, vòng xoay khi mở trang chậm (link-pending-icon), bỏ "use client"/force-dynamic thừa: code xong, tsc/lint/unit/34 E2E/build OK; chưa commit, chưa thử trên iPhone iOS 15.
+- PERF-05 Web Push chạy sau phản hồi (25/12, code xong, tsc/lint/129 unit/build/34 E2E trên DB tạm OK, chưa commit): chờ build + restart production, thử nhận push thật trên điện thoại.
 
 ## Việc tiếp theo
 - DB-03: trên từng DB đang chạy (local, production): sao lưu → chạy câu kiểm tra 010–018 trong README → `node scripts/migrate.js --baseline=018` → `npm run migrate` (chạy 019, nên ngoài giờ). Chưa chạy trên DB thật nào. KHÔNG dùng `--baseline` trống vì sẽ bỏ qua 019.
@@ -39,6 +40,7 @@
 - AI-04/05 production: chạy `migrations/016_ai_chat_logs.sql`, restart; vào /admin/ai-monitor > Cài đặt AI chỉnh model/hạn mức (không cần sửa .env); sau 1 tuần xem tỷ lệ 👎.
 
 ## Quyết định đã chốt
+- PERF-05: thông báo in-app ghi DB ngay trong action (sau commit), chỉ Web Push đẩy vào `after()`. Hàm `notify*` mới phải gửi qua `deliverNotification` và action gọi qua `settleNotifications` (`lib/notifications/push.ts`), không `await notify*` nối tiếp.
 - PERF-04: không thêm `loading.tsx` khi còn Next 15.5 (bấm Back nhanh giữ nội dung cũ). `<Suspense>` cần `scripts/patch-react-suspense-loader.cjs`; không nâng Next 16 (chỉ hỗ trợ Safari ≥16.4) vì cần chạy iOS đời cũ.
 - OT-01: hết giờ hành chính 18:00. Về muộn chỉ đếm khi về sau `end_time` và ≤18:00; về sau 18:00 chỉ ghi trong đơn. Tăng ca (chỉ đơn OUTING) = max(18:00, giờ ra) → giờ về, tối đa `users.overtime_cap_minutes` (60; 180 bảo vệ/lái xe/tạp vụ, HR sửa trong form nhân sự).
 - OT-01 giờ về: ảnh Timemark → giờ chụp EXIF hợp lệ, không thì giờ tải (đơn tự hoàn tất); Kế toán xác nhận (cả sau 18:00) → giờ nhập, lệch giờ bấm >5' bắt buộc lý do (lưu approval_history). Ảnh thiếu EXIF → Gemini đọc giờ in trên ảnh (OO-PHOTO-02), coi như giờ chụp; không đọc được/lệch >30' → chỉ cảnh báo, không sửa giờ.

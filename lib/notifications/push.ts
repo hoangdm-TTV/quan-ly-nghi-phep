@@ -1,5 +1,6 @@
 import "server-only";
 import { createECDH } from "crypto";
+import { after } from "next/server";
 import webpush from "web-push";
 import { query } from "@/lib/db/pool";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
@@ -161,6 +162,59 @@ export async function sendPushToUsers(
   };
 }
 
+/**
+ * Gửi một thông báo qua hai kênh; không bao giờ ném lỗi ra ngoài.
+ * - In-app (1 câu INSERT): chờ ghi xong, để chuông có thông báo ngay khi action trả về và
+ *   không mất nếu server dừng trước khi `after()` kịp chạy.
+ * - Web Push (HTTP tới Google/Apple/Mozilla, có thể chậm hoặc treo): đẩy sang `after()`,
+ *   chạy sau khi đã trả kết quả cho người dùng.
+ * Chỉ gọi được trong một request (Server Action / Route Handler) vì `after()` cần request.
+ */
+async function deliverNotification(
+  recipientIds: string[],
+  notification: PushPayload,
+  type: string,
+): Promise<void> {
+  if (!recipientIds.length) return;
+  const context = { type, url: notification.url, recipients: recipientIds.length };
+  try {
+    after(async () => {
+      try {
+        const dispatch = await sendPushToUsers(recipientIds, notification);
+        if (dispatch.failureStatus || dispatch.failureCode) {
+          console.warn("[Push Dispatch]", { ...context, ...dispatch });
+        }
+      } catch (error) {
+        console.error("[Push Dispatch Error]", context, error);
+      }
+    });
+  } catch (error) {
+    console.error("[Push Schedule Error]", context, error);
+  }
+  try {
+    await createInAppNotifications(recipientIds, { ...notification, type });
+  } catch (error) {
+    console.error("[In-App Notification Error]", context, error);
+  }
+}
+
+/**
+ * Chờ các thông báo đã khởi chạy song song (gọi SAU khi commit và nhả client). Phần nào lỗi
+ * thì ghi log theo tên phần đó, không ảnh hưởng phần khác hay kết quả của action.
+ */
+export async function settleNotifications(
+  requestId: string,
+  tasks: Record<string, Promise<void>>,
+): Promise<void> {
+  const labels = Object.keys(tasks);
+  const results = await Promise.allSettled(Object.values(tasks));
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error("[Notification Error]", { requestId, part: labels[index] }, result.reason);
+    }
+  });
+}
+
 export async function notifyLeaveApprovers(requestId: string): Promise<void> {
   const requestResult = await query<{
     employee_id: string;
@@ -248,23 +302,7 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
       body: "Đơn đã duyệt trước đó vừa được người nộp cập nhật và cần duyệt lại.",
     };
   }
-  const [dispatch] = await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, {
-      ...notification,
-      type: "LEAVE_APPROVAL",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
-  if (dispatch.failureStatus || dispatch.failureCode) {
-    console.warn("[Leave Push Dispatch]", {
-      requestId,
-      recipients: recipientIds.length,
-      subscriptions: dispatch.subscriptions,
-      sent: dispatch.sent,
-      failureStatus: dispatch.failureStatus,
-      failureCode: dispatch.failureCode,
-    });
-  }
+  await deliverNotification(recipientIds, notification, "LEAVE_APPROVAL");
 }
 
 export async function notifyOutOfficeApprovers(
@@ -298,23 +336,7 @@ export async function notifyOutOfficeApprovers(
     body: "Có đơn xin ra ngoài mới cần bạn duyệt.",
     url: `/out-office/${requestId}`,
   };
-  const [dispatch] = await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, {
-      ...notification,
-      type: "OUT_OFFICE_APPROVAL",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
-  if (dispatch.failureStatus || dispatch.failureCode) {
-    console.warn("[Out Office Push Dispatch]", {
-      requestId,
-      recipients: approvers.rows.length,
-      subscriptions: dispatch.subscriptions,
-      sent: dispatch.sent,
-      failureStatus: dispatch.failureStatus,
-      failureCode: dispatch.failureCode,
-    });
-  }
+  await deliverNotification(recipientIds, notification, "OUT_OFFICE_APPROVAL");
 }
 
 export async function notifyLeaveRequester(
@@ -359,13 +381,7 @@ export async function notifyLeaveRequester(
     body: messages[status][1],
     url: `/leave/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers([employeeId], notification),
-    createInAppNotifications([employeeId], {
-      ...notification,
-      type: "LEAVE_STATUS",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  await deliverNotification([employeeId], notification, "LEAVE_STATUS");
 }
 
 /** Báo người nộp khi Kế toán huỷ đơn đã hoàn tất. */
@@ -389,13 +405,11 @@ export async function notifyRequestCancelled(
     body: `Lý do: ${reason}`.slice(0, 200),
     url: `/${requestType === "LEAVE" ? "leave" : "out-office"}/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers([employeeId], notification),
-    createInAppNotifications([employeeId], {
-      ...notification,
-      type: requestType === "LEAVE" ? "LEAVE_STATUS" : "OUT_OFFICE_STATUS",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  await deliverNotification(
+    [employeeId],
+    notification,
+    requestType === "LEAVE" ? "LEAVE_STATUS" : "OUT_OFFICE_STATUS",
+  );
 }
 
 export async function notifyOutOfficeRequester(
@@ -432,13 +446,7 @@ export async function notifyOutOfficeRequester(
     body: messages[status][1],
     url: `/out-office/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers([employeeId], notification),
-    createInAppNotifications([employeeId], {
-      ...notification,
-      type: "OUT_OFFICE_STATUS",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  await deliverNotification([employeeId], notification, "OUT_OFFICE_STATUS");
 }
 
 /** Báo Bảo vệ xác nhận thời điểm khởi hành sau khi đơn được duyệt. */
@@ -453,11 +461,7 @@ export async function notifyOutOfficeSecurityOfApprovedRequest(requestId: string
     body: "Đơn đã được duyệt; vui lòng ghi nhận thời điểm nhân viên thực tế bắt đầu ra ngoài.",
     url: `/out-office/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, { ...notification, type: "OUT_OFFICE_DEPARTURE_CONFIRMATION" })
-      .catch((error) => console.error("[In-App Security Notification Error]", error)),
-  ]);
+  await deliverNotification(recipientIds, notification, "OUT_OFFICE_DEPARTURE_CONFIRMATION");
 }
 
 /** Báo quản lý để nắm thông tin đi muộn; đây không phải yêu cầu phê duyệt. */
@@ -496,13 +500,7 @@ export async function notifyOutOfficeLateArrival(requestId: string): Promise<voi
     body: `Giờ đến làm ${request.end_time}, ngày ${formatIsoDateVN(request.request_date)}. Chỉ để nắm thông tin, không cần duyệt.`,
     url: `/out-office/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers(recipients, notification),
-    createInAppNotifications(recipients, {
-      ...notification,
-      type: "OUT_OFFICE_LATE_ARRIVAL",
-    }).catch((error) => console.error("[In-App Late Arrival Notification Error]", error)),
-  ]);
+  await deliverNotification(recipients, notification, "OUT_OFFICE_LATE_ARRIVAL");
 }
 
 /** Báo cho Kế toán khi Bảo vệ đã ghi nhận nhân viên bắt đầu ra ngoài. */
@@ -528,13 +526,7 @@ export async function notifyOutOfficeAccountantsOfReturnConfirmation(
     body: "Bảo vệ đã xác nhận nhân viên bắt đầu ra ngoài; vui lòng xác nhận khi nhân viên quay lại làm việc.",
     url: `/out-office/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, {
-      ...notification,
-      type: "OUT_OFFICE_RETURN_CONFIRMATION",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  await deliverNotification(recipientIds, notification, "OUT_OFFICE_RETURN_CONFIRMATION");
 }
 
 /** Báo Kế toán khi nhân viên tự xác nhận về bằng ảnh Timemark (đơn đã hoàn tất). */
@@ -563,13 +555,7 @@ export async function notifyOutOfficeAccountantsOfReturnPhoto(
       : `${request.employee_name} đã tải ảnh Timemark; đơn ra ngoài đã tự hoàn tất.`,
     url: `/out-office/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, {
-      ...notification,
-      type: "OUT_OFFICE_RETURN_PHOTO",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  await deliverNotification(recipientIds, notification, "OUT_OFFICE_RETURN_PHOTO");
 }
 
 type ReturnRecipientSource = {
@@ -692,13 +678,7 @@ export async function notifyDirectorsOfNewLeave(
     body: `${duration} ngày (${leavePeriod}), ${period}`,
     url: `/leave/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, {
-      ...notification,
-      type: "LEAVE_CREATED",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  await deliverNotification(recipientIds, notification, "LEAVE_CREATED");
 }
 
 /** Báo để Giám đốc biết khi có đơn ra ngoài mới. Chỉ gọi lúc tạo đơn. */
@@ -735,13 +715,7 @@ export async function notifyDirectorsOfNewOutOffice(
     body: `${request.start_time}–${request.end_time}, ${formatIsoDateVN(request.request_date)}`,
     url: `/out-office/${requestId}`,
   };
-  await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, {
-      ...notification,
-      type: "OUT_OFFICE_CREATED",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  await deliverNotification(recipientIds, notification, "OUT_OFFICE_CREATED");
 }
 
 /* ------------------------------------------------------------------ */
@@ -784,12 +758,7 @@ async function sendTeamLeadNotification(
     event === "CREATED" || event === "UPDATED" ? [info.manager_id] : [];
   const recipientIds = await getTeamLeadIds(info.employee_id, exclude);
   if (!recipientIds.length) return;
-  await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, { ...notification, type }).catch(
-      (error) => console.error("[In-App Notification Error]", error),
-    ),
-  ]);
+  await deliverNotification(recipientIds, notification, type);
 }
 
 export type LeaveTeamLeadInfo = {
@@ -979,13 +948,7 @@ export async function notifyEarlyDepartureChanged(
           body: `Ra ngoài ${info.start_time}–${info.end_time}, ${date}; đơn về sớm cũ hết hiệu lực, đơn ra ngoài đang chờ duyệt lại.`,
           url: `/out-office/${requestId}`,
         };
-  await Promise.all([
-    sendPushToUsers(recipientIds, notification),
-    createInAppNotifications(recipientIds, {
-      ...notification,
-      type: "OUT_OFFICE_CHANGED",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-  ]);
+  await deliverNotification(recipientIds, notification, "OUT_OFFICE_CHANGED");
 }
 
 /**
@@ -1054,19 +1017,7 @@ export async function notifyOutOfficeCancelledByTeamLead(
     url,
   };
   await Promise.all([
-    sendPushToUsers([info.employee_id], toEmployee),
-    createInAppNotifications([info.employee_id], {
-      ...toEmployee,
-      type: "OUT_OFFICE_STATUS",
-    }).catch((error) => console.error("[In-App Notification Error]", error)),
-    ...(others.length
-      ? [
-          sendPushToUsers(others, toOthers),
-          createInAppNotifications(others, {
-            ...toOthers,
-            type: "OUT_OFFICE_CHANGED",
-          }).catch((error) => console.error("[In-App Notification Error]", error)),
-        ]
-      : []),
+    deliverNotification([info.employee_id], toEmployee, "OUT_OFFICE_STATUS"),
+    deliverNotification(others, toOthers, "OUT_OFFICE_CHANGED"),
   ]);
 }
