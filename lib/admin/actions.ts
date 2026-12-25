@@ -4,6 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
 import { pool } from "@/lib/db/pool";
+import { withTransaction } from "@/lib/db/transaction";
 import { hashPassword } from "@/lib/auth/password";
 import { clearLoginRateLimit } from "@/lib/auth/login-rate-limit";
 import { canManageHr, PRIMARY_ADMIN_EMAIL } from "@/lib/auth/admin-account";
@@ -222,126 +223,122 @@ export async function saveEmployeeAction(
     ? Array.from(new Set(data.ledTeamIds))
     : [];
 
-  const client = await pool.connect();
   try {
-    await client.query("BEGIN");
-    if (data.teamId) {
-      const team = await client.query<{ department_id: string | null }>(
-        "SELECT department_id FROM teams WHERE id = $1",
-        [data.teamId],
-      );
-      if (
-        !team.rows[0] ||
-        (team.rows[0].department_id &&
-          team.rows[0].department_id !== (data.departmentId || null))
-      ) {
-        await client.query("ROLLBACK");
-        return { error: "Team đã chọn không thuộc phòng ban này." };
+    const failure = await withTransaction(async (client): Promise<{ error: string } | null> => {
+      if (data.teamId) {
+        const team = await client.query<{ department_id: string | null }>(
+          "SELECT department_id FROM teams WHERE id = $1",
+          [data.teamId],
+        );
+        if (
+          !team.rows[0] ||
+          (team.rows[0].department_id &&
+            team.rows[0].department_id !== (data.departmentId || null))
+        ) {
+          return { error: "Team đã chọn không thuộc phòng ban này." };
+        }
       }
-    }
-    if (data.managerId) {
-      const manager = await client.query<{ is_active: boolean }>(
-        "SELECT is_active FROM users WHERE id = $1",
-        [data.managerId],
-      );
-      if (!manager.rows[0]?.is_active) {
-        await client.query("ROLLBACK");
-        return { error: "Quản lý trực tiếp không tồn tại hoặc đã bị khóa." };
+      if (data.managerId) {
+        const manager = await client.query<{ is_active: boolean }>(
+          "SELECT is_active FROM users WHERE id = $1",
+          [data.managerId],
+        );
+        if (!manager.rows[0]?.is_active) {
+          return { error: "Quản lý trực tiếp không tồn tại hoặc đã bị khóa." };
+        }
       }
-    }
-    if (employeeId) {
-      const passwordHash = data.password
-        ? await hashPassword(data.password)
-        : null;
-      const before = await client.query(
-        `SELECT employee_code, login_username, full_name, email, role, roles, position, overtime_cap_minutes, department_id, team_id, manager_id, is_active, employment_status,
-                COALESCE((SELECT array_agg(team_id) FROM team_leads WHERE user_id = users.id), ARRAY[]::uuid[]) AS led_team_ids
-           FROM users WHERE id = $1 FOR UPDATE`,
-        [employeeId],
-      );
-      await client.query(
-        `UPDATE users SET employee_code = $1, login_username = $2, full_name = $3, email = $4, role = $5,
-                position = $6, department_id = $7, team_id = $8, manager_id = $9,
-                is_active = $10, employment_status = $11, password_hash = COALESCE($12, password_hash),
-                overtime_cap_minutes = $14, roles = $15, updated_at = NOW()
-          WHERE id = $13`,
-        [
-          data.employeeCode || null,
-          loginUsername,
-          data.fullName,
-          data.email.toLowerCase(),
-          data.role,
-          data.position || null,
-          data.departmentId || null,
-          data.teamId || null,
-          data.managerId || null,
-          data.employmentStatus === "ACTIVE",
-          data.employmentStatus,
-          passwordHash,
-          employeeId,
-          data.overtimeCapMinutes,
-          data.roles,
-        ],
-      );
-      await syncTeamLeads(client, employeeId, ledTeamIds);
-      await client.query(
-        "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data, after_data) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)",
-        [
-          actor.id,
-          "UPDATE_EMPLOYEE",
-          "USER",
-          employeeId,
-          JSON.stringify(before.rows[0] || null),
-          JSON.stringify({ ...data, password: undefined }),
-        ],
-      );
-      if (passwordHash) {
-        await clearLoginRateLimit(client, loginUsername);
+      if (employeeId) {
+        const passwordHash = data.password
+          ? await hashPassword(data.password)
+          : null;
+        const before = await client.query(
+          `SELECT employee_code, login_username, full_name, email, role, roles, position, overtime_cap_minutes, department_id, team_id, manager_id, is_active, employment_status,
+                  COALESCE((SELECT array_agg(team_id) FROM team_leads WHERE user_id = users.id), ARRAY[]::uuid[]) AS led_team_ids
+             FROM users WHERE id = $1 FOR UPDATE`,
+          [employeeId],
+        );
+        await client.query(
+          `UPDATE users SET employee_code = $1, login_username = $2, full_name = $3, email = $4, role = $5,
+                  position = $6, department_id = $7, team_id = $8, manager_id = $9,
+                  is_active = $10, employment_status = $11, password_hash = COALESCE($12, password_hash),
+                  overtime_cap_minutes = $14, roles = $15, updated_at = NOW()
+            WHERE id = $13`,
+          [
+            data.employeeCode || null,
+            loginUsername,
+            data.fullName,
+            data.email.toLowerCase(),
+            data.role,
+            data.position || null,
+            data.departmentId || null,
+            data.teamId || null,
+            data.managerId || null,
+            data.employmentStatus === "ACTIVE",
+            data.employmentStatus,
+            passwordHash,
+            employeeId,
+            data.overtimeCapMinutes,
+            data.roles,
+          ],
+        );
+        await syncTeamLeads(client, employeeId, ledTeamIds);
+        await client.query(
+          "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data, after_data) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)",
+          [
+            actor.id,
+            "UPDATE_EMPLOYEE",
+            "USER",
+            employeeId,
+            JSON.stringify(before.rows[0] || null),
+            JSON.stringify({ ...data, password: undefined }),
+          ],
+        );
+        if (passwordHash) {
+          await clearLoginRateLimit(client, loginUsername);
+        }
+        if (data.employmentStatus !== "ACTIVE" || passwordHash) {
+          await client.query("DELETE FROM sessions WHERE user_id = $1", [
+            employeeId,
+          ]);
+        }
+      } else {
+        const inserted = await client.query<{ id: string }>(
+          `INSERT INTO users (employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status, password_hash, overtime_cap_minutes, roles)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+          [
+            data.employeeCode || null,
+            loginUsername,
+            data.fullName,
+            data.email.toLowerCase(),
+            data.role,
+            data.position || null,
+            data.departmentId || null,
+            data.teamId || null,
+            data.managerId || null,
+            data.employmentStatus === "ACTIVE",
+            data.employmentStatus,
+            await hashPassword(data.password!),
+            data.overtimeCapMinutes,
+            data.roles,
+          ],
+        );
+        if (inserted.rows[0]?.id)
+          await syncTeamLeads(client, inserted.rows[0].id, ledTeamIds);
+        await client.query(
+          "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, after_data) VALUES ($1, $2, $3, $4, $5::jsonb)",
+          [
+            actor.id,
+            "CREATE_EMPLOYEE",
+            "USER",
+            inserted.rows[0]?.id,
+            JSON.stringify({ ...data, password: undefined }),
+          ],
+        );
       }
-      if (data.employmentStatus !== "ACTIVE" || passwordHash) {
-        await client.query("DELETE FROM sessions WHERE user_id = $1", [
-          employeeId,
-        ]);
-      }
-    } else {
-      const inserted = await client.query<{ id: string }>(
-        `INSERT INTO users (employee_code, login_username, full_name, email, role, position, department_id, team_id, manager_id, is_active, employment_status, password_hash, overtime_cap_minutes, roles)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
-        [
-          data.employeeCode || null,
-          loginUsername,
-          data.fullName,
-          data.email.toLowerCase(),
-          data.role,
-          data.position || null,
-          data.departmentId || null,
-          data.teamId || null,
-          data.managerId || null,
-          data.employmentStatus === "ACTIVE",
-          data.employmentStatus,
-          await hashPassword(data.password!),
-          data.overtimeCapMinutes,
-          data.roles,
-        ],
-      );
-      if (inserted.rows[0]?.id)
-        await syncTeamLeads(client, inserted.rows[0].id, ledTeamIds);
-      await client.query(
-        "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, after_data) VALUES ($1, $2, $3, $4, $5::jsonb)",
-        [
-          actor.id,
-          "CREATE_EMPLOYEE",
-          "USER",
-          inserted.rows[0]?.id,
-          JSON.stringify({ ...data, password: undefined }),
-        ],
-      );
-    }
-    await client.query("COMMIT");
+      return null;
+    });
+    if (failure) return failure;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     const code = (error as { code?: string }).code;
     console.error("[HR Save Employee Error]", { code });
     if (code === "23505")
@@ -352,8 +349,6 @@ export async function saveEmployeeAction(
     if (code === "23503")
       return { error: "Team phụ trách không tồn tại hoặc đã bị xoá." };
     return { error: "Không thể lưu thông tin nhân sự lúc này." };
-  } finally {
-    client.release();
   }
   revalidatePath("/admin/hr");
   revalidatePath("/");
@@ -370,49 +365,45 @@ export async function deleteEmployeeAction(
   if (!parsed.success) return { error: "Mã nhân viên không hợp lệ." };
   if (parsed.data === actor.id)
     return { error: "Không thể xóa tài khoản đang đăng nhập." };
-  const client = await pool.connect();
   try {
-    await client.query("BEGIN");
-    const target = await client.query(
-      "SELECT id FROM users WHERE id = $1 FOR UPDATE",
-      [parsed.data],
-    );
-    if (!target.rowCount) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy nhân viên." };
-    }
-    const references = await client.query<{ linked: boolean }>(
-      `SELECT EXISTS (SELECT 1 FROM leave_requests WHERE employee_id = $1 OR approver_id = $1)
-           OR EXISTS (SELECT 1 FROM out_office_requests WHERE employee_id = $1 OR approver_id = $1)
-           OR EXISTS (SELECT 1 FROM approval_history WHERE approver_id = $1)
-           OR EXISTS (SELECT 1 FROM request_change_history WHERE actor_id = $1)
-           OR EXISTS (SELECT 1 FROM leave_entitlements WHERE user_id = $1 OR updated_by = $1)
-           OR EXISTS (SELECT 1 FROM users WHERE manager_id = $1) AS linked`,
-      [parsed.data],
-    );
-    if (references.rows[0]?.linked) {
-      await client.query("ROLLBACK");
-      return {
-        error:
-          "Nhân viên đã có đơn, lịch sử hoặc nhân sự trực thuộc. Hãy khóa tài khoản để giữ dữ liệu.",
-      };
-    }
-    await client.query("DELETE FROM users WHERE id = $1", [parsed.data]);
-    await client.query("COMMIT");
+    const failure = await withTransaction(async (client): Promise<{ error: string } | null> => {
+      const target = await client.query(
+        "SELECT id FROM users WHERE id = $1 FOR UPDATE",
+        [parsed.data],
+      );
+      if (!target.rowCount) {
+        return { error: "Không tìm thấy nhân viên." };
+      }
+      const references = await client.query<{ linked: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM leave_requests WHERE employee_id = $1 OR approver_id = $1)
+             OR EXISTS (SELECT 1 FROM out_office_requests WHERE employee_id = $1 OR approver_id = $1)
+             OR EXISTS (SELECT 1 FROM approval_history WHERE approver_id = $1)
+             OR EXISTS (SELECT 1 FROM request_change_history WHERE actor_id = $1)
+             OR EXISTS (SELECT 1 FROM leave_entitlements WHERE user_id = $1 OR updated_by = $1)
+             OR EXISTS (SELECT 1 FROM users WHERE manager_id = $1) AS linked`,
+        [parsed.data],
+      );
+      if (references.rows[0]?.linked) {
+        return {
+          error:
+            "Nhân viên đã có đơn, lịch sử hoặc nhân sự trực thuộc. Hãy khóa tài khoản để giữ dữ liệu.",
+        };
+      }
+      await client.query("DELETE FROM users WHERE id = $1", [parsed.data]);
+      return null;
+    });
+    if (failure) return failure;
     revalidatePath("/admin/hr");
     return { success: "Đã xóa nhân viên." };
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
-    if ((error as { code?: string }).code === "23503")
+    // Khoá ngoại chặn xoá: RESTRICT trả 23001 từ PostgreSQL 18, các trường hợp khác trả 23503.
+    const code = (error as { code?: string }).code;
+    if (code === "23503" || code === "23001")
       return {
         error:
           "Nhân viên đã có đơn hoặc dữ liệu liên quan. Hãy khóa tài khoản để giữ lịch sử thay vì xóa.",
       };
     return { error: "Không thể xóa nhân viên lúc này." };
-  } finally {
-    client.release();
   }
 }
 

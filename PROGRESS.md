@@ -1,6 +1,6 @@
 # PROGRESS
 ## Đang làm
-- CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong; Đợt 4 đã tách `leave/actions.ts` (CC-05, chờ commit), còn lại xem Việc tiếp theo.
+- CC-01/CC-02 Clean code theo đợt (skill `clean-code-architecture`). Đợt 1–3 xong; Đợt 4 đã tách `leave/actions.ts` (CC-05, đã commit) và `out-office/actions.ts` (CC-06, chờ commit), transaction ở admin/profile (CC-07, chờ commit), còn lại xem Việc tiếp theo.
 - AI-02 + AI-03A/C (trợ lý có danh sách ra ngoài/đi muộn/về sớm, top tháng, markdown đậm/gạch đầu dòng; gợi ý theo vai trò `lib/assistant/suggestions.ts`; lịch sử chat sessionStorage theo userId + nút Cuộc trò chuyện mới): code xong, tsc OK; chờ test widget với Admin/Trưởng nhóm/Nhân viên (F5 giữ lịch sử, header 375px) + ui-check.
 - BC-01 trang `/reports` (nghỉ phép; ra ngoài/đi muộn/về sớm theo ngày-tuần-tháng, team, người): code xong, chờ ui-check 375/768/1440 + thử tài khoản Trưởng nhóm.
 - RV-01 sửa 14 lỗi code review (bottom nav, popup tạo đơn, lịch vắng mặt `compact`, chat AI cắt tin >2000 + xoá lịch sử khi đăng xuất, chân sidebar hiện tên, badge chờ, ô tăng ca 375px chiếm cả hàng không gãy dòng): code xong, tsc OK; ui-check 375/768/1440 OK (tài khoản Giám đốc, 6 trang, không tràn); còn: xem lịch `compact` bằng tài khoản STAFF, thử tay popup tạo đơn/menu trái/dropdown thông báo trên điện thoại; chưa commit.

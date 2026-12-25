@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { pool, query } from "@/lib/db/pool";
+import { query } from "@/lib/db/pool";
+import { withTransaction } from "@/lib/db/transaction";
 import { canCancelCompletedRequests } from "@/lib/auth/roles";
 import type { SafeUser } from "@/lib/types/user";
 
@@ -52,52 +53,42 @@ export async function cancelCompletedRequest(
     return { error: "Chỉ Kế toán mới có quyền huỷ đơn đã hoàn tất." };
   }
   const table = TABLES[requestType];
-  const client = await pool.connect();
   try {
-    await client.query("BEGIN");
-    const selected = await client.query<{ employee_id: string; status: string }>(
-      `SELECT employee_id, status FROM ${table} WHERE id = $1 FOR UPDATE`,
-      [requestId],
-    );
-    const current = selected.rows[0];
-    if (!current) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy đơn." };
-    }
-    if (!canCancelCompletedRequest(user, requestType, current)) {
-      await client.query("ROLLBACK");
-      return {
-        error:
-          user.id === current.employee_id
-            ? "Bạn không thể tự huỷ đơn của chính mình."
-            : "Chỉ huỷ được đơn đã hoàn tất.",
-      };
-    }
-    await client.query(
-      `UPDATE ${table} SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1`,
-      [requestId],
-    );
-    await client.query(
-      `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
-       VALUES ($1, $2, $3, 'CANCELLED', $4::jsonb, $5::jsonb)`,
-      [
-        requestType,
-        requestId,
-        user.id,
-        JSON.stringify({ status: current.status }),
-        JSON.stringify({ status: "CANCELLED", cancel_reason: cancelReason }),
-      ],
-    );
-    await client.query("COMMIT");
-    return {};
+    return await withTransaction(async (client): Promise<{ error?: string }> => {
+      const selected = await client.query<{ employee_id: string; status: string }>(
+        `SELECT employee_id, status FROM ${table} WHERE id = $1 FOR UPDATE`,
+        [requestId],
+      );
+      const current = selected.rows[0];
+      if (!current) return { error: "Không tìm thấy đơn." };
+      if (!canCancelCompletedRequest(user, requestType, current)) {
+        return {
+          error:
+            user.id === current.employee_id
+              ? "Bạn không thể tự huỷ đơn của chính mình."
+              : "Chỉ huỷ được đơn đã hoàn tất.",
+        };
+      }
+      await client.query(
+        `UPDATE ${table} SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1`,
+        [requestId],
+      );
+      await client.query(
+        `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
+         VALUES ($1, $2, $3, 'CANCELLED', $4::jsonb, $5::jsonb)`,
+        [
+          requestType,
+          requestId,
+          user.id,
+          JSON.stringify({ status: current.status }),
+          JSON.stringify({ status: "CANCELLED", cancel_reason: cancelReason }),
+        ],
+      );
+      return {};
+    });
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     console.error("[Cancel Completed Request Error]", error);
     return { error: "Không thể huỷ đơn lúc này. Vui lòng thử lại sau." };
-  } finally {
-    client.release();
   }
 }
 

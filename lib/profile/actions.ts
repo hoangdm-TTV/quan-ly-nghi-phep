@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
-import { pool, query } from "@/lib/db/pool";
+import { query } from "@/lib/db/pool";
+import { withTransaction } from "@/lib/db/transaction";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import {
   clearLoginRateLimit,
@@ -109,55 +110,49 @@ export async function changePasswordAction(
   }
 
   const rateLimit = passwordChangeRateLimit(user.id);
-  const client = await pool.connect();
   try {
-    await client.query("BEGIN");
-    const result = await client.query<{
-      password_hash: string | null;
-      login_username: string | null;
-    }>(
-      "SELECT password_hash, login_username FROM users WHERE id = $1 AND is_active = true FOR UPDATE",
-      [user.id],
-    );
-    // Kiểm tra sau FOR UPDATE: các lần thử song song của cùng tài khoản phải xếp hàng.
-    if (await isRateLimited(client, [rateLimit])) {
-      await client.query("ROLLBACK");
-      return { error: RATE_LIMITED_MESSAGE };
-    }
-    const passwordHash = result.rows[0]?.password_hash;
-    if (
-      !passwordHash ||
-      !(await verifyPassword(parsed.data.currentPassword, passwordHash))
-    ) {
-      // COMMIT để giữ lại lần đếm; giao dịch chưa ghi gì khác.
-      await recordFailedAttempt(client, [rateLimit]);
-      await client.query("COMMIT");
-      return { error: "Mật khẩu hiện tại không chính xác." };
-    }
+    const failure = await withTransaction(async (client): Promise<{ error: string } | null> => {
+      const result = await client.query<{
+        password_hash: string | null;
+        login_username: string | null;
+      }>(
+        "SELECT password_hash, login_username FROM users WHERE id = $1 AND is_active = true FOR UPDATE",
+        [user.id],
+      );
+      // Kiểm tra sau FOR UPDATE: các lần thử song song của cùng tài khoản phải xếp hàng.
+      if (await isRateLimited(client, [rateLimit])) {
+        return { error: RATE_LIMITED_MESSAGE };
+      }
+      const passwordHash = result.rows[0]?.password_hash;
+      if (
+        !passwordHash ||
+        !(await verifyPassword(parsed.data.currentPassword, passwordHash))
+      ) {
+        // Trả về (không ném lỗi) để COMMIT giữ lại lần đếm; giao dịch chưa ghi gì khác.
+        await recordFailedAttempt(client, [rateLimit]);
+        return { error: "Mật khẩu hiện tại không chính xác." };
+      }
 
-    await client.query(
-      "UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2",
-      [await hashPassword(parsed.data.newPassword), user.id],
-    );
-    await clearLoginRateLimit(client, result.rows[0]?.login_username);
-    await clearRateLimits(client, [rateLimit.key]);
-    // Giữ phiên hiện tại, huỷ mọi phiên khác của tài khoản.
-    const currentSessionId = (await getSessionIdFromCookie()) || "";
-    await client.query(
-      "DELETE FROM sessions WHERE user_id = $1 AND id <> ALL($2::text[])",
-      [user.id, sessionIdCandidates(currentSessionId)],
-    );
-    await client.query("COMMIT");
+      await client.query(
+        "UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2",
+        [await hashPassword(parsed.data.newPassword), user.id],
+      );
+      await clearLoginRateLimit(client, result.rows[0]?.login_username);
+      await clearRateLimits(client, [rateLimit.key]);
+      // Giữ phiên hiện tại, huỷ mọi phiên khác của tài khoản.
+      const currentSessionId = (await getSessionIdFromCookie()) || "";
+      await client.query(
+        "DELETE FROM sessions WHERE user_id = $1 AND id <> ALL($2::text[])",
+        [user.id, sessionIdCandidates(currentSessionId)],
+      );
+      return null;
+    });
+    if (failure) return failure;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     console.error("[Change Password Error]", error);
     return {
       error: "Không thể cập nhật mật khẩu lúc này. Vui lòng thử lại sau.",
     };
-  } finally {
-    client.release();
   }
   revalidatePath("/profile");
   return { success: true };
