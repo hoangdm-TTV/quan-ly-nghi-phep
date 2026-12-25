@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
             (lr.status = 'APPROVED_BY_LEAD' AND 'DIRECTOR' = ANY(recipient.roles))
             OR (lr.status = 'PENDING' AND (
               recipient.id = applicant.manager_id
-              OR (lr.requires_director_approval AND applicant.role <> 'DIRECTOR' AND 'DIRECTOR' = ANY(recipient.roles))
+              OR (lr.requires_director_approval AND NOT ('DIRECTOR' = ANY(applicant.roles)) AND 'DIRECTOR' = ANY(recipient.roles))
             ))
           )
         WHERE lr.status IN ('PENDING','APPROVED_BY_LEAD') AND lr.updated_at < NOW() - INTERVAL '24 hours'
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
           AND (
             'ACCOUNTANT' = ANY(recipient.roles)
             OR (
-              applicant.role = 'ACCOUNTANT'
+              'ACCOUNTANT' = ANY(applicant.roles)
               AND recipient.id = oo.approver_id
               AND recipient.roles && ARRAY['MANAGER', 'DIRECTOR']::character varying(20)[]
               AND (

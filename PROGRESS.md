@@ -53,6 +53,7 @@
 - AI-04/05: cài đặt AI lưu DB (`ai_settings`, cache 15s, ưu tiên hơn .env; API key chỉ ở .env; model mới phải Thử OK mới lưu). Model chính `gemini-3.5-flash-lite` (đo 18/12: 1,1–1,6s/câu; flash 10–21s, hay timeout 20s rồi 429), `reasoning_effort=minimal` (`AI_REASONING_EFFORT`); model lỗi 429/5xx tạm đẩy xuống cuối chuỗi 30–60s. Nhật ký giữ 90 ngày, hạn mức tự đếm (RPD reset 0h Pacific).
 
 ## Vấn đề còn treo
+- PERF-02 (25/12): DB dev đã chạy migration 019/020; production CHƯA → phải baseline 018 rồi `npm run migrate` trước khi chạy code mới, nếu không trang tổng quan lỗi.
 - PW-EYE + DB-01 (tổng quan Bảo vệ/Kế toán) chưa kiểm tra giao diện ở 375/768/1440.
 - Có thể xoá hẳn chức năng upload giấy sau khi xác nhận không còn đơn `WAITING_FOR_DOC`.
 - Migrations có 2 file `006_*`, thiếu `008`: giữ nguyên tên, thứ tự ghi trong README và `scripts/migrate.js`.

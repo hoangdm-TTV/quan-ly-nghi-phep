@@ -114,6 +114,15 @@ describe("evaluateLeaveApproval", () => {
     const leadAndManager = makeUser("manager", ["TEAM_LEAD", "MANAGER"]);
     expect(evaluateLeaveApproval(leadAndManager, staff, "PENDING", false).allowed).toBe(true);
   });
+
+  it("người nộp có vai trò phụ DIRECTOR được xét như Giám đốc", () => {
+    const applicant = makeUser("manager-3", ["MANAGER", "DIRECTOR"], { manager_id: "manager" });
+    expect(evaluateLeaveApproval(director, applicant, "PENDING", true).allowed).toBe(false);
+    expect(evaluateLeaveApproval(manager, applicant, "PENDING", true)).toMatchObject({
+      allowed: true,
+      nextStatus: "WAITING_FOR_DOC",
+    });
+  });
 });
 
 describe("evaluateLeaveRejection", () => {

@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { query } from "@/lib/db/pool";
+import { pushRowLimit, type RowLimit } from "@/lib/db/row-limit";
 import { SafeUser, UserRole } from "@/lib/types/user";
 import {
   canApproveOutOfficeRequests,
@@ -38,7 +39,7 @@ export interface OutOfficeDetail {
   approver_name: string | null;
   rejection_reason: string | null;
   /** Chỉ có ở danh sách theo phạm vi: vai trò hệ thống và quản lý trực tiếp của người nộp. */
-  applicant_role?: UserRole;
+  applicant_roles?: UserRole[];
   applicant_manager_id?: string | null;
   applicant_team_id?: string | null;
   created_at: Date;
@@ -98,7 +99,7 @@ export interface OutOfficeApprovalRecord {
 export async function getVisibleOutOfficeRequests(
   user: SafeUser,
   statusFilter?: string,
-  pagination?: { limit: number; offset: number },
+  rowLimit?: RowLimit,
   dateRange?: { fromDate?: string; toDate?: string },
 ): Promise<OutOfficeDetail[]> {
   if (!canSubmitPersonalRequests(user)) return [];
@@ -152,14 +153,7 @@ export async function getVisibleOutOfficeRequests(
     sql += ` AND oo.request_date <= $${params.length}::date`;
   }
 
-  sql += ` ORDER BY oo.created_at DESC`;
-  if (pagination) {
-    params.push(
-      Math.min(100, pagination.limit) + 1,
-      Math.max(0, pagination.offset),
-    );
-    sql += ` LIMIT $${params.length - 1} OFFSET $${params.length}`;
-  }
+  sql += ` ORDER BY oo.created_at DESC ${pushRowLimit(params, rowLimit)}`;
 
   const res = await query<OutOfficeDetail>(sql, params);
   return res.rows;
@@ -458,7 +452,7 @@ export const getPendingOutOfficeReturnConfirmationCount = cache(async function g
 export async function canConfirmOutOfficeReturn(
   user: SafeUser,
   request: Pick<OutOfficeDetail, "id" | "employee_id" | "approver_id" | "status" | "request_kind">,
-  applicantRole: string,
+  applicantRoles: UserRole[],
 ): Promise<boolean> {
   if (request.status !== "APPROVED" || request.request_kind !== "OUTING") return false;
   const departure = await query<{ confirmed: boolean }>(
@@ -470,7 +464,7 @@ export async function canConfirmOutOfficeReturn(
   if (hasRole(user, "ACCOUNTANT")) return user.id !== request.employee_id;
   if (
     (!hasRole(user, "MANAGER") && !hasRole(user, "DIRECTOR")) ||
-    applicantRole !== "ACCOUNTANT" ||
+    !applicantRoles.includes("ACCOUNTANT") ||
     request.approver_id !== user.id
   ) {
     return false;
@@ -510,7 +504,7 @@ export interface ScopedOutOfficeFilter {
 export async function getScopedOutOfficeRequests(
   user: SafeUser,
   filter: ScopedOutOfficeFilter = {},
-  pagination?: { limit: number; offset: number },
+  rowLimit?: RowLimit,
 ): Promise<OutOfficeDetail[]> {
   const scope = buildReportDataScope(user, "u");
   const params: unknown[] = [...scope.params];
@@ -588,7 +582,7 @@ export async function getScopedOutOfficeRequests(
       oo.approver_id,
       app.full_name AS approver_name,
       oo.rejection_reason,
-      u.role AS applicant_role,
+      u.roles AS applicant_roles,
       u.manager_id AS applicant_manager_id,
       u.team_id AS applicant_team_id,
       oo.created_at,
@@ -609,14 +603,8 @@ export async function getScopedOutOfficeRequests(
         ? `${RETURN_DELTA_SQL} DESC NULLS LAST, oo.request_date DESC, oo.created_at DESC`
         : "oo.request_date DESC, oo.created_at DESC"
     }
-    ${pagination ? `LIMIT $${params.length + 1} OFFSET $${params.length + 2}` : ""}
+    ${pushRowLimit(params, rowLimit)}
   `;
-
-  if (pagination)
-    params.push(
-      Math.min(100, pagination.limit) + 1,
-      Math.max(0, pagination.offset),
-    );
 
   const res = await query<OutOfficeDetail>(sql, params);
   return res.rows;
@@ -636,7 +624,7 @@ export async function getOutOfficeViewAccess(
   const canConfirmReturn =
     request.status === "APPROVED" &&
     Boolean(request.actual_departure_at) &&
-    (await canConfirmOutOfficeReturn(user, request, applicant.role));
+    (await canConfirmOutOfficeReturn(user, request, applicant.roles));
   const canConfirmDeparture =
     canConfirmOutOfficeDepartures(user) &&
     !isOwner &&

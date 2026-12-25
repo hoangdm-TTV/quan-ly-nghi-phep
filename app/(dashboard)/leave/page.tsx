@@ -22,6 +22,7 @@ import {
 } from "@/lib/db/queries/users";
 import { redirect } from "next/navigation";
 import LeaveStatusBadge from "@/components/leave/leave-status-badge";
+import ExportForm from "@/components/requests/export-form";
 import ScopeFilterForm from "@/components/requests/scope-filter-form";
 import { getDashboardDateFilterSelection } from "@/lib/dashboard/date-filter";
 import {
@@ -37,7 +38,6 @@ import {
   FileText,
   ArrowRight,
   Calendar,
-  Download,
 } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { formatIsoDateVN } from "@/lib/date-time";
@@ -142,7 +142,7 @@ export default async function LeaveListPage(
       {
         id: r.employee_id,
         role: r.applicant_role,
-        roles: [r.applicant_role],
+        roles: r.applicant_roles,
         manager_id: r.applicant_manager_id,
       } as SafeUser,
       r.status,
@@ -190,8 +190,6 @@ export default async function LeaveListPage(
       "teamId",
     ] as const)
       if (searchParams?.[key]) exportParams.set(key, searchParams[key]!);
-  if (dateFilter.fromDate) exportParams.set("from", dateFilter.fromDate);
-  if (dateFilter.toDate) exportParams.set("to", dateFilter.toDate);
 
   return (
     <div className="space-y-6">
@@ -271,22 +269,12 @@ export default async function LeaveListPage(
         />
       )}
 
-      <div className="flex justify-end gap-2">
-        <Link
-          href={`/api/reports/export?${exportParams.toString()}`}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <Download className="h-4 w-4" />
-          Xuất CSV
-        </Link>
-        <Link
-          href={`/api/reports/export?${exportParams.toString()}&format=xlsx`}
-          className="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
-        >
-          <Download className="h-4 w-4" />
-          Xuất Excel (.xlsx)
-        </Link>
-      </div>
+      {/* Chưa lọc ngày thì mặc định xuất cả năm nay. */}
+      <ExportForm
+        params={Object.fromEntries(exportParams)}
+        fromDate={dateFilter.fromDate || `${dateFilter.year}-01-01`}
+        toDate={dateFilter.toDate || `${dateFilter.year}-12-31`}
+      />
 
       {/* Filter Status Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">

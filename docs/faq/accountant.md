@@ -49,7 +49,7 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 **Đ:** Dùng **Bộ lọc danh sách**: nhân viên, phòng ban, team, trạng thái và khoảng ngày.
 
 **H:** Xuất danh sách đơn để đối soát chấm công?
-**Đ:** Trong **Toàn bộ đơn công ty**, lọc theo khoảng ngày/trạng thái rồi bấm **Xuất CSV (mở bằng Excel)**; tệp `don-nghi-phep.csv` hoặc `don-ra-ngoai.csv`.
+**Đ:** Trong **Toàn bộ đơn công ty**, lọc trạng thái, chọn **Xuất từ ngày** / **Đến ngày** (tối đa 366 ngày mỗi lần) rồi bấm **Xuất CSV**; tệp `don-nghi-phep.csv` hoặc `don-ra-ngoai.csv`.
 
 **H:** Xuất danh sách nghỉ phép tháng này để tính lương?
 **Đ:** **Nghỉ phép → Toàn bộ đơn công ty**, lọc khoảng ngày của tháng và trạng thái **Hoàn tất**, bấm **Xuất CSV (mở bằng Excel)**.

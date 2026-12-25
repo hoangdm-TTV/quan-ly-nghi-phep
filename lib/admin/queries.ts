@@ -86,12 +86,12 @@ export async function getHrAdminData(
   const values: unknown[] = [];
   const conditions = buildEmployeeFilterConditions(filters, values);
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-  const count = await query<{ total: number }>(
-    `SELECT COUNT(*)::int AS total FROM users u ${where}`,
-    values,
-  );
   const pageValues = [...values, pageSize + 1, (page - 1) * pageSize];
-  const [users, departments, teams, managers, positions] = await Promise.all([
+  const [count, users, departments, teams, managers, positions] = await Promise.all([
+    query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM users u ${where}`,
+      values,
+    ),
     query<HrUserRow>(
       `SELECT u.id, u.employee_code, u.login_username, u.full_name, u.email, u.role, u.roles, u.position, u.overtime_cap_minutes,
               u.department_id, d.name AS department_name, u.team_id, t.name AS team_name,

@@ -323,7 +323,7 @@ export default async function LeaveDetailPage(
               <div className="flex flex-col gap-1 xl:flex-row xl:items-start xl:justify-between xl:gap-4">
                 <span className="shrink-0 text-slate-500">Quy trình duyệt:</span>
                 <span className="min-w-0 text-slate-700 xl:text-right">
-                  {applicant.role === "DIRECTOR"
+                  {hasRole(applicant, "DIRECTOR")
                     ? "Người quản lý trực tiếp duyệt một lần (không có bước Giám đốc tự duyệt)"
                     : request.requires_director_approval
                       ? "Trưởng phòng → Giám đốc, hoặc Giám đốc duyệt trực tiếp (do số ngày nghỉ hoặc tổng nghỉ trong tháng)"

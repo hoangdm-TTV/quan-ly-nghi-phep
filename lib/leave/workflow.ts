@@ -83,12 +83,12 @@ export function evaluateLeaveApproval(
     };
   }
 
-  // Lưu ý: luồng duyệt xét VAI TRÒ CHÍNH của người nộp (`applicant.role`), không
-  // xét vai trò phụ — đồng bộ với hàng đợi SQL (getLeaveApprovalQueueWhere) và
-  // trợ lý AI (lib/assistant/approvers.ts). Đổi quy tắc thì phải đổi cả 3 nơi.
+  // Lưu ý: luồng duyệt xét MỌI vai trò của người nộp (`roles`), `role` chỉ để hiển thị.
+  // Đổi quy tắc thì phải đổi cả hàng đợi SQL (getLeaveApprovalQueueWhere), thông báo
+  // (lib/notifications/push.ts) và cron nhắc duyệt (app/api/notifications/reminders).
   // Giám đốc được duyệt đè Trưởng phòng với mọi đơn đang chờ duyệt (kể cả đơn
   // từ 1 ngày trở xuống); duyệt xong là hoàn tất luôn.
-  if (hasRole(approver, "DIRECTOR") && applicant.role !== "DIRECTOR") {
+  if (hasRole(approver, "DIRECTOR") && !hasRole(applicant, "DIRECTOR")) {
     return {
       allowed: true,
       nextStatus: "WAITING_FOR_DOC",
@@ -104,7 +104,7 @@ export function evaluateLeaveApproval(
     return {
       allowed: true,
       nextStatus:
-        applicant.role === "DIRECTOR" || !requiresDirectorApproval
+        hasRole(applicant, "DIRECTOR") || !requiresDirectorApproval
           ? "WAITING_FOR_DOC"
           : "APPROVED_BY_LEAD",
       action: "APPROVED_LEAD",
@@ -113,7 +113,7 @@ export function evaluateLeaveApproval(
 
   if (
     hasRole(approver, "DIRECTOR") &&
-    (directorDirectApproval || applicant.role === "MANAGER" || applicant.role === "DIRECTOR")
+    (directorDirectApproval || hasRole(applicant, "MANAGER") || hasRole(applicant, "DIRECTOR"))
   ) {
     return {
       allowed: true,

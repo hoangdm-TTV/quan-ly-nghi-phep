@@ -164,13 +164,13 @@ export async function sendPushToUsers(
 export async function notifyLeaveApprovers(requestId: string): Promise<void> {
   const requestResult = await query<{
     employee_id: string;
-    employee_role: string;
+    employee_roles: string[];
     manager_id: string | null;
     status: string;
     requires_director_approval: boolean;
     is_revision: boolean;
   }>(
-    `SELECT lr.employee_id, u.role AS employee_role, u.manager_id, lr.status,
+    `SELECT lr.employee_id, u.roles AS employee_roles, u.manager_id, lr.status,
             lr.requires_director_approval,
             (lr.approved_snapshot IS NOT NULL) AS is_revision
        FROM leave_requests lr JOIN users u ON u.id = lr.employee_id WHERE lr.id = $1`,
@@ -207,7 +207,7 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
     if (
       request.status === "PENDING" &&
       request.requires_director_approval &&
-      request.employee_role !== "DIRECTOR"
+      !request.employee_roles.includes("DIRECTOR")
     ) {
       const directors = await query<{ id: string }>(
         `SELECT id FROM users
@@ -227,7 +227,7 @@ export async function notifyLeaveApprovers(requestId: string): Promise<void> {
         body: "Đơn cần Giám đốc duyệt theo số ngày nghỉ hoặc tổng ngày nghỉ trong tháng; Giám đốc có thể duyệt trực tiếp.",
         url: `/leave/${requestId}`,
       };
-    } else if (request.status === "PENDING" && request.employee_role === "DIRECTOR") {
+    } else if (request.status === "PENDING" && request.employee_roles.includes("DIRECTOR")) {
       notification = {
         title: "Đơn nghỉ phép của Giám đốc cần duyệt",
         body: "Vui lòng xử lý đơn được gán trong manager_id; quyết định của bạn hoàn tất luồng duyệt.",
@@ -510,7 +510,7 @@ export async function notifyOutOfficeAccountantsOfReturnConfirmation(
   requestId: string,
 ): Promise<void> {
   const result = await query<ReturnRecipientSource>(
-    `SELECT oo.employee_id, u.role AS employee_role, oo.approver_id
+    `SELECT oo.employee_id, u.roles AS employee_roles, oo.approver_id
        FROM out_office_requests oo
        JOIN users u ON u.id = oo.employee_id
       WHERE oo.id = $1 AND oo.request_kind = 'OUTING'
@@ -543,7 +543,7 @@ export async function notifyOutOfficeAccountantsOfReturnPhoto(
   warning: string | null,
 ): Promise<void> {
   const result = await query<ReturnRecipientSource & { employee_name: string }>(
-    `SELECT oo.employee_id, u.role AS employee_role, oo.approver_id,
+    `SELECT oo.employee_id, u.roles AS employee_roles, oo.approver_id,
             u.full_name AS employee_name
        FROM out_office_requests oo
        JOIN users u ON u.id = oo.employee_id
@@ -574,7 +574,7 @@ export async function notifyOutOfficeAccountantsOfReturnPhoto(
 
 type ReturnRecipientSource = {
   employee_id: string;
-  employee_role: string;
+  employee_roles: string[];
   approver_id: string | null;
 };
 
@@ -596,7 +596,7 @@ async function getReturnConfirmationRecipientIds(
     .filter((id) => id !== request.employee_id);
 
   if (
-    request.employee_role === "ACCOUNTANT" &&
+    request.employee_roles.includes("ACCOUNTANT") &&
     accountants.rows.length === 1 &&
     request.approver_id
   ) {
@@ -637,7 +637,7 @@ export async function notifyDirectorsOfNewLeave(
   const result = await query<{
     employee_id: string;
     full_name: string;
-    employee_role: string;
+    employee_roles: string[];
     manager_id: string | null;
     status: string;
     duration_days: number;
@@ -647,7 +647,7 @@ export async function notifyDirectorsOfNewLeave(
     start_date: string;
     end_date: string;
   }>(
-    `SELECT lr.employee_id, u.full_name, u.role AS employee_role, u.manager_id,
+    `SELECT lr.employee_id, u.full_name, u.roles AS employee_roles, u.manager_id,
             lr.status, lr.duration_days::float AS duration_days,
             lr.requires_director_approval,
             lr.start_day_part, lr.end_day_part,
@@ -664,7 +664,7 @@ export async function notifyDirectorsOfNewLeave(
   if (
     request.status === "PENDING" &&
     request.requires_director_approval &&
-    request.employee_role !== "DIRECTOR"
+    !request.employee_roles.includes("DIRECTOR")
   ) {
     return;
   }

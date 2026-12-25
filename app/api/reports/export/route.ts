@@ -9,10 +9,14 @@ import {
   getScopedOutOfficeRequests,
   getVisibleOutOfficeRequests,
 } from "@/lib/out-office/queries";
+import { getExportRangeError } from "@/lib/reports/export-range";
 import * as XLSX from "xlsx";
 
 /** Chặn xuất quá lớn làm treo máy chủ (tạo file Excel giữ toàn bộ trong bộ nhớ). */
 const MAX_EXPORT_ROWS = 20_000;
+/** Lấy dư 1 dòng để biết kết quả có vượt giới hạn hay không. */
+const EXPORT_ROW_LIMIT = { maxRows: MAX_EXPORT_ROWS + 1 };
+const TEXT_HEADERS = { "Content-Type": "text/plain; charset=utf-8" };
 
 function csvCell(value: unknown) {
   let text = value == null ? "" : String(value);
@@ -54,6 +58,9 @@ export async function GET(request: NextRequest) {
   const status = params.get("status") || undefined;
   const fromDate = validDate(params.get("from"));
   const toDate = validDate(params.get("to"));
+  const rangeError = getExportRangeError(fromDate, toDate);
+  if (rangeError)
+    return new NextResponse(rangeError, { status: 400, headers: TEXT_HEADERS });
   const hasScope = canViewRequestScope(user);
   const uuid = (value: string | null) =>
     value &&
@@ -118,8 +125,8 @@ export async function GET(request: NextRequest) {
           employeeId,
           departmentId,
           teamId,
-        })
-      : await getVisibleLeaveRequests(user, status, undefined, {
+        }, EXPORT_ROW_LIMIT)
+      : await getVisibleLeaveRequests(user, status, EXPORT_ROW_LIMIT, {
           fromDate,
           toDate,
         });
@@ -148,8 +155,8 @@ export async function GET(request: NextRequest) {
           employeeId,
           departmentId,
           teamId,
-        })
-      : await getVisibleOutOfficeRequests(user, status, undefined, {
+        }, EXPORT_ROW_LIMIT)
+      : await getVisibleOutOfficeRequests(user, status, EXPORT_ROW_LIMIT, {
           fromDate,
           toDate,
         });
@@ -191,8 +198,8 @@ export async function GET(request: NextRequest) {
   }
   if (records.length > MAX_EXPORT_ROWS) {
     return new NextResponse(
-      `Có ${records.length} dòng, vượt giới hạn ${MAX_EXPORT_ROWS} dòng mỗi lần xuất. Hãy thu hẹp khoảng ngày hoặc bộ lọc.`,
-      { status: 413, headers: { "Content-Type": "text/plain; charset=utf-8" } },
+      `Kết quả vượt giới hạn ${MAX_EXPORT_ROWS} dòng mỗi lần xuất. Hãy thu hẹp khoảng ngày hoặc bộ lọc.`,
+      { status: 413, headers: TEXT_HEADERS },
     );
   }
   const baseName = type === "leave" ? "don-nghi-phep" : "don-ra-ngoai";

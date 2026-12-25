@@ -15,15 +15,12 @@ import {
 const REPORT_CACHE_SECONDS = 300;
 
 /**
- * "Phiên bản" dữ liệu đơn: đổi khi có đơn mới, bị xoá hoặc được cập nhật
- * (mọi UPDATE đơn đều đặt `updated_at = NOW()`), nên báo cáo không bị cũ.
+ * "Phiên bản" dữ liệu đơn: trigger của migration 020 tăng số này mỗi khi có đơn được
+ * thêm, sửa hoặc xoá, nên chỉ cần đọc 1 dòng theo khoá chính.
  */
 async function getRequestDataVersion(): Promise<string> {
   const result = await query<{ version: string }>(
-    `SELECT (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at)::text, '') FROM leave_requests)
-            || '|' ||
-            (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at)::text, '') FROM out_office_requests)
-            AS version`,
+    "SELECT version FROM data_versions WHERE name = 'requests'",
   );
   return result.rows[0]?.version ?? "";
 }

@@ -184,10 +184,11 @@ Những lần cập nhật sau chỉ cần `npm run migrate`.
 #### Quy ước
 
 - Thứ tự chạy là thứ tự tên file. Có hai file số `006`, chạy lần lượt: `006_admin_workflow_permissions.sql` (cần `004`), rồi `006_leave_contact_phone.sql` (độc lập). Không có file `008`.
-- **Không đổi tên, không sửa file đã chạy**; tên file là khoá trong `schema_migrations`. Thay đổi mới thì thêm file `020_...sql` trở đi.
+- **Không đổi tên, không sửa file đã chạy**; tên file là khoá trong `schema_migrations`. Thay đổi mới thì thêm file `021_...sql` trở đi.
 - Mỗi file có tối đa một cặp `BEGIN;` / `COMMIT;`, mỗi lệnh nằm riêng một dòng. Runner bỏ cặp này và tự mở transaction.
 - Không chạy lại bằng tay các file cũ: `010` và `014` sẽ báo lỗi đối tượng đã tồn tại, còn `003` **xoá vĩnh viễn** mọi đơn `CANCELLED`.
 - `019` tạo index bằng `CREATE INDEX` thường, chặn ghi vào bảng trong lúc tạo. Nên chạy ngoài giờ làm việc; cách tạo trước bằng `CONCURRENTLY` ghi ở đầu file.
+- `020` phải chạy **trước** khi khởi động bản code mới: trang tổng quan đọc bảng `data_versions`, thiếu bảng là lỗi.
 
 #### Ghi chú từng migration
 
@@ -207,6 +208,7 @@ Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là
 | `006_leave_contact_phone.sql` | Thêm số điện thoại liên hệ trên đơn nghỉ phép. |
 | `014_multiple_user_roles.sql` | Thêm danh sách vai trò, giữ nguyên role chính và gán role đó làm vai trò ban đầu cho nhân viên hiện có. |
 | `019_schema_fixes_and_indexes.sql` | Bổ sung khoá ngoại `out_office_requests.departure_confirmed_by` (`ON DELETE SET NULL`) và 8 index cho danh sách, lịch sử, thông báo. |
+| `020_request_data_version.sql` | Bảng `data_versions` và trigger tăng số phiên bản mỗi khi đơn được thêm, sửa, xoá; dùng làm khoá cache báo cáo trang tổng quan. |
 
 ### Chạy ở chế độ phát triển và production
 

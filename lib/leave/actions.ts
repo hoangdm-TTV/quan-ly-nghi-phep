@@ -418,7 +418,7 @@ export async function uploadLeaveDocumentAction(
     client = await pool.connect();
     await client.query("BEGIN");
     const requestResult = await client.query(
-      `SELECT employee_id, status, document_data
+      `SELECT employee_id, status, document_data IS NOT NULL AS has_document
          FROM leave_requests
         WHERE id = $1
         FOR UPDATE`,
@@ -435,7 +435,7 @@ export async function uploadLeaveDocumentAction(
     }
     if (
       leaveRequest.status !== "WAITING_FOR_DOC" ||
-      leaveRequest.document_data
+      leaveRequest.has_document
     ) {
       await client.query("ROLLBACK");
       return {

@@ -569,7 +569,7 @@ export async function confirmOutOfficeReturnAction(
       } else if (
         (hasRole(currentUser, "MANAGER") ||
           hasRole(currentUser, "DIRECTOR")) &&
-        applicant.role === "ACCOUNTANT" &&
+        hasRole(applicant, "ACCOUNTANT") &&
         request.approver_id === currentUser.id
       ) {
         const accountantCount = await client.query<{ count: number }>(

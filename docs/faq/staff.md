@@ -389,10 +389,10 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Vào **Nghỉ phép → Đơn của tôi**, bấm vào một dòng để mở chi tiết.
 
 **H:** Xuất danh sách đơn của tôi ra Excel được không?
-**Đ:** Được. Trong **Nghỉ phép → Đơn của tôi** (hoặc **Ra ngoài → Đơn của tôi**), bấm **Xuất CSV (mở bằng Excel)**. Nhân viên chỉ xuất được đơn của chính mình.
+**Đ:** Được. Trong **Nghỉ phép → Đơn của tôi** (hoặc **Ra ngoài → Đơn của tôi**), chọn **Xuất từ ngày** / **Đến ngày** (tối đa 366 ngày, mặc định cả năm nay) rồi bấm **Xuất CSV** hoặc **Xuất Excel (.xlsx)**. Nhân viên chỉ xuất được đơn của chính mình.
 
 **H:** Lọc đơn của tôi theo trạng thái hoặc khoảng ngày?
-**Đ:** Trong danh sách **Đơn của tôi** có bộ lọc trạng thái và khoảng ngày; tệp xuất CSV cũng theo bộ lọc đang chọn.
+**Đ:** Trong danh sách **Đơn của tôi** có bộ lọc trạng thái; khoảng ngày của tệp xuất chọn ở hai ô **Xuất từ ngày** / **Đến ngày** cạnh nút xuất.
 
 **H:** Xem lịch sử ai đã duyệt đơn của tôi?
 **Đ:** Cuối trang chi tiết đơn có lịch sử: ai tạo, sửa, duyệt, từ chối, huỷ và lúc nào.

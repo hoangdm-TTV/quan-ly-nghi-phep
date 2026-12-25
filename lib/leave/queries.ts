@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { query } from "@/lib/db/pool";
+import { pushRowLimit, type RowLimit } from "@/lib/db/row-limit";
 import { SafeUser, UserRole } from "@/lib/types/user";
 import { canSubmitPersonalRequests } from "@/lib/auth/roles";
 import { hasRole } from "@/lib/auth/roles";
@@ -33,6 +34,8 @@ export interface LeaveRequestDetail {
   is_revision: boolean;
   /** Vai trò hệ thống thật của người nộp (employee_role là chức danh hiển thị). */
   applicant_role: UserRole;
+  /** Mọi vai trò của người nộp: dùng khi xét quyền (applicant_role chỉ để hiển thị). */
+  applicant_roles: UserRole[];
   applicant_manager_id: string | null;
   created_at: Date;
   updated_at: Date;
@@ -55,7 +58,7 @@ export interface ApprovalHistoryRecord {
 export async function getVisibleLeaveRequests(
   user: SafeUser,
   statusFilter?: string,
-  pagination?: { limit: number; offset: number },
+  rowLimit?: RowLimit,
   dateRange?: { fromDate?: string; toDate?: string },
 ): Promise<LeaveRequestDetail[]> {
   if (!canSubmitPersonalRequests(user)) return [];
@@ -85,6 +88,7 @@ export async function getVisibleLeaveRequests(
       lr.rejection_reason,
       (lr.approved_snapshot IS NOT NULL) AS is_revision,
       u.role AS applicant_role,
+      u.roles AS applicant_roles,
       u.manager_id AS applicant_manager_id,
       lr.created_at,
       lr.updated_at
@@ -112,14 +116,7 @@ export async function getVisibleLeaveRequests(
     sql += ` AND lr.start_date <= $${params.length}::date`;
   }
 
-  sql += ` ORDER BY lr.created_at DESC`;
-  if (pagination) {
-    params.push(
-      Math.min(100, pagination.limit) + 1,
-      Math.max(0, pagination.offset),
-    );
-    sql += ` LIMIT $${params.length - 1} OFFSET $${params.length}`;
-  }
+  sql += ` ORDER BY lr.created_at DESC ${pushRowLimit(params, rowLimit)}`;
 
   const res = await query<LeaveRequestDetail>(sql, params);
   return res.rows;
@@ -157,6 +154,7 @@ export async function getLeaveRequestById(
       lr.rejection_reason,
       (lr.approved_snapshot IS NOT NULL) AS is_revision,
       u.role AS applicant_role,
+      u.roles AS applicant_roles,
       u.manager_id AS applicant_manager_id,
       lr.created_at,
       lr.updated_at
@@ -227,15 +225,15 @@ function getLeaveApprovalQueueWhere(approver: SafeUser): string | null {
   }
   if (hasRole(approver, "DIRECTOR")) {
     scopes.push(`(
-      (lr.status = 'PENDING' AND lr.requires_director_approval AND u.role <> 'DIRECTOR')
+      (lr.status = 'PENDING' AND lr.requires_director_approval AND NOT ('DIRECTOR' = ANY(u.roles)))
       OR (lr.status = 'PENDING' AND u.manager_id = $1
-        AND (u.role IN ('MANAGER', 'DIRECTOR') OR NOT EXISTS (
+        AND (u.roles && ARRAY['MANAGER', 'DIRECTOR']::character varying(20)[] OR NOT EXISTS (
           SELECT 1 FROM users m
            WHERE m.department_id = u.department_id
              AND 'MANAGER' = ANY(m.roles)
              AND m.is_active = TRUE
         )))
-      OR (lr.status = 'APPROVED_BY_LEAD' AND lr.requires_director_approval AND u.role <> 'DIRECTOR')
+      OR (lr.status = 'APPROVED_BY_LEAD' AND lr.requires_director_approval)
     )`);
   }
   return scopes.length ? `(${scopes.join(" OR ")})` : null;
@@ -280,6 +278,7 @@ export async function getPendingLeaveRequestsForApprover(
       lr.rejection_reason,
       (lr.approved_snapshot IS NOT NULL) AS is_revision,
       u.role AS applicant_role,
+      u.roles AS applicant_roles,
       u.manager_id AS applicant_manager_id,
       lr.created_at,
       lr.updated_at
@@ -360,7 +359,7 @@ export interface ScopedLeaveFilter {
 export async function getScopedLeaveRequests(
   user: SafeUser,
   filter: ScopedLeaveFilter = {},
-  pagination?: { limit: number; offset: number },
+  rowLimit?: RowLimit,
 ): Promise<LeaveRequestDetail[]> {
   const scope = buildReportDataScope(user, "u");
   const params: unknown[] = [...scope.params];
@@ -435,6 +434,7 @@ export async function getScopedLeaveRequests(
       lr.rejection_reason,
       (lr.approved_snapshot IS NOT NULL) AS is_revision,
       u.role AS applicant_role,
+      u.roles AS applicant_roles,
       u.manager_id AS applicant_manager_id,
       lr.created_at,
       lr.updated_at
@@ -445,14 +445,8 @@ export async function getScopedLeaveRequests(
     LEFT JOIN users app ON lr.approver_id = app.id
     WHERE ${conditions.join(" AND ")}
     ORDER BY lr.start_date DESC, lr.created_at DESC
-    ${pagination ? `LIMIT $${params.length + 1} OFFSET $${params.length + 2}` : ""}
+    ${pushRowLimit(params, rowLimit)}
   `;
-
-  if (pagination)
-    params.push(
-      Math.min(100, pagination.limit) + 1,
-      Math.max(0, pagination.offset),
-    );
 
   const res = await query<LeaveRequestDetail>(sql, params);
   return res.rows;

@@ -236,7 +236,7 @@ export async function getScopeReport(
       )::int AS pending_employees,
       COUNT(*) FILTER (WHERE lr.status IN ('PENDING', 'APPROVED_BY_LEAD'))::int AS pending,
       COUNT(*) FILTER (
-        WHERE lr.status = 'PENDING' AND dm.role IS DISTINCT FROM 'DIRECTOR'
+        WHERE lr.status = 'PENDING' AND ('DIRECTOR' = ANY(dm.roles)) IS NOT TRUE
       )::int AS pending_manager,
       COUNT(*) FILTER (
         WHERE lr.status = 'APPROVED_BY_LEAD'
@@ -1094,38 +1094,38 @@ export async function getApprovalMetricDetails(
 ): Promise<ApprovalMetricDetail[]> {
   const scope = buildReportDataScope(user, "u");
   const params: unknown[] = [...scope.params];
-  const conditions = [
-    scope.whereSql,
-    `ah.action IN ('APPROVED_LEAD', 'APPROVED_DIRECTOR', 'APPROVED_ADMIN', 'REJECTED')`,
-  ];
-  if (fromDate) {
-    params.push(fromDate);
-    conditions.push(`COALESCE(lr.start_date, oo.request_date) >= $${params.length}`);
-  }
-  if (toDate) {
-    params.push(toDate);
-    conditions.push(`COALESCE(lr.start_date, oo.request_date) <= $${params.length}`);
-  }
-  params.push(Math.min(100, Math.max(1, pagination.limit)) + 1);
-  const limitParam = params.length;
-  params.push(Math.max(0, pagination.offset));
-  const offsetParam = params.length;
+  const fromParam = fromDate ? params.push(fromDate) : 0;
+  const toParam = toDate ? params.push(toDate) : 0;
+  const limitParam = params.push(Math.min(100, Math.max(1, pagination.limit)) + 1);
+  const offsetParam = params.push(Math.max(0, pagination.offset));
+
+  // Mỗi loại đơn một nhánh để điều kiện ngày nằm trên đúng cột của bảng đó (dùng được index).
+  // Trang cần xem chỉ có thể nằm trong (offset + limit) dòng mới nhất của từng nhánh.
+  const branch = (requestType: "LEAVE" | "OUT_OFFICE", table: string, dateColumn: string) => `
+    (SELECT ah.id, ah.request_type, ah.request_id, u.full_name AS employee_name,
+            d.name AS department_name,
+            TO_CHAR(r.${dateColumn}, 'YYYY-MM-DD') AS request_date,
+            ah.action, ah.comment, ah.created_at AS action_at,
+            EXTRACT(EPOCH FROM (ah.created_at - r.created_at)) / 3600 AS elapsed_hours
+       FROM approval_history ah
+       JOIN ${table} r ON r.id = ah.request_id
+       JOIN users u ON u.id = r.employee_id
+       LEFT JOIN departments d ON d.id = u.department_id
+      WHERE ${scope.whereSql}
+        AND ah.request_type = '${requestType}'
+        AND ah.action IN ('APPROVED_LEAD', 'APPROVED_DIRECTOR', 'APPROVED_ADMIN', 'REJECTED')
+        ${fromParam ? `AND r.${dateColumn} >= $${fromParam}::date` : ""}
+        ${toParam ? `AND r.${dateColumn} <= $${toParam}::date` : ""}
+      ORDER BY ah.created_at DESC, ah.id
+      LIMIT $${limitParam}::int + $${offsetParam}::int)`;
 
   const result = await query<ApprovalMetricDetail>(
-    `SELECT ah.id, ah.request_type, ah.request_id, u.full_name AS employee_name,
-            d.name AS department_name,
-            TO_CHAR(COALESCE(lr.start_date, oo.request_date), 'YYYY-MM-DD') AS request_date,
-            ah.action, ah.comment, ah.created_at AS action_at,
-            EXTRACT(EPOCH FROM (ah.created_at - COALESCE(lr.created_at, oo.created_at))) / 3600 AS elapsed_hours
-       FROM approval_history ah
-       LEFT JOIN leave_requests lr ON ah.request_type = 'LEAVE' AND lr.id = ah.request_id
-       LEFT JOIN out_office_requests oo ON ah.request_type = 'OUT_OFFICE' AND oo.id = ah.request_id
-       JOIN users u ON u.id = COALESCE(lr.employee_id, oo.employee_id)
-       LEFT JOIN departments d ON d.id = u.department_id
-      WHERE ${conditions.join(" AND ")}
-      ORDER BY ah.created_at DESC
-      LIMIT $${limitParam} OFFSET $${offsetParam}`,
-    params as unknown[],
+    `${branch("LEAVE", "leave_requests", "start_date")}
+     UNION ALL
+     ${branch("OUT_OFFICE", "out_office_requests", "request_date")}
+     ORDER BY action_at DESC, id
+     LIMIT $${limitParam}::int OFFSET $${offsetParam}::int`,
+    params,
   );
   return result.rows;
 }
