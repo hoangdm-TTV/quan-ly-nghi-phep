@@ -1,3 +1,4 @@
+import Form from "next/form";
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/permissions";
 import { getHrAdminData, getLeaveEntitlements } from "@/lib/admin/queries";
@@ -69,7 +70,9 @@ export default async function HrAdminPage(
           Quản lý tài khoản, phòng ban, team, quản lý trực tiếp và hạn mức phép
           theo năm.
         </p>
-        <form method="get" className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <Form key={year} action="/admin/hr" prefetch={false} className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          {/* Năm chỉ dùng cho phần hạn mức nên mở luôn phần đó. */}
+          <input type="hidden" name="section" value="leave" />
           <label htmlFor="year" className="font-semibold text-slate-700">
             Năm phép
           </label>
@@ -85,7 +88,7 @@ export default async function HrAdminPage(
           <button className="min-h-11 rounded-lg bg-[#005a3c] px-3 py-2 text-sm font-bold text-white hover:bg-[#044e3f] sm:min-h-10">
             Xem năm
           </button>
-        </form>
+        </Form>
       </header>
       <HrAdminPanel
         users={users}

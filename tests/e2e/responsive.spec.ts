@@ -8,7 +8,7 @@ test.afterAll(closeDb);
 async function expectNoHorizontalOverflow(page: Page, path: string) {
   await page.goto(path);
   // Không chờ "networkidle": trang hỏi số đơn chờ duyệt định kỳ nên mạng không bao giờ rảnh.
-  await expect(page.locator("main")).toBeVisible();
+  await expect(page.locator("main").first()).toBeVisible();
   await page.waitForTimeout(300); // chờ ảnh/biểu đồ phía client dựng xong
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -31,6 +31,23 @@ test("quản trị: trang nhân sự và ngày lễ hiển thị vừa màn hìn
     "/admin/hr?section=leave",
     "/holidays",
     "/approvals/leave",
+  ]) {
+    await expectNoHorizontalOverflow(page, path);
+  }
+});
+
+test("các trang có bộ lọc hiển thị vừa màn hình 375px, kể cả khi chọn khoảng ngày", async ({ page }) => {
+  await loginAs(page, fixtures().users.admin);
+  for (const path of [
+    "/?view=range&from=2026-01-01&to=2026-12-31",
+    "/?view=week",
+    "/leave?tab=scope&view=range&from=2026-01-01&to=2026-12-31",
+    "/out-office?tab=scope&view=week",
+    "/dashboard/details?type=out-office&sort=delay",
+    "/reports",
+    "/employees?pageSize=10&page=2",
+    "/admin/hr?pageSize=10&page=2",
+    "/admin/ai-monitor",
   ]) {
     await expectNoHorizontalOverflow(page, path);
   }

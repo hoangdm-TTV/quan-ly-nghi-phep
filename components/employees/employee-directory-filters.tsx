@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Form from "next/form";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
@@ -41,19 +43,18 @@ export default function EmployeeDirectoryFilters({
   hiddenFields = {},
 }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
+  const teamRef = useRef<HTMLSelectElement>(null);
   const router = useRouter();
   const pathname = usePathname();
-  const [selectedDepartment, setSelectedDepartment] = useState(departmentId);
-  const [selectedTeam, setSelectedTeam] = useState(teamId);
   const [search, setSearch] = useState(q);
   const lastSubmittedSearch = useRef(q);
-  const availableTeams = selectedDepartment
-    ? teams.filter((team) => team.department_id === selectedDepartment)
+  const availableTeams = departmentId
+    ? teams.filter((team) => team.department_id === departmentId)
     : teams;
   const hasFilters = Boolean(
     q ||
-      selectedDepartment ||
-      selectedTeam ||
+      departmentId ||
+      teamId ||
       position ||
       unassignedOnly ||
       employmentStatus ||
@@ -68,16 +69,31 @@ export default function EmployeeDirectoryFilters({
     window.setTimeout(() => formRef.current?.requestSubmit(), 0);
   };
 
+  // q đổi từ ngoài (Back/Forward, Xóa lọc) thì cập nhật ô tìm; q do chính ô này gửi
+  // thì giữ nguyên để không ghi đè chữ đang gõ.
+  useEffect(() => {
+    if (q === lastSubmittedSearch.current) return;
+    lastSubmittedSearch.current = q;
+    setSearch(q);
+  }, [q]);
+
   useEffect(() => {
     const normalizedSearch = search.trim();
     if (normalizedSearch === lastSubmittedSearch.current) return;
 
     const timeout = window.setTimeout(() => {
+      // Form vừa được gửi (Enter, đổi bộ lọc) đã kèm từ khoá này.
+      if (normalizedSearch === lastSubmittedSearch.current) return;
       lastSubmittedSearch.current = normalizedSearch;
       const params = new URLSearchParams(window.location.search);
-      if (normalizedSearch) params.set("q", normalizedSearch);
-      else params.delete("q");
       params.delete("page");
+      params.delete("unassignedOnly"); // checkbox bỏ chọn không có trong FormData
+      // Lấy giá trị trên form vì URL có thể chưa kịp đổi theo bộ lọc vừa chọn.
+      new FormData(formRef.current ?? undefined).forEach((value, name) => {
+        const text = String(value).trim();
+        if (text) params.set(name, text);
+        else params.delete(name);
+      });
       const query = params.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     }, 250);
@@ -86,9 +102,14 @@ export default function EmployeeDirectoryFilters({
   }, [pathname, router, search]);
 
   return (
-    <form
+    <Form
       ref={formRef}
-      method="get"
+      action={basePath}
+      scroll={false}
+      prefetch={false}
+      onSubmit={() => {
+        lastSubmittedSearch.current = search.trim();
+      }}
       className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-4"
     >
       {Object.entries(hiddenFields).map(([name, value]) => (
@@ -116,11 +137,12 @@ export default function EmployeeDirectoryFilters({
       <label className="text-xs font-semibold text-slate-700">
         Phòng ban
         <select
+          key={departmentId}
           name="departmentId"
-          value={selectedDepartment}
-          onChange={(event) => {
-            setSelectedDepartment(event.target.value);
-            setSelectedTeam("");
+          defaultValue={departmentId}
+          onChange={() => {
+            // Team cũ không thuộc phòng ban mới.
+            if (teamRef.current) teamRef.current.value = "";
             submitOnChange();
           }}
           className={`${selectClass} mt-1`}
@@ -137,12 +159,11 @@ export default function EmployeeDirectoryFilters({
       <label className="text-xs font-semibold text-slate-700">
         Team
         <select
+          key={`${departmentId}:${teamId}`}
+          ref={teamRef}
           name="teamId"
-          value={selectedTeam}
-          onChange={(event) => {
-            setSelectedTeam(event.target.value);
-            submitOnChange();
-          }}
+          defaultValue={teamId}
+          onChange={submitOnChange}
           className={`${selectClass} mt-1`}
         >
           <option value="">Tất cả team</option>
@@ -157,6 +178,7 @@ export default function EmployeeDirectoryFilters({
       <label className="text-xs font-semibold text-slate-700">
         Chức vụ
         <select
+          key={position}
           name="position"
           defaultValue={position}
           onChange={submitOnChange}
@@ -174,6 +196,7 @@ export default function EmployeeDirectoryFilters({
       <label className="text-xs font-semibold text-slate-700">
         Trạng thái nhân sự
         <select
+          key={employmentStatus}
           name="employmentStatus"
           defaultValue={employmentStatus}
           onChange={submitOnChange}
@@ -187,6 +210,7 @@ export default function EmployeeDirectoryFilters({
       </label>
       <label className="flex min-h-10 items-center gap-2 self-end rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
         <input
+          key={String(unassignedOnly)}
           type="checkbox"
           name="unassignedOnly"
           value="true"
@@ -205,14 +229,16 @@ export default function EmployeeDirectoryFilters({
           Tìm
         </button>
         {hasFilters && (
-          <a
+          <Link
             href={resetHref}
+            scroll={false}
+            prefetch={false}
             className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-700 sm:min-h-10 sm:flex-none"
           >
             Xóa lọc
-          </a>
+          </Link>
         )}
       </div>
-    </form>
+    </Form>
   );
 }

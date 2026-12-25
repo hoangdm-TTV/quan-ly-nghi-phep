@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import {
   FILTER_LABELS,
@@ -35,7 +36,7 @@ export default function LogList({ rows, total, page, period, filter, model, sear
     <section id="nhat-ky" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
       <h2 className="text-base font-bold text-slate-900">Nhật ký câu hỏi <span className="text-sm font-normal text-slate-500">({total})</span></h2>
 
-      <form method="get" action="/admin/ai-monitor#nhat-ky" className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_12rem_1fr_auto]">
+      <Form key={`${filter}:${model}:${search}`} action="/admin/ai-monitor#nhat-ky" prefetch={false} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_12rem_1fr_auto]">
         <input type="hidden" name="period" value={period} />
         <select name="filter" defaultValue={filter} aria-label="Lọc" className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm">
           {(Object.keys(FILTER_LABELS) as LogFilter[]).map((key) => <option key={key} value={key}>{FILTER_LABELS[key]}</option>)}
@@ -46,7 +47,7 @@ export default function LogList({ rows, total, page, period, filter, model, sear
         </select>
         <input name="q" defaultValue={search} maxLength={100} placeholder="Tìm câu hỏi hoặc tên người hỏi…" aria-label="Tìm kiếm" className="h-10 rounded-xl border border-slate-300 px-3 text-sm sm:col-span-2 lg:col-span-1" />
         <button type="submit" className="h-10 rounded-xl bg-[#005a3c] px-4 text-sm font-semibold text-white hover:bg-[#044e3f] sm:col-span-2 lg:col-span-1">Lọc</button>
-      </form>
+      </Form>
 
       {rows.length === 0 ? <p className="mt-4 text-sm text-slate-500">Không có câu hỏi phù hợp.</p> : (
         <ul className="mt-4 space-y-2">

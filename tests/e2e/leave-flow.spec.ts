@@ -43,6 +43,20 @@ test("nhân viên nộp đơn nghỉ nửa ngày → Trưởng phòng duyệt �
 
   await loginAs(page, users.manager);
   await page.goto("/approvals/leave");
+  // Bộ lọc hàng đợi: chọn nhân viên → Back → Forward → Xóa lọc, không tải lại trang.
+  await page.evaluate(() => Object.assign(window, { __sameDocument: true }));
+  const employee = page.locator('[id="/approvals/leave-employee"]');
+  await employee.fill(users.staff.fullName);
+  await page.getByRole("option", { name: users.staff.fullName }).click();
+  await expect(page).toHaveURL(new RegExp(`employeeId=${users.staff.id}`));
+  await page.goBack();
+  await expect(employee).toHaveValue("");
+  await page.goForward();
+  await expect(employee).toHaveValue(users.staff.fullName);
+  await page.getByRole("link", { name: "Xóa lọc" }).click();
+  await expect(page).toHaveURL(/\/approvals\/leave$/);
+  await expect(employee).toHaveValue("");
+  expect(await page.evaluate(() => "__sameDocument" in window)).toBe(true);
   const card = queueCard(page, `/leave/${request!.id}`);
   await expect(card).toContainText(users.staff.fullName);
   await expect(card).toContainText("0.5");

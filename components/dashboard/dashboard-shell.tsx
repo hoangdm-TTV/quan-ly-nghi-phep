@@ -12,10 +12,11 @@ import { getAssistantSuggestions } from "@/lib/assistant/suggestions";
 
 /** Hỏi số đếm badge (rẻ: chỉ vài COUNT) theo chu kỳ này. */
 const COUNTS_POLL_MS = 15_000;
-/** Refresh toàn trang (chạy lại mọi query server) tối đa theo chu kỳ này. */
-const FULL_REFRESH_MS = 60_000;
-/** Tránh refresh dồn dập khi số đếm vừa đổi và trang đang tải lại. */
-const MIN_REFRESH_GAP_MS = 3_000;
+/**
+ * Bình thường chỉ refresh toàn trang (chạy lại mọi query server) khi số đếm đổi. Chu kỳ
+ * dài này để người không có badge (vd. Nhân viên) vẫn thấy trạng thái đơn mới khi mở tab lâu.
+ */
+const FULL_REFRESH_MS = 5 * 60_000;
 
 interface DashboardShellProps {
   user: SafeUser;
@@ -52,10 +53,14 @@ export default function DashboardShell({
     setSidebarOpen(false);
   }, [pathname]);
 
+  // Badge hiển thị theo state này: cập nhật từ API định kỳ và từ server khi layout tải lại.
+  const [counts, setCounts] = useState(approvalCounts);
   const lastRefreshAt = useRef(Date.now());
   const latestCounts = useRef(approvalCounts);
   useEffect(() => {
     latestCounts.current = approvalCounts;
+    lastRefreshAt.current = Date.now();
+    setCounts(approvalCounts);
   }, [approvalCounts]);
 
   // Chuyển trang cũng là một lần tải dữ liệu mới từ server.
@@ -73,24 +78,24 @@ export default function DashboardShell({
 
     const tick = async () => {
       if (document.visibilityState !== "visible" || checking) return;
-      const sinceRefresh = Date.now() - lastRefreshAt.current;
-      if (sinceRefresh >= FULL_REFRESH_MS) {
+      if (Date.now() - lastRefreshAt.current >= FULL_REFRESH_MS) {
         refresh();
         return;
       }
       checking = true;
+      const countsBefore = latestCounts.current;
       try {
         const response = await fetch("/api/approval-counts", {
           cache: "no-store",
         });
         if (!response.ok) return;
-        const counts = (await response.json()) as ApprovalCounts;
-        if (
-          !sameCounts(counts, latestCounts.current) &&
-          Date.now() - lastRefreshAt.current >= MIN_REFRESH_GAP_MS
-        ) {
-          refresh();
-        }
+        const nextCounts = (await response.json()) as ApprovalCounts;
+        // Server vừa gửi số mới trong lúc chờ (vd. vừa duyệt đơn): bỏ kết quả cũ.
+        if (latestCounts.current !== countsBefore) return;
+        if (sameCounts(nextCounts, countsBefore)) return;
+        latestCounts.current = nextCounts;
+        setCounts(nextCounts);
+        refresh();
       } catch {
         // Mất mạng tạm thời: bỏ qua, lần sau thử lại.
       } finally {
@@ -114,7 +119,7 @@ export default function DashboardShell({
       {/* Sidebar navigation */}
       <AppSidebar
         user={user}
-        approvalCounts={approvalCounts}
+        approvalCounts={counts}
         isOpen={sidebarOpen}
         onClose={closeSidebar}
       />
@@ -123,7 +128,7 @@ export default function DashboardShell({
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
         <AppHeader
           user={user}
-          approvalCounts={approvalCounts}
+          approvalCounts={counts}
           onOpenSidebar={openSidebar}
         />
 
@@ -131,7 +136,7 @@ export default function DashboardShell({
           {children}
         </main>
       </div>
-      <MobileBottomNav user={user} approvalCounts={approvalCounts} />
+      <MobileBottomNav user={user} approvalCounts={counts} />
       <AssistantWidget userId={user.id} suggestions={assistantSuggestions} />
     </div>
   );

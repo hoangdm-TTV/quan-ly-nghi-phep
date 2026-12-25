@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import Form from "next/form";
 import type {
   DashboardLeaveStatus,
   DashboardOutOfficeStatus,
 } from "@/lib/dashboard/queries";
 import {
-  isDashboardLeaveStatus,
-  isDashboardOutOfficeStatus,
   leaveReportStatusOptions,
   outOfficeReportStatusOptions,
   type DashboardDateView,
@@ -18,6 +18,7 @@ import {
   PeriodViewField,
   type PeriodFieldRenderer,
 } from "@/components/shared/period-fields";
+import remountOnUrlChange from "@/components/shared/remount-on-url-change";
 
 const filterControlClassName =
   "mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-1.5 py-2 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:px-2.5 sm:text-sm";
@@ -29,17 +30,7 @@ const renderReportField: PeriodFieldRenderer = ({ label, control }) => (
   </label>
 );
 
-export default function ReportFilterForm({
-  view,
-  dayDate: initialDayDate,
-  weekDate: initialWeekDate,
-  month: initialMonth,
-  year: initialYear,
-  fromDate: initialFromDate,
-  toDate: initialToDate,
-  leaveStatus,
-  outOfficeStatus,
-}: {
+type Props = {
   view: DashboardDateView;
   dayDate: string;
   weekDate: string;
@@ -49,114 +40,77 @@ export default function ReportFilterForm({
   toDate: string;
   leaveStatus: DashboardLeaveStatus;
   outOfficeStatus: DashboardOutOfficeStatus;
-}) {
-  const [selectedView, setSelectedView] = useState(view);
-  const [dayDate, setDayDate] = useState(initialDayDate);
-  const [weekDate, setWeekDate] = useState(initialWeekDate);
-  const [month, setMonth] = useState(initialMonth);
-  const [year, setYear] = useState(initialYear);
-  const [fromDate, setFromDate] = useState(initialFromDate);
-  const [toDate, setToDate] = useState(initialToDate);
-  const [selectedLeaveStatus, setSelectedLeaveStatus] = useState(leaveStatus);
-  const [selectedOutOfficeStatus, setSelectedOutOfficeStatus] =
-    useState(outOfficeStatus);
-  const formRef = useRef<HTMLFormElement>(null);
-  const previousFilterValues = useRef({
-    selectedView,
+};
+
+function ReportFilterForm({
+  view,
+  dayDate,
+  weekDate,
+  month,
+  year,
+  fromDate,
+  toDate,
+  leaveStatus,
+  outOfficeStatus,
+}: Props) {
+  // Chỉ giữ state cho các ô đổi giao diện hoặc phụ thuộc nhau; ô còn lại để trình duyệt giữ.
+  const [period, setPeriod] = useState({
+    view,
     dayDate,
     weekDate,
-    month,
     fromDate,
     toDate,
-    selectedLeaveStatus,
-    selectedOutOfficeStatus,
   });
-  const yearSubmitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const yearSubmitTimer = useRef<number | undefined>(undefined);
+  const cancelYearSubmit = () => window.clearTimeout(yearSubmitTimer.current);
 
-  useEffect(() => {
-    const previous = previousFilterValues.current;
-    const changed =
-      previous.selectedView !== selectedView ||
-      previous.dayDate !== dayDate ||
-      previous.weekDate !== weekDate ||
-      previous.month !== month ||
-      previous.fromDate !== fromDate ||
-      previous.toDate !== toDate ||
-      previous.selectedLeaveStatus !== selectedLeaveStatus ||
-      previous.selectedOutOfficeStatus !== selectedOutOfficeStatus;
-    previousFilterValues.current = {
-      selectedView,
-      dayDate,
-      weekDate,
-      month,
-      fromDate,
-      toDate,
-      selectedLeaveStatus,
-      selectedOutOfficeStatus,
-    };
-    if (changed) formRef.current?.requestSubmit();
-  }, [
-    selectedView,
-    dayDate,
-    weekDate,
-    month,
-    fromDate,
-    toDate,
-    selectedLeaveStatus,
-    selectedOutOfficeStatus,
-  ]);
+  useEffect(() => cancelYearSubmit, []);
 
-  useEffect(
-    () => () => {
-      if (yearSubmitTimer.current) clearTimeout(yearSubmitTimer.current);
-    },
-    [],
-  );
+  const submit = () => formRef.current?.requestSubmit();
+  const changePeriod = (patch: Partial<typeof period>) => {
+    // Form đọc giá trị từ DOM nên phải vẽ xong giá trị mới rồi mới gửi.
+    flushSync(() => setPeriod((current) => ({ ...current, ...patch })));
+    submit();
+  };
 
   return (
-    <form
+    <Form
       ref={formRef}
       action="/"
-      method="get"
-      onSubmit={() => {
-        if (yearSubmitTimer.current) clearTimeout(yearSubmitTimer.current);
-        yearSubmitTimer.current = null;
-      }}
+      scroll={false}
+      prefetch={false}
+      onSubmit={cancelYearSubmit}
       className="grid w-full grid-flow-row grid-cols-2 items-end gap-2 sm:grid-cols-3 sm:gap-3 xl:max-w-5xl xl:grid-cols-5"
       aria-label="Lọc kỳ và trạng thái báo cáo trên trang tổng quan"
     >
       <PeriodViewField
-        view={selectedView}
-        onViewChange={setSelectedView}
+        view={period.view}
+        onViewChange={(nextView) => changePeriod({ view: nextView })}
         controlClassName={filterControlClassName}
         renderField={renderReportField}
       />
 
       <PeriodValueField
-        view={selectedView}
+        view={period.view}
         ids={{ dayDate: "dashboard-day-date", weekDate: "dashboard-week-date" }}
-        dayDate={{ value: dayDate, onChange: setDayDate }}
-        weekDate={{ value: weekDate, onChange: setWeekDate }}
-        month={{
-          value: month,
-          onChange: (event) => setMonth(event.target.value),
+        dayDate={{
+          value: period.dayDate,
+          onChange: (value) => changePeriod({ dayDate: value }),
         }}
+        weekDate={{
+          value: period.weekDate,
+          onChange: (value) => changePeriod({ weekDate: value }),
+        }}
+        month={{ defaultValue: month, onChange: submit }}
         year={{
-          value: year,
+          defaultValue: year,
           onChange: (event) => {
             const nextYear = event.target.value;
-            setYear(nextYear);
-            if (yearSubmitTimer.current) {
-              clearTimeout(yearSubmitTimer.current);
-            }
+            cancelYearSubmit();
+            // Chờ gõ xong năm rồi mới gửi.
             if (/^\d{4}$/.test(nextYear) && Number(nextYear) >= 1900) {
-              yearSubmitTimer.current = setTimeout(
-                () => {
-                  yearSubmitTimer.current = null;
-                  formRef.current?.requestSubmit();
-                },
-                400,
-              );
+              yearSubmitTimer.current = window.setTimeout(submit, 400);
             }
           },
         }}
@@ -164,14 +118,11 @@ export default function ReportFilterForm({
         renderField={renderReportField}
       />
 
-      {selectedView === "range" && (
+      {period.view === "range" && (
         <PeriodRangeFields
           ids={{ from: "dashboard-from-date", to: "dashboard-to-date" }}
-          range={{ fromDate, toDate }}
-          onRangeChange={(range) => {
-            setFromDate(range.fromDate);
-            setToDate(range.toDate);
-          }}
+          range={{ fromDate: period.fromDate, toDate: period.toDate }}
+          onRangeChange={changePeriod}
           controlClassName={filterControlClassName}
           renderField={renderReportField}
         />
@@ -181,12 +132,8 @@ export default function ReportFilterForm({
         Nghỉ phép
         <select
           name="leaveStatus"
-          value={selectedLeaveStatus}
-          onChange={(event) => {
-            if (isDashboardLeaveStatus(event.target.value)) {
-              setSelectedLeaveStatus(event.target.value);
-            }
-          }}
+          defaultValue={leaveStatus}
+          onChange={submit}
           aria-label="Lọc trạng thái đơn nghỉ phép"
           className={filterControlClassName}
         >
@@ -202,12 +149,8 @@ export default function ReportFilterForm({
         Ra ngoài
         <select
           name="outOfficeStatus"
-          value={selectedOutOfficeStatus}
-          onChange={(event) => {
-            if (isDashboardOutOfficeStatus(event.target.value)) {
-              setSelectedOutOfficeStatus(event.target.value);
-            }
-          }}
+          defaultValue={outOfficeStatus}
+          onChange={submit}
           aria-label="Lọc trạng thái đơn ra ngoài"
           className={filterControlClassName}
         >
@@ -218,6 +161,10 @@ export default function ReportFilterForm({
           ))}
         </select>
       </label>
-    </form>
+    </Form>
   );
 }
+
+export default remountOnUrlChange(ReportFilterForm, (props) =>
+  Object.values(props),
+);

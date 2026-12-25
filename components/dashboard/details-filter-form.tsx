@@ -1,8 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Form from "next/form";
+import Link from "next/link";
 import DateInput from "@/components/shared/date-input";
 import EmployeeCombobox from "@/components/shared/employee-combobox";
+import remountOnUrlChange from "@/components/shared/remount-on-url-change";
 
 const controlClassName =
   "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm";
@@ -22,7 +25,7 @@ type Props = {
   users: Array<{ id: string; full_name: string }>;
 };
 
-export default function DetailsFilterForm({
+function DetailsFilterForm({
   hiddenParams,
   fromDate = "",
   toDate = "",
@@ -49,10 +52,11 @@ export default function DetailsFilterForm({
   );
 
   return (
-    <form
+    <Form
       ref={formRef}
-      method="get"
       action="/dashboard/details"
+      scroll={false}
+      prefetch={false}
       className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-6"
     >
       {Object.entries(hiddenParams).map(([key, value]) => (
@@ -150,14 +154,24 @@ export default function DetailsFilterForm({
       )}
       {hasFilters && (
         <div className="flex items-end">
-          <a
+          <Link
             href={clearHref}
+            scroll={false}
+            prefetch={false}
             className="flex h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:text-sm lg:w-auto"
           >
             Xóa lọc
-          </a>
+          </Link>
         </div>
       )}
-    </form>
+    </Form>
   );
 }
+
+export default remountOnUrlChange(DetailsFilterForm, (props) => [
+  props.fromDate,
+  props.toDate,
+  props.departmentId,
+  props.employeeId,
+  props.sort,
+]);

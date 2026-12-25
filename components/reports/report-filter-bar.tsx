@@ -1,5 +1,6 @@
 "use client";
 
+import Form from "next/form";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import DateInput from "@/components/shared/date-input";
@@ -40,10 +41,11 @@ export default function ReportFilterBar(props: Props) {
     : props.teams;
 
   return (
-    <form
+    <Form
       ref={formRef}
-      method="get"
       action="/reports"
+      scroll={false}
+      prefetch={false}
       className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
     >
       <input type="hidden" name="tab" value={props.tab} />
@@ -52,6 +54,7 @@ export default function ReportFilterBar(props: Props) {
           <Link
             key={preset.label}
             href={preset.href}
+            scroll={false}
             className={`rounded-full border px-3 py-1.5 text-xs font-semibold sm:text-sm ${
               preset.active
                 ? "border-emerald-700 bg-emerald-700 text-white"
@@ -150,6 +153,6 @@ export default function ReportFilterBar(props: Props) {
           </select>
         </div>
       </div>
-    </form>
+    </Form>
   );
 }

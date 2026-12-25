@@ -6,6 +6,7 @@ import type {
   HrUserRow,
   HrLeaveEntitlement,
 } from "@/lib/admin/queries";
+import Link from "next/link";
 import PaginationControls from "@/components/shared/pagination-controls";
 import EmployeeForm from "@/components/admin/hr/employee-form";
 import { DepartmentForm, DepartmentRow } from "@/components/admin/hr/department-section";
@@ -58,18 +59,19 @@ export default function HrAdminPanel({
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-2" aria-label="Các phần quản trị">
-        <a className={navClass("employees")} href={sectionLink("employees")}>
+        <Link prefetch={false} className={navClass("employees")} href={sectionLink("employees")}>
           Nhân viên
-        </a>
-        <a
+        </Link>
+        <Link
+          prefetch={false}
           className={navClass("organization")}
           href={sectionLink("organization")}
         >
           Phòng ban & team
-        </a>
-        <a className={navClass("leave")} href={sectionLink("leave")}>
+        </Link>
+        <Link prefetch={false} className={navClass("leave")} href={sectionLink("leave")}>
           Hạn mức nghỉ phép
-        </a>
+        </Link>
       </nav>
       {section === "employees" && (
         <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
@@ -224,7 +226,8 @@ export default function HrAdminPanel({
           ) : (
             entitlements.map((employee) => (
               <EntitlementForm
-                key={employee.user_id}
+                // Đổi năm phải nạp lại ô hạn mức, nếu không sẽ lưu số của năm cũ vào năm mới.
+                key={`${year}:${employee.user_id}`}
                 employee={employee}
                 year={year}
               />

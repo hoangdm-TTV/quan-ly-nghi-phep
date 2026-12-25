@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Form from "next/form";
+import { useRouter } from "next/navigation";
 import type { DashboardDateFilterSelection } from "@/lib/dashboard/report-filter-options";
 import {
   PeriodRangeFields,
@@ -9,6 +11,7 @@ import {
   type PeriodFieldRenderer,
 } from "@/components/shared/period-fields";
 import EmployeeCombobox from "@/components/shared/employee-combobox";
+import remountOnUrlChange from "@/components/shared/remount-on-url-change";
 
 const scopeFilterControlClassName =
   "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm";
@@ -37,7 +40,7 @@ type Props = {
   users: UserOption[];
 };
 
-export default function ScopeFilterForm({
+function ScopeFilterForm({
   basePath,
   status,
   departmentId = "",
@@ -48,6 +51,7 @@ export default function ScopeFilterForm({
   teams,
   users,
 }: Props) {
+  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [selectedDepartment, setSelectedDepartment] = useState(departmentId);
   const [selectedTeam, setSelectedTeam] = useState(teamId);
@@ -65,7 +69,7 @@ export default function ScopeFilterForm({
   const clearFilters = () => {
     const params = new URLSearchParams({ tab: "scope" });
     if (status && status !== "ALL") params.set("status", status);
-    window.location.assign(`${basePath}?${params.toString()}`);
+    router.push(`${basePath}?${params.toString()}`, { scroll: false });
   };
 
   const hasFilters = Boolean(
@@ -90,9 +94,11 @@ export default function ScopeFilterForm({
           </span>
         )}
       </div>
-      <form
+      <Form
         ref={formRef}
-        method="get"
+        action={basePath}
+        scroll={false}
+        prefetch={false}
         className="grid grid-cols-1 gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-7"
       >
         <input type="hidden" name="tab" value="scope" />
@@ -237,7 +243,14 @@ export default function ScopeFilterForm({
             </button>
           )}
         </div>
-      </form>
+      </Form>
     </div>
   );
 }
+
+export default remountOnUrlChange(ScopeFilterForm, (props) => [
+  props.departmentId,
+  props.teamId,
+  props.employeeId,
+  props.dateFilter,
+]);

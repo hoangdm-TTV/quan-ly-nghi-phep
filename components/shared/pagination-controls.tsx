@@ -1,5 +1,7 @@
 "use client";
 
+import Form from "next/form";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Props = {
@@ -66,7 +68,7 @@ export default function PaginationControls({
       </p>
 
       <div className="flex flex-wrap items-center justify-start gap-1 sm:justify-end">
-        <form method="get" className="mr-1.5">
+        <Form key={pageSize} action={basePath} prefetch={false} className="mr-1.5">
           {Object.entries(params).map(([key, value]) =>
             value ? <input key={key} type="hidden" name={key} value={value} /> : null,
           )}
@@ -85,24 +87,26 @@ export default function PaginationControls({
             <option value="20">20 / trang</option>
             <option value="50">50 / trang</option>
           </select>
-        </form>
+        </Form>
 
-        <a
+        <Link
+          prefetch={false}
           aria-label="Trang đầu"
           aria-disabled={page <= 1}
           className={`inline-flex h-11 min-w-11 items-center justify-center rounded-md border px-2 sm:h-8 sm:min-w-0 text-xs font-semibold transition ${page <= 1 ? "pointer-events-none border-slate-200 bg-slate-50 text-slate-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-100"}`}
           href={firstHref}
         >
           « <span className="hidden sm:inline">first</span>
-        </a>
-        <a
+        </Link>
+        <Link
+          prefetch={false}
           aria-label="Trang trước"
           aria-disabled={page <= 1}
           className={`inline-flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-md border px-2 sm:h-8 sm:min-w-0 text-xs font-semibold transition ${page <= 1 ? "pointer-events-none border-slate-200 bg-slate-50 text-slate-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-100"}`}
           href={previousHref}
         >
           <ChevronLeft className="h-3.5 w-3.5" /><span className="hidden sm:inline">Trước</span>
-        </a>
+        </Link>
 
         {pageItems.map((item, index) =>
           typeof item === "string" ? (
@@ -110,33 +114,36 @@ export default function PaginationControls({
               ...
             </span>
           ) : (
-            <a
+            <Link
+              prefetch={false}
               key={item}
               aria-current={item === page ? "page" : undefined}
               className={`inline-flex h-11 min-w-11 items-center justify-center rounded-md border px-1.5 sm:h-8 sm:min-w-7 text-xs font-semibold transition ${item === page ? "border-slate-800 bg-slate-800 text-white shadow-sm" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-100"}`}
               href={buildHref(basePath, params, item, pageSize)}
             >
               {item}
-            </a>
+            </Link>
           ),
         )}
 
-        <a
+        <Link
+          prefetch={false}
           aria-label="Trang sau"
           aria-disabled={!hasNext}
           className={`inline-flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-md border px-2 sm:h-8 sm:min-w-0 text-xs font-semibold transition ${!hasNext ? "pointer-events-none border-slate-200 bg-slate-50 text-slate-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-100"}`}
           href={nextHref}
         >
           <span className="hidden sm:inline">Sau</span><ChevronRight className="h-3.5 w-3.5" />
-        </a>
-        <a
+        </Link>
+        <Link
+          prefetch={false}
           aria-label="Trang cuối"
           aria-disabled={!hasNext}
           className={`inline-flex h-11 min-w-11 items-center justify-center rounded-md border px-2 sm:h-8 sm:min-w-0 text-xs font-semibold transition ${!hasNext ? "pointer-events-none border-slate-200 bg-slate-50 text-slate-300" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-100"}`}
           href={lastHref}
         >
           <span className="hidden sm:inline">last</span> »
-        </a>
+        </Link>
       </div>
     </div>
   );
