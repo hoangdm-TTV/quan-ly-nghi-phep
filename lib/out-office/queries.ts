@@ -236,6 +236,23 @@ export async function getOutOfficeApprovalHistory(
   return res.rows;
 }
 
+/** Điều kiện SQL "đơn thuộc quyền duyệt của người này"; cùng quy tắc với getOutOfficeAuthority. */
+function getOutOfficeApprovalScope(approver: SafeUser): {
+  scope: string;
+  params: Array<string | string[]>;
+} {
+  const params: Array<string | string[]> = [approver.id];
+  if (hasRole(approver, "ADMIN")) return { scope: "TRUE", params };
+  const scopes = ["u.manager_id = $1"];
+  if (hasRole(approver, "DIRECTOR")) scopes.push("NOT ('DIRECTOR' = ANY(u.roles))");
+  const ledTeamIds = getLedTeamIds(approver);
+  if (ledTeamIds.length) {
+    params.push(ledTeamIds);
+    scopes.push(`u.team_id = ANY($${params.length}::uuid[])`);
+  }
+  return { scope: `(${scopes.join(" OR ")})`, params };
+}
+
 /**
  * Lấy hàng đợi đơn ra ngoài theo cấp duyệt trực tiếp.
  */
@@ -245,14 +262,8 @@ export async function getPendingOutOfficeRequestsForApprover(
   employeeId?: string,
 ): Promise<OutOfficeDetail[]> {
   if (!canApproveOutOfficeRequests(approver)) return [];
-  const params: unknown[] = [approver.id];
-  let pendingScope = "u.manager_id = $1";
-  if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
-    pendingScope = "TRUE";
-  } else if (getLedTeamIds(approver).length) {
-    params.push(getLedTeamIds(approver));
-    pendingScope = "(u.manager_id = $1 OR u.team_id = ANY($2::uuid[]))";
-  }
+  const { scope: pendingScope, params: scopeParams } = getOutOfficeApprovalScope(approver);
+  const params: unknown[] = [...scopeParams];
 
   const sql = `
     SELECT 
@@ -309,14 +320,7 @@ export const getPendingOutOfficeApprovalSummary = cache(async function getPendin
   approver: SafeUser,
 ): Promise<{ total: number }> {
   if (!canApproveOutOfficeRequests(approver)) return { total: 0 };
-  const params: Array<string | string[]> = [approver.id];
-  let scope = "u.manager_id = $1";
-  if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
-    scope = "TRUE";
-  } else if (getLedTeamIds(approver).length) {
-    params.push(getLedTeamIds(approver));
-    scope = "(u.manager_id = $1 OR u.team_id = ANY($2::uuid[]))";
-  }
+  const { scope, params } = getOutOfficeApprovalScope(approver);
   const result = await query<{ total: number }>(
     `SELECT COUNT(*)::int AS total
        FROM out_office_requests oo JOIN users u ON u.id=oo.employee_id

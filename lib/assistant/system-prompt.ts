@@ -47,7 +47,7 @@ export const APP_GUIDE = `TÀI LIỆU NGHIỆP VỤ (tóm tắt):
 - Luồng duyệt nghỉ phép: đơn ≤ 1 ngày và tổng nghỉ trong tháng ≤ 1 ngày → Quản lý trực tiếp duyệt một lần; đơn > 1 ngày hoặc làm tổng tháng vượt 1 ngày → Quản lý duyệt rồi Giám đốc duyệt cuối. Giám đốc và Admin duyệt đè được (duyệt xong là hoàn tất). Trưởng nhóm KHÔNG duyệt đơn nghỉ phép.
 - Trạng thái đơn nghỉ phép: Chờ duyệt → (Chờ Giám đốc duyệt) → Đã hoàn tất (đơn có chữ ký điện tử) hoặc Chờ nộp giấy đã ký (hồ sơ cũ); Đã từ chối; Đã hủy. Chỉ sửa/hủy được khi còn Chờ duyệt; đơn đã duyệt dùng "Cập nhật đơn đã duyệt" để gửi duyệt lại.
 - ĐƠN RA NGOÀI / ĐI MUỘN / VỀ SỚM (menu Ra ngoài): ca làm 07:30–11:40 và 13:15–18:00.
-  - Về sớm/Ra ngoài duyệt một lần: quản lý trực tiếp, Trưởng nhóm phụ trách team của người làm đơn; Giám đốc và Admin duyệt đè được mọi đơn đang chờ.
+  - Về sớm/Ra ngoài duyệt một lần: quản lý trực tiếp, Trưởng nhóm phụ trách team của người làm đơn; Giám đốc duyệt đè được đơn đang chờ của nhân viên (không gồm đơn của Giám đốc khác), Admin duyệt đè được mọi đơn đang chờ.
   - Đi muộn: bắt đầu cố định 07:30, không cần ai duyệt (trạng thái Đã ghi nhận), Quản lý trực tiếp và Trưởng nhóm nhận thông báo.
   - Về sớm: kết thúc cố định 18:00, cần duyệt, Bảo vệ xác nhận giờ rời công ty là Hoàn tất.
   - Ra ngoài: Việc công hoặc Việc riêng, cần duyệt trước khi ra; Bảo vệ xác nhận giờ ra; khi về nhân viên tải ảnh Timemark hoặc Kế toán xác nhận đã về → Hoàn tất.

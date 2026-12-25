@@ -2,8 +2,8 @@
  * Dữ liệu mẫu cho E2E: tạo tài khoản/phòng ban riêng có dấu "[E2E]" / "@e2e.test"
  * trước khi chạy và xoá sạch sau khi chạy (kể cả thông báo đã gửi cho người thật).
  *
- * Chỉ chạy với PostgreSQL trên máy (localhost). Muốn chạy DB khác phải đặt
- * E2E_ALLOW_REMOTE_DB=1 — KHÔNG dùng với database production.
+ * Chỉ chạy trên DB riêng TEST_DATABASE_URL (chung với test tích hợp, có chốt chặn trong
+ * tests/integration/support/test-database.ts), KHÔNG BAO GIỜ dùng DATABASE_URL trong .env.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +17,7 @@ import {
   loginRateKey,
 } from "../../../lib/auth/login-rate-limit";
 import { getMinimumLeaveStartDate } from "../../../lib/leave/notice-period";
+import { resolveTestDatabaseUrl } from "../../integration/support/test-database";
 
 export const E2E_EMAIL_DOMAIN = "e2e.test";
 export const E2E_NAME_PREFIX = "[E2E]";
@@ -42,52 +43,9 @@ export type E2eFixtures = {
   sundayDate: string;
 };
 
-function loadDotEnv() {
-  for (const file of [".env.local", ".env"]) {
-    const target = path.resolve(process.cwd(), file);
-    if (!fs.existsSync(target)) continue;
-    for (const line of fs.readFileSync(target, "utf8").split(/\r?\n/)) {
-      const trimmed = line.trim();
-      const index = trimmed.indexOf("=");
-      if (!trimmed || trimmed.startsWith("#") || index <= 0) continue;
-      const key = trimmed.slice(0, index).trim();
-      process.env[key] ??= trimmed
-        .slice(index + 1)
-        .trim()
-        .replace(/^['"](.*)['"]$/, "$1");
-    }
-  }
-}
-
-function assertLocalDatabase() {
-  if (process.env.E2E_ALLOW_REMOTE_DB === "1") return;
-  const url = process.env.DATABASE_URL;
-  const host = url ? new URL(url).hostname : process.env.PGHOST || "localhost";
-  if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
-    throw new Error(
-      `E2E từ chối chạy trên database "${host}" (không phải máy local). ` +
-        "Đặt E2E_ALLOW_REMOTE_DB=1 nếu chắc chắn đây là database thử nghiệm.",
-    );
-  }
-}
-
 let pool: Pool | undefined;
 export function db(): Pool {
-  if (!pool) {
-    loadDotEnv();
-    assertLocalDatabase();
-    const url = process.env.DATABASE_URL;
-    pool = url
-      ? new Pool({ connectionString: url, max: 3 })
-      : new Pool({
-          host: process.env.PGHOST || "localhost",
-          port: Number(process.env.PGPORT || 5432),
-          database: process.env.PGDATABASE || "quan_ly_nghi_phep",
-          user: process.env.PGUSER || "postgres",
-          password: process.env.PGPASSWORD,
-          max: 3,
-        });
-  }
+  pool ??= new Pool({ connectionString: resolveTestDatabaseUrl(), max: 3 });
   return pool;
 }
 

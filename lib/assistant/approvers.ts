@@ -54,7 +54,7 @@ async function loadCandidates(managerId: string | null): Promise<SafeUser[]> {
 /** Vì sao người này duyệt được (đọc từ quan hệ thật trong DB). */
 function reason(approver: SafeUser, applicant: SafeUser, action: string | undefined): string {
   if (action === "APPROVED_ADMIN") return "Admin, duyệt đè được mọi đơn đang chờ";
-  if (action === "APPROVED_DIRECTOR") return "Giám đốc, duyệt đè được mọi đơn đang chờ";
+  if (action === "APPROVED_DIRECTOR") return "Giám đốc, duyệt đè được đơn đang chờ của nhân viên";
   if (applicant.manager_id === approver.id) return "Quản lý trực tiếp (được gán trong hồ sơ)";
   if (hasRole(approver, "TEAM_LEAD") && applicant.team_id && approver.led_team_ids?.includes(applicant.team_id)) {
     return `Trưởng nhóm phụ trách team ${applicant.team_name ?? ""}`.trim();

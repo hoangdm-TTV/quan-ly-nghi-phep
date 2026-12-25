@@ -9,6 +9,8 @@ const allowedMimeTypes = new Set([
   "image/png",
   "image/jpeg",
 ]);
+/** Đơn đã huỷ vẫn giữ lại để đối chiếu nên vẫn tải được giấy đã nộp (như ảnh xác nhận về). */
+const DOWNLOADABLE_STATUSES = ["COMPLETED", "CANCELLED"];
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -45,7 +47,7 @@ export async function GET(_request: Request, props: { params: Promise<{ id: stri
   const metadata = metadataResult.rows[0];
   if (
     !metadata ||
-    metadata.status !== "COMPLETED" ||
+    !DOWNLOADABLE_STATUSES.includes(metadata.status) ||
     !metadata.return_document_mime_type
   ) {
     return notFound();
@@ -59,9 +61,9 @@ export async function GET(_request: Request, props: { params: Promise<{ id: stri
   const fileResult = await pool.query<{ return_document_data: Buffer }>(
     `SELECT return_document_data
        FROM out_office_requests
-      WHERE id = $1 AND status = 'COMPLETED'
+      WHERE id = $1 AND status = ANY($2::text[])
       LIMIT 1`,
-    [params.id],
+    [params.id, DOWNLOADABLE_STATUSES],
   );
   const fileBuffer = fileResult.rows[0]?.return_document_data;
   if (!fileBuffer || !allowedMimeTypes.has(metadata.return_document_mime_type)) {

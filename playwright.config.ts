@@ -1,9 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_CLIENT_IP } from "./tests/e2e/support/db";
+import { resolveTestDatabaseUrl } from "./tests/integration/support/test-database";
 
 /**
  * E2E chạy trên bản build production (`npm run build` trước) ở cổng riêng 3100,
- * dùng database trong .env (chỉ chấp nhận localhost — xem tests/e2e/support/db.ts).
+ * trên database riêng TEST_DATABASE_URL (bị xoá sạch mỗi lần chạy), không dùng DATABASE_URL.
  *
  *   npm run build && npm run test:e2e
  *
@@ -60,6 +61,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
+      DATABASE_URL: resolveTestDatabaseUrl(),
       // Tắt Web Push: không gửi thông báo thật tới điện thoại người dùng có trong DB local.
       VAPID_PRIVATE_KEY: "",
       // Lấy IP từ X-Real-IP của E2E, không theo cấu hình proxy trong .env.

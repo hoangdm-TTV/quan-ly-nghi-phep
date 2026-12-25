@@ -11,7 +11,7 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **Đ:** Bản thân và toàn bộ nhân sự cùng phòng ban. Trên Tổng quan hiển thị "Phòng ban: <tên phòng>".
 
 **H:** Quản lý có xem được phòng ban khác không?
-**Đ:** Không. Toàn công ty chỉ dành cho Kế toán, Giám đốc và Admin.
+**Đ:** Không, trừ đơn của người được gán bạn làm quản lý trực tiếp: bạn mở được chi tiết và tệp của đơn đó. Toàn công ty chỉ dành cho Kế toán, Giám đốc và Admin.
 
 **H:** Quản lý duyệt được đơn của ai?
 **Đ:** Chỉ đơn của những người được Admin gán bạn làm **quản lý trực tiếp**. Người trong phòng nhưng gán quản lý khác thì bạn chỉ xem, không duyệt.
@@ -150,7 +150,7 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **Đ:** Không. Ứng dụng chặn đơn việc riêng, đi muộn, về sớm quá 4 giờ làm việc. Việc công thì không giới hạn.
 
 **H:** Giám đốc có duyệt đơn ra ngoài của nhân viên tôi không?
-**Đ:** Có. Giám đốc xem và duyệt/từ chối được mọi đơn ra ngoài đang chờ, kể cả đơn gán cho bạn.
+**Đ:** Có. Giám đốc xem và duyệt/từ chối được mọi đơn ra ngoài đang chờ của nhân viên, kể cả đơn gán cho bạn.
 
 **H:** Con số cạnh "Duyệt đơn ra ngoài" là gì?
 **Đ:** Số đơn ra ngoài/về sớm đang chờ bạn duyệt.

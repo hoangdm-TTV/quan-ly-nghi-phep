@@ -11,6 +11,33 @@ export type OutOfficeEvaluation = {
   action?: "APPROVED_LEAD" | "APPROVED_DIRECTOR" | "APPROVED_ADMIN" | "REJECTED";
 };
 
+/**
+ * Người này có được xử lý đơn không, chưa xét trạng thái và chưa xét tự duyệt.
+ * Giám đốc duyệt đè được đơn của nhân viên, nhưng đơn của Giám đốc khác chỉ do quản lý
+ * trực tiếp hoặc Admin xử lý (giống đơn nghỉ phép). Đổi quy tắc thì phải đổi cả hàng đợi SQL
+ * getOutOfficeApprovalScope trong queries.ts.
+ */
+function getOutOfficeAuthority(
+  approver: SafeUser,
+  applicant: SafeUser,
+): { action: "APPROVED_LEAD" | "APPROVED_DIRECTOR" | "APPROVED_ADMIN" } | { reason: string } {
+  if (hasRole(approver, "ADMIN")) return { action: "APPROVED_ADMIN" };
+  const isDirectReport = applicant.manager_id === approver.id;
+  if (
+    hasRole(approver, "DIRECTOR") &&
+    (isDirectReport || !hasRole(applicant, "DIRECTOR"))
+  ) {
+    return { action: "APPROVED_DIRECTOR" };
+  }
+  if (isDirectReport) return { action: "APPROVED_LEAD" };
+  if (hasRole(approver, "TEAM_LEAD")) {
+    return applicant.team_id && getLedTeamIds(approver).includes(applicant.team_id)
+      ? { action: "APPROVED_LEAD" }
+      : { reason: "Đơn này không thuộc team do bạn phụ trách." };
+  }
+  return { reason: "Đơn này không được gán cho bạn phê duyệt." };
+}
+
 /** Team Lead/Manager duyệt theo phạm vi trực tiếp; Director và ADMIN có thể duyệt đè. */
 export function evaluateOutOfficeApproval(
   approver: SafeUser,
@@ -20,41 +47,16 @@ export function evaluateOutOfficeApproval(
   if (approver.id === applicant.id) {
     return { allowed: false, reason: "Bạn không được phép tự phê duyệt đơn ra ngoài của chính mình." };
   }
-  if (currentStatus === "PENDING") {
-    if (hasRole(approver, "ADMIN")) {
-      return {
-        allowed: true,
-        nextStatus: "APPROVED",
-        action: "APPROVED_ADMIN",
-      };
-    }
-    if (hasRole(approver, "DIRECTOR")) {
-      return {
-        allowed: true,
-        nextStatus: "APPROVED",
-        action: "APPROVED_DIRECTOR",
-      };
-    }
-    if (hasRole(approver, "TEAM_LEAD")) {
-      const isDirectReport = applicant.manager_id === approver.id;
-      const isSameTeam =
-        Boolean(applicant.team_id) &&
-        getLedTeamIds(approver).includes(applicant.team_id as string);
-      if (!isDirectReport && !isSameTeam) {
-        return { allowed: false, reason: "Đơn này không thuộc team do bạn phụ trách." };
-      }
-    } else if (applicant.manager_id !== approver.id) {
-      return { allowed: false, reason: "Đơn này không được gán cho bạn phê duyệt." };
-    }
-    return {
-      allowed: true,
-      nextStatus: "APPROVED",
-      action: "APPROVED_LEAD",
-    };
+  if (currentStatus !== "PENDING") {
+    return { allowed: false, reason: `Đơn đang ở trạng thái "${currentStatus}", không thể thực hiện phê duyệt.` };
   }
-  return { allowed: false, reason: `Đơn đang ở trạng thái "${currentStatus}", không thể thực hiện phê duyệt.` };
+  const authority = getOutOfficeAuthority(approver, applicant);
+  return "reason" in authority
+    ? { allowed: false, reason: authority.reason }
+    : { allowed: true, nextStatus: "APPROVED", action: authority.action };
 }
 
+/** Từ chối tuân theo cùng thẩm quyền như phê duyệt. */
 export function evaluateOutOfficeRejection(
   approver: SafeUser,
   applicant: SafeUser,
@@ -63,34 +65,13 @@ export function evaluateOutOfficeRejection(
   if (approver.id === applicant.id) {
     return { allowed: false, reason: "Bạn không thể từ chối đơn của chính mình." };
   }
-  if (hasRole(approver, "ADMIN") || hasRole(approver, "DIRECTOR")) {
-    return currentStatus === "PENDING"
-      ? { allowed: true }
-      : { allowed: false, reason: `Không thể từ chối đơn đang ở trạng thái "${currentStatus}".` };
-  }
-  if (hasRole(approver, "TEAM_LEAD")) {
-    const isDirectReport = applicant.manager_id === approver.id;
-    const isSameTeam =
-      Boolean(applicant.team_id) &&
-      getLedTeamIds(approver).includes(applicant.team_id as string);
-    if (
-      currentStatus === "PENDING" &&
-      !isDirectReport &&
-      !isSameTeam
-    ) {
-      return { allowed: false, reason: "Đơn này không thuộc team do bạn phụ trách." };
-    }
-    return currentStatus === "PENDING"
-      ? { allowed: true }
-      : { allowed: false, reason: `Không thể từ chối đơn đang ở trạng thái "${currentStatus}".` };
-  }
-  if (currentStatus === "PENDING" && applicant.manager_id !== approver.id) {
-    return { allowed: false, reason: "Đơn này không được gán cho bạn phê duyệt." };
-  }
   if (currentStatus !== "PENDING") {
     return { allowed: false, reason: `Không thể từ chối đơn đang ở trạng thái "${currentStatus}".` };
   }
-  return { allowed: true };
+  const authority = getOutOfficeAuthority(approver, applicant);
+  return "reason" in authority
+    ? { allowed: false, reason: authority.reason }
+    : { allowed: true };
 }
 
 /**

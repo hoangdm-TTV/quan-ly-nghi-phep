@@ -26,6 +26,7 @@
 - PERF-05 Web Push chạy sau phản hồi (25/12, code xong, tsc/lint/129 unit/build/34 E2E trên DB tạm OK, chưa commit): chờ build + restart production, thử nhận push thật trên điện thoại.
 
 ## Việc tiếp theo
+- TEST-02 / SEC-03: chờ commit + build + restart production. Muốn chạy `npm run test:integration` / `npm run test:e2e` phải đặt `TEST_DATABASE_URL` (DB riêng tên kết thúc `_test`).
 - DB-03: trên từng DB đang chạy (local, production): sao lưu → chạy câu kiểm tra 010–018 trong README → `node scripts/migrate.js --baseline=018` → `npm run migrate` (chạy 019, nên ngoài giờ). Chưa chạy trên DB thật nào. KHÔNG dùng `--baseline` trống vì sẽ bỏ qua 019.
 - SEC-01 việc vận hành (không sửa bằng code): đổi mật khẩu DB mặc định/yếu; `SESSION_SECRET` không dùng nhưng từng commit → xoá khỏi .env; thêm `CRON_SECRET` (local thiếu → cron 401); xem repo GitHub có public không (file nhân sự còn trong lịch sử git); nếu production chạy Windows thì càng phải deploy bản Next 15.5.31 sớm.
 - NV-01: commit (ô tìm nhân viên + lọc tên trang duyệt + bấm tên ra đơn); ui-check khi có phiên đăng nhập.

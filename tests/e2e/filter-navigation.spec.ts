@@ -110,6 +110,12 @@ test("danh sách đơn, chi tiết, báo cáo: lọc và Xóa lọc không tải
 });
 
 test("nhân sự: tìm khi gõ, lọc, phân trang, Back", async ({ page }) => {
+  // Đủ hơn 10 người để có trang 2; dọn cùng các tài khoản @e2e.test khác.
+  await db().query(
+    `INSERT INTO users (email, login_username, full_name, role, is_active, employment_status)
+     SELECT 'filler' || n || '@e2e.test', 'e2e_filler' || n, 'E2E Người Thêm ' || n, 'STAFF', TRUE, 'ACTIVE'
+       FROM generate_series(1, 12) AS n`,
+  );
   await loginAs(page, fixtures().users.admin);
   await page.goto("/admin/hr");
   await openAssistant(page);

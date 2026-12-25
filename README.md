@@ -256,14 +256,20 @@ Chạy trong PowerShell/cmd từ đường dẫn ổ đĩa viết HOA (`D:\quan-
 | `npm run typecheck` | Kiểm tra kiểu TypeScript (cả code test) |
 | `npm run lint` | ESLint (`eslint.config.mjs`, chuẩn `next/core-web-vitals` + TypeScript) |
 | `npm test` | Unit test Vitest (`tests/unit/`): tính ngày nghỉ, luồng duyệt, giờ ra ngoài, phân quyền, ngày giờ VN, tìm tên |
-| `npm run build && npm run test:e2e` | E2E Playwright (`tests/e2e/`) trên bản build production, cổng 3100 |
+| `npm run test:integration` | Test tích hợp (`tests/integration/`): gọi thật server action và API tải tệp, kiểm tra các tình huống bị từ chối; cần `TEST_DATABASE_URL` |
+| `npm run build && npm run test:e2e` | E2E Playwright (`tests/e2e/`) trên bản build production, cổng 3100; cần `TEST_DATABASE_URL` |
 
 E2E bao phủ: đăng nhập/đăng xuất/phân quyền; nộp đơn nghỉ → Trưởng phòng duyệt / từ chối, chặn đơn trùng ngày; đơn ra ngoài → Trưởng nhóm duyệt; thêm/sửa/xoá phòng ban và ngày lễ; các trang chính không tràn ngang ở 375px.
 
+DB của test tích hợp:
+
+- Đặt `TEST_DATABASE_URL` (biến môi trường, `.env.local` hoặc `.env`), ví dụ `postgresql://postgres:<mật khẩu>@localhost:5432/quan_ly_nghi_phep_test`. DB chưa có thì tự tạo; **bị xoá sạch và dựng lại từ `migrations/` mỗi lần chạy**.
+- Không bao giờ dùng `DATABASE_URL`. Từ chối chạy nếu: không phải localhost, tên DB không kết thúc bằng `_test`/`-test`, trùng tên DB của app, hoặc DB đã có bảng mà không do bộ test này tạo.
+
 Dữ liệu E2E:
 
-- Chỉ chạy với database `localhost` trong `.env` (đặt `E2E_ALLOW_REMOTE_DB=1` mới cho DB khác; **không** dùng với production).
-- Trước khi chạy, tự tạo tài khoản `e2e_admin`, `e2e_manager`, `e2e_lead`, `e2e_staff` (`@e2e.test`, mật khẩu ngẫu nhiên) cùng phòng ban/team `[E2E] ...`. Sau khi chạy, xoá sạch các dữ liệu này, đơn của họ và thông báo liên quan (kể cả thông báo đã gửi cho Giám đốc/Bảo vệ thật trong DB). `E2E_KEEP_DATA=1` để giữ lại khi debug.
+- Chạy trên cùng DB riêng `TEST_DATABASE_URL` như test tích hợp (cùng các chốt chặn, cũng bị xoá sạch mỗi lần chạy); không dùng `DATABASE_URL`. Không chạy đồng thời với `npm run test:integration`.
+- Trước khi chạy, tự tạo tài khoản `e2e_admin`, `e2e_manager`, `e2e_lead`, `e2e_staff` (`@e2e.test`, mật khẩu ngẫu nhiên) cùng phòng ban/team `[E2E] ...`. Sau khi chạy, xoá các dữ liệu này. `E2E_KEEP_DATA=1` để giữ lại khi debug.
 - Server E2E chạy với `VAPID_PRIVATE_KEY` rỗng nên không gửi Web Push thật.
 - Mặc định dùng Chrome đã cài (`E2E_BROWSER_CHANNEL=msedge` hoặc `bundled` để đổi). Báo cáo lỗi kèm ảnh/trace ở `playwright-report/`, xem bằng `npx playwright show-report`.
 

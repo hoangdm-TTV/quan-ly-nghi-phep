@@ -46,6 +46,16 @@ describe("evaluateOutOfficeApproval", () => {
     });
   });
 
+  it("đơn của Giám đốc: chỉ quản lý trực tiếp hoặc Admin xử lý, Giám đốc khác không duyệt đè", () => {
+    const applicant = makeUser("director-2", ["DIRECTOR"], { manager_id: "manager" });
+    expect(evaluateOutOfficeApproval(director, applicant, "PENDING").allowed).toBe(false);
+    expect(evaluateOutOfficeRejection(director, applicant, "PENDING").allowed).toBe(false);
+    expect(evaluateOutOfficeApproval(manager, applicant, "PENDING").allowed).toBe(true);
+    expect(evaluateOutOfficeApproval(admin, applicant, "PENDING").allowed).toBe(true);
+    const reportOfDirector = { ...applicant, manager_id: "director" };
+    expect(evaluateOutOfficeApproval(director, reportOfDirector, "PENDING").allowed).toBe(true);
+  });
+
   it("Trưởng nhóm duyệt thành viên team mình phụ trách hoặc người mình quản lý trực tiếp", () => {
     expect(evaluateOutOfficeApproval(lead, staffTeamA, "PENDING")).toMatchObject({
       allowed: true,

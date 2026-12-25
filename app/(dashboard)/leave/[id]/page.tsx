@@ -233,7 +233,7 @@ export default async function LeaveDetailPage(
           </div>
         )}
 
-        {request.status === "COMPLETED" && documentMetadata && (
+        {(request.status === "COMPLETED" || request.status === "CANCELLED") && documentMetadata && (
           <div className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-semibold text-emerald-900">

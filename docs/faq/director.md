@@ -80,7 +80,7 @@ Câu hỏi thường gặp riêng của Giám đốc (vai trò DIRECTOR). Giám 
 ## Giám đốc – Duyệt đơn ra ngoài
 
 **H:** Giám đốc duyệt đơn ra ngoài ở đâu?
-**Đ:** **Ra ngoài → Duyệt đơn ra ngoài**. Giám đốc xem và duyệt/từ chối mọi đơn ra ngoài, về sớm đang chờ của nhân viên, kể cả đơn gán cho Quản lý.
+**Đ:** **Ra ngoài → Duyệt đơn ra ngoài**. Giám đốc xem và duyệt/từ chối mọi đơn ra ngoài, về sớm đang chờ của nhân viên, kể cả đơn gán cho Quản lý. Đơn của Giám đốc khác thì không, trừ khi bạn được gán làm quản lý trực tiếp của người đó.
 
 **H:** Giám đốc duyệt đơn ra ngoài xong thì sao?
 **Đ:** Bảo vệ nhận thông báo để xác nhận giờ ra; với đơn ra ngoài, sau đó Kế toán xác nhận đã về. Đơn về sớm tự hoàn tất khi Bảo vệ xác nhận.

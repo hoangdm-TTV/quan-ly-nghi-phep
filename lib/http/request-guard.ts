@@ -6,7 +6,9 @@ import { getAllowedOriginHosts } from "./allowed-origins.mjs";
  * Chống CSRF cho API route thay đổi dữ liệu (POST/PUT/PATCH/DELETE).
  * - Trình duyệt mới gửi `Sec-Fetch-Site`: chỉ nhận "same-origin" (hoặc "none" =
  *   người dùng tự gõ/mở). "same-site" (subdomain khác) và "cross-site" bị chặn.
- * - Trình duyệt cũ (iOS 15): so host của `Origin` với Host/X-Forwarded-Host.
+ * - Trình duyệt cũ (iOS 15): so host của `Origin` với Host/X-Forwarded-Host. Khi proxy
+ *   báo app đang chạy HTTPS (X-Forwarded-Proto) thì không nhận Origin http:// — trang
+ *   http cùng tên miền có thể bị chèn nội dung trên đường truyền.
  * - Không có cả hai header (curl, script phía server): cho qua — đây không
  *   phải tình huống CSRF vì kẻ tấn công không có cookie của nạn nhân.
  */
@@ -17,11 +19,20 @@ export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   let originHost: string;
+  let originProtocol: string;
   try {
-    originHost = new URL(origin).host.toLowerCase();
+    const url = new URL(origin);
+    originHost = url.host.toLowerCase();
+    originProtocol = url.protocol;
   } catch {
     return false;
   }
+  // Chỉ chặn chiều này: proxy không gửi X-Forwarded-Proto thì Next tự điền "http",
+  // nên Origin https:// với proto "http" vẫn là bình thường.
+  const servedOverHttps = (request.headers.get("x-forwarded-proto") ?? "")
+    .split(",")
+    .some((value) => value.trim().toLowerCase() === "https");
+  if (servedOverHttps && originProtocol !== "https:") return false;
   const hosts = [
     request.headers.get("x-forwarded-host"),
     request.headers.get("host"),

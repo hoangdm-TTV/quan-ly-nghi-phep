@@ -75,6 +75,15 @@ export function canAccessUserData(
     return true;
   }
 
+  // Quản lý trực tiếp duyệt đơn theo manager_id kể cả khác phòng ban/team, nên phải mở
+  // được đơn đó. Chỉ áp dụng cho từng đơn; danh sách và báo cáo vẫn theo buildReportDataScope.
+  if (
+    targetUser.manager_id === currentUser.id &&
+    (hasRole(currentUser, "MANAGER") || hasRole(currentUser, "TEAM_LEAD"))
+  ) {
+    return true;
+  }
+
   // STAFF không được xem dữ liệu nhân viên khác.
   return false;
 }

@@ -324,6 +324,28 @@ export default async function OutOfficeDetailPage(
           </div>
         )}
 
+        {/* Đơn đã huỷ vẫn giữ tệp xác nhận về để đối chiếu */}
+        {request.status === "CANCELLED" &&
+          (request.has_return_photo || request.return_document_file_name) && (
+            <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs font-semibold text-emerald-800">
+              {request.has_return_photo && (
+                <a
+                  href={`/api/out-office/${request.id}/return-photo`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Xem ảnh Timemark xác nhận đã về
+                </a>
+              )}
+              {request.return_document_file_name && (
+                <a href={`/api/out-office/${request.id}/document`} className="underline">
+                  Tải giấy xác nhận: {request.return_document_file_name}
+                </a>
+              )}
+            </div>
+          )}
+
         {/* Chi tiết */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
           <div className="space-y-3">

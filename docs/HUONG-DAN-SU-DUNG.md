@@ -283,7 +283,7 @@ Dùng Phần A và Phần B, cộng thêm:
 
 **Duyệt đè Quản lý với mọi đơn nghỉ phép:** Giám đốc duyệt hoặc từ chối thẳng được **mọi** đơn nghỉ phép đang **Chờ duyệt** của nhân viên, kể cả đơn 1 ngày hoặc nửa ngày vốn chỉ cần Quản lý. Duyệt xong là đơn hoàn tất, Quản lý không cần duyệt nữa. Các đơn không cần Giám đốc **không** hiện trong hàng chờ duyệt của Giám đốc: mở từ **Nghỉ phép → Toàn bộ đơn công ty** (lọc **Chờ duyệt**) hoặc từ thông báo "để biết", rồi bấm duyệt ở trang chi tiết.
 
-**Duyệt đơn ra ngoài:** tại **Ra ngoài → Duyệt đơn ra ngoài**, Giám đốc có thể xem và duyệt hoặc từ chối mọi đơn đang chờ của nhân viên, kể cả đơn được gán cho Quản lý trực tiếp. Giám đốc không thể tự duyệt đơn của mình.
+**Duyệt đơn ra ngoài:** tại **Ra ngoài → Duyệt đơn ra ngoài**, Giám đốc có thể xem và duyệt hoặc từ chối mọi đơn đang chờ của nhân viên, kể cả đơn được gán cho Quản lý trực tiếp. Giám đốc không thể tự duyệt đơn của mình; đơn của Giám đốc khác do quản lý trực tiếp của người đó hoặc Admin duyệt.
 
 **Đơn của chính Giám đốc:** Giám đốc vẫn tạo đơn như Phần B. Đơn do người được gán làm quản lý trực tiếp của Giám đốc duyệt một lần; Giám đốc không tự duyệt đơn của mình.
 
