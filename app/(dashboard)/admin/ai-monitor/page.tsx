@@ -22,7 +22,6 @@ import { getAiSettings, getEnvSettings } from "@/lib/assistant/ai-settings";
 import { SOURCES } from "@/lib/assistant/catalog";
 
 export const metadata = { title: "Giám sát trợ lý AI" };
-export const dynamic = "force-dynamic";
 
 type SearchParams = { settings?: string; period?: string; filter?: string; model?: string; q?: string; page?: string };
 

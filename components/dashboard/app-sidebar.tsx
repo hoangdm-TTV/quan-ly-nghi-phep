@@ -35,6 +35,7 @@ import {
   Bot,
   X,
 } from "lucide-react";
+import LinkPendingIcon from "@/components/shared/link-pending-icon";
 import BrandLogo from "@/components/brand/brand-logo";
 import UserAvatar from "@/components/profile/user-avatar";
 
@@ -385,7 +386,8 @@ export default function AppSidebar({
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
-                  <Icon
+                  <LinkPendingIcon
+                    icon={Icon}
                     className={`w-5 h-5 shrink-0 ${isActive ? "text-white" : "text-slate-500"}`}
                   />
                   <span>{item.name}</span>
@@ -444,7 +446,8 @@ export default function AppSidebar({
                               : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                           }`}
                         >
-                          <ChildIcon
+                          <LinkPendingIcon
+                            icon={ChildIcon}
                             className={`w-4 h-4 shrink-0 ${isActive ? "text-[#005a3c]" : "text-slate-400"}`}
                           />
                           <span className="flex-1">{child.name}</span>

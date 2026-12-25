@@ -20,6 +20,9 @@ const MAX_API_MESSAGE_LENGTH = 2000;
 
 const STORAGE_PREFIX = "assistant-chat:";
 
+/** Bắn trên `window` khi xoá lịch sử, để khung chat đang mở huỷ câu trả lời và xoá theo. */
+export const CHAT_CLEARED_EVENT = "assistant-chat-cleared";
+
 export function chatStorageKey(userId: string) {
   return `${STORAGE_PREFIX}${userId}`;
 }
@@ -61,6 +64,7 @@ export function saveChatHistory(key: string, messages: ChatMessage[]) {
 
 /** Xoá lịch sử chat của mọi tài khoản trong tab (gọi khi đăng xuất). */
 export function clearAllChatHistory() {
+  window.dispatchEvent(new Event(CHAT_CLEARED_EVENT));
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
       const key = sessionStorage.key(i);

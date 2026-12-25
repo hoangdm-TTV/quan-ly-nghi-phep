@@ -12,6 +12,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
+import LinkPendingIcon from "@/components/shared/link-pending-icon";
 import type { SafeUser } from "@/lib/types/user";
 import {
   canAccessRequestModules,
@@ -43,6 +44,11 @@ export default function MobileBottomNav({
   useEffect(() => {
     setQuickOpen(false);
   }, [pathname]);
+
+  // Popup đóng khi trang mới đã mở (ở trên), để thấy vòng xoay trong lúc chờ.
+  const closeIfCurrent = (href: string) => {
+    if (pathname === href) setQuickOpen(false);
+  };
 
   const canUseRequests = canAccessRequestModules(user);
   const canSubmit = canSubmitPersonalRequests(user);
@@ -92,21 +98,21 @@ export default function MobileBottomNav({
           <div className="space-y-1.5">
             <Link
               href="/leave/new"
-              onClick={() => setQuickOpen(false)}
+              onClick={() => closeIfCurrent("/leave/new")}
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-emerald-50 hover:text-[#005a3c]"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-[#005a3c]">
-                <CalendarDays className="h-4 w-4" />
+                <LinkPendingIcon icon={CalendarDays} className="h-4 w-4" />
               </span>
               <span>Đơn nghỉ phép</span>
             </Link>
             <Link
               href="/out-office/new"
-              onClick={() => setQuickOpen(false)}
+              onClick={() => closeIfCurrent("/out-office/new")}
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-700">
-                <Clock className="h-4 w-4" />
+                <LinkPendingIcon icon={Clock} className="h-4 w-4" />
               </span>
               <span>Ra ngoài / Đi muộn / Về sớm</span>
             </Link>
@@ -128,7 +134,7 @@ export default function MobileBottomNav({
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
-            <LayoutDashboard className="h-5 w-5" />
+            <LinkPendingIcon icon={LayoutDashboard} className="h-5 w-5" />
             <span className="truncate">Tổng quan</span>
           </Link>
 
@@ -141,7 +147,7 @@ export default function MobileBottomNav({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <CalendarDays className="h-5 w-5" />
+              <LinkPendingIcon icon={CalendarDays} className="h-5 w-5" />
               <span className="truncate">Nghỉ phép</span>
             </Link>
           )}
@@ -173,7 +179,7 @@ export default function MobileBottomNav({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <Clock className="h-5 w-5" />
+              <LinkPendingIcon icon={Clock} className="h-5 w-5" />
               <span className="truncate">Ra ngoài</span>
             </Link>
           )}
@@ -188,7 +194,7 @@ export default function MobileBottomNav({
               }`}
             >
               <div className="relative">
-                <CheckSquare className="h-5 w-5" />
+                <LinkPendingIcon icon={CheckSquare} className="h-5 w-5" />
                 {totalApprovals > 0 && (
                   <span className="absolute -right-2 -top-1.5 min-w-4 rounded-full bg-amber-500 px-1 text-center text-[9px] font-bold leading-4 text-white">
                     {totalApprovals > 99 ? "99+" : totalApprovals}
@@ -206,7 +212,7 @@ export default function MobileBottomNav({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <UserCheck className="h-5 w-5" />
+              <LinkPendingIcon icon={UserCheck} className="h-5 w-5" />
               <span className="truncate">Tài khoản</span>
             </Link>
           )}

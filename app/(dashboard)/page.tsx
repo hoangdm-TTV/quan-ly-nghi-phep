@@ -1,13 +1,10 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { Clock, Plus, AlertCircle } from "lucide-react";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
   getDashboardStats,
   getRecentActivities,
-  emptyHrAdvancedReport,
-  type DashboardStats,
-  type ScopeReport,
-  type RecentActivityItem,
-  type HrAdvancedReport,
-  type AbsenceTrendItem,
   type DashboardStatusFilters,
 } from "@/lib/dashboard/queries";
 import {
@@ -19,94 +16,21 @@ import {
   getVietnamCurrentDate,
 } from "@/lib/dashboard/date-filter";
 import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
-import {
-  getPendingLeaveApprovalSummary,
-  getPendingLeaveRequestsForApprover,
-} from "@/lib/leave/queries";
-import {
-  getPendingOutOfficeApprovalSummary,
-  getPendingOutOfficeRequestsForApprover,
-  getPendingOutOfficeDepartureConfirmations,
-  getPendingOutOfficeDepartureConfirmationCount,
-  getPendingOutOfficeReturnConfirmations,
-  getPendingOutOfficeReturnConfirmationCount,
-} from "@/lib/out-office/queries";
-import {
-  canApproveWorkflowRequests,
-  canApproveOutOfficeRequests,
-  canSubmitPersonalRequests,
-  canConfirmOutOfficeDepartures,
-  canConfirmOutOfficeReturns,
-} from "@/lib/auth/roles";
-import { hasRole } from "@/lib/auth/roles";
-import { getAbsenceCalendar } from "@/lib/dashboard/calendar";
+import { canSubmitPersonalRequests, hasRole } from "@/lib/auth/roles";
+import { getApprovalCounts } from "@/lib/dashboard/approval-counts";
 import { getCachedDashboardReports } from "@/lib/dashboard/cached-reports";
-import AbsenceCalendar from "@/components/dashboard/absence-calendar";
-import AdvancedReportSection from "@/components/dashboard/advanced-report-section";
-import ReportSection from "@/components/dashboard/home/report-section";
 import PersonalSummary from "@/components/dashboard/home/personal-summary";
-import ApprovalQueue from "@/components/dashboard/home/approval-queue";
 import ApprovalNotice from "@/components/dashboard/home/approval-notice";
 import PersonalActivity from "@/components/dashboard/home/personal-activity";
+import {
+  CardSkeleton,
+  ReportSkeleton,
+  StreamedAbsenceCalendar,
+  StreamedAdvancedReport,
+  StreamedApprovalQueue,
+  StreamedReport,
+} from "@/components/dashboard/home/streamed-sections";
 import { getTrendGrouping } from "@/components/dashboard/home/shared";
-import Link from "next/link";
-import { Clock, Plus, AlertCircle } from "lucide-react";
-
-const emptyStats: DashboardStats = {
-  myLeaveTotal: 0,
-  myLeavePending: 0,
-  myLeaveApproved: 0,
-  myLeaveRejected: 0,
-  myOutOfficeTotal: 0,
-  myOutOfficePending: 0,
-  myOutOfficeActive: 0,
-  myOutOfficeRecorded: 0,
-  myOutOfficeCompleted: 0,
-};
-
-const emptyReport: ScopeReport = {
-  departments: [],
-  totals: {
-    leaveTotal: 0,
-    leaveEmployees: 0,
-    leaveFilteredEmployees: 0,
-    leaveFilteredRequests: 0,
-    leaveFilteredDays: 0,
-    leavePendingEmployees: 0,
-    leavePendingDays: 0,
-    leavePending: 0,
-    leavePendingManager: 0,
-    leavePendingDirector: 0,
-    leaveApproved: 0,
-    leaveCompleted: 0,
-    leaveRejected: 0,
-    leaveCancelled: 0,
-    leaveDays: 0,
-    outOfficeTotal: 0,
-    outOfficeEmployees: 0,
-    outOfficeFilteredEmployees: 0,
-    outOfficePending: 0,
-    outOfficeApproved: 0,
-    outOfficeCompleted: 0,
-    outOfficeRejected: 0,
-    outOfficeCancelled: 0,
-    outOfficeHours: 0,
-    outOfficeOutingRequests: 0,
-    outOfficeWorkRequests: 0,
-    outOfficePersonalRequests: 0,
-    outOfficeLateArrivals: 0,
-    outOfficeEarlyDepartures: 0,
-    outOfficeLateEarlyHours: 0,
-    lateEarlyPendingRequests: 0,
-    lateEarlyApprovedRequests: 0,
-    outOfficeOutingPending: 0,
-    outOfficeOutingApproved: 0,
-    outOfficeOutingCompleted: 0,
-    outOfficeOutingRejected: 0,
-  },
-};
-
-const emptyAdvancedReport: HrAdvancedReport = emptyHrAdvancedReport;
 
 export default async function DashboardPage(
   props: {
@@ -144,12 +68,7 @@ export default async function DashboardPage(
   const isDirector = hasRole(user, "DIRECTOR");
   const isManager = hasRole(user, "MANAGER");
   const isTeamLead = hasRole(user, "TEAM_LEAD");
-  const isApprover = canApproveWorkflowRequests(user);
-  const isOutOfficeApprover = canApproveOutOfficeRequests(user);
-  const isDepartureConfirmer = canConfirmOutOfficeDepartures(user);
-  const isReturnConfirmer = canConfirmOutOfficeReturns(user);
-  const canSubmit = canSubmitPersonalRequests(user);
-  const hasPersonalDashboard = canSubmit;
+  const hasPersonalDashboard = canSubmitPersonalRequests(user);
   const needsReport =
     isAdmin || isTeamLead || isManager || isDirector || isAccountant;
   const scopeLabel = getUserDataScopeLabel(user);
@@ -163,70 +82,30 @@ export default async function DashboardPage(
       ),
     ).getUTCDate(),
   ).padStart(2, "0")}`;
-  const [
-    stats,
-    recentActivities,
-    pendingLeaves,
-    pendingOutOffices,
-    pendingLeaveSummary,
-    pendingOutOfficeSummary,
-    reports,
-    absenceItems,
-    pendingDepartures,
-    pendingDepartureCount,
-    pendingReturns,
-    pendingReturnCount,
-  ] = await Promise.all([
-    hasPersonalDashboard
-      ? getDashboardStats(user)
-      : Promise.resolve(emptyStats),
-    hasPersonalDashboard
-      ? getRecentActivities(user)
-      : Promise.resolve([] as RecentActivityItem[]),
-    isApprover
-      ? getPendingLeaveRequestsForApprover(user, { limit: 3, offset: 0 })
-      : Promise.resolve([]),
-    isOutOfficeApprover
-      ? getPendingOutOfficeRequestsForApprover(user, { limit: 3, offset: 0 })
-      : Promise.resolve([]),
-    isApprover
-      ? getPendingLeaveApprovalSummary(user)
-      : Promise.resolve({ total: 0, firstLevel: 0, finalLevel: 0 }),
-    isOutOfficeApprover
-      ? getPendingOutOfficeApprovalSummary(user)
-      : Promise.resolve({ total: 0 }),
-    // Báo cáo phạm vi: cache theo phạm vi dữ liệu + bộ lọc + phiên bản dữ liệu.
-    needsReport
-      ? getCachedDashboardReports(
-          user,
-          reportFrom,
-          reportTo,
-          groupBy,
-          statusFilters,
-        )
-      : Promise.resolve({
-          scopeReport: emptyReport,
-          advancedReport: emptyAdvancedReport,
-          trend: [] as AbsenceTrendItem[],
-        }),
-    !needsReport
-      ? getAbsenceCalendar(user, calendarFrom, calendarTo)
-      : Promise.resolve([]),
-    isDepartureConfirmer
-      ? getPendingOutOfficeDepartureConfirmations(user, { limit: 3, offset: 0 })
-      : Promise.resolve([]),
-    isDepartureConfirmer
-      ? getPendingOutOfficeDepartureConfirmationCount(user)
-      : Promise.resolve(0),
-    isReturnConfirmer
-      ? getPendingOutOfficeReturnConfirmations(user, { limit: 3, offset: 0 })
-      : Promise.resolve([]),
-    isReturnConfirmer
-      ? getPendingOutOfficeReturnConfirmationCount(user)
-      : Promise.resolve(0),
-  ]);
 
-  const { scopeReport, advancedReport, trend } = reports;
+  // Báo cáo phạm vi: cache theo phạm vi dữ liệu + bộ lọc + phiên bản dữ liệu.
+  // Bắt đầu tải ngay nhưng không chờ ở đây: các khối trong <Suspense> tự chờ.
+  const reports = needsReport
+    ? getCachedDashboardReports(
+        user,
+        reportFrom,
+        reportTo,
+        groupBy,
+        statusFilters,
+      )
+    : null;
+  // Lỗi vẫn tới khối đang chờ (error.tsx); chỉ tránh "unhandledRejection" nếu
+  // promise hỏng trước khi khối đó kịp render.
+  reports?.catch(() => undefined);
+
+  // Phần nhẹ, hiện trước: số đơn cần xử lý (dùng chung query với layout) và đơn cá nhân.
+  const [counts, stats, recentActivities] = await Promise.all([
+    getApprovalCounts(user),
+    // Thẻ tổng hợp cá nhân chỉ có ở giao diện không có báo cáo.
+    hasPersonalDashboard && !needsReport ? getDashboardStats(user) : null,
+    hasPersonalDashboard ? getRecentActivities(user) : null,
+  ]);
+  const hasPendingWork = Object.values(counts).some((count) => count > 0);
 
   const roleDescription = isAccountant
     ? "Theo dõi toàn công ty · Xác nhận nhân viên đã quay lại sau khi ra ngoài"
@@ -240,11 +119,15 @@ export default async function DashboardPage(
             ? `Quản lý phê duyệt & Đơn phòng ban ${user.department_name || ""}`
             : "Cổng thông tin gửi đơn nghỉ phép & đơn ra ngoài cá nhân";
 
-  const hasApproverQueue =
-    isApprover ||
-    isOutOfficeApprover ||
-    isDepartureConfirmer ||
-    isReturnConfirmer;
+  // Không có đơn chờ thì hàng đợi không hiện gì: bỏ luôn để khung giữ chỗ khỏi nháy.
+  const approvalQueue = hasPendingWork && (
+    <Suspense fallback={<CardSkeleton label="Đang tải đơn cần xử lý…" />}>
+      <StreamedApprovalQueue user={user} />
+    </Suspense>
+  );
+  const personalActivity = recentActivities && (
+    <PersonalActivity activities={recentActivities} />
+  );
 
   return (
     <div className="space-y-6">
@@ -271,7 +154,7 @@ export default async function DashboardPage(
           </div>
 
           {/* Mobile quick actions (desktop đã có trên Header) */}
-          {canSubmit && (
+          {hasPersonalDashboard && (
             <div className="flex items-center gap-2.5 flex-wrap sm:hidden">
               <Link
                 href="/leave/new"
@@ -296,10 +179,10 @@ export default async function DashboardPage(
       </div>
 
       <ApprovalNotice
-        leaveCount={pendingLeaveSummary.total}
-        outOfficeCount={pendingOutOfficeSummary.total}
-        departureCount={pendingDepartureCount}
-        returnCount={pendingReturnCount}
+        leaveCount={counts.leave}
+        outOfficeCount={counts.outOffice}
+        departureCount={counts.outOfficeDepartures}
+        returnCount={counts.outOfficeReturns}
       />
 
       {isAccountant && (
@@ -326,63 +209,50 @@ export default async function DashboardPage(
         </div>
       )}
 
-      {/* Reports if manager/director/accountant */}
-      {needsReport && (
-        <ReportSection
-          report={scopeReport}
-          scopeLabel={scopeLabel}
-          reportFrom={reportFrom}
-          reportTo={reportTo}
-          leaveStatus={statusFilters.leaveStatus}
-          outOfficeStatus={statusFilters.outOfficeStatus}
-          dateFilter={dateFilter}
-        />
-      )}
-
-      {needsReport && (
-        <AdvancedReportSection
-          report={advancedReport}
-          scopeReport={scopeReport}
-          trend={trend}
-          trendGrouping={groupBy}
-          reportFrom={reportFrom}
-          reportTo={reportTo}
-          statusFilters={statusFilters}
-        />
-      )}
-
-      {needsReport ? (
+      {reports ? (
         <>
-          {hasApproverQueue && (
-            <ApprovalQueue
-              leaveRequests={pendingLeaves}
-              outOfficeRequests={pendingOutOffices}
-              departureRequests={pendingDepartures}
-              returnRequests={pendingReturns}
+          <Suspense fallback={<ReportSkeleton />}>
+            <StreamedReport
+              reports={reports}
+              scopeLabel={scopeLabel}
+              reportFrom={reportFrom}
+              reportTo={reportTo}
+              leaveStatus={statusFilters.leaveStatus}
+              outOfficeStatus={statusFilters.outOfficeStatus}
+              dateFilter={dateFilter}
             />
-          )}
-          {hasPersonalDashboard && (
-            <PersonalActivity activities={recentActivities} />
-          )}
+          </Suspense>
+          <Suspense
+            fallback={<CardSkeleton label="Đang tải báo cáo chi tiết…" rows={6} />}
+          >
+            <StreamedAdvancedReport
+              reports={reports}
+              trendGrouping={groupBy}
+              reportFrom={reportFrom}
+              reportTo={reportTo}
+              statusFilters={statusFilters}
+            />
+          </Suspense>
+          {approvalQueue}
+          {personalActivity}
         </>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-            {hasApproverQueue && (
-              <ApprovalQueue
-                leaveRequests={pendingLeaves}
-                outOfficeRequests={pendingOutOffices}
-                departureRequests={pendingDepartures}
-                returnRequests={pendingReturns}
-              />
-            )}
-            {hasPersonalDashboard && <PersonalSummary stats={stats} />}
-            {hasPersonalDashboard && (
-              <PersonalActivity activities={recentActivities} />
-            )}
+            {approvalQueue}
+            {stats && <PersonalSummary stats={stats} />}
+            {personalActivity}
           </div>
           <div className="lg:col-span-5 xl:col-span-4">
-            <AbsenceCalendar items={absenceItems} compact />
+            <Suspense
+              fallback={<CardSkeleton label="Đang tải lịch vắng mặt…" rows={4} />}
+            >
+              <StreamedAbsenceCalendar
+                user={user}
+                from={calendarFrom}
+                to={calendarTo}
+              />
+            </Suspense>
           </div>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import {
   DEV_TUNNEL_HOST,
   getAllowedOriginHosts,
@@ -67,6 +68,20 @@ const nextConfig = {
       bodySizeLimit: "6mb",
       allowedOrigins: getAllowedOriginHosts(),
     },
+  },
+
+  // Vá lỗi React làm lọc/gửi form bị treo khi trang có <Suspense> (chi tiết trong loader).
+  webpack(config, { isServer }) {
+    if (!isServer) {
+      config.module.rules.push({
+        test: /next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+        enforce: "pre",
+        loader: fileURLToPath(
+          new URL("./scripts/patch-react-suspense-loader.cjs", import.meta.url),
+        ),
+      });
+    }
+    return config;
   },
 
   async headers() {
