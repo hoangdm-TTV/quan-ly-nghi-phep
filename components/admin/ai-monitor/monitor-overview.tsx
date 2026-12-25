@@ -1,5 +1,6 @@
 import type { ErrorStat, ModelQuota, ModelStat, MonitorSummary, TopQuestion } from "@/lib/assistant/monitor-queries";
-import { errorLabel, formatNumber, formatPercent, formatSeconds, speedTone } from "./format";
+import { formatNumber } from "@/lib/date-time";
+import { errorLabel, formatPercent, formatSeconds, speedTone } from "./format";
 
 const card = "rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5";
 

@@ -24,6 +24,7 @@
 - PERF-03 Lọc không tải lại trang + giảm refresh nền: code xong, tsc/lint/unit/E2E OK (desktop + 375px); chưa commit. Form lọc mới phải bọc `components/shared/remount-on-url-change.tsx` (key gồm URL và giá trị lọc trong props, thiếu props thì Back hiện giá trị cũ).
 - PERF-04 404 tiếng Việt, tách khung chat AI, `<Suspense>` trang chủ + bản vá React, vòng xoay khi mở trang chậm (link-pending-icon), bỏ "use client"/force-dynamic thừa: code xong, tsc/lint/unit/34 E2E/build OK; chưa commit, chưa thử trên iPhone iOS 15.
 - PERF-05 Web Push chạy sau phản hồi (25/12, code xong, tsc/lint/129 unit/build/34 E2E trên DB tạm OK, chưa commit): chờ build + restart production, thử nhận push thật trên điện thoại.
+- CC-04 Dọn helper lặp + code chết (25/12): xong, typecheck/lint 0 cảnh báo/unit/tích hợp/E2E/build OK; đã xoá `scripts/test-phase2/3/4.js`; đã commit, chờ build + restart production.
 
 ## Việc tiếp theo
 - TEST-02 / SEC-03: chờ commit + build + restart production. Muốn chạy `npm run test:integration` / `npm run test:e2e` phải đặt `TEST_DATABASE_URL` (DB riêng tên kết thúc `_test`).

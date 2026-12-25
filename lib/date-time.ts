@@ -62,4 +62,21 @@ export function parseVNDateToIso(value: string): string {
     : "";
 }
 
+/** Như formatIsoDateVN nhưng hiện "—" khi chưa có ngày. */
+export function formatIsoDateOrDash(value: string | null | undefined): string {
+  return formatIsoDateVN(value) || "—";
+}
+
+/** Cộng/trừ số ngày vào "yyyy-mm-dd" (tính theo UTC nên không lệch múi giờ). */
+export function addDays(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Số theo kiểu Việt Nam (1.234,5), mặc định tối đa 1 chữ số thập phân. */
+export function formatNumber(value: number, maximumFractionDigits = 1): string {
+  return value.toLocaleString("vi-VN", { maximumFractionDigits });
+}
+
 export { VIETNAM_TIME_ZONE };

@@ -10,10 +10,6 @@ export function formatPercent(part: number, total: number) {
   return `${Math.round((part / total) * 100)}%`;
 }
 
-export function formatNumber(value: number) {
-  return value.toLocaleString("vi-VN");
-}
-
 /** Tên tiếng Việt cho mã lỗi lưu trong ai_chat_logs.error_code / attempts.reason. */
 export const ERROR_LABELS: Record<string, string> = {
   rate_limit: "Hết lượt gọi (429)",

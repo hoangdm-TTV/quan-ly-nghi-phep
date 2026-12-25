@@ -8,15 +8,11 @@ import type {
   DashboardStatusFilters,
 } from "@/lib/dashboard/queries";
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
-import { formatIsoDateRangeVN, formatIsoDateVN } from "@/lib/date-time";
+import { formatIsoDateRangeVN, formatIsoDateVN, formatNumber } from "@/lib/date-time";
 import {
   buildLeaveDetailsHref,
   buildLeaveRankingHref,
 } from "@/lib/dashboard/detail-links";
-
-function formatNumber(value: number, digits = 0) {
-  return Number(value.toFixed(digits)).toLocaleString("vi-VN");
-}
 
 // Số 0 hiển thị nhạt để các số có giá trị nổi bật hơn
 function numberTone(value: number, tone = "text-slate-900") {

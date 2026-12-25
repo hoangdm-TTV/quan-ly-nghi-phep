@@ -7,7 +7,7 @@ import {
 } from "@/lib/leave/actions";
 import DateInput from "@/components/shared/date-input";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
-import { formatDateVN as formatDate } from "@/lib/date-time";
+import { formatDateVN } from "@/lib/date-time";
 import { normalizeNameSearch, rankByName } from "@/lib/search/name-search";
 
 type EmployeeOption = {
@@ -204,10 +204,10 @@ export default function NoticeExceptionManager({
                   </div>
                   <div className="shrink-0 text-right text-xs">
                     <p className="whitespace-nowrap font-semibold text-slate-700">
-                      Nghỉ {formatDate(grant.leave_start_date)}
+                      Nghỉ {formatDateVN(grant.leave_start_date)}
                     </p>
                     <p className="whitespace-nowrap text-slate-500">
-                      Hết hạn {formatDate(grant.expires_at)}
+                      Hết hạn {formatDateVN(grant.expires_at)}
                     </p>
                   </div>
                 </div>
@@ -243,13 +243,13 @@ export default function NoticeExceptionManager({
                       )}
                     </td>
                     <td className="py-3 pr-4">
-                      {formatDate(grant.leave_start_date)}
+                      {formatDateVN(grant.leave_start_date)}
                     </td>
                     <td className="max-w-xs whitespace-pre-wrap py-3 pr-4 text-slate-600">
                       {grant.reason || "—"}
                     </td>
                     <td className="py-3 pr-4">{grant.granted_by_name}</td>
-                    <td className="py-3">{formatDate(grant.expires_at)}</td>
+                    <td className="py-3">{formatDateVN(grant.expires_at)}</td>
                   </tr>
                 ))}
               </tbody>

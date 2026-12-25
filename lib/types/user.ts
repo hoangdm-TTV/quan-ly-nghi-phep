@@ -42,10 +42,3 @@ export interface UserWithPassword extends User {
   login_username?: string | null;
   password_hash: string;
 }
-
-export interface SessionData {
-  id: string;
-  user_id: string;
-  expires_at: Date;
-  created_at: Date;
-}

@@ -13,9 +13,6 @@ export const REASONING_EFFORTS = ["none", "minimal", "low", "medium", "high"] as
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
 export const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/;
-export const TIMEOUT_OPTIONS_MS = [10_000, 15_000, 20_000, 30_000] as const;
-/** Gửi lặp sang model dự phòng sau bấy nhiêu ms chưa có phản hồi; 0 = tắt. */
-export const HEDGE_OPTIONS_MS = [0, 2_000, 3_000, 4_000, 6_000] as const;
 export const DEFAULT_HEDGE_DELAY_MS = 3_000;
 export const MAX_MODELS = 10;
 export const ROLE_KEYS = ["STAFF", "TEAM_LEAD", "MANAGER", "ACCOUNTANT", "ADMIN", "DIRECTOR", "SECURITY"] as const;
@@ -54,7 +51,6 @@ export const aiSettingsSchema = z
     message: "Tên model bị trùng",
   });
 
-export type ModelSetting = z.infer<typeof modelSettingSchema>;
 export type AiSettingsInput = z.infer<typeof aiSettingsSchema>;
 export type AiSettings = AiSettingsInput & {
   source: "db" | "env";

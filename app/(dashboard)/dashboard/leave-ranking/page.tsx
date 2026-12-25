@@ -16,23 +16,11 @@ import {
   buildLeaveDetailsHref,
   buildLeaveRankingHref,
 } from "@/lib/dashboard/detail-links";
-import { formatIsoDateVN } from "@/lib/date-time";
+import { formatIsoDateVN, formatNumber } from "@/lib/date-time";
+import { validDate } from "@/lib/validation/date";
 import SimplePagination from "@/components/shared/simple-pagination";
 
 const PAGE_SIZE = 25;
-
-function validDate(value?: string): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value
-    ? value
-    : undefined;
-}
-
-function formatDays(value: number): string {
-  return value.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
-}
 
 export default async function LeaveRankingPage(
   props: {
@@ -138,7 +126,7 @@ export default async function LeaveRankingPage(
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block text-base font-black tabular-nums text-slate-900">
-                        {formatDays(item.leaveDays)} ngày
+                        {formatNumber(item.leaveDays)} ngày
                       </span>
                       <span className="block text-xs text-slate-500">
                         {item.leaveRequests} đơn
@@ -178,7 +166,7 @@ export default async function LeaveRankingPage(
                       {item.departmentName}
                     </td>
                     <td className="px-4 py-3 text-right text-base font-black tabular-nums text-slate-900">
-                      {formatDays(item.leaveDays)}
+                      {formatNumber(item.leaveDays)}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-600">
                       {item.leaveRequests}

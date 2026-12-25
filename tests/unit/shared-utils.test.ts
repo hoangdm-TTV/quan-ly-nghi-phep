@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  addDays,
   formatDateTimeVN,
+  formatIsoDateOrDash,
   formatIsoDateRangeVN,
   formatIsoDateVN,
+  formatNumber,
   parseVNDateToIso,
 } from "@/lib/date-time";
 import {
@@ -25,6 +28,8 @@ import {
   hasRole,
 } from "@/lib/auth/roles";
 import { canManageHr } from "@/lib/auth/admin-account";
+import { isRealDate, validDate } from "@/lib/validation/date";
+import { detectFileType } from "@/lib/validation/file-signature";
 import { isUuid } from "@/lib/validation/uuid";
 import { loginIpAccountRateKey, loginRateKey } from "@/lib/auth/login-rate-limit";
 import type { UserRole } from "@/lib/types/user";
@@ -45,6 +50,20 @@ describe("ngày giờ Việt Nam", () => {
   it("formatIsoDateRangeVN gộp khi cùng ngày", () => {
     expect(formatIsoDateRangeVN("2026-12-01", "2026-12-01")).toBe("01/12/2026");
     expect(formatIsoDateRangeVN("2026-12-01", "2026-12-03")).toBe("01/12/2026 → 03/12/2026");
+  });
+
+  it("addDays qua tháng, qua năm và năm nhuận", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+  });
+
+  it("formatIsoDateOrDash và formatNumber", () => {
+    expect(formatIsoDateOrDash("")).toBe("—");
+    expect(formatIsoDateOrDash("2026-12-01")).toBe("01/12/2026");
+    expect(formatNumber(1234.5)).toBe("1.234,5");
+    expect(formatNumber(33.33)).toBe("33,3");
+    expect(formatNumber(33.33, 0)).toBe("33");
   });
 
   it("parseVNDateToIso chỉ nhận ngày có thật", () => {
@@ -148,6 +167,29 @@ describe("kiểm tra đầu vào / giới hạn đăng nhập", () => {
     expect(isUuid("3f2504e0-4f89-41d3-9a0c-0305e82c3301")).toBe(true);
     expect(isUuid("not-a-uuid")).toBe(false);
     expect(isUuid(123)).toBe(false);
+  });
+
+  it("isRealDate / validDate chỉ nhận yyyy-mm-dd có thật", () => {
+    expect(isRealDate("2028-02-29")).toBe(true);
+    for (const value of ["", "2026-02-29", "2026-13-01", "2026-1-1", "01/12/2026"]) {
+      expect(isRealDate(value)).toBe(false);
+      expect(validDate(value)).toBeUndefined();
+    }
+    expect(validDate("2026-12-01")).toBe("2026-12-01");
+    expect(validDate(null)).toBeUndefined();
+    expect(validDate(undefined)).toBeUndefined();
+  });
+
+  it("detectFileType nhận diện theo byte đầu, tệp cụt hoặc lạ trả null", () => {
+    const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(detectFileType(Buffer.from("%PDF-1.7"))).toBe("application/pdf");
+    expect(detectFileType(Buffer.from([0xff, 0xd8, 0xff]))).toBe("image/jpeg");
+    expect(detectFileType(png)).toBe("image/png");
+    expect(detectFileType(Buffer.from("RIFF0000WEBP"))).toBe("image/webp");
+    expect(detectFileType(Buffer.from("RIFF0000WAVE"))).toBeNull();
+    expect(detectFileType(png.subarray(0, 7))).toBeNull();
+    expect(detectFileType(Buffer.from([0xff, 0xd8]))).toBeNull();
+    expect(detectFileType(Buffer.alloc(0))).toBeNull();
   });
 
   it("khóa giới hạn đăng nhập không phân biệt hoa thường/khoảng trắng và không lộ tên đăng nhập", () => {

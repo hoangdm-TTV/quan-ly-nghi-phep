@@ -119,11 +119,7 @@ export default async function OutOfficeListPage(
     [requests, scopedUsers, filterOptions] = await Promise.all([
       getScopedOutOfficeRequests(user, filter, pagination),
       getUsersInScope(user, searchParams?.departmentId, searchParams?.teamId),
-      getFilterOptionsInScope(
-        user,
-        searchParams?.departmentId,
-        searchParams?.teamId,
-      ),
+      getFilterOptionsInScope(user, searchParams?.departmentId),
     ]);
   } else {
     requests = await getVisibleOutOfficeRequests(

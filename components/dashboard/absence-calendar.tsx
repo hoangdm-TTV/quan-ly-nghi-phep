@@ -6,10 +6,6 @@ import type { AbsenceCalendarItem } from "@/lib/dashboard/calendar";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
 import { formatIsoDateVN } from "@/lib/date-time";
 
-function formatDate(value: string) {
-  return formatIsoDateVN(value);
-}
-
 export default function AbsenceCalendar({
   items,
   compact = false,
@@ -100,8 +96,8 @@ export default function AbsenceCalendar({
               <div className="mt-3 flex items-center gap-2 text-base text-slate-700">
                 <CalendarDays className="w-4 h-4" />
                 {item.startDate === item.endDate
-                  ? formatDate(item.startDate)
-                  : `${formatDate(item.startDate)} – ${formatDate(item.endDate)}`}
+                  ? formatIsoDateVN(item.startDate)
+                  : `${formatIsoDateVN(item.startDate)} – ${formatIsoDateVN(item.endDate)}`}
               </div>
               {item.type === "LEAVE" ? (
                 <p className="mt-1 text-sm font-semibold text-emerald-800">

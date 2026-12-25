@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { LeaveReport, ReportFilters } from "@/lib/reports/types";
 import { reportLeaveHref } from "@/lib/reports/links";
 import { formatShortDate } from "@/lib/reports/period";
+import { formatNumber } from "@/lib/date-time";
 import PeriodBarChart from "./period-bar-chart";
 import {
   EmptyRow,
   ReportCard,
   SummaryTiles,
-  formatNumber,
   tdClass,
   tdNumClass,
   thClass,

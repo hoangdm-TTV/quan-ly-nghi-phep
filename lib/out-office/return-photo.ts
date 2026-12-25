@@ -1,4 +1,5 @@
 import exifr from "exifr";
+import { detectFileType } from "@/lib/validation/file-signature";
 
 /** Ảnh Timemark xác nhận về: JPEG/PNG, tối đa 5MB, mỗi đơn 1 ảnh. */
 export const MAX_RETURN_PHOTO_SIZE = 5 * 1024 * 1024;
@@ -8,17 +9,10 @@ export type ReturnPhotoType = (typeof RETURN_PHOTO_TYPES)[number];
 /** Giờ chụp lệch quá ngưỡng này so với lúc tải lên thì cảnh báo Kế toán. */
 export const RETURN_PHOTO_MAX_GAP_MINUTES = 30;
 
-const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-
 /** Xác định loại ảnh theo byte đầu tệp (không tin `file.type` của trình duyệt). */
 export function detectReturnPhotoType(bytes: Buffer): ReturnPhotoType | null {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return "image/jpeg";
-  }
-  if (bytes.length >= 8 && bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
-    return "image/png";
-  }
-  return null;
+  const type = detectFileType(bytes);
+  return type === "image/jpeg" || type === "image/png" ? type : null;
 }
 
 /**

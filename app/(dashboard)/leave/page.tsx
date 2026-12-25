@@ -118,11 +118,7 @@ export default async function LeaveListPage(
     [requests, scopedUsers, filterOptions] = await Promise.all([
       getScopedLeaveRequests(user, filter, pagination),
       getUsersInScope(user, searchParams?.departmentId, searchParams?.teamId),
-      getFilterOptionsInScope(
-        user,
-        searchParams?.departmentId,
-        searchParams?.teamId,
-      ),
+      getFilterOptionsInScope(user, searchParams?.departmentId),
     ]);
   } else {
     requests = await getVisibleLeaveRequests(user, currentFilter, pagination);

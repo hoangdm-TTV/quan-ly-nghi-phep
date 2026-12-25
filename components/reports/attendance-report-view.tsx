@@ -7,13 +7,13 @@ import {
   type ReportGrouping,
 } from "@/lib/reports/types";
 import { reportOutOfficeHref } from "@/lib/reports/links";
+import { formatNumber } from "@/lib/date-time";
 import PeriodBarChart from "./period-bar-chart";
 import {
   EmptyRow,
   ReportCard,
   SummaryTiles,
   formatMinutes,
-  formatNumber,
   tdClass,
   tdNumClass,
   thClass,

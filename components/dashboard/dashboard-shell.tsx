@@ -126,11 +126,7 @@ export default function DashboardShell({
 
       {/* Main layout container (offset 256px on desktop for w-64) */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
-        <AppHeader
-          user={user}
-          approvalCounts={counts}
-          onOpenSidebar={openSidebar}
-        />
+        <AppHeader user={user} onOpenSidebar={openSidebar} />
 
         <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-36 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
           {children}

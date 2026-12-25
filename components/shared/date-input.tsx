@@ -56,8 +56,10 @@ export default function DateInput({
 
   // Đồng bộ chữ hiển thị khi giá trị bị đổi từ bên ngoài (reset, chọn lịch...).
   useEffect(() => {
-    // Chỉ chạy khi iso đổi; cố ý không theo dõi text để không ghi đè lúc đang gõ.
-    if (iso !== parseVNDateToIso(text)) setText(formatIsoDateVN(iso));
+    // Chỉ chạy khi iso đổi; đọc text hiện tại qua hàm cập nhật để không ghi đè lúc đang gõ.
+    setText((current) =>
+      iso !== parseVNDateToIso(current) ? formatIsoDateVN(iso) : current,
+    );
   }, [iso]);
 
   useEffect(() => {

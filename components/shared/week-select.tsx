@@ -5,6 +5,7 @@ import {
   getVietnamCurrentDate,
   getWeekDateRange,
 } from "@/lib/dashboard/date-filter";
+import { addDays } from "@/lib/date-time";
 
 type Props = {
   id: string;
@@ -21,19 +22,11 @@ function toUtcDate(isoDate: string): Date {
   return new Date(`${isoDate}T00:00:00.000Z`);
 }
 
-function toIso(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
 function isValidIsoDate(value: string): boolean {
   return (
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(toUtcDate(value).getTime())
   );
-}
-
-function addDays(isoDate: string, days: number): string {
-  return toIso(new Date(toUtcDate(isoDate).getTime() + days * DAY_MS));
 }
 
 /** Năm ISO của tuần = năm chứa ngày Thứ 5 của tuần đó. */

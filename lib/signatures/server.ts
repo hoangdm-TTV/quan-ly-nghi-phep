@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { query } from "@/lib/db/pool";
+import { detectFileType } from "@/lib/validation/file-signature";
 
 export type SignatureRequestType = "LEAVE" | "OUT_OFFICE";
 export type SignerRole = "APPLICANT" | "LEAD" | "DIRECTOR" | "ADMIN";
@@ -15,7 +16,6 @@ export interface RequestSignature {
 
 const PNG_DATA_URL_PREFIX = "data:image/png;base64,";
 const MAX_SIGNATURE_LENGTH = 400_000;
-const PNG_MAGIC = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 /** Chỉ chấp nhận ảnh PNG dạng data URL do ô ký sinh ra; trả null nếu không hợp lệ. */
 export function parseSignatureDataUrl(value: unknown): string | null {
@@ -30,7 +30,7 @@ export function parseSignatureDataUrl(value: unknown): string | null {
   const base64 = trimmed.slice(PNG_DATA_URL_PREFIX.length);
   if (base64.length < 100 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null;
   const header = Buffer.from(base64.slice(0, 16), "base64");
-  if (!header.subarray(0, 8).equals(PNG_MAGIC)) return null;
+  if (detectFileType(header) !== "image/png") return null;
   return trimmed;
 }
 

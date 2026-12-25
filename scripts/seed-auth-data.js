@@ -65,7 +65,7 @@ async function main() {
 
     // Schema phải có sẵn (npm run migrate); script này chỉ thêm dữ liệu.
     // 1. Tạo phòng ban mẫu
-    const deptRes = await client.query(`
+    await client.query(`
       INSERT INTO departments (name)
       VALUES ('Phòng Công Nghệ'), ('Phòng Kế Toán'), ('Ban Giám Đốc')
       ON CONFLICT DO NOTHING

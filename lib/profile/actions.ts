@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth/login-rate-limit";
 import { getSessionIdFromCookie } from "@/lib/auth/session";
 import { sessionIdCandidates } from "@/lib/auth/session-token";
+import { detectFileType } from "@/lib/validation/file-signature";
 
 export type ProfileActionState = {
   success?: boolean;
@@ -50,23 +51,7 @@ export async function updateProfileAvatarAction(
     return { error: "Không thể đọc ảnh đã chọn. Vui lòng thử lại." };
   }
 
-  const isJpeg =
-    file.type === "image/jpeg" &&
-    imageData.length >= 3 &&
-    imageData[0] === 0xff &&
-    imageData[1] === 0xd8 &&
-    imageData[2] === 0xff;
-  const isPng =
-    file.type === "image/png" &&
-    imageData
-      .subarray(0, 8)
-      .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const isWebp =
-    file.type === "image/webp" &&
-    imageData.length >= 12 &&
-    imageData.subarray(0, 4).toString("ascii") === "RIFF" &&
-    imageData.subarray(8, 12).toString("ascii") === "WEBP";
-  if (!isJpeg && !isPng && !isWebp) {
+  if (detectFileType(imageData) !== file.type) {
     return {
       error: "Nội dung ảnh không khớp với định dạng JPEG, PNG hoặc WEBP.",
     };

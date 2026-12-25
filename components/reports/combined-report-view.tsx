@@ -8,6 +8,7 @@ import {
   type LeaveReport,
   type ReportFilters,
 } from "@/lib/reports/types";
+import { formatNumber } from "@/lib/date-time";
 import PeriodBarChart from "./period-bar-chart";
 import { AttendancePeriodTable } from "./attendance-report-view";
 import {
@@ -15,7 +16,6 @@ import {
   ReportCard,
   SummaryTiles,
   formatMinutes,
-  formatNumber,
   tdClass,
   tdNumClass,
   thClass,

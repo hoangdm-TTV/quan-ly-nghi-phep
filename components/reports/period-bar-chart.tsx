@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PeriodBucket } from "@/lib/reports/types";
-import { formatNumber } from "./shared";
+import { formatNumber } from "@/lib/date-time";
 
 export type ChartSeries = {
   label: string;

@@ -44,6 +44,7 @@ import {
   cancelCompletedInputSchema,
   cancelCompletedRequest,
 } from "@/lib/requests/cancel-completed";
+import { isRealDate } from "@/lib/validation/date";
 import { isUuid } from "@/lib/validation/uuid";
 import {
   detectReturnPhotoType,
@@ -95,13 +96,6 @@ const rejectionInputSchema = z.object({
 const editOutOfficeSchema = createOutOfficeSchema.omit({ requestKind: true }).extend({
   requestId: z.string().uuid("Mã đơn không hợp lệ."),
 });
-function isRealDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
-}
 
 export type OutOfficeActionState = {
   success?: boolean;

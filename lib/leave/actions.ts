@@ -16,7 +16,9 @@ import {
   getSafeUserById,
   hasActiveManagerForDepartment,
 } from "@/lib/db/queries/users";
-import { formatIsoDateVN } from "@/lib/date-time";
+import { addDays, formatIsoDateVN } from "@/lib/date-time";
+import { isRealDate } from "@/lib/validation/date";
+import { detectFileType } from "@/lib/validation/file-signature";
 import {
   cancelCompletedInputSchema,
   cancelCompletedRequest,
@@ -222,14 +224,6 @@ function leaveRangeError(startDate: string, endDate: string): string | null {
   return null;
 }
 
-function isRealDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
-}
-
 export type LeaveActionState = {
   success?: boolean;
   error?: string;
@@ -244,11 +238,6 @@ export type LeaveNoticeExceptionActionState = {
 
 const PAST_EXCEPTION_GRACE_DAYS = 3;
 const PAST_EXCEPTION_MAX_DAYS_BACK = 60;
-
-function addDaysIso(isoDate: string, days: number): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-}
 
 const leaveNoticeExceptionSchema = z.object({
   employeeId: z.string().uuid("Nhân viên không hợp lệ."),
@@ -284,7 +273,7 @@ export async function grantLeaveNoticeExceptionAction(
 
   const { employeeId, leaveStartDate, reason } = parsed.data;
   const today = getVietnamDateOnly();
-  if (leaveStartDate < addDaysIso(today, -PAST_EXCEPTION_MAX_DAYS_BACK)) {
+  if (leaveStartDate < addDays(today, -PAST_EXCEPTION_MAX_DAYS_BACK)) {
     return {
       error: `Chỉ mở ngoại lệ cho ngày nghỉ trong vòng ${PAST_EXCEPTION_MAX_DAYS_BACK} ngày trở lại.`,
     };
@@ -292,7 +281,7 @@ export async function grantLeaveNoticeExceptionAction(
   // Ngày đã qua: cho nhân viên PAST_EXCEPTION_GRACE_DAYS ngày để nộp đơn bổ sung.
   const expiryDate =
     leaveStartDate < today
-      ? addDaysIso(today, PAST_EXCEPTION_GRACE_DAYS)
+      ? addDays(today, PAST_EXCEPTION_GRACE_DAYS)
       : leaveStartDate;
   if (!isWithinLeaveNoticePeriod(leaveStartDate)) {
     return {
@@ -388,21 +377,7 @@ export async function uploadLeaveDocumentAction(
     return { error: "Không thể đọc tệp đã chọn. Vui lòng thử lại." };
   }
 
-  const isPdf =
-    file.type === "application/pdf" &&
-    documentBytes.subarray(0, 5).toString("ascii") === "%PDF-";
-  const isPng =
-    file.type === "image/png" &&
-    documentBytes
-      .subarray(0, 8)
-      .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const isJpeg =
-    file.type === "image/jpeg" &&
-    documentBytes.length >= 3 &&
-    documentBytes[0] === 0xff &&
-    documentBytes[1] === 0xd8 &&
-    documentBytes[2] === 0xff;
-  if (!isPdf && !isPng && !isJpeg) {
+  if (detectFileType(documentBytes) !== file.type) {
     return {
       error: "Nội dung tệp không khớp với định dạng PDF, PNG hoặc JPEG.",
     };

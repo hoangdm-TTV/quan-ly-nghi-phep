@@ -1,3 +1,5 @@
+import { isUuid } from "@/lib/validation/uuid";
+
 /** Giá trị đặc biệt của bộ lọc nhân sự: "chưa phân / chưa cập nhật". */
 export const UNASSIGNED_FILTER = "__UNASSIGNED__";
 
@@ -12,9 +14,6 @@ export interface EmployeeFilterInput {
   unassignedOnly?: boolean;
   employmentStatus?: EmploymentStatus;
 }
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
  * Đọc tham số URL của bộ lọc nhân sự (dùng chung Danh bạ và Quản trị nhân sự).
@@ -55,13 +54,13 @@ export function buildEmployeeFilterConditions(
   }
   if (filters.departmentId === UNASSIGNED_FILTER) {
     conditions.push("u.department_id IS NULL");
-  } else if (filters.departmentId && UUID_PATTERN.test(filters.departmentId)) {
+  } else if (isUuid(filters.departmentId)) {
     values.push(filters.departmentId);
     conditions.push(`u.department_id = $${values.length}::uuid`);
   }
   if (filters.teamId === UNASSIGNED_FILTER) {
     conditions.push("u.team_id IS NULL");
-  } else if (filters.teamId && UUID_PATTERN.test(filters.teamId)) {
+  } else if (isUuid(filters.teamId)) {
     values.push(filters.teamId);
     conditions.push(`u.team_id = $${values.length}::uuid`);
   }

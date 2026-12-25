@@ -1,9 +1,5 @@
 import type { ReactNode } from "react";
 
-export function formatNumber(value: number, digits = 1) {
-  return value.toLocaleString("vi-VN", { maximumFractionDigits: digits });
-}
-
 export function formatMinutes(minutes: number) {
   if (minutes <= 0) return "0";
   const hours = Math.floor(minutes / 60);

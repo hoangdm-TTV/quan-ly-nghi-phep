@@ -13,16 +13,10 @@ import NotificationBell from "@/components/notifications/notification-bell";
 
 interface AppHeaderProps {
   user: SafeUser;
-  approvalCounts: {
-    leave: number;
-    outOffice: number;
-    outOfficeReturns: number;
-    outOfficeDepartures: number;
-  };
   onOpenSidebar: () => void;
 }
 
-export default function AppHeader({ user, approvalCounts: _approvalCounts, onOpenSidebar }: AppHeaderProps) {
+export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
   const canSubmit = canSubmitPersonalRequests(user);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 

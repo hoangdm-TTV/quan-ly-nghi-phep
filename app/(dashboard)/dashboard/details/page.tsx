@@ -10,6 +10,8 @@ import LeaveStatusBadge from "@/components/leave/leave-status-badge";
 import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { formatIsoDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
+import { validDate } from "@/lib/validation/date";
+import { isUuid } from "@/lib/validation/uuid";
 import TimeDeviationBadge, { OvertimeBadges } from "@/components/out-office/time-deviation-badge";
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
 import { getFilterOptionsInScope, getUsersInScope } from "@/lib/db/queries/users";
@@ -19,16 +21,8 @@ import OutOfficeRequestPreview from "@/components/out-office/request-preview-dia
 const formatActualDuration = (minutes: number | null | undefined) =>
   minutes === null || minutes === undefined ? "—" : formatMinutesVN(minutes);
 
-function validDate(value?: string): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-    ? value
-    : undefined;
-}
-
 function validUuid(value?: string): string | undefined {
-  return value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  return isUuid(value)
     ? value
     : undefined;
 }

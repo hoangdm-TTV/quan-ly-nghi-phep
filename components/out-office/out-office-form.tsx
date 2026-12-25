@@ -23,7 +23,7 @@ import Link from "next/link";
 import RequestReviewModal from "@/components/requests/request-review-modal";
 import SignatureField from "@/components/signature/signature-field";
 import DateInput from "@/components/shared/date-input";
-import { formatIsoDateVN } from "@/lib/date-time";
+import { formatIsoDateOrDash } from "@/lib/date-time";
 
 function calculateHoursClient(start: string, end: string): number {
   if (
@@ -34,10 +34,6 @@ function calculateHoursClient(start: string, end: string): number {
     return 0;
   }
   return calculateEstimatedHours(start, end);
-}
-
-function formatDate(value: string) {
-  return formatIsoDateVN(value) || "—";
 }
 
 function SubmitButton({
@@ -369,7 +365,7 @@ export default function OutOfficeForm() {
           },
           {
             label: "Ngày áp dụng",
-            value: formatDate(reviewData.requestDate),
+            value: formatIsoDateOrDash(reviewData.requestDate),
           },
           {
             label: "Khung giờ",

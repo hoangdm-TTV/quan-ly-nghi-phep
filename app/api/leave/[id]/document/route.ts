@@ -1,6 +1,7 @@
 import { pool } from "@/lib/db/pool";
 import { getCurrentUser, canAccessUserData } from "@/lib/auth/permissions";
 import { getSafeUserById } from "@/lib/db/queries/users";
+import { isUuid } from "@/lib/validation/uuid";
 
 export const runtime = "nodejs";
 
@@ -11,8 +12,6 @@ const allowedMimeTypes = new Set([
 ]);
 /** Đơn đã huỷ vẫn giữ lại để đối chiếu nên vẫn tải được giấy đã nộp (như ảnh xác nhận về). */
 const DOWNLOADABLE_STATUSES = ["COMPLETED", "CANCELLED"];
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function notFound() {
   return new Response("Not found", {
@@ -30,7 +29,7 @@ export async function GET(_request: Request, props: { params: Promise<{ id: stri
       headers: { "Cache-Control": "no-store" },
     });
   }
-  if (!uuidPattern.test(params.id)) return notFound();
+  if (!isUuid(params.id)) return notFound();
 
   const metadataResult = await pool.query<{
     employee_id: string;

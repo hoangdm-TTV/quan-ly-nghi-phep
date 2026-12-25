@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
-import DateFilterInput from "@/components/date-filter-input";
+import DateInput from "@/components/shared/date-input";
 import {
   dashboardDateViewOptions,
   isDashboardDateView,
@@ -95,7 +95,7 @@ export function PeriodValueField({
           id: ids.dayDate,
           label: "Ngày",
           control: (
-            <DateFilterInput
+            <DateInput
               id={ids.dayDate}
               name="dayDate"
               value={dayDate.value}
@@ -193,7 +193,7 @@ export function PeriodRangeFields({
         id: ids.from,
         label: "Từ ngày",
         control: (
-          <DateFilterInput
+          <DateInput
             id={ids.from}
             name="from"
             value={range.fromDate}
@@ -208,7 +208,7 @@ export function PeriodRangeFields({
         id: ids.to,
         label: "Đến ngày",
         control: (
-          <DateFilterInput
+          <DateInput
             id={ids.to}
             name="to"
             value={range.toDate}

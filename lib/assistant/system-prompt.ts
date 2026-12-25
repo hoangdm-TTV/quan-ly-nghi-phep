@@ -2,6 +2,7 @@ import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import type { SafeUser } from "@/lib/types/user";
 import { vnToday, type DataSource } from "@/lib/assistant/catalog";
+import { addDays } from "@/lib/date-time";
 import { formatApprovers, type ApproverContext } from "@/lib/assistant/approvers";
 
 /**
@@ -62,7 +63,6 @@ export const APP_GUIDE = `TÀI LIỆU NGHIỆP VỤ (tóm tắt):
 export function dateAnchors(today = vnToday()) {
   const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
   const iso = (date: Date) => date.toISOString().slice(0, 10);
-  const addDays = (value: string, days: number) => { const d = toDate(value); d.setUTCDate(d.getUTCDate() + days); return iso(d); };
   const monthStart = (y: number, m: number) => iso(new Date(Date.UTC(y, m, 1)));
   const monthEnd = (y: number, m: number) => iso(new Date(Date.UTC(y, m + 1, 0)));
   const d = toDate(today);

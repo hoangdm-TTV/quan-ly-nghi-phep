@@ -10,6 +10,8 @@ import {
   getVisibleOutOfficeRequests,
 } from "@/lib/out-office/queries";
 import { getExportRangeError } from "@/lib/reports/export-range";
+import { validDate } from "@/lib/validation/date";
+import { isUuid } from "@/lib/validation/uuid";
 import * as XLSX from "xlsx";
 
 /** Chặn xuất quá lớn làm treo máy chủ (tạo file Excel giữ toàn bộ trong bộ nhớ). */
@@ -39,15 +41,6 @@ function textDateVN(value?: string | null) {
   return `\t${d}/${m}/${y}`;
 }
 
-function validDate(value: string | null) {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
-    ? value
-    : undefined;
-}
-
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return new NextResponse("Unauthorized", { status: 401 });
@@ -62,13 +55,7 @@ export async function GET(request: NextRequest) {
   if (rangeError)
     return new NextResponse(rangeError, { status: 400, headers: TEXT_HEADERS });
   const hasScope = canViewRequestScope(user);
-  const uuid = (value: string | null) =>
-    value &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      value,
-    )
-      ? value
-      : undefined;
+  const uuid = (value: string | null) => (isUuid(value) ? value : undefined);
   const employeeId = hasScope ? uuid(params.get("employeeId")) : undefined;
   const departmentId = hasScope ? uuid(params.get("departmentId")) : undefined;
   const teamId = hasScope ? uuid(params.get("teamId")) : undefined;

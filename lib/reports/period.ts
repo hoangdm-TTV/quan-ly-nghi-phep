@@ -1,3 +1,4 @@
+import { addDays } from "@/lib/date-time";
 import type { PeriodBucket, ReportGrouping } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -8,10 +9,6 @@ function toDate(iso: string): Date {
 
 function toIso(date: Date): string {
   return date.toISOString().slice(0, 10);
-}
-
-function addDays(iso: string, days: number): string {
-  return toIso(new Date(toDate(iso).getTime() + days * DAY_MS));
 }
 
 function ddmm(iso: string): string {

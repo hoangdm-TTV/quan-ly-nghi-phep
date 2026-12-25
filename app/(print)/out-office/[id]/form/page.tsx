@@ -5,6 +5,7 @@ import {
   getOutOfficeViewAccess,
 } from "@/lib/out-office/queries";
 import { getSafeUserById } from "@/lib/db/queries/users";
+import { isUuid } from "@/lib/validation/uuid";
 import { getRoleLabel } from "@/lib/auth/role-labels";
 import { getRequestSignatures } from "@/lib/signatures/server";
 import {
@@ -15,9 +16,6 @@ import {
 } from "@/components/documents/document-sheet";
 
 export const metadata = { title: "Giấy xin phép ra ngoài" };
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function toMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -61,7 +59,7 @@ export default async function OutOfficeFormPage(
 ) {
   const params = await props.params;
   const currentUser = await requireAuth();
-  if (!uuidPattern.test(params.id)) notFound();
+  if (!isUuid(params.id)) notFound();
   const request = await getOutOfficeRequestById(params.id);
   if (!request) notFound();
   const applicant = await getSafeUserById(request.employee_id);

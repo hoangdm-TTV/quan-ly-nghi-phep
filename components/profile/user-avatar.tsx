@@ -73,6 +73,7 @@ export default function UserAvatar({
     >
       <span className="font-bold">{name.slice(0, 2).toUpperCase()}</span>
       {imageSrc && (
+        // eslint-disable-next-line @next/next/no-img-element -- ảnh blob: trong trình duyệt, next/image không tối ưu được
         <img
           src={imageSrc}
           alt=""

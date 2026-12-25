@@ -125,6 +125,7 @@ export default function AvatarUploadForm() {
         JPEG, PNG hoặc WEBP; tối đa 5 MB. Ảnh được tự thu nhỏ trước khi tải lên.
       </p>
       {preview && (
+        // eslint-disable-next-line @next/next/no-img-element -- ảnh blob: trong trình duyệt, next/image không tối ưu được
         <img
           src={preview}
           alt="Xem trước ảnh đại diện"

@@ -307,22 +307,27 @@ export default function AppSidebar({
     return initial;
   });
 
+  // Gộp thành chuỗi để effect không chạy lại mỗi lần render (navigation tạo mới liên tục).
+  const activeGroupIds = visibleItems
+    .filter(
+      (item) =>
+        item.kind === "group" &&
+        item.children.some((child) =>
+          isPathActive(pathname, child.href, false, searchParams),
+        ),
+    )
+    .map((item) => (item.kind === "group" ? item.id : ""))
+    .join(",");
+
+  // Theo dõi cả pathname/searchParams: mỗi lần chuyển trang đều mở lại nhóm đang đứng.
   useEffect(() => {
+    if (!activeGroupIds) return;
     setOpenGroups((prev) => {
       const next = { ...prev };
-      for (const item of visibleItems) {
-        if (
-          item.kind === "group" &&
-          item.children.some((child) =>
-            isPathActive(pathname, child.href, false, searchParams),
-          )
-        ) {
-          next[item.id] = true;
-        }
-      }
+      for (const id of activeGroupIds.split(",")) next[id] = true;
       return next;
     });
-  }, [pathname, searchParams]);
+  }, [activeGroupIds, pathname, searchParams]);
 
   const toggleGroup = (id: string) => {
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));

@@ -21,11 +21,7 @@ import {
 } from "@/lib/leave/day-part";
 import type { LeavePeriod } from "@/lib/leave/day-part";
 import DateInput from "@/components/shared/date-input";
-import { formatIsoDateVN } from "@/lib/date-time";
-
-function formatDate(value: string) {
-  return formatIsoDateVN(value) || "—";
-}
+import { formatIsoDateOrDash } from "@/lib/date-time";
 
 function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
@@ -153,7 +149,7 @@ export default function LeaveForm({
             <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
             <p>
               Đơn nghỉ phép cần gửi trước ít nhất 3 ngày. Ngày bắt đầu sớm nhất
-              được gửi là {formatDate(minimumLeaveStartDate)}. Nếu có việc đột
+              được gửi là {formatIsoDateOrDash(minimumLeaveStartDate)}. Nếu có việc đột
               xuất, vui lòng liên hệ Giám đốc để xin mở ngoại lệ cho ngày này.
             </p>
           </div>
@@ -352,8 +348,8 @@ export default function LeaveForm({
         onClose={() => setReviewOpen(false)}
         onConfirm={confirmSubmit}
         items={[
-          { label: "Từ ngày", value: formatDate(reviewData.startDate) },
-          { label: "Đến ngày", value: formatDate(reviewData.endDate) },
+          { label: "Từ ngày", value: formatIsoDateOrDash(reviewData.startDate) },
+          { label: "Đến ngày", value: formatIsoDateOrDash(reviewData.endDate) },
           {
             label: "Thời điểm nghỉ",
             value: formatLeavePeriod(

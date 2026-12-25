@@ -3,6 +3,7 @@ import { pool, query } from "../pool";
 import { SafeUser, UserWithPassword } from "@/lib/types/user";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { sessionIdCandidates } from "@/lib/auth/session-token";
+import { isUuid } from "@/lib/validation/uuid";
 
 export interface ScopedUserOption {
   id: string;
@@ -14,9 +15,6 @@ export interface ScopedFilterOptions {
   departments: Array<{ id: string; name: string }>;
   teams: Array<{ id: string; name: string; department_id: string | null }>;
 }
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
  * Lấy danh sách nhân viên trong phạm vi quyền của người dùng (trừ chính họ).
@@ -30,11 +28,11 @@ export async function getUsersInScope(
   const scope = buildReportDataScope(user, "u");
   const params: unknown[] = [...scope.params];
   const conditions = [scope.whereSql];
-  if (departmentId && UUID_PATTERN.test(departmentId)) {
+  if (isUuid(departmentId)) {
     params.push(departmentId);
     conditions.push(`u.department_id = $${params.length}::uuid`);
   }
-  if (teamId && UUID_PATTERN.test(teamId)) {
+  if (isUuid(teamId)) {
     params.push(teamId);
     conditions.push(`u.team_id = $${params.length}::uuid`);
   }
@@ -55,12 +53,11 @@ export async function getUsersInScope(
 export async function getFilterOptionsInScope(
   user: SafeUser,
   departmentId?: string,
-  teamId?: string,
 ): Promise<ScopedFilterOptions> {
   const scope = buildReportDataScope(user, "u");
   const baseParams: unknown[] = [...scope.params];
   const conditions = [scope.whereSql];
-  if (departmentId && UUID_PATTERN.test(departmentId)) {
+  if (isUuid(departmentId)) {
     baseParams.push(departmentId);
     conditions.push(`u.department_id = $${baseParams.length}::uuid`);
   }

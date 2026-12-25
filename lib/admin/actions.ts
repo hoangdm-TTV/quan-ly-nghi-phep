@@ -7,11 +7,12 @@ import { pool } from "@/lib/db/pool";
 import { hashPassword } from "@/lib/auth/password";
 import { clearLoginRateLimit } from "@/lib/auth/login-rate-limit";
 import { canManageHr, PRIMARY_ADMIN_EMAIL } from "@/lib/auth/admin-account";
+import { isUuid } from "@/lib/validation/uuid";
 
 export type AdminActionState = { success?: string; error?: string };
 
 function isUuidOrEmpty(value: string) {
-  return value === "" || z.string().uuid().safeParse(value).success;
+  return value === "" || isUuid(value);
 }
 
 const userRoleSchema = z.enum([

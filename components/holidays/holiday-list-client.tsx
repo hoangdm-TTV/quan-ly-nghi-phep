@@ -26,8 +26,6 @@ export default function HolidayListClient({
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<HolidayItem | null>(null);
 
-  const formatDate = formatIsoDateVN;
-
   const dayCount = (start: string, end: string) => {
     const diff =
       Math.round(
@@ -89,7 +87,7 @@ export default function HolidayListClient({
                   </p>
                   <p className="mt-1 text-xs text-slate-600">
                     <span className="whitespace-nowrap">
-                      {formatDate(h.start_date)} → {formatDate(h.end_date)}
+                      {formatIsoDateVN(h.start_date)} → {formatIsoDateVN(h.end_date)}
                     </span>{" "}
                     <span className="whitespace-nowrap text-slate-500">
                       · {dayCount(h.start_date, h.end_date)} ngày
@@ -151,10 +149,10 @@ export default function HolidayListClient({
                       </div>
                     </td>
                     <td className="px-6 py-4 text-slate-700 whitespace-nowrap">
-                      {formatDate(h.start_date)}
+                      {formatIsoDateVN(h.start_date)}
                     </td>
                     <td className="px-6 py-4 text-slate-700 whitespace-nowrap">
-                      {formatDate(h.end_date)}
+                      {formatIsoDateVN(h.end_date)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="font-semibold text-slate-800">

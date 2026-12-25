@@ -1,14 +1,10 @@
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, Hourglass } from "lucide-react";
-import { formatIsoDateRangeVN } from "@/lib/date-time";
+import { formatIsoDateRangeVN, formatNumber } from "@/lib/date-time";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
 import type { MonthlyLeaveSummary } from "@/lib/leave/monthly-history";
 
 const WEEKDAYS = ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
-
-function formatDays(value: number): string {
-  return value.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
-}
 
 function formatMonth(month: string): string {
   const [year, m] = month.split("-");
@@ -39,7 +35,7 @@ export default function MonthlyLeaveHistory({
             <span>
               {summary.entries.length === 0
                 ? "chưa nghỉ ngày nào"
-                : `${formatDays(summary.takenDays)} ngày`}
+                : `${formatNumber(summary.takenDays)} ngày`}
             </span>
             <span className="font-medium text-sky-700">(chưa tính đơn này)</span>
           </p>
@@ -66,7 +62,7 @@ export default function MonthlyLeaveHistory({
                       entry.startPeriod,
                       entry.endPeriod,
                     )}{" "}
-                    · {formatDays(entry.durationDays)} ngày
+                    · {formatNumber(entry.durationDays)} ngày
                   </span>
                   <span
                     className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ml-3 sm:ml-0 ${
@@ -88,7 +84,7 @@ export default function MonthlyLeaveHistory({
           )}
 
           <p className="font-semibold text-sky-900">
-            → Nếu duyệt đơn này: tổng {formatDays(summary.totalIfApproved)} ngày
+            → Nếu duyệt đơn này: tổng {formatNumber(summary.totalIfApproved)} ngày
             trong tháng
           </p>
         </div>

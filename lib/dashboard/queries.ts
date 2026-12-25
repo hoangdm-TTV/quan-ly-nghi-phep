@@ -1060,19 +1060,6 @@ export async function getRecentActivities(
   return combined.slice(0, 5);
 }
 
-export interface ScopeActivityItem {
-  id: string;
-  type: "LEAVE" | "OUT_OFFICE";
-  employeeName: string;
-  departmentName: string | null;
-  dateLabel: string;
-  detailLabel: string;
-  status: string;
-  link: string;
-  sortDate: Date;
-}
-
-
 export interface ApprovalMetricDetail {
   id: string;
   request_type: "LEAVE" | "OUT_OFFICE";

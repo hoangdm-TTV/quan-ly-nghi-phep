@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireAuth, canAccessUserData } from "@/lib/auth/permissions";
 import { getLeaveRequestById } from "@/lib/leave/queries";
 import { getSafeUserById } from "@/lib/db/queries/users";
+import { isUuid } from "@/lib/validation/uuid";
 import { getRoleLabel } from "@/lib/auth/role-labels";
 import { getRequestSignatures } from "@/lib/signatures/server";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
@@ -13,9 +14,6 @@ import {
 } from "@/components/documents/document-sheet";
 
 export const metadata = { title: "Đơn xin nghỉ phép" };
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const APPROVER_SLOTS = [
   { role: "LEAD", title: "Trưởng phòng" },
@@ -34,7 +32,7 @@ export default async function LeaveFormPage(
 ) {
   const params = await props.params;
   const currentUser = await requireAuth();
-  if (!uuidPattern.test(params.id)) notFound();
+  if (!isUuid(params.id)) notFound();
   const request = await getLeaveRequestById(params.id);
   if (!request) notFound();
   const applicant = await getSafeUserById(request.employee_id);

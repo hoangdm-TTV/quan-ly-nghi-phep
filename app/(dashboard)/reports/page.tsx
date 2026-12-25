@@ -5,7 +5,9 @@ import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { canViewAdvancedReport } from "@/lib/dashboard/queries";
 import { getVietnamCurrentDate, getWeekDateRange } from "@/lib/dashboard/date-filter";
 import { getFilterOptionsInScope } from "@/lib/db/queries/users";
-import { formatIsoDateVN } from "@/lib/date-time";
+import { addDays, formatIsoDateVN } from "@/lib/date-time";
+import { validDate } from "@/lib/validation/date";
+import { isUuid } from "@/lib/validation/uuid";
 import { activeHeadcounts, getAttendanceReport, getLeaveReport } from "@/lib/reports/queries";
 import { combineReports } from "@/lib/reports/combine";
 import { daysBetween } from "@/lib/reports/period";
@@ -22,23 +24,6 @@ import CombinedReportView from "@/components/reports/combined-report-view";
 import ReportExportActions from "@/components/reports/report-export-actions";
 
 export const metadata = { title: "Báo cáo" };
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function validDate(value?: string): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
-    ? value
-    : undefined;
-}
-
-function addDays(iso: string, days: number) {
-  const date = new Date(`${iso}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 function monthRange(iso: string) {
   const [year, month] = iso.split("-").map(Number);
@@ -85,10 +70,10 @@ export default async function ReportsPage(
         : span <= 92
           ? "week"
           : "month";
-  const departmentId = UUID_PATTERN.test(searchParams?.departmentId ?? "")
+  const departmentId = isUuid(searchParams?.departmentId)
     ? searchParams?.departmentId
     : undefined;
-  const teamId = UUID_PATTERN.test(searchParams?.teamId ?? "") ? searchParams?.teamId : undefined;
+  const teamId = isUuid(searchParams?.teamId) ? searchParams?.teamId : undefined;
 
   const filters: ReportFilters = { fromDate, toDate, grouping, departmentId, teamId };
 
