@@ -126,7 +126,7 @@ AI_MODEL=gemini-3.1-flash-lite
 TRUSTED_PROXY_HOPS=0
 ```
 
-`lib/db/pool.ts` cũng hỗ trợ cấu hình riêng `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` nếu không đặt `DATABASE_URL`.
+`lib/db/pool.ts` cũng hỗ trợ cấu hình riêng `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` nếu không đặt `DATABASE_URL`. `PG_POOL_MAX` (mặc định 10) là số kết nối tối đa của mỗi tiến trình app. Mỗi câu lệnh bị huỷ sau 15 giây; transaction mở mà bỏ không 30 giây thì bị ngắt.
 
 ### Trợ lý AI hỏi đáp (MVP)
 

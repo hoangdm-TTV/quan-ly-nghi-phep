@@ -5,6 +5,7 @@ import type { PoolClient } from "pg";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { pool } from "@/lib/db/pool";
+import { withTransaction } from "@/lib/db/transaction";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
   canApproveOutOfficeRequests,
@@ -330,80 +331,70 @@ export async function approveOutOfficeRequestAction(
   const { requestId } = input.data;
   const comment = input.data.comment || null;
 
-  const client = await pool.connect();
-
   try {
-    await client.query("BEGIN");
+    const failure = await withTransaction(async (client): Promise<OutOfficeActionState | null> => {
+      // Khóa hàng FOR UPDATE
+      const selectRes = await client.query(
+        `SELECT id, employee_id, status, approver_id
+         FROM out_office_requests 
+         WHERE id = $1 
+         FOR UPDATE`,
+        [requestId],
+      );
 
-    // Khóa hàng FOR UPDATE
-    const selectRes = await client.query(
-      `SELECT id, employee_id, status, approver_id
-       FROM out_office_requests 
-       WHERE id = $1 
-       FOR UPDATE`,
-      [requestId],
-    );
+      if (selectRes.rows.length === 0) {
+        return { error: "Không tìm thấy đơn xin ra ngoài." };
+      }
 
-    if (selectRes.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy đơn xin ra ngoài." };
-    }
+      const request = selectRes.rows[0];
+      const applicant = await getSafeUserById(request.employee_id, client);
 
-    const request = selectRes.rows[0];
-    const applicant = await getSafeUserById(request.employee_id);
+      if (!applicant) {
+        return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
+      }
 
-    if (!applicant) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
-    }
+      const evaluation = evaluateOutOfficeApproval(
+        currentUser,
+        applicant,
+        request.status as OutOfficeStatus,
+      );
 
-    const evaluation = evaluateOutOfficeApproval(
-      currentUser,
-      applicant,
-      request.status as OutOfficeStatus,
-    );
+      if (!evaluation.allowed || !evaluation.nextStatus || !evaluation.action) {
+        return {
+          error: evaluation.reason || "Bạn không có thẩm quyền xử lý đơn này.",
+        };
+      }
+      await client.query(
+        `UPDATE out_office_requests 
+         SET status = $1, approver_id = $2, updated_at = NOW() 
+         WHERE id = $3`,
+        [evaluation.nextStatus, currentUser.id, requestId],
+      );
+      await recordRequestSignature(client, {
+        requestType: "OUT_OFFICE",
+        requestId,
+        signerRole:
+          evaluation.action === "APPROVED_ADMIN"
+            ? "ADMIN"
+            : evaluation.action === "APPROVED_DIRECTOR"
+              ? "DIRECTOR"
+              : "LEAD",
+        signerId: currentUser.id,
+        signerName: currentUser.full_name,
+        signature: null,
+      });
 
-    if (!evaluation.allowed || !evaluation.nextStatus || !evaluation.action) {
-      await client.query("ROLLBACK");
-      return {
-        error: evaluation.reason || "Bạn không có thẩm quyền xử lý đơn này.",
-      };
-    }
-    await client.query(
-      `UPDATE out_office_requests 
-       SET status = $1, approver_id = $2, updated_at = NOW() 
-       WHERE id = $3`,
-      [evaluation.nextStatus, currentUser.id, requestId],
-    );
-    await recordRequestSignature(client, {
-      requestType: "OUT_OFFICE",
-      requestId,
-      signerRole:
-        evaluation.action === "APPROVED_ADMIN"
-          ? "ADMIN"
-          : evaluation.action === "APPROVED_DIRECTOR"
-            ? "DIRECTOR"
-            : "LEAD",
-      signerId: currentUser.id,
-      signerName: currentUser.full_name,
-      signature: null,
+      await client.query(
+        `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
+         VALUES ('OUT_OFFICE', $1, $2, $3, $4)`,
+        [requestId, currentUser.id, evaluation.action, comment],
+      );
+      return null;
     });
-
-    await client.query(
-      `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
-       VALUES ('OUT_OFFICE', $1, $2, $3, $4)`,
-      [requestId, currentUser.id, evaluation.action, comment],
-    );
-
-    await client.query("COMMIT");
+    if (failure) return failure;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     console.error("[Approve Gate Pass Error]", error);
     return { error: "Có lỗi xảy ra khi phê duyệt đơn. Vui lòng thử lại sau." };
-  } finally {
-    client.release();
   }
 
   revalidatePath("/approvals/out-office");
@@ -535,102 +526,90 @@ export async function confirmOutOfficeReturnAction(
     }
   }
 
-  const client = await pool.connect();
   try {
-    await client.query("BEGIN");
-    const requestResult = await client.query<{
-      employee_id: string;
-      status: OutOfficeStatus;
-      request_kind: string;
-      approver_id: string | null;
-      actual_departure_at: Date | null;
-    }>(
-      `SELECT employee_id, status, request_kind, approver_id, actual_departure_at
-         FROM out_office_requests
-        WHERE id = $1
-        FOR UPDATE`,
-      [requestId],
-    );
-    const request = requestResult.rows[0];
-    if (!request) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy đơn xin ra ngoài." };
-    }
-    if (request.status !== "APPROVED") {
-      await client.query("ROLLBACK");
-      return { error: "Đơn này không còn chờ xác nhận đã quay lại." };
-    }
-    if (request.request_kind !== "OUTING") {
-      await client.query("ROLLBACK");
-      return { error: "Chỉ đơn ra ngoài cần Kế toán xác nhận khi nhân viên quay lại." };
-    }
-    if (!request.actual_departure_at) {
-      await client.query("ROLLBACK");
-      return { error: "Bảo vệ cần xác nhận thời điểm ra ngoài trước khi xác nhận nhân viên đã về." };
-    }
-    if (returnAt && returnAt.getTime() < new Date(request.actual_departure_at).getTime()) {
-      await client.query("ROLLBACK");
-      return { error: "Giờ về không được sớm hơn giờ Bảo vệ xác nhận ra." };
-    }
-    const applicant = await getSafeUserById(request.employee_id);
-    if (!applicant) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
-    }
-    let allowed = false;
-    if (hasRole(currentUser, "ADMIN")) {
-      allowed = currentUser.id !== request.employee_id;
-    } else if (hasRole(currentUser, "ACCOUNTANT")) {
-      allowed = currentUser.id !== request.employee_id;
-    } else if (
-      (hasRole(currentUser, "MANAGER") ||
-        hasRole(currentUser, "DIRECTOR")) &&
-      applicant.role === "ACCOUNTANT" &&
-      request.approver_id === currentUser.id
-    ) {
-      const accountantCount = await client.query<{ count: number }>(
-        `SELECT COUNT(*)::int AS count
-           FROM users
-          WHERE 'ACCOUNTANT' = ANY(roles)
-            AND is_active = TRUE
-            AND employment_status = 'ACTIVE'`,
+    const failure = await withTransaction(async (client): Promise<OutOfficeActionState | null> => {
+      const requestResult = await client.query<{
+        employee_id: string;
+        status: OutOfficeStatus;
+        request_kind: string;
+        approver_id: string | null;
+        actual_departure_at: Date | null;
+      }>(
+        `SELECT employee_id, status, request_kind, approver_id, actual_departure_at
+           FROM out_office_requests
+          WHERE id = $1
+          FOR UPDATE`,
+        [requestId],
       );
-      allowed = Number(accountantCount.rows[0]?.count || 0) === 1;
-    }
-    if (!allowed) {
-      await client.query("ROLLBACK");
-      return { error: "Bạn không có quyền xác nhận đơn ra ngoài này." };
-    }
-    const updateResult = await client.query(
-      `UPDATE out_office_requests
-          SET status = 'COMPLETED',
-              actual_return_at = COALESCE($2::timestamptz, NOW()),
-              return_method = 'ACCOUNTANT',
-              updated_at = NOW()
-        WHERE id = $1 AND status = 'APPROVED'`,
-      [requestId, returnAt],
-    );
-    if (updateResult.rowCount !== 1) {
-      await client.query("ROLLBACK");
-      return { error: "Đơn đã được xử lý. Vui lòng tải lại trang." };
-    }
-    await client.query(
-      `INSERT INTO approval_history
-        (request_type, request_id, approver_id, action, comment)
-       VALUES ('OUT_OFFICE', $1, $2, 'RETURN_CONFIRMED', $3)`,
-      [requestId, currentUser.id, comment],
-    );
-    await client.query("COMMIT");
+      const request = requestResult.rows[0];
+      if (!request) {
+        return { error: "Không tìm thấy đơn xin ra ngoài." };
+      }
+      if (request.status !== "APPROVED") {
+        return { error: "Đơn này không còn chờ xác nhận đã quay lại." };
+      }
+      if (request.request_kind !== "OUTING") {
+        return { error: "Chỉ đơn ra ngoài cần Kế toán xác nhận khi nhân viên quay lại." };
+      }
+      if (!request.actual_departure_at) {
+        return { error: "Bảo vệ cần xác nhận thời điểm ra ngoài trước khi xác nhận nhân viên đã về." };
+      }
+      if (returnAt && returnAt.getTime() < new Date(request.actual_departure_at).getTime()) {
+        return { error: "Giờ về không được sớm hơn giờ Bảo vệ xác nhận ra." };
+      }
+      const applicant = await getSafeUserById(request.employee_id, client);
+      if (!applicant) {
+        return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
+      }
+      let allowed = false;
+      if (hasRole(currentUser, "ADMIN")) {
+        allowed = currentUser.id !== request.employee_id;
+      } else if (hasRole(currentUser, "ACCOUNTANT")) {
+        allowed = currentUser.id !== request.employee_id;
+      } else if (
+        (hasRole(currentUser, "MANAGER") ||
+          hasRole(currentUser, "DIRECTOR")) &&
+        applicant.role === "ACCOUNTANT" &&
+        request.approver_id === currentUser.id
+      ) {
+        const accountantCount = await client.query<{ count: number }>(
+          `SELECT COUNT(*)::int AS count
+             FROM users
+            WHERE 'ACCOUNTANT' = ANY(roles)
+              AND is_active = TRUE
+              AND employment_status = 'ACTIVE'`,
+        );
+        allowed = Number(accountantCount.rows[0]?.count || 0) === 1;
+      }
+      if (!allowed) {
+        return { error: "Bạn không có quyền xác nhận đơn ra ngoài này." };
+      }
+      const updateResult = await client.query(
+        `UPDATE out_office_requests
+            SET status = 'COMPLETED',
+                actual_return_at = COALESCE($2::timestamptz, NOW()),
+                return_method = 'ACCOUNTANT',
+                updated_at = NOW()
+          WHERE id = $1 AND status = 'APPROVED'`,
+        [requestId, returnAt],
+      );
+      if (updateResult.rowCount !== 1) {
+        return { error: "Đơn đã được xử lý. Vui lòng tải lại trang." };
+      }
+      await client.query(
+        `INSERT INTO approval_history
+          (request_type, request_id, approver_id, action, comment)
+         VALUES ('OUT_OFFICE', $1, $2, 'RETURN_CONFIRMED', $3)`,
+        [requestId, currentUser.id, comment],
+      );
+      return null;
+    });
+    if (failure) return failure;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     console.error("[Confirm Out Office Return Error]", error);
     return {
       error: "Không thể xác nhận đơn lúc này. Vui lòng thử lại sau.",
     };
-  } finally {
-    client.release();
   }
 
   revalidatePath("/out-office");
@@ -808,67 +787,57 @@ export async function rejectOutOfficeRequestAction(
     };
   const { requestId, rejectionReason } = input.data;
 
-  const client = await pool.connect();
-
   try {
-    await client.query("BEGIN");
+    const failure = await withTransaction(async (client): Promise<OutOfficeActionState | null> => {
+      const selectRes = await client.query(
+        `SELECT id, employee_id, status, approver_id
+         FROM out_office_requests 
+         WHERE id = $1 
+         FOR UPDATE`,
+        [requestId],
+      );
 
-    const selectRes = await client.query(
-      `SELECT id, employee_id, status, approver_id
-       FROM out_office_requests 
-       WHERE id = $1 
-       FOR UPDATE`,
-      [requestId],
-    );
+      if (selectRes.rows.length === 0) {
+        return { error: "Không tìm thấy đơn xin ra ngoài." };
+      }
 
-    if (selectRes.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy đơn xin ra ngoài." };
-    }
+      const request = selectRes.rows[0];
+      const applicant = await getSafeUserById(request.employee_id, client);
 
-    const request = selectRes.rows[0];
-    const applicant = await getSafeUserById(request.employee_id);
+      if (!applicant) {
+        return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
+      }
 
-    if (!applicant) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
-    }
+      const evaluation = evaluateOutOfficeRejection(
+        currentUser,
+        applicant,
+        request.status as OutOfficeStatus,
+      );
 
-    const evaluation = evaluateOutOfficeRejection(
-      currentUser,
-      applicant,
-      request.status as OutOfficeStatus,
-    );
+      if (!evaluation.allowed) {
+        return {
+          error: evaluation.reason || "Bạn không có thẩm quyền từ chối đơn này.",
+        };
+      }
 
-    if (!evaluation.allowed) {
-      await client.query("ROLLBACK");
-      return {
-        error: evaluation.reason || "Bạn không có thẩm quyền từ chối đơn này.",
-      };
-    }
+      await client.query(
+        `UPDATE out_office_requests 
+         SET status = 'REJECTED', approver_id = $1, rejection_reason = $2, updated_at = NOW() 
+         WHERE id = $3`,
+        [currentUser.id, rejectionReason, requestId],
+      );
 
-    await client.query(
-      `UPDATE out_office_requests 
-       SET status = 'REJECTED', approver_id = $1, rejection_reason = $2, updated_at = NOW() 
-       WHERE id = $3`,
-      [currentUser.id, rejectionReason, requestId],
-    );
-
-    await client.query(
-      `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
-       VALUES ('OUT_OFFICE', $1, $2, 'REJECTED', $3)`,
-      [requestId, currentUser.id, rejectionReason],
-    );
-
-    await client.query("COMMIT");
+      await client.query(
+        `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
+         VALUES ('OUT_OFFICE', $1, $2, 'REJECTED', $3)`,
+        [requestId, currentUser.id, rejectionReason],
+      );
+      return null;
+    });
+    if (failure) return failure;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     console.error("[Reject Gate Pass Error]", error);
     return { error: "Có lỗi xảy ra khi từ chối đơn. Vui lòng thử lại sau." };
-  } finally {
-    client.release();
   }
 
   revalidatePath("/approvals/out-office");
@@ -1328,47 +1297,42 @@ export async function cancelOutOfficeByTeamLeadAction(
   if (!parsed.success)
     return { error: parsed.error.issues[0]?.message || "Thông tin hủy đơn không hợp lệ." };
   const { requestId, cancelReason } = parsed.data;
-  const client = await pool.connect();
   let previousStatus = "";
   try {
-    await client.query("BEGIN");
-    const selected = await client.query<{ employee_id: string; status: string }>(
-      "SELECT employee_id, status FROM out_office_requests WHERE id = $1 FOR UPDATE",
-      [requestId],
-    );
-    const current = selected.rows[0];
-    const applicant = current ? await getSafeUserById(current.employee_id) : null;
-    if (!current || !applicant || !canTeamLeadCancelOutOffice(user, applicant, current.status)) {
-      await client.query("ROLLBACK");
-      return {
-        error:
-          "Chỉ Trưởng nhóm phụ trách mới hủy được đơn của thành viên, khi đơn chưa hoàn tất.",
-      };
-    }
-    previousStatus = current.status;
-    await client.query(
-      "UPDATE out_office_requests SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1",
-      [requestId],
-    );
-    await client.query(
-      `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
-       VALUES ('OUT_OFFICE', $1, $2, 'CANCELLED', $3::jsonb, $4::jsonb)`,
-      [
-        requestId,
-        user.id,
-        JSON.stringify({ status: current.status }),
-        JSON.stringify({ status: "CANCELLED", cancel_reason: cancelReason }),
-      ],
-    );
-    await client.query("COMMIT");
+    const failure = await withTransaction(async (client): Promise<OutOfficeActionState | null> => {
+      const selected = await client.query<{ employee_id: string; status: string }>(
+        "SELECT employee_id, status FROM out_office_requests WHERE id = $1 FOR UPDATE",
+        [requestId],
+      );
+      const current = selected.rows[0];
+      const applicant = current ? await getSafeUserById(current.employee_id, client) : null;
+      if (!current || !applicant || !canTeamLeadCancelOutOffice(user, applicant, current.status)) {
+        return {
+          error:
+            "Chỉ Trưởng nhóm phụ trách mới hủy được đơn của thành viên, khi đơn chưa hoàn tất.",
+        };
+      }
+      previousStatus = current.status;
+      await client.query(
+        "UPDATE out_office_requests SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1",
+        [requestId],
+      );
+      await client.query(
+        `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
+         VALUES ('OUT_OFFICE', $1, $2, 'CANCELLED', $3::jsonb, $4::jsonb)`,
+        [
+          requestId,
+          user.id,
+          JSON.stringify({ status: current.status }),
+          JSON.stringify({ status: "CANCELLED", cancel_reason: cancelReason }),
+        ],
+      );
+      return null;
+    });
+    if (failure) return failure;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     console.error("[Team Lead Cancel Out Office Error]", error);
     return { error: "Không thể hủy đơn lúc này. Vui lòng thử lại sau." };
-  } finally {
-    client.release();
   }
   revalidateOutOfficeRequest(requestId);
   revalidatePath(`/out-office/${requestId}/form`);

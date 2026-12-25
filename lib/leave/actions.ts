@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db/pool";
+import { withTransaction } from "@/lib/db/transaction";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
   canApproveWorkflowRequests,
@@ -829,110 +830,101 @@ export async function approveLeaveRequestAction(
   const { requestId } = input.data;
   const comment = input.data.comment || null;
 
-  const client = await pool.connect();
   let nextStatus: LeaveStatus | undefined;
 
   try {
-    await client.query("BEGIN");
+    const failure = await withTransaction(async (client): Promise<LeaveActionState | null> => {
+      // 1. Khóa hàng FOR UPDATE để chống thao tác đồng thời (race condition)
+      const selectRes = await client.query(
+        `SELECT id, employee_id, status, requires_director_approval
+         FROM leave_requests 
+         WHERE id = $1 
+         FOR UPDATE`,
+        [requestId],
+      );
 
-    // 1. Khóa hàng FOR UPDATE để chống thao tác đồng thời (race condition)
-    const selectRes = await client.query(
-      `SELECT id, employee_id, status, requires_director_approval
-       FROM leave_requests 
-       WHERE id = $1 
-       FOR UPDATE`,
-      [requestId],
-    );
+      if (selectRes.rows.length === 0) {
+        return { error: "Không tìm thấy đơn nghỉ phép." };
+      }
 
-    if (selectRes.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy đơn nghỉ phép." };
-    }
+      const leaveRequest = selectRes.rows[0];
+      const applicant = await getSafeUserById(leaveRequest.employee_id, client);
 
-    const leaveRequest = selectRes.rows[0];
-    const applicant = await getSafeUserById(leaveRequest.employee_id);
+      if (!applicant) {
+        return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
+      }
 
-    if (!applicant) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
-    }
+      const directorDirectApproval =
+        hasRole(currentUser, "DIRECTOR") &&
+        leaveRequest.status === "PENDING" &&
+        !(await hasActiveManagerForDepartment(applicant.department_id, client));
 
-    const directorDirectApproval =
-      hasRole(currentUser, "DIRECTOR") &&
-      leaveRequest.status === "PENDING" &&
-      !(await hasActiveManagerForDepartment(applicant.department_id));
+      // 2. Kiểm tra thẩm quyền phê duyệt
+      const evaluation = evaluateLeaveApproval(
+        currentUser,
+        applicant,
+        leaveRequest.status as LeaveStatus,
+        leaveRequest.requires_director_approval,
+        directorDirectApproval,
+      );
 
-    // 2. Kiểm tra thẩm quyền phê duyệt
-    const evaluation = evaluateLeaveApproval(
-      currentUser,
-      applicant,
-      leaveRequest.status as LeaveStatus,
-      leaveRequest.requires_director_approval,
-      directorDirectApproval,
-    );
+      if (!evaluation.allowed || !evaluation.nextStatus || !evaluation.action) {
+        return {
+          error:
+            evaluation.reason || "Bạn không có thẩm quyền phê duyệt đơn này.",
+        };
+      }
+      nextStatus = evaluation.nextStatus;
+      // Đơn đã ký online hoàn tất ngay khi duyệt xong; đơn cũ (chưa có chữ ký
+      // người làm đơn) vẫn chờ nộp giấy như trước.
+      if (
+        nextStatus === "WAITING_FOR_DOC" &&
+        (await hasApplicantSignature(client, "LEAVE", requestId))
+      ) {
+        nextStatus = "COMPLETED";
+      }
 
-    if (!evaluation.allowed || !evaluation.nextStatus || !evaluation.action) {
-      await client.query("ROLLBACK");
-      return {
-        error:
-          evaluation.reason || "Bạn không có thẩm quyền phê duyệt đơn này.",
-      };
-    }
-    nextStatus = evaluation.nextStatus;
-    // Đơn đã ký online hoàn tất ngay khi duyệt xong; đơn cũ (chưa có chữ ký
-    // người làm đơn) vẫn chờ nộp giấy như trước.
-    if (
-      nextStatus === "WAITING_FOR_DOC" &&
-      (await hasApplicantSignature(client, "LEAVE", requestId))
-    ) {
-      nextStatus = "COMPLETED";
-    }
+      // 3. Cập nhật trạng thái đơn nghỉ phép
+      await client.query(
+        `UPDATE leave_requests
+         SET status = $1, approver_id = $2, updated_at = NOW(),
+             -- Duyệt xong bản cập nhật thì bỏ bản đã duyệt cũ đang lưu.
+             approved_snapshot = CASE
+               WHEN $1::varchar IN ('COMPLETED', 'WAITING_FOR_DOC') THEN NULL
+               ELSE approved_snapshot
+             END
+         WHERE id = $3`,
+        [nextStatus, currentUser.id, requestId],
+      );
+      await recordRequestSignature(client, {
+        requestType: "LEAVE",
+        requestId,
+        signerRole:
+          evaluation.action === "APPROVED_ADMIN"
+            ? "ADMIN"
+            : evaluation.action === "APPROVED_DIRECTOR"
+              ? "DIRECTOR"
+              : "LEAD",
+        signerId: currentUser.id,
+        signerName: currentUser.full_name,
+        signature: null,
+      });
 
-    // 3. Cập nhật trạng thái đơn nghỉ phép
-    await client.query(
-      `UPDATE leave_requests
-       SET status = $1, approver_id = $2, updated_at = NOW(),
-           -- Duyệt xong bản cập nhật thì bỏ bản đã duyệt cũ đang lưu.
-           approved_snapshot = CASE
-             WHEN $1::varchar IN ('COMPLETED', 'WAITING_FOR_DOC') THEN NULL
-             ELSE approved_snapshot
-           END
-       WHERE id = $3`,
-      [nextStatus, currentUser.id, requestId],
-    );
-    await recordRequestSignature(client, {
-      requestType: "LEAVE",
-      requestId,
-      signerRole:
-        evaluation.action === "APPROVED_ADMIN"
-          ? "ADMIN"
-          : evaluation.action === "APPROVED_DIRECTOR"
-            ? "DIRECTOR"
-            : "LEAD",
-      signerId: currentUser.id,
-      signerName: currentUser.full_name,
-      signature: null,
+      // 4. Ghi nhận vào lịch sử phê duyệt
+      await client.query(
+        `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
+         VALUES ('LEAVE', $1, $2, $3, $4)`,
+        [requestId, currentUser.id, evaluation.action, comment],
+      );
+      return null;
     });
-
-    // 4. Ghi nhận vào lịch sử phê duyệt
-    await client.query(
-      `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
-       VALUES ('LEAVE', $1, $2, $3, $4)`,
-      [requestId, currentUser.id, evaluation.action, comment],
-    );
-
-    await client.query("COMMIT");
+    if (failure) return failure;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     console.error("[Approve Leave Error]", error);
     return {
       error:
         "Có lỗi xảy ra trong quá trình xử lý phê duyệt. Vui lòng thử lại sau.",
     };
-  } finally {
-    client.release();
   }
 
   if (nextStatus === "APPROVED_BY_LEAD") {
@@ -975,110 +967,101 @@ export async function rejectLeaveRequestAction(
     };
   const { requestId, rejectionReason } = input.data;
 
-  const client = await pool.connect();
   let revisionRejected = false;
 
   try {
-    await client.query("BEGIN");
-
-    // 1. Khóa hàng FOR UPDATE
-    const selectRes = await client.query(
-      `SELECT id, employee_id, status, requires_director_approval, approved_snapshot,
-              start_date::text AS start_date, end_date::text AS end_date,
-              duration_days::float AS duration_days, day_part, start_day_part,
-              end_day_part, contact_phone, reason
-       FROM leave_requests
-       WHERE id = $1
-       FOR UPDATE`,
-      [requestId],
-    );
-
-    if (selectRes.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy đơn nghỉ phép." };
-    }
-
-    const leaveRequest = selectRes.rows[0];
-    const applicant = await getSafeUserById(leaveRequest.employee_id);
-
-    if (!applicant) {
-      await client.query("ROLLBACK");
-      return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
-    }
-
-    const directorDirectApproval =
-      hasRole(currentUser, "DIRECTOR") &&
-      leaveRequest.status === "PENDING" &&
-      !(await hasActiveManagerForDepartment(applicant.department_id));
-
-    // 2. Kiểm tra thẩm quyền từ chối
-    const evaluation = evaluateLeaveRejection(
-      currentUser,
-      applicant,
-      leaveRequest.status as LeaveStatus,
-      leaveRequest.requires_director_approval,
-      directorDirectApproval,
-    );
-
-    if (!evaluation.allowed) {
-      await client.query("ROLLBACK");
-      return {
-        error: evaluation.reason || "Bạn không có thẩm quyền từ chối đơn này.",
-      };
-    }
-
-    const snapshot = leaveRequest.approved_snapshot as LeaveApprovedSnapshot | null;
-    if (snapshot) {
-      // 3a. Từ chối bản cập nhật: giữ nguyên đơn như bản đã duyệt trước đó.
-      revisionRejected = true;
-      await restoreApprovedLeaveSnapshot(client, requestId, snapshot);
-      await client.query(
-        `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
-         VALUES ('LEAVE', $1, $2, 'REVISION_REJECTED', $3::jsonb, $4::jsonb)`,
-        [
-          requestId,
-          currentUser.id,
-          JSON.stringify({
-            start_date: leaveRequest.start_date,
-            end_date: leaveRequest.end_date,
-            duration_days: leaveRequest.duration_days,
-            day_part: leaveRequest.day_part,
-            start_day_part: leaveRequest.start_day_part,
-            end_day_part: leaveRequest.end_day_part,
-            contact_phone: leaveRequest.contact_phone,
-            reason: leaveRequest.reason,
-          }),
-          JSON.stringify(leaveSnapshotDetails(snapshot)),
-        ],
+    const failure = await withTransaction(async (client): Promise<LeaveActionState | null> => {
+      // 1. Khóa hàng FOR UPDATE
+      const selectRes = await client.query(
+        `SELECT id, employee_id, status, requires_director_approval, approved_snapshot,
+                start_date::text AS start_date, end_date::text AS end_date,
+                duration_days::float AS duration_days, day_part, start_day_part,
+                end_day_part, contact_phone, reason
+         FROM leave_requests
+         WHERE id = $1
+         FOR UPDATE`,
+        [requestId],
       );
-    } else {
-      // 3. Cập nhật trạng thái thành REJECTED
-      await client.query(
-        `UPDATE leave_requests
-         SET status = 'REJECTED', approver_id = $1, rejection_reason = $2, updated_at = NOW()
-         WHERE id = $3`,
-        [currentUser.id, rejectionReason, requestId],
+
+      if (selectRes.rows.length === 0) {
+        return { error: "Không tìm thấy đơn nghỉ phép." };
+      }
+
+      const leaveRequest = selectRes.rows[0];
+      const applicant = await getSafeUserById(leaveRequest.employee_id, client);
+
+      if (!applicant) {
+        return { error: "Không tìm thấy thông tin nhân viên tạo đơn." };
+      }
+
+      const directorDirectApproval =
+        hasRole(currentUser, "DIRECTOR") &&
+        leaveRequest.status === "PENDING" &&
+        !(await hasActiveManagerForDepartment(applicant.department_id, client));
+
+      // 2. Kiểm tra thẩm quyền từ chối
+      const evaluation = evaluateLeaveRejection(
+        currentUser,
+        applicant,
+        leaveRequest.status as LeaveStatus,
+        leaveRequest.requires_director_approval,
+        directorDirectApproval,
       );
-    }
 
-    // 4. Ghi nhận vào lịch sử phê duyệt
-    await client.query(
-      `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
-       VALUES ('LEAVE', $1, $2, 'REJECTED', $3)`,
-      [requestId, currentUser.id, rejectionReason],
-    );
+      if (!evaluation.allowed) {
+        return {
+          error: evaluation.reason || "Bạn không có thẩm quyền từ chối đơn này.",
+        };
+      }
 
-    await client.query("COMMIT");
+      const snapshot = leaveRequest.approved_snapshot as LeaveApprovedSnapshot | null;
+      if (snapshot) {
+        // 3a. Từ chối bản cập nhật: giữ nguyên đơn như bản đã duyệt trước đó.
+        revisionRejected = true;
+        await restoreApprovedLeaveSnapshot(client, requestId, snapshot);
+        await client.query(
+          `INSERT INTO request_change_history (request_type, request_id, actor_id, action, before_data, after_data)
+           VALUES ('LEAVE', $1, $2, 'REVISION_REJECTED', $3::jsonb, $4::jsonb)`,
+          [
+            requestId,
+            currentUser.id,
+            JSON.stringify({
+              start_date: leaveRequest.start_date,
+              end_date: leaveRequest.end_date,
+              duration_days: leaveRequest.duration_days,
+              day_part: leaveRequest.day_part,
+              start_day_part: leaveRequest.start_day_part,
+              end_day_part: leaveRequest.end_day_part,
+              contact_phone: leaveRequest.contact_phone,
+              reason: leaveRequest.reason,
+            }),
+            JSON.stringify(leaveSnapshotDetails(snapshot)),
+          ],
+        );
+      } else {
+        // 3. Cập nhật trạng thái thành REJECTED
+        await client.query(
+          `UPDATE leave_requests
+           SET status = 'REJECTED', approver_id = $1, rejection_reason = $2, updated_at = NOW()
+           WHERE id = $3`,
+          [currentUser.id, rejectionReason, requestId],
+        );
+      }
+
+      // 4. Ghi nhận vào lịch sử phê duyệt
+      await client.query(
+        `INSERT INTO approval_history (request_type, request_id, approver_id, action, comment) 
+         VALUES ('LEAVE', $1, $2, 'REJECTED', $3)`,
+        [requestId, currentUser.id, rejectionReason],
+      );
+      return null;
+    });
+    if (failure) return failure;
   } catch (error) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {}
     console.error("[Reject Leave Error]", error);
     return {
       error: "Có lỗi xảy ra trong quá trình từ chối đơn. Vui lòng thử lại sau.",
     };
-  } finally {
-    client.release();
   }
 
   revalidatePath("/approvals/leave");

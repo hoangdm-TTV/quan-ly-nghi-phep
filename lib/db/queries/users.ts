@@ -1,4 +1,5 @@
-import { query } from "../pool";
+import type { Pool, PoolClient } from "pg";
+import { pool, query } from "../pool";
 import { SafeUser, UserWithPassword } from "@/lib/types/user";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { sessionIdCandidates } from "@/lib/auth/session-token";
@@ -137,14 +138,19 @@ const SAFE_USER_SELECT = `
 
 /**
  * Lấy thông tin người dùng an toàn theo ID (đã loại bỏ password_hash)
- * Kèm theo tên phòng ban (department_name) và tên nhóm (team_name)
+ * Kèm theo tên phòng ban (department_name) và tên nhóm (team_name).
+ * Trong transaction phải truyền `client` vào `db`.
  */
-export async function getSafeUserById(id: string): Promise<SafeUser | null> {
+export async function getSafeUserById(
+  id: string,
+  db: Pool | PoolClient = pool,
+): Promise<SafeUser | null> {
   const result = await query<SafeUser>(
     `${SAFE_USER_SELECT}
     WHERE u.id = $1
     LIMIT 1`,
     [id],
+    db,
   );
   return result.rows[0] || null;
 }
@@ -166,9 +172,10 @@ export async function getSafeUserBySessionId(
   return result.rows[0] || null;
 }
 
-/** Kiểm tra phòng ban có Trưởng phòng đang hoạt động hay chưa. */
+/** Kiểm tra phòng ban có Trưởng phòng đang hoạt động hay chưa. Trong transaction phải truyền `client`. */
 export async function hasActiveManagerForDepartment(
   departmentId: string | null,
+  db: Pool | PoolClient = pool,
 ): Promise<boolean> {
   if (!departmentId) return false;
 
@@ -181,6 +188,7 @@ export async function hasActiveManagerForDepartment(
          AND is_active = true
      ) AS exists`,
     [departmentId],
+    db,
   );
 
   return Boolean(result.rows[0]?.exists);
