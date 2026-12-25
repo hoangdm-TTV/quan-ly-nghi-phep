@@ -2,10 +2,7 @@
 
 import { requireAuth } from "@/lib/auth/permissions";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyEarlyDepartureChanged,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import { cancelCompletedInputSchema } from "@/lib/requests/cancel-completed";
 import type { OutOfficeActionState } from "../action-state";
 import {
@@ -52,7 +49,7 @@ export async function cancelApprovedEarlyDepartureAction(
 
   revalidateChangedOutOffice(requestId);
   await settleNotifications(requestId, {
-    earlyDepartureCancelled: notifyEarlyDepartureChanged(requestId, "CANCELLED"),
+    earlyDepartureCancelled: notify("OTHERS_EARLY_DEPARTURE_CANCELLED", "OUT_OFFICE", requestId),
   });
   return { success: true };
 }

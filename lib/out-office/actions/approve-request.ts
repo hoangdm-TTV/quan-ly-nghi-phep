@@ -5,11 +5,7 @@ import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canApproveOutOfficeRequests } from "@/lib/auth/roles";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyOutOfficeRequester,
-  notifyOutOfficeSecurityOfApprovedRequest,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import { recordRequestSignature, type SignerRole } from "@/lib/signatures/server";
 import type { SafeUser } from "@/lib/types/user";
 import type { OutOfficeActionState } from "../action-state";
@@ -109,8 +105,8 @@ export async function approveOutOfficeRequestAction(
   revalidatePath("/approvals/out-office");
   revalidatePath(`/out-office/${requestId}`);
   await settleNotifications(requestId, {
-    requester: notifyOutOfficeRequester(requestId, "APPROVED"),
-    security: notifyOutOfficeSecurityOfApprovedRequest(requestId),
+    requester: notify("REQUESTER_APPROVED", "OUT_OFFICE", requestId),
+    security: notify("SECURITY_DEPARTURE_NEEDED", "OUT_OFFICE", requestId),
   });
   return { success: true };
 }

@@ -15,7 +15,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getUserByLogin } from "@/lib/db/queries/users";
 import { query } from "@/lib/db/pool";
-import { removePushSubscription } from "@/lib/notifications/push";
+import { removePushSubscription } from "@/lib/notifications/web-push-service";
 import { UserWithPassword } from "@/lib/types/user";
 import { verifyPassword } from "./password";
 import { getCurrentUser } from "./permissions";

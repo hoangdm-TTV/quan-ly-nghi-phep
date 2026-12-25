@@ -4,11 +4,8 @@ import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  getOutOfficeTeamLeadInfo,
-  notifyTeamLeadsOfOutOffice,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
+import { loadOutOfficeInfo } from "@/lib/notifications/request-info";
 import type { OutOfficeActionState } from "../action-state";
 import { outOfficeRequestIdSchema } from "../request-schemas";
 import { lockEmployeeOutOffice, lockOwnPendingRequest } from "../request-store";
@@ -47,7 +44,7 @@ export async function cancelPendingOutOfficeRequestAction(
   if (!parsedId.success) return { error: "Mã đơn không hợp lệ." };
   const requestId = parsedId.data;
   // Lấy trước thông tin báo Trưởng nhóm vì hủy đơn chờ duyệt sẽ xoá hẳn đơn.
-  const teamLeadInfo = await getOutOfficeTeamLeadInfo(requestId).catch(() => null);
+  const deletedRequest = await loadOutOfficeInfo(requestId).catch(() => null);
 
   try {
     const failure = await withTransaction(
@@ -70,8 +67,12 @@ export async function cancelPendingOutOfficeRequestAction(
   revalidatePath(`/out-office/${requestId}`);
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
-  await settleNotifications(requestId, {
-    teamLeads: notifyTeamLeadsOfOutOffice(teamLeadInfo, "CANCELLED_BY_EMPLOYEE"),
-  });
+  if (deletedRequest) {
+    await settleNotifications(requestId, {
+      teamLeads: notify("TEAM_LEADS_CANCELLED_BY_EMPLOYEE", "OUT_OFFICE", requestId, null, {
+        request: deletedRequest,
+      }),
+    });
+  }
   return { success: true };
 }

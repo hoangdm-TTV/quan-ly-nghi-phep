@@ -2,8 +2,9 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { poolQuery } = vi.hoisted(() => ({ poolQuery: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/pool", () => ({ pool: { query: poolQuery } }));
-vi.mock("@/lib/notifications/push", () => ({ sendPushToUsers: vi.fn() }));
+vi.mock("@/lib/notifications/web-push-service", () => ({ sendPushToUsers: vi.fn() }));
 vi.mock("@/lib/notifications/in-app", () => ({
   createInAppNotificationsBatch: async () => undefined,
 }));

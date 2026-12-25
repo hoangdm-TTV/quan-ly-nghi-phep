@@ -4,11 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyLeaveApprovers,
-  notifyTeamLeadsOfLeave,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import {
   refreshApplicantSignature,
   takeRequestSignaturesForRevision,
@@ -265,8 +261,8 @@ export async function updatePendingLeaveRequestAction(
   revalidatePath("/approvals/leave");
   revalidatePath("/");
   await settleNotifications(requestId, {
-    approvers: notifyLeaveApprovers(requestId),
-    teamLeads: notifyTeamLeadsOfLeave(requestId, "UPDATED"),
+    approvers: notify("APPROVERS_REVIEW_NEEDED", "LEAVE", requestId),
+    teamLeads: notify("TEAM_LEADS_UPDATED", "LEAVE", requestId),
   });
   return { success: true };
 }

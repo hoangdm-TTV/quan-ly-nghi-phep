@@ -81,7 +81,7 @@ vi.mock("@/lib/auth/permissions", () => ({
   getCurrentUser: async () => null,
   requireAuth: async () => ({ id: "user1" }),
 }));
-vi.mock("@/lib/notifications/push", () => ({ removePushSubscription: async () => undefined }));
+vi.mock("@/lib/notifications/web-push-service", () => ({ removePushSubscription: async () => undefined }));
 
 import { loginAction } from "@/lib/auth/actions";
 import { changePasswordAction } from "@/lib/profile/actions";

@@ -5,11 +5,7 @@ import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canConfirmOutOfficeDepartures } from "@/lib/auth/roles";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyOutOfficeAccountantsOfReturnConfirmation,
-  notifyOutOfficeRequester,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import type { OutOfficeActionState } from "../action-state";
 import { outOfficeRequestIdSchema } from "../request-schemas";
 import { recordOutOfficeApprovalHistory } from "../request-store";
@@ -95,8 +91,8 @@ export async function confirmOutOfficeDepartureAction(
   await settleNotifications(
     requestId,
     requestKind === "EARLY_DEPARTURE"
-      ? { requester: notifyOutOfficeRequester(requestId, "COMPLETED") }
-      : { accountants: notifyOutOfficeAccountantsOfReturnConfirmation(requestId) },
+      ? { requester: notify("REQUESTER_COMPLETED", "OUT_OFFICE", requestId) }
+      : { accountants: notify("ACCOUNTANTS_RETURN_NEEDED", "OUT_OFFICE", requestId) },
   );
   return { success: true };
 }

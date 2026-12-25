@@ -5,11 +5,7 @@ import type { PoolClient } from "pg";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth/permissions";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyEarlyDepartureChanged,
-  notifyOutOfficeApprovers,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import { refreshApplicantSignature } from "@/lib/signatures/server";
 import type { OutOfficeActionState } from "../action-state";
 import { calculateEstimatedHours } from "../calculator";
@@ -138,8 +134,8 @@ export async function convertEarlyDepartureToOutingAction(
   revalidateChangedOutOffice(requestId);
   revalidatePath(`/out-office/${requestId}/form`);
   await settleNotifications(requestId, {
-    approvers: notifyOutOfficeApprovers(requestId),
-    earlyDepartureConverted: notifyEarlyDepartureChanged(requestId, "CONVERTED_TO_OUTING"),
+    approvers: notify("APPROVERS_REVIEW_NEEDED", "OUT_OFFICE", requestId),
+    earlyDepartureConverted: notify("OTHERS_EARLY_DEPARTURE_CONVERTED", "OUT_OFFICE", requestId),
   });
   return { success: true };
 }

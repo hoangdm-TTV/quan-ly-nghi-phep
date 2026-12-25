@@ -6,13 +6,7 @@ import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canSubmitPersonalRequests } from "@/lib/auth/roles";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyDirectorsOfNewOutOffice,
-  notifyOutOfficeApprovers,
-  notifyOutOfficeLateArrival,
-  notifyTeamLeadsOfOutOffice,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import {
   recordRequestSignature,
   resolveSignerSignature,
@@ -187,12 +181,12 @@ export async function createOutOfficeRequestAction(
 
   await settleNotifications(requestId, {
     ...(input.requestKind === "LATE_ARRIVAL"
-      ? { lateArrival: notifyOutOfficeLateArrival(requestId) }
+      ? { lateArrival: notify("MANAGER_LATE_ARRIVAL", "OUT_OFFICE", requestId) }
       : {
-          approvers: notifyOutOfficeApprovers(requestId),
-          directors: notifyDirectorsOfNewOutOffice(requestId),
+          approvers: notify("APPROVERS_REVIEW_NEEDED", "OUT_OFFICE", requestId),
+          directors: notify("DIRECTORS_NEW_REQUEST", "OUT_OFFICE", requestId),
         }),
-    teamLeads: notifyTeamLeadsOfOutOffice(requestId, "CREATED"),
+    teamLeads: notify("TEAM_LEADS_CREATED", "OUT_OFFICE", requestId),
   });
   revalidatePath("/out-office");
   redirect("/out-office");

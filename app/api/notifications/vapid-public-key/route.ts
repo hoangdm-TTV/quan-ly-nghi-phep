@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getVapidPublicKey } from "@/lib/notifications/push";
+import { getVapidPublicKey } from "@/lib/notifications/web-push-service";
 
 export const dynamic = "force-dynamic";
 

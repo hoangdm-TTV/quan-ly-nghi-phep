@@ -5,10 +5,7 @@ import { requireAuth } from "@/lib/auth/permissions";
 import { hasRole } from "@/lib/auth/roles";
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyOutOfficeRequester,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import type { SafeUser } from "@/lib/types/user";
 import type { OutOfficeActionState } from "../action-state";
 import { resolveReturnTime } from "../request-rules";
@@ -158,7 +155,7 @@ export async function confirmOutOfficeReturnAction(
 
   revalidateReturnedOutOffice(requestId);
   await settleNotifications(requestId, {
-    requester: notifyOutOfficeRequester(requestId, "COMPLETED"),
+    requester: notify("REQUESTER_COMPLETED", "OUT_OFFICE", requestId),
   });
   return { success: true };
 }

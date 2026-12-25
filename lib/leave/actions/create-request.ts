@@ -6,12 +6,7 @@ import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canSubmitPersonalRequests } from "@/lib/auth/roles";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyDirectorsOfNewLeave,
-  notifyLeaveApprovers,
-  notifyTeamLeadsOfLeave,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import {
   recordRequestSignature,
   resolveSignerSignature,
@@ -235,9 +230,9 @@ export async function createLeaveRequestAction(
   }
 
   await settleNotifications(requestId, {
-    approvers: notifyLeaveApprovers(requestId),
-    directors: notifyDirectorsOfNewLeave(requestId),
-    teamLeads: notifyTeamLeadsOfLeave(requestId, "CREATED"),
+    approvers: notify("APPROVERS_REVIEW_NEEDED", "LEAVE", requestId),
+    directors: notify("DIRECTORS_NEW_REQUEST", "LEAVE", requestId),
+    teamLeads: notify("TEAM_LEADS_CREATED", "LEAVE", requestId),
   });
   revalidatePath("/leave");
   redirect("/leave");

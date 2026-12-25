@@ -6,10 +6,7 @@ import { z } from "zod";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canApproveWorkflowRequests } from "@/lib/auth/roles";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyLeaveRequester,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import type { LeaveActionState } from "../action-state";
 import {
   leaveSnapshotDetails,
@@ -136,9 +133,10 @@ export async function rejectLeaveRequestAction(
   revalidatePath(`/leave/${requestId}`);
   revalidatePath(`/leave/${requestId}/form`);
   await settleNotifications(requestId, {
-    requester: notifyLeaveRequester(
+    requester: notify(
+      revisionRejected ? "REQUESTER_REVISION_REJECTED" : "REQUESTER_REJECTED",
+      "LEAVE",
       requestId,
-      revisionRejected ? "REVISION_REJECTED" : LEAVE_STATUS.REJECTED,
     ),
   });
   return { success: true };

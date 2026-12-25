@@ -3,10 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyOutOfficeCancelledByTeamLead,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import { cancelCompletedInputSchema } from "@/lib/requests/cancel-completed";
 import type { OutOfficeActionState } from "../action-state";
 import { lockOutOfficeForReview, markOutOfficeCancelled } from "../request-store";
@@ -64,13 +61,13 @@ export async function cancelOutOfficeByTeamLeadAction(
 
   revalidateChangedOutOffice(requestId);
   revalidatePath(`/out-office/${requestId}/form`);
+  const details = {
+    reason: cancelReason,
+    includeSecurity: previousStatus === "APPROVED",
+  };
   await settleNotifications(requestId, {
-    teamLeadCancelled: notifyOutOfficeCancelledByTeamLead(
-      requestId,
-      user.id,
-      cancelReason,
-      previousStatus === "APPROVED",
-    ),
+    requester: notify("REQUESTER_CANCELLED_BY_TEAM_LEAD", "OUT_OFFICE", requestId, user.id, details),
+    others: notify("OTHERS_CANCELLED_BY_TEAM_LEAD", "OUT_OFFICE", requestId, user.id, details),
   });
   return { success: true };
 }

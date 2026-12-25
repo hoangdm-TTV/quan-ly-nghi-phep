@@ -2,11 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
-import {
-  notifyRequestCancelled,
-  notifyTeamLeadsOfOutOffice,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import {
   cancelCompletedInputSchema,
   cancelCompletedRequest,
@@ -37,8 +33,14 @@ export async function cancelCompletedOutOfficeRequestAction(
   revalidatePath(`/out-office/${requestId}/form`);
   revalidatePath("/");
   await settleNotifications(requestId, {
-    requester: notifyRequestCancelled("OUT_OFFICE", requestId, cancelReason),
-    teamLeads: notifyTeamLeadsOfOutOffice(requestId, "CANCELLED_BY_ACCOUNTANT"),
+    requester: notify(
+      "REQUESTER_CANCELLED_BY_ACCOUNTANT",
+      "OUT_OFFICE",
+      requestId,
+      null,
+      { reason: cancelReason },
+    ),
+    teamLeads: notify("TEAM_LEADS_CANCELLED_BY_ACCOUNTANT", "OUT_OFFICE", requestId),
   });
   return { success: true };
 }

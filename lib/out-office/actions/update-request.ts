@@ -4,11 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyOutOfficeApprovers,
-  notifyTeamLeadsOfOutOffice,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import { refreshApplicantSignature } from "@/lib/signatures/server";
 import type { OutOfficeActionState } from "../action-state";
 import { calculateEstimatedHours } from "../calculator";
@@ -143,8 +139,8 @@ export async function updatePendingOutOfficeRequestAction(
   revalidatePath("/approvals/out-office");
   revalidatePath("/");
   await settleNotifications(requestId, {
-    approvers: notifyOutOfficeApprovers(requestId),
-    teamLeads: notifyTeamLeadsOfOutOffice(requestId, "UPDATED"),
+    approvers: notify("APPROVERS_REVIEW_NEEDED", "OUT_OFFICE", requestId),
+    teamLeads: notify("TEAM_LEADS_UPDATED", "OUT_OFFICE", requestId),
   });
   return { success: true };
 }

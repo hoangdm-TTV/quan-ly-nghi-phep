@@ -5,10 +5,7 @@ import { z } from "zod";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canApproveOutOfficeRequests } from "@/lib/auth/roles";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyOutOfficeRequester,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import type { OutOfficeActionState } from "../action-state";
 import { outOfficeRequestIdSchema } from "../request-schemas";
 import {
@@ -85,7 +82,7 @@ export async function rejectOutOfficeRequestAction(
   revalidatePath("/approvals/out-office");
   revalidatePath(`/out-office/${requestId}`);
   await settleNotifications(requestId, {
-    requester: notifyOutOfficeRequester(requestId, "REJECTED"),
+    requester: notify("REQUESTER_REJECTED", "OUT_OFFICE", requestId),
   });
   return { success: true };
 }

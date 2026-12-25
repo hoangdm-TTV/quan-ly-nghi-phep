@@ -17,7 +17,7 @@ vi.mock("next/server", () => ({
 }));
 
 import { createECDH } from "node:crypto";
-import { notifyLeaveRequester, settleNotifications } from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 
 const inAppInserts = () =>
   dbQuery.mock.calls.filter(([sql]) => String(sql).includes("INSERT INTO notifications"));
@@ -34,7 +34,7 @@ beforeEach(() => {
   sendNotification.mockReset().mockResolvedValue(undefined);
   dbQuery.mockReset().mockImplementation(async (sql: string) => {
     if (sql.includes("INSERT INTO notifications") && inAppFails) throw new Error("DB lỗi");
-    if (sql.includes("FROM leave_requests")) return { rows: [{ employee_id: "nv" }] };
+    if (sql.includes("FROM leave_requests")) return { rows: [{ id: "don-1", employee_id: "nv" }] };
     if (sql.includes("FROM push_subscriptions"))
       return {
         rows: [{ id: "s1", subscription: { endpoint: "https://fcm.googleapis.com/x" } }],
@@ -47,7 +47,7 @@ beforeEach(() => {
 
 describe("gửi thông báo sau commit", () => {
   it("ghi in-app trước khi trả về, web-push chỉ chạy trong after()", async () => {
-    await notifyLeaveRequester("don-1", "COMPLETED");
+    await notify("REQUESTER_COMPLETED", "LEAVE", "don-1");
     expect(inAppInserts()).toHaveLength(1);
     expect(sendNotification).not.toHaveBeenCalled();
 
@@ -57,7 +57,7 @@ describe("gửi thông báo sau commit", () => {
 
   it("web-push lỗi: có log, không ném lỗi, in-app vẫn ghi", async () => {
     sendNotification.mockRejectedValue(Object.assign(new Error("x"), { statusCode: 500 }));
-    await notifyLeaveRequester("don-1", "REJECTED");
+    await notify("REQUESTER_REJECTED", "LEAVE", "don-1");
     await expect(afterTasks[0]()).resolves.toBeUndefined();
     expect(inAppInserts()).toHaveLength(1);
     expect(console.warn).toHaveBeenCalledWith(
@@ -68,7 +68,7 @@ describe("gửi thông báo sau commit", () => {
 
   it("khoá VAPID sai: lỗi được log trong after()", async () => {
     vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "sai");
-    await notifyLeaveRequester("don-1", "REJECTED");
+    await notify("REQUESTER_REJECTED", "LEAVE", "don-1");
     await expect(afterTasks[0]()).resolves.toBeUndefined();
     expect(console.error).toHaveBeenCalledWith(
       "[Push Dispatch Error]",
@@ -79,14 +79,14 @@ describe("gửi thông báo sau commit", () => {
 
   it("ghi in-app lỗi: không ném lỗi, web-push vẫn gửi", async () => {
     inAppFails = true;
-    await expect(notifyLeaveRequester("don-1", "COMPLETED")).resolves.toBeUndefined();
+    await expect(notify("REQUESTER_COMPLETED", "LEAVE", "don-1")).resolves.toBeUndefined();
     await afterTasks[0]();
     expect(sendNotification).toHaveBeenCalledTimes(1);
   });
 
   it("không đăng ký được after(): in-app vẫn ghi", async () => {
     state.afterThrows = true;
-    await expect(notifyLeaveRequester("don-1", "COMPLETED")).resolves.toBeUndefined();
+    await expect(notify("REQUESTER_COMPLETED", "LEAVE", "don-1")).resolves.toBeUndefined();
     expect(inAppInserts()).toHaveLength(1);
   });
 

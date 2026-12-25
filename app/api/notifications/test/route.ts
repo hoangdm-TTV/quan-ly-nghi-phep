@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/permissions";
-import { sendPushToUsers } from "@/lib/notifications/push";
+import { sendPushToUsers } from "@/lib/notifications/web-push-service";
 import { guardMutationRequest } from "@/lib/http/request-guard";
 
 export async function POST(request: Request) {

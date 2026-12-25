@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "crypto";
 import { pool } from "@/lib/db/pool";
-import { sendPushToUsers } from "@/lib/notifications/push";
+import { getReminderCandidates } from "@/lib/notifications/reminders";
+import { sendPushToUsers } from "@/lib/notifications/web-push-service";
 import { createInAppNotificationsBatch } from "@/lib/notifications/in-app";
 import { cleanupExpiredSessions } from "@/lib/auth/session";
 
@@ -39,119 +40,7 @@ export async function GET(request: NextRequest) {
     console.error("[Session Cleanup Error]", error),
   );
   const date = localDate();
-  const [leaveRows, outOfficeRows, returnConfirmationRows] = await Promise.all([
-    pool.query<{ request_id: string; status: string; recipients: string[] }>(
-      `SELECT lr.id AS request_id, lr.status, array_agg(DISTINCT recipient.id) AS recipients
-         FROM leave_requests lr
-         JOIN users applicant ON applicant.id = lr.employee_id
-         JOIN users recipient ON recipient.is_active = TRUE AND recipient.employment_status = 'ACTIVE' AND recipient.id <> applicant.id
-          -- Cùng quy tắc với notifyLeaveApprovers: người duyệt là manager_id; Giám đốc khi đơn cần cấp 2.
-          AND (
-            (lr.status = 'APPROVED_BY_LEAD' AND 'DIRECTOR' = ANY(recipient.roles))
-            OR (lr.status = 'PENDING' AND (
-              recipient.id = applicant.manager_id
-              OR (lr.requires_director_approval AND NOT ('DIRECTOR' = ANY(applicant.roles)) AND 'DIRECTOR' = ANY(recipient.roles))
-            ))
-          )
-        WHERE lr.status IN ('PENDING','APPROVED_BY_LEAD') AND lr.updated_at < NOW() - INTERVAL '24 hours'
-          AND NOT EXISTS (SELECT 1 FROM reminder_dispatches rd WHERE rd.request_type = 'LEAVE' AND rd.request_id = lr.id AND rd.reminder_date = $1::date)
-        GROUP BY lr.id, lr.status ORDER BY MIN(lr.created_at) LIMIT 1000`,
-      [date],
-    ),
-    pool.query<{ request_id: string; recipients: string[] }>(
-      `SELECT oo.id AS request_id, array_agg(DISTINCT recipient.id) AS recipients
-         FROM out_office_requests oo
-         JOIN users applicant ON applicant.id = oo.employee_id
-         JOIN users recipient ON recipient.is_active = TRUE AND recipient.employment_status = 'ACTIVE' AND recipient.id <> applicant.id
-          -- Cùng quy tắc với notifyOutOfficeApprovers: đơn ra ngoài gán cho manager_id.
-          AND recipient.id = applicant.manager_id
-        WHERE oo.status = 'PENDING' AND oo.updated_at < NOW() - INTERVAL '24 hours'
-          AND NOT EXISTS (SELECT 1 FROM reminder_dispatches rd WHERE rd.request_type = 'OUT_OFFICE' AND rd.request_id = oo.id AND rd.reminder_date = $1::date)
-        GROUP BY oo.id ORDER BY MIN(oo.created_at) LIMIT 1000`,
-      [date],
-    ),
-    pool.query<{ request_id: string; recipients: string[] }>(
-      `SELECT oo.id AS request_id,
-              array_agg(DISTINCT recipient.id) FILTER (WHERE recipient.id IS NOT NULL) AS recipients
-         FROM out_office_requests oo
-         JOIN users applicant ON applicant.id = oo.employee_id
-         LEFT JOIN users recipient
-           ON recipient.is_active = TRUE
-          AND recipient.employment_status = 'ACTIVE'
-          AND recipient.id <> applicant.id
-          AND (
-            'ACCOUNTANT' = ANY(recipient.roles)
-            OR (
-              'ACCOUNTANT' = ANY(applicant.roles)
-              AND recipient.id = oo.approver_id
-              AND recipient.roles && ARRAY['MANAGER', 'DIRECTOR']::character varying(20)[]
-              AND (
-                SELECT COUNT(*)
-                  FROM users accountant
-                 WHERE 'ACCOUNTANT' = ANY(accountant.roles)
-                   AND accountant.is_active = TRUE
-                   AND accountant.employment_status = 'ACTIVE'
-              ) = 1
-            )
-          )
-        WHERE oo.status = 'APPROVED'
-          AND oo.actual_departure_at IS NOT NULL
-          AND oo.updated_at < NOW() - INTERVAL '24 hours'
-          AND NOT EXISTS (
-            SELECT 1 FROM reminder_dispatches rd
-             WHERE rd.request_type = 'OUT_OFFICE'
-               AND rd.request_id = oo.id
-               AND rd.reminder_date = $1::date
-          )
-        GROUP BY oo.id
-       HAVING COUNT(recipient.id) > 0
-        ORDER BY MIN(oo.created_at)
-        LIMIT 1000`,
-      [date],
-    ),
-  ]);
-
-  type Reminder = {
-    requestType: "LEAVE" | "OUT_OFFICE";
-    requestId: string;
-    recipients: string[];
-    notification: { title: string; body: string; url: string };
-  };
-  const candidates: Reminder[] = [
-    ...leaveRows.rows.map((item) => ({
-      requestType: "LEAVE" as const,
-      requestId: item.request_id,
-      recipients: item.recipients,
-      notification: {
-        title: "Đơn nghỉ phép đang chờ xử lý",
-        body:
-          item.status === "APPROVED_BY_LEAD"
-            ? "Đơn đã chờ Giám đốc duyệt hơn 24 giờ."
-            : "Đơn nghỉ phép đang chờ duyệt hơn 24 giờ.",
-        url: `/leave/${item.request_id}`,
-      },
-    })),
-    ...outOfficeRows.rows.map((item) => ({
-      requestType: "OUT_OFFICE" as const,
-      requestId: item.request_id,
-      recipients: item.recipients,
-      notification: {
-        title: "Đơn ra ngoài đang chờ xử lý",
-        body: "Đơn xin ra ngoài đang chờ duyệt hơn 24 giờ.",
-        url: `/out-office/${item.request_id}`,
-      },
-    })),
-    ...returnConfirmationRows.rows.map((item) => ({
-      requestType: "OUT_OFFICE" as const,
-      requestId: item.request_id,
-      recipients: item.recipients,
-      notification: {
-        title: "Đơn ra ngoài chờ xác nhận đã về",
-        body: "Đơn đã được duyệt và đang chờ xác nhận nhân viên quay lại hơn 24 giờ.",
-        url: `/out-office/${item.request_id}`,
-      },
-    })),
-  ];
+  const candidates = await getReminderCandidates(date);
 
   // Một đơn chỉ nhắc một lần/ngày: giữ lần xuất hiện đầu (như vòng lặp cũ).
   const seen = new Set<string>();

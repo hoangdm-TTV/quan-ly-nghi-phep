@@ -4,11 +4,8 @@ import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  getLeaveTeamLeadInfo,
-  notifyTeamLeadsOfLeave,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
+import { loadLeaveInfo } from "@/lib/notifications/request-info";
 import type { LeaveActionState } from "../action-state";
 import {
   leaveSnapshotDetails,
@@ -96,7 +93,7 @@ export async function cancelPendingLeaveRequestAction(
   if (!parsedId.success) return { error: "Mã đơn không hợp lệ." };
   const requestId = parsedId.data;
   // Lấy trước thông tin báo Trưởng nhóm vì hủy đơn chờ duyệt sẽ xoá hẳn đơn.
-  const teamLeadInfo = await getLeaveTeamLeadInfo(requestId).catch(() => null);
+  const deletedRequest = await loadLeaveInfo(requestId).catch(() => null);
 
   let revisionCancelled: boolean;
   try {
@@ -132,11 +129,16 @@ export async function cancelPendingLeaveRequestAction(
   revalidatePath("/approvals/leave");
   revalidatePath("/");
   // Hủy bản cập nhật: đọc lại đơn đã khôi phục; hủy hẳn: dùng thông tin lấy trước.
-  await settleNotifications(requestId, {
-    teamLeads: notifyTeamLeadsOfLeave(
-      revisionCancelled ? requestId : teamLeadInfo,
-      revisionCancelled ? "REVISION_CANCELLED" : "CANCELLED_BY_EMPLOYEE",
-    ),
-  });
+  if (revisionCancelled) {
+    await settleNotifications(requestId, {
+      teamLeads: notify("TEAM_LEADS_REVISION_CANCELLED", "LEAVE", requestId),
+    });
+  } else if (deletedRequest) {
+    await settleNotifications(requestId, {
+      teamLeads: notify("TEAM_LEADS_CANCELLED_BY_EMPLOYEE", "LEAVE", requestId, null, {
+        request: deletedRequest,
+      }),
+    });
+  }
   return { success: true, revisionCancelled };
 }

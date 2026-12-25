@@ -113,7 +113,7 @@ export function evaluateLeaveApproval(
 
   // Lưu ý: luồng duyệt xét MỌI vai trò của người nộp (`roles`), `role` chỉ để hiển thị.
   // Đổi quy tắc thì phải đổi cả hàng đợi SQL (getLeaveApprovalQueueWhere), thông báo
-  // (lib/notifications/push.ts) và cron nhắc duyệt (app/api/notifications/reminders).
+  // (lib/notifications/recipients.ts) và cron nhắc duyệt (lib/notifications/reminders.ts).
   // Giám đốc được duyệt đè Trưởng phòng với mọi đơn đang chờ duyệt (kể cả đơn
   // từ 1 ngày trở xuống); duyệt xong là hoàn tất luôn.
   if (hasRole(approver, "DIRECTOR") && !hasRole(applicant, "DIRECTOR")) {

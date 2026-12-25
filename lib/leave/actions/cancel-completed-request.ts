@@ -2,11 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
-import {
-  notifyRequestCancelled,
-  notifyTeamLeadsOfLeave,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import {
   cancelCompletedInputSchema,
   cancelCompletedRequest,
@@ -35,8 +31,14 @@ export async function cancelCompletedLeaveRequestAction(
   revalidatePath(`/leave/${requestId}/form`);
   revalidatePath("/");
   await settleNotifications(requestId, {
-    requester: notifyRequestCancelled("LEAVE", requestId, cancelReason),
-    teamLeads: notifyTeamLeadsOfLeave(requestId, "CANCELLED_BY_ACCOUNTANT"),
+    requester: notify(
+      "REQUESTER_CANCELLED_BY_ACCOUNTANT",
+      "LEAVE",
+      requestId,
+      null,
+      { reason: cancelReason },
+    ),
+    teamLeads: notify("TEAM_LEADS_CANCELLED_BY_ACCOUNTANT", "LEAVE", requestId),
   });
   return { success: true };
 }

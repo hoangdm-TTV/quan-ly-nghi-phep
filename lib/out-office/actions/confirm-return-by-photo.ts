@@ -4,10 +4,7 @@ import type { PoolClient } from "pg";
 import { requireAuth } from "@/lib/auth/permissions";
 import { query } from "@/lib/db/pool";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyOutOfficeAccountantsOfReturnPhoto,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import { isUuid } from "@/lib/validation/uuid";
 import type { OutOfficeActionState } from "../action-state";
 import { recordOutOfficeApprovalHistory } from "../request-store";
@@ -197,7 +194,7 @@ export async function confirmReturnByPhotoAction(
 
   revalidateReturnedOutOffice(requestId);
   await settleNotifications(requestId, {
-    accountants: notifyOutOfficeAccountantsOfReturnPhoto(requestId, warning),
+    accountants: notify("ACCOUNTANTS_RETURN_PHOTO", "OUT_OFFICE", requestId, null, { warning }),
   });
   return { success: true };
 }

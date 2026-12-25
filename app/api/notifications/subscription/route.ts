@@ -5,7 +5,7 @@ import {
   isAllowedPushEndpoint,
   removePushSubscription,
   savePushSubscription,
-} from "@/lib/notifications/push";
+} from "@/lib/notifications/web-push-service";
 import { guardMutationRequest } from "@/lib/http/request-guard";
 
 const subscriptionSchema = z.object({

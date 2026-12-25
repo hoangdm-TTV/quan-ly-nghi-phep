@@ -6,11 +6,7 @@ import { z } from "zod";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canApproveWorkflowRequests } from "@/lib/auth/roles";
 import { withTransaction } from "@/lib/db/transaction";
-import {
-  notifyLeaveApprovers,
-  notifyLeaveRequester,
-  settleNotifications,
-} from "@/lib/notifications/push";
+import { notify, settleNotifications } from "@/lib/notifications/notify";
 import {
   hasApplicantSignature,
   recordRequestSignature,
@@ -150,14 +146,15 @@ export async function approveLeaveRequestAction(
 
   await settleNotifications(requestId, {
     ...(nextStatus === LEAVE_STATUS.APPROVED_BY_LEAD
-      ? { approvers: notifyLeaveApprovers(requestId) }
+      ? { approvers: notify("APPROVERS_REVIEW_NEEDED", "LEAVE", requestId) }
       : {}),
-    requester: notifyLeaveRequester(
-      requestId,
+    requester: notify(
       nextStatus === LEAVE_STATUS.APPROVED_BY_LEAD ||
         nextStatus === LEAVE_STATUS.COMPLETED
-        ? nextStatus
-        : LEAVE_STATUS.WAITING_FOR_DOC,
+        ? `REQUESTER_${nextStatus}`
+        : "REQUESTER_WAITING_FOR_DOC",
+      "LEAVE",
+      requestId,
     ),
   });
   revalidatePath("/approvals/leave");
