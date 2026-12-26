@@ -37,7 +37,7 @@ export function TeamForm({ departments }: { departments: HrDepartment[] }) {
       </select>
       <PendingSubmitButton
         pendingLabel="Đang thêm..."
-        className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white sm:min-h-10"
+        className="rounded-lg"
       >
         Thêm team
       </PendingSubmitButton>
@@ -84,7 +84,7 @@ export function TeamRow({
               </option>
             ))}
           </select>
-          <PendingSubmitButton className="min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white sm:min-h-10">
+          <PendingSubmitButton variant="secondary" className="rounded-lg">
             Lưu team
           </PendingSubmitButton>
           <Feedback state={editState} />
@@ -92,7 +92,8 @@ export function TeamRow({
         <form action={deleteAction}>
           <input type="hidden" name="id" value={team.id} />
           <ConfirmSubmitButton
-            className="min-h-11 w-full rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-700 sm:min-h-10 sm:w-auto"
+            variant="secondary"
+            className="w-full border-rose-300 text-rose-700 hover:bg-rose-50 sm:w-auto"
             title={`Xóa team "${team.name}"?`}
             message="Chỉ xóa được khi team chưa có nhân sự."
             confirmLabel="Xóa team"

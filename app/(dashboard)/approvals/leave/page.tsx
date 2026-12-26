@@ -14,7 +14,8 @@ import {
   getPendingLeaveRequestsForApprover,
   getPendingLeaveApprovalSummary,
 } from "@/lib/leave/queries";
-import LeaveStatusBadge from "@/components/leave/leave-status-badge";
+import StatusBadge from "@/components/shared/status-badge";
+import { leaveStatusDisplay } from "@/lib/requests/status-display";
 import ApprovalActions from "@/components/leave/approval-actions";
 import { formatDateTimeVN, formatIsoDateRangeVN } from "@/lib/date-time";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
@@ -25,7 +26,7 @@ import {
 } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
-import QueueEmptyState from "@/components/requests/queue-empty-state";
+import EmptyState from "@/components/shared/empty-state";
 import { hasRole } from "@/lib/auth/roles";
 import { getMonthlyLeaveHistoryForRequests } from "@/lib/leave/monthly-history";
 import MonthlyLeaveHistory from "@/components/leave/monthly-leave-history";
@@ -149,7 +150,8 @@ export default async function ApprovalsLeavePage(
       )}
 
       {pendingRequests.length === 0 ? (
-        <QueueEmptyState
+        <EmptyState
+          tone="brand"
           icon={CheckSquare}
           title="Không có đơn chưa duyệt"
           description="Tuyệt vời! Bạn đã hoàn tất tất cả các yêu cầu phê duyệt đơn nghỉ phép thuộc thẩm quyền của mình."
@@ -167,7 +169,7 @@ export default async function ApprovalsLeavePage(
             >
               <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#005a3c] border border-emerald-200 flex items-center justify-center font-bold text-sm shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-brand border border-emerald-200 flex items-center justify-center font-bold text-sm shrink-0">
                     {req.employee_name.slice(0, 2).toUpperCase()}
                   </div>
                   <div>
@@ -213,10 +215,10 @@ export default async function ApprovalsLeavePage(
                       Đơn cập nhật
                     </span>
                   )}
-                  <LeaveStatusBadge status={req.status} />
+                  <StatusBadge {...leaveStatusDisplay(req.status)} />
                   <Link
                     href={`/leave/${req.id}`}
-                    className="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-[#005a3c] bg-emerald-50 hover:bg-[#005a3c] hover:text-white transition-all"
+                    className="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
                     title="Xem chi tiết"
                   >
                     Xem đơn
@@ -247,7 +249,7 @@ export default async function ApprovalsLeavePage(
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
                     Số ngày làm việc:
                   </span>
-                  <span className="font-bold text-[#005a3c] text-base">
+                  <span className="font-bold text-brand text-base">
                     {req.duration_days} ngày
                   </span>
                 </div>

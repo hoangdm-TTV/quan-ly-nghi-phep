@@ -25,7 +25,7 @@ export default function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         aria-label={label}
         title={label}
-        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:text-[#005a3c]"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:text-brand"
       >
         {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
       </button>

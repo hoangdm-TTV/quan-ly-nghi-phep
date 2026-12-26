@@ -14,6 +14,7 @@ import DeleteEmployeeForm from "@/components/admin/hr/delete-employee-form";
 import EmployeeDirectoryFilters from "@/components/employees/employee-directory-filters";
 import type { EmploymentStatus } from "@/lib/employees/filters";
 import { ROLE_LABELS } from "@/lib/auth/role-labels";
+import EmptyState from "@/components/shared/empty-state";
 
 export default function HrAdminPanel({
   users,
@@ -53,7 +54,7 @@ export default function HrAdminPanel({
 }) {
   const sectionLink = (value: string) => `/admin/hr?section=${value}`;
   const navClass = (value: string) =>
-    `inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold sm:min-h-0 ${section === value ? "bg-[#005a3c] text-white" : "border border-slate-200 bg-white text-slate-700"}`;
+    `inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold sm:min-h-0 ${section === value ? "bg-brand text-white" : "border border-slate-200 bg-white text-slate-700"}`;
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-2" aria-label="Các phần quản trị">
@@ -156,9 +157,7 @@ export default function HrAdminPanel({
               </details>
             ))}
             {!users.length && (
-              <p className="p-8 text-center text-sm text-slate-500">
-                Không tìm thấy nhân viên phù hợp.
-              </p>
+              <EmptyState variant="inline" title="Không tìm thấy nhân viên phù hợp." />
             )}
           </div>
           <PaginationControls
@@ -186,7 +185,7 @@ export default function HrAdminPanel({
             <h2 className="text-base font-bold text-slate-900">Phòng ban</h2>
             <DepartmentForm />
             {departments.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">Chưa có phòng ban nào. Thêm phòng ban đầu tiên ở ô phía trên.</p>
+              <EmptyState variant="box" title="Chưa có phòng ban nào. Thêm phòng ban đầu tiên ở ô phía trên." />
             ) : (
               departments.map((d) => (
                 <DepartmentRow key={d.id} department={d} />
@@ -197,7 +196,7 @@ export default function HrAdminPanel({
             <h2 className="text-base font-bold text-slate-900">Team</h2>
             <TeamForm departments={departments} />
             {teams.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">{departments.length === 0 ? "Cần tạo phòng ban trước khi thêm team." : "Chưa có team nào."}</p>
+              <EmptyState variant="box" title={departments.length === 0 ? "Cần tạo phòng ban trước khi thêm team." : "Chưa có team nào."} />
             ) : (
               teams.map((t) => (
                 <TeamRow key={t.id} team={t} departments={departments} />
@@ -220,7 +219,7 @@ export default function HrAdminPanel({
             </p>
           </div>
           {entitlements.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">Chưa có nhân viên đang làm việc để thiết lập hạn mức.</p>
+            <EmptyState variant="box" title="Chưa có nhân viên đang làm việc để thiết lập hạn mức." />
           ) : (
             entitlements.map((employee) => (
               <EntitlementForm

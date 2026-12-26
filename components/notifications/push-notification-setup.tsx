@@ -286,7 +286,7 @@ export default function PushNotificationSetup({
           denied
             ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
             : enabled
-              ? "border-emerald-200 bg-emerald-50 text-[#005a3c]"
+              ? "border-emerald-200 bg-emerald-50 text-brand"
               : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
         } disabled:cursor-default`}
       >

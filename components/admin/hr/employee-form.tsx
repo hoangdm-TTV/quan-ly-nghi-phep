@@ -8,6 +8,7 @@ import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import Feedback from "@/components/admin/hr/feedback";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import PasswordInput from "@/components/ui/password-input";
+import EmptyState from "@/components/shared/empty-state";
 
 export default function EmployeeForm({
   employee,
@@ -126,7 +127,7 @@ export default function EmployeeForm({
                     setPrimaryRole(nextRoles[0]);
                   }
                 }}
-                className="h-4 w-4 accent-[#005a3c]"
+                className="h-4 w-4 accent-brand"
               />
               <span>{ROLE_LABELS[role]}</span>
             </label>
@@ -244,9 +245,7 @@ export default function EmployeeForm({
         <fieldset className="text-xs font-semibold text-slate-700 sm:col-span-2 lg:col-span-3">
           <legend>Team phụ trách (Trưởng nhóm)</legend>
           {teams.length === 0 ? (
-            <p className="mt-1 text-xs font-normal text-slate-500">
-              Chưa có team nào.
-            </p>
+            <EmptyState variant="box" title="Chưa có team nào." className="mt-1 py-3 font-normal" />
           ) : (
             <div className="mt-1 grid max-h-60 grid-cols-1 gap-x-4 overflow-y-auto rounded-lg border border-slate-200 p-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
               {teams.map((t) => (
@@ -263,7 +262,7 @@ export default function EmployeeForm({
                           : current.filter((id) => id !== t.id),
                       )
                     }
-                    className="h-4 w-4 shrink-0 accent-[#005a3c]"
+                    className="h-4 w-4 shrink-0 accent-brand"
                   />
                   <span className="min-w-0 break-words">
                     {t.name}
@@ -297,7 +296,7 @@ export default function EmployeeForm({
         />
       </label>
       <div className="sm:col-span-2 lg:col-span-3">
-        <PendingSubmitButton className="min-h-11 w-full rounded-lg bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#044e3f] sm:min-h-10 sm:w-auto">
+        <PendingSubmitButton className="w-full sm:w-auto">
           {employee ? "Lưu hồ sơ" : "Tạo tài khoản"}
         </PendingSubmitButton>
         <Feedback state={state} />

@@ -9,6 +9,7 @@ import {
 } from "@/lib/assistant/monitor-queries";
 import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import { errorLabel, formatSeconds, speedTone } from "./format";
+import EmptyState from "@/components/shared/empty-state";
 
 type Props = {
   rows: LogRow[];
@@ -46,10 +47,10 @@ export default function LogList({ rows, total, page, period, filter, model, sear
           {models.map((item) => <option key={item} value={item}>{item}</option>)}
         </select>
         <input name="q" defaultValue={search} maxLength={100} placeholder="Tìm câu hỏi hoặc tên người hỏi…" aria-label="Tìm kiếm" className="h-10 rounded-xl border border-slate-300 px-3 text-sm sm:col-span-2 lg:col-span-1" />
-        <button type="submit" className="h-10 rounded-xl bg-[#005a3c] px-4 text-sm font-semibold text-white hover:bg-[#044e3f] sm:col-span-2 lg:col-span-1">Lọc</button>
+        <button type="submit" className="h-10 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark sm:col-span-2 lg:col-span-1">Lọc</button>
       </Form>
 
-      {rows.length === 0 ? <p className="mt-4 text-sm text-slate-500">Không có câu hỏi phù hợp.</p> : (
+      {rows.length === 0 ? <EmptyState variant="inline" title="Không có câu hỏi phù hợp." className="py-6" /> : (
         <ul className="mt-4 space-y-2">
           {rows.map((row) => (
             <li key={row.id}>

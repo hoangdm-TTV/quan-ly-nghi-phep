@@ -1,14 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import {
   createLeaveRequestAction,
   LeaveActionState,
 } from "@/lib/leave/actions";
 import {
   AlertCircle,
-  Loader2,
   ArrowLeft,
   Send,
 } from "lucide-react";
@@ -21,29 +19,8 @@ import {
 } from "@/lib/leave/day-part";
 import type { LeavePeriod } from "@/lib/leave/day-part";
 import DateInput from "@/components/shared/date-input";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import { formatIsoDateOrDash } from "@/lib/date-time";
-
-function SubmitButton({ disabled }: { disabled: boolean }) {
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={pending || disabled}
-      className="inline-flex w-full items-center justify-center px-5 py-2.5 rounded-xl shadow-xs sm:w-auto text-sm font-bold text-white bg-[#005a3c] hover:bg-[#044e3f] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#005a3c] disabled:opacity-50 transition-all"
-    >
-      {pending ? (
-        <>
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Đang gửi đơn...
-        </>
-      ) : (
-        <>
-          <Send className="w-4 h-4 mr-2" /> Ký và gửi đơn nghỉ phép
-        </>
-      )}
-    </button>
-  );
-}
 
 export default function LeaveForm({
   holidays,
@@ -170,7 +147,7 @@ export default function LeaveForm({
                 required
                 value={startDate}
                 onChange={setStartDate}
-                className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+                className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
               />
             </div>
           </div>
@@ -189,7 +166,7 @@ export default function LeaveForm({
                 min={startDate}
                 value={endDate}
                 onChange={setEndDate}
-                className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+                className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
               />
             </div>
           </div>
@@ -211,7 +188,7 @@ export default function LeaveForm({
             maxLength={20}
             inputMode="tel"
             placeholder="Ví dụ: 0912 345 678"
-            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
           />
         </div>
 
@@ -228,7 +205,7 @@ export default function LeaveForm({
               onChange={(event) =>
                 setStartDayPart(event.target.value as LeavePeriod)
               }
-              className="mt-1.5 block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+              className="mt-1.5 block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
             >
               <option value="MORNING">Buổi sáng</option>
               <option value="AFTERNOON">Buổi chiều</option>
@@ -246,7 +223,7 @@ export default function LeaveForm({
               onChange={(event) =>
                 setEndDayPart(event.target.value as LeavePeriod)
               }
-              className="mt-1.5 block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+              className="mt-1.5 block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
             >
               <option value="MORNING">Buổi sáng</option>
               <option value="AFTERNOON">Buổi chiều</option>
@@ -260,7 +237,7 @@ export default function LeaveForm({
 
         {startDate && endDate && (
           <div className="p-4 bg-emerald-50/80 border border-emerald-200/90 rounded-xl text-xs sm:text-sm text-emerald-950 space-y-1">
-            <p className="font-bold text-sm text-[#005a3c]">
+            <p className="font-bold text-sm text-brand">
               Số ngày phép bị trừ: {" "}
               <span className="text-base font-black">
                 {calculatedDays.toLocaleString("vi-VN")}
@@ -304,7 +281,7 @@ export default function LeaveForm({
             rows={4}
             required
             placeholder="Mô tả cụ thể lý do xin nghỉ phép (tối thiểu 5 ký tự)..."
-            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
           ></textarea>
         </div>
 
@@ -324,7 +301,7 @@ export default function LeaveForm({
             rows={3}
             maxLength={2000}
             placeholder="Công việc cần lưu ý hoặc bàn giao trong thời gian nghỉ..."
-            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
           ></textarea>
         </div>
 
@@ -337,7 +314,14 @@ export default function LeaveForm({
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> Quay lại danh sách
           </Link>
-          <SubmitButton disabled={isSubmitBlocked} />
+          <PendingSubmitButton
+            icon={Send}
+            pendingLabel="Đang gửi đơn..."
+            disabled={isSubmitBlocked}
+            className="w-full px-5 sm:w-auto"
+          >
+            Ký và gửi đơn nghỉ phép
+          </PendingSubmitButton>
         </div>
       </form>
 

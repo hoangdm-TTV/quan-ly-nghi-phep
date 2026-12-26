@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import ConfirmDialog from "@/components/shared/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, FlaskConical, LoaderCircle, Plus, RotateCcw, Save, Settings2, Sparkles, Trash2 } from "lucide-react";
 import type { AiSettings, ReasoningEffort } from "@/lib/assistant/ai-settings";
@@ -61,6 +62,7 @@ export default function AiSettingsForm({ settings, recommended, sources, default
   const [disabledSources, setDisabledSources] = useState<string[]>(settings.disabledSources);
   const [extraInstructions, setExtraInstructions] = useState(settings.extraInstructions);
   const [busy, setBusy] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
   /** Model đã có trong cài đặt đang chạy hoặc trong danh sách đề xuất thì không bắt thử lại; model mới phải "Thử" thành công mới cho lưu. */
@@ -183,7 +185,7 @@ export default function AiSettingsForm({ settings, recommended, sources, default
   }
 
   async function reset() {
-    if (!window.confirm("Xoá cài đặt trên web và dùng lại cấu hình trong .env?")) return;
+    setConfirmingReset(false);
     setBusy(true);
     setMessage(null);
     try {
@@ -357,14 +359,22 @@ export default function AiSettingsForm({ settings, recommended, sources, default
         {message && <p role={message.tone === "error" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-sm ${message.tone === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"}`}>{message.text}</p>}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={() => void reset()} disabled={busy || settings.source === "env"} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+          <button type="button" onClick={() => setConfirmingReset(true)} disabled={busy || settings.source === "env"} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
             <RotateCcw className="h-4 w-4" />Khôi phục mặc định (.env)
           </button>
-          <button type="button" onClick={() => void save()} disabled={busy} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#005a3c] px-4 text-sm font-semibold text-white hover:bg-[#044e3f] disabled:opacity-50">
+          <button type="button" onClick={() => void save()} disabled={busy} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Lưu cài đặt
           </button>
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmingReset}
+        title="Khôi phục cấu hình mặc định?"
+        message="Cài đặt AI trên web sẽ bị xoá và hệ thống dùng lại cấu hình trong .env."
+        confirmLabel="Khôi phục"
+        onCancel={() => setConfirmingReset(false)}
+        onConfirm={() => void reset()}
+      />
     </details>
   );
 }

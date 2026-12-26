@@ -30,9 +30,9 @@ export default async function HolidaysPage() {
       </div>
 
       <div className="bg-emerald-50/80 border border-emerald-200/90 rounded-2xl p-5 flex items-start gap-3 shadow-xs">
-        <CalendarDays className="w-5 h-5 text-[#005a3c] shrink-0 mt-0.5" />
+        <CalendarDays className="w-5 h-5 text-brand shrink-0 mt-0.5" />
         <div className="text-xs sm:text-sm text-emerald-950 space-y-1.5 font-medium">
-          <p className="font-bold text-[#005a3c] text-sm">
+          <p className="font-bold text-brand text-sm">
             Quy định lịch làm việc công ty: Thứ 2 – Thứ 7
           </p>
           <p>

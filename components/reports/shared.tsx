@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import EmptyState from "@/components/shared/empty-state";
 
 export function formatMinutes(minutes: number) {
   if (minutes <= 0) return "0";
@@ -34,7 +35,7 @@ export type SummaryTile = {
 };
 
 const toneClass: Record<NonNullable<SummaryTile["tone"]>, string> = {
-  emerald: "text-[#005a3c]",
+  emerald: "text-brand",
   blue: "text-blue-700",
   amber: "text-amber-700",
   rose: "text-rose-700",
@@ -42,7 +43,7 @@ const toneClass: Record<NonNullable<SummaryTile["tone"]>, string> = {
 };
 
 const tileAccentClass: Record<NonNullable<SummaryTile["tone"]>, string> = {
-  emerald: "border-t-[#005a3c]",
+  emerald: "border-t-brand",
   blue: "border-t-blue-600",
   amber: "border-t-amber-500",
   rose: "border-t-rose-600",
@@ -73,8 +74,8 @@ export function SummaryTiles({ tiles }: { tiles: SummaryTile[] }) {
 export function EmptyRow({ colSpan }: { colSpan: number }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-3 py-10 text-center text-sm text-slate-400">
-        Chưa có dữ liệu trong kỳ.
+      <td colSpan={colSpan}>
+        <EmptyState variant="inline" title="Chưa có dữ liệu trong kỳ." />
       </td>
     </tr>
   );

@@ -1,35 +1,11 @@
 "use client";
 
 import { useEffect, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { loginAction, ActionState } from "@/lib/auth/actions";
-import { Mail, Lock, Loader2, ArrowRight, AlertCircle } from "lucide-react";
+import { Mail, Lock, ArrowRight, AlertCircle } from "lucide-react";
 import PasswordInput from "@/components/ui/password-input";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import { clearAllChatHistory } from "@/components/assistant/chat-storage";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="w-full min-h-[52px] sm:min-h-0 flex items-center justify-center py-3.5 sm:py-3 px-4 rounded-2xl sm:rounded-xl shadow-xs text-base sm:text-sm font-bold text-white bg-[#005a3c] hover:bg-[#044e3f] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#005a3c] disabled:opacity-50 transition-all touch-manipulation"
-    >
-      {pending ? (
-        <>
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          Đang xác thực tài khoản...
-        </>
-      ) : (
-        <>
-          Đăng nhập hệ thống
-          <ArrowRight className="w-4 h-4 ml-2" />
-        </>
-      )}
-    </button>
-  );
-}
 
 export default function LoginForm() {
   const initialState: ActionState = {};
@@ -68,7 +44,7 @@ export default function LoginForm() {
             autoComplete="username"
             required
             placeholder="Ví dụ: hoangdm"
-            className="block w-full pl-12 pr-4 py-3.5 sm:py-3 border border-slate-300 rounded-2xl sm:rounded-xl text-base sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            className="block w-full pl-12 pr-4 py-3.5 sm:py-3 border border-slate-300 rounded-2xl sm:rounded-xl text-base sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
           />
         </div>
       </div>
@@ -90,13 +66,20 @@ export default function LoginForm() {
             autoComplete="current-password"
             required
             placeholder="••••••••"
-            className="block w-full pl-12 py-3.5 sm:py-3 border border-slate-300 rounded-2xl sm:rounded-xl text-base sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            className="block w-full pl-12 py-3.5 sm:py-3 border border-slate-300 rounded-2xl sm:rounded-xl text-base sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
           />
         </div>
       </div>
 
       <div className="pt-1 sm:pt-2">
-        <SubmitButton />
+        <PendingSubmitButton
+          size="lg"
+          pendingLabel="Đang xác thực tài khoản..."
+          className="w-full touch-manipulation shadow-xs"
+        >
+          Đăng nhập hệ thống
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </PendingSubmitButton>
       </div>
     </form>
   );

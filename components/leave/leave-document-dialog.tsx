@@ -18,7 +18,7 @@ export default function LeaveDocumentDialog({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center rounded-lg border border-[#005a3c] bg-[#005a3c] px-3 py-1.5 text-sm font-bold md:min-h-0 md:text-xs text-white shadow-xs transition-colors hover:bg-[#044e3f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+        className="inline-flex min-h-11 items-center rounded-lg border border-brand bg-brand px-3 py-1.5 text-sm font-bold md:min-h-0 md:text-xs text-white shadow-xs transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
       >
         <Upload className="mr-1.5 h-3.5 w-3.5" />
         Nộp giấy

@@ -1,30 +1,13 @@
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Loader2, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 import Modal from "@/components/shared/modal";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
+import Button from "@/components/ui/button";
 import { rejectLeaveRequestAction } from "@/lib/leave/actions";
 import { rejectOutOfficeRequestAction } from "@/lib/out-office/actions";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="inline-flex min-h-11 items-center rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 sm:min-h-0"
-    >
-      {pending ? (
-        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-      ) : (
-        <XCircle className="mr-1.5 h-3.5 w-3.5" />
-      )}
-      {pending ? "Đang xử lý..." : "Xác nhận từ chối"}
-    </button>
-  );
-}
 
 function RejectForm({
   requestType,
@@ -68,14 +51,17 @@ function RejectForm({
       </label>
       {state.error && <p className="text-xs text-rose-700">{state.error}</p>}
       <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 sm:min-h-0"
-        >
+        <Button variant="ghost" size="sm" onClick={onCancel}>
           Huỷ
-        </button>
-        <SubmitButton />
+        </Button>
+        <PendingSubmitButton
+          variant="danger"
+          size="sm"
+          icon={XCircle}
+          pendingLabel="Đang xử lý..."
+        >
+          Xác nhận từ chối
+        </PendingSubmitButton>
       </div>
     </form>
   );

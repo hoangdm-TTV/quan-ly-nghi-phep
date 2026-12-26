@@ -19,7 +19,7 @@ export default function ApprovalNotice({
       summary: "nghỉ phép",
       href: "/approvals/leave",
       label: "Duyệt nghỉ phép",
-      buttonClass: "bg-[#005a3c] hover:bg-[#044e3f]",
+      buttonClass: "bg-brand hover:bg-brand-dark",
     },
     {
       key: "out-office",

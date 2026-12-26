@@ -15,7 +15,8 @@ export default function DeleteEmployeeForm({ employee }: { employee: HrUserRow }
     >
       <input type="hidden" name="id" value={employee.id} />
       <ConfirmSubmitButton
-        className="min-h-11 w-full rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 sm:min-h-10 sm:w-auto"
+        variant="secondary"
+        className="w-full border-rose-300 text-rose-700 hover:bg-rose-50 sm:w-auto"
         title={`Xóa vĩnh viễn hồ sơ ${employee.full_name}?`}
         message="Nếu đã có đơn liên quan, hệ thống sẽ giữ hồ sơ và yêu cầu khóa tài khoản."
         confirmLabel="Xóa vĩnh viễn"

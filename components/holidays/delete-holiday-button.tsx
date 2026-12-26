@@ -1,12 +1,14 @@
 "use client";
 
-import { useId, useState, useTransition, useActionState } from "react";
+import { useId, useState, useActionState } from "react";
 import {
   deleteHolidayAction,
   HolidayActionState,
 } from "@/lib/holidays/actions";
-import { Trash2, AlertCircle, Loader2 } from "lucide-react";
+import { Trash2, AlertCircle } from "lucide-react";
 import Modal from "@/components/shared/modal";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
+import Button from "@/components/ui/button";
 
 interface DeleteHolidayButtonProps {
   holidayId: string;
@@ -19,7 +21,6 @@ export default function DeleteHolidayButton({
 }: DeleteHolidayButtonProps) {
   const [showConfirm, setShowConfirm] = useState(false);
   const titleId = useId();
-  const [isPending, startTransition] = useTransition();
   const initialState: HolidayActionState = {};
   const [state, formAction] = useActionState(deleteHolidayAction, initialState);
 
@@ -66,34 +67,15 @@ export default function DeleteHolidayButton({
 
         <form
           action={formAction}
-          onSubmit={() => startTransition(() => {})}
           className="flex items-center justify-end gap-2"
         >
           <input type="hidden" name="id" value={holidayId} />
-          <button
-            type="button"
-            onClick={() => setShowConfirm(false)}
-            className="px-3.5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg hover:bg-slate-50"
-          >
+          <Button variant="secondary" onClick={() => setShowConfirm(false)}>
             Hủy
-          </button>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="inline-flex items-center px-3.5 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:opacity-50"
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                Đang xóa...
-              </>
-            ) : (
-              <>
-                <Trash2 className="w-3.5 h-3.5 mr-1" />
-                Xóa
-              </>
-            )}
-          </button>
+          </Button>
+          <PendingSubmitButton variant="danger" icon={Trash2} pendingLabel="Đang xóa...">
+            Xóa
+          </PendingSubmitButton>
         </form>
       </Modal>
     </>

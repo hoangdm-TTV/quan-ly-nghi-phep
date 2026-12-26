@@ -132,7 +132,7 @@ export default async function DashboardPage(
   return (
     <div className="space-y-6">
       {/* Compact Greeting Strip */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#005a3c] via-[#06573d] to-[#0c4e46] px-5 py-4 sm:px-7 sm:py-5 text-white shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand via-[#06573d] to-[#0c4e46] px-5 py-4 sm:px-7 sm:py-5 text-white shadow-sm">
         <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1.5">
@@ -158,7 +158,7 @@ export default async function DashboardPage(
             <div className="flex items-center gap-2.5 flex-wrap sm:hidden">
               <Link
                 href="/leave/new"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#005a3c] font-bold text-sm hover:bg-emerald-50 shadow-xs transition-all"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-brand font-bold text-sm hover:bg-emerald-50 shadow-xs transition-all"
               >
                 <Plus className="w-4 h-4" />
                 <span>Tạo đơn nghỉ phép</span>

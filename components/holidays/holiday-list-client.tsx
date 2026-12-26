@@ -5,6 +5,8 @@ import HolidayForm from "./holiday-form";
 import DeleteHolidayButton from "./delete-holiday-button";
 import { Plus, Calendar, Pencil, FileText } from "lucide-react";
 import { formatIsoDateVN } from "@/lib/date-time";
+import EmptyState from "@/components/shared/empty-state";
+import Button from "@/components/ui/button";
 
 interface HolidayItem {
   id: string;
@@ -36,18 +38,17 @@ export default function HolidayListClient({
 
   return (
     <div className="space-y-4">
-      {canManage && !showForm && (
+      {canManage && (
         <div className="flex justify-end">
-          <button
+          <Button
+            icon={Plus}
             onClick={() => {
               setEditTarget(null);
               setShowForm(true);
             }}
-            className="inline-flex items-center px-4 py-2.5 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
           >
-            <Plus className="w-4 h-4 mr-1.5" />
             Thêm ngày lễ
-          </button>
+          </Button>
         </div>
       )}
 
@@ -63,17 +64,11 @@ export default function HolidayListClient({
       )}
 
       {holidays.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-            <Calendar className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm font-semibold text-slate-800">
-            Chưa có ngày lễ nào
-          </h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Thêm ngày lễ để hệ thống tự động trừ khi tính số ngày nghỉ phép.
-          </p>
-        </div>
+        <EmptyState
+          icon={Calendar}
+          title="Chưa có ngày lễ nào"
+          description="Thêm ngày lễ để hệ thống tự động trừ khi tính số ngày nghỉ phép."
+        />
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           {/* Mobile: dạng thẻ */}

@@ -7,7 +7,7 @@ import EmployeeCombobox from "@/components/shared/employee-combobox";
 import remountOnUrlChange from "@/components/shared/remount-on-url-change";
 
 const controlClassName =
-  "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#005a3c] sm:text-sm";
+  "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand sm:text-sm";
 
 /** Bộ lọc theo tên cho các hàng đợi duyệt/xác nhận (tự lọc khi chọn). */
 function QueueEmployeeFilter({

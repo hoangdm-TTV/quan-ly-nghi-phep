@@ -3,6 +3,7 @@
 import { X, CheckCircle2, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import Modal from "@/components/shared/modal";
+import Button from "@/components/ui/button";
 
 type ReviewItem = {
   label: string;
@@ -39,7 +40,7 @@ export default function RequestReviewModal({
       header={
         <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[#005a3c]">
+            <div className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-brand">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div>
@@ -64,22 +65,12 @@ export default function RequestReviewModal({
       }
       footer={
         <>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center justify-center rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
-          >
-            <Pencil className="mr-2 h-4 w-4" />
+          <Button variant="secondary" icon={Pencil} onClick={onClose}>
             Quay lại chỉnh sửa
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="inline-flex items-center justify-center rounded-xl bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#044e3f] focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:ring-offset-2"
-          >
-            <CheckCircle2 className="mr-2 h-4 w-4" />
+          </Button>
+          <Button icon={CheckCircle2} onClick={onConfirm}>
             Xác nhận gửi đơn
-          </button>
+          </Button>
         </>
       }
     >
@@ -93,7 +84,7 @@ export default function RequestReviewModal({
               {item.label}
             </dt>
             <dd
-              className={`whitespace-pre-wrap break-words text-sm ${item.emphasis ? "font-bold text-[#005a3c]" : "font-medium text-slate-900"}`}
+              className={`whitespace-pre-wrap break-words text-sm ${item.emphasis ? "font-bold text-brand" : "font-medium text-slate-900"}`}
             >
               {item.value || "—"}
             </dd>

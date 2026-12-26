@@ -72,13 +72,13 @@ export default function ApprovalQueue({
       key: "leave",
       queueHref: "/approvals/leave",
       queueLabel: "Duyệt nghỉ phép",
-      buttonClass: "bg-[#005a3c] hover:bg-[#044e3f]",
+      buttonClass: "bg-brand hover:bg-brand-dark",
       rows: leaveRequests.slice(0, PREVIEW_LIMIT).map((r) => ({
         id: r.id,
         href: `/leave/${r.id}`,
         employeeName: r.employee_name,
         detail: `Nghỉ phép: ${formatIsoDateRangeVN(r.start_date, r.end_date)} (${r.duration_days} ngày)`,
-        accentClass: "text-[#005a3c]",
+        accentClass: "text-brand",
       })),
     },
     {

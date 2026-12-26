@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import {
   createOutOfficeRequestAction,
   OutOfficeActionState,
@@ -12,7 +11,6 @@ import {
 } from "@/lib/out-office/calculator";
 import {
   AlertCircle,
-  Loader2,
   ArrowLeft,
   Send,
   Clock,
@@ -23,6 +21,7 @@ import Link from "next/link";
 import RequestReviewModal from "@/components/requests/request-review-modal";
 import SignatureField from "@/components/signature/signature-field";
 import DateInput from "@/components/shared/date-input";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import { formatIsoDateOrDash } from "@/lib/date-time";
 
 function calculateHoursClient(start: string, end: string): number {
@@ -36,32 +35,11 @@ function calculateHoursClient(start: string, end: string): number {
   return calculateEstimatedHours(start, end);
 }
 
-function SubmitButton({
-  requestKind,
-  disabled,
-}: {
-  requestKind: "OUTING" | "LATE_ARRIVAL" | "EARLY_DEPARTURE";
-  disabled: boolean;
-}) {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending || disabled}
-      className="inline-flex w-full items-center justify-center px-5 py-2.5 rounded-xl shadow-xs sm:w-auto text-sm font-bold text-white bg-[#005a3c] hover:bg-[#044e3f] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#005a3c] disabled:opacity-50 transition-all"
-    >
-      {pending ? (
-        <>
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Đang gửi đơn...
-        </>
-      ) : (
-        <>
-          <Send className="w-4 h-4 mr-2" /> {requestKind === "LATE_ARRIVAL" ? "Gửi khai báo đi muộn" : requestKind === "EARLY_DEPARTURE" ? "Ký và gửi đơn xin về sớm" : "Ký và gửi đơn xin ra ngoài"}
-        </>
-      )}
-    </button>
-  );
-}
+const SUBMIT_LABELS = {
+  OUTING: "Ký và gửi đơn xin ra ngoài",
+  LATE_ARRIVAL: "Gửi khai báo đi muộn",
+  EARLY_DEPARTURE: "Ký và gửi đơn xin về sớm",
+} as const;
 
 export default function OutOfficeForm() {
   const initialState: OutOfficeActionState = {};
@@ -182,7 +160,7 @@ export default function OutOfficeForm() {
               ["LATE_ARRIVAL", "Đi muộn"],
               ["EARLY_DEPARTURE", "Về sớm"],
             ] as const).map(([kind, label]) => (
-              <label key={kind} className={`flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer ${requestKind === kind ? "border-[#005a3c] bg-emerald-50 font-bold text-[#005a3c]" : "border-slate-200 bg-white text-slate-700"}`}>
+              <label key={kind} className={`flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer ${requestKind === kind ? "border-brand bg-emerald-50 font-bold text-brand" : "border-slate-200 bg-white text-slate-700"}`}>
                 <input type="radio" name="requestKind" value={kind} checked={requestKind === kind} onChange={() => changeRequestKind(kind)} />
                 {label}
               </label>
@@ -203,7 +181,7 @@ export default function OutOfficeForm() {
             required
             value={requestDate}
             onChange={setRequestDate}
-            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
           />
         </div>
 
@@ -223,7 +201,7 @@ export default function OutOfficeForm() {
               value={startTime}
               disabled={requestKind === "LATE_ARRIVAL"}
               onChange={(e) => setStartTime(e.target.value)}
-              className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+              className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
             />
             {requestKind === "LATE_ARRIVAL" && <input type="hidden" name="startTime" value="07:30" />}
           </div>
@@ -242,7 +220,7 @@ export default function OutOfficeForm() {
               value={endTime}
               disabled={requestKind === "EARLY_DEPARTURE"}
               onChange={(e) => setEndTime(e.target.value)}
-              className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+              className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
             />
             {requestKind === "EARLY_DEPARTURE" && <input type="hidden" name="endTime" value="18:00" />}
           </div>
@@ -282,7 +260,7 @@ export default function OutOfficeForm() {
             </label>
             <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <label
-                className={`flex items-center gap-2.5 p-3.5 border rounded-xl cursor-pointer transition-all ${reasonType === "WORK" ? "bg-emerald-50 border-[#005a3c] text-[#005a3c] font-bold shadow-2xs" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
+                className={`flex items-center gap-2.5 p-3.5 border rounded-xl cursor-pointer transition-all ${reasonType === "WORK" ? "bg-emerald-50 border-brand text-brand font-bold shadow-2xs" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
               >
                 <input
                   type="radio"
@@ -290,9 +268,9 @@ export default function OutOfficeForm() {
                   value="WORK"
                   checked={reasonType === "WORK"}
                   onChange={() => setReasonType("WORK")}
-                  className="text-[#005a3c] focus:ring-[#005a3c]"
+                  className="text-brand focus:ring-brand"
                 />
-                <Briefcase className="w-4 h-4 text-[#005a3c]" />
+                <Briefcase className="w-4 h-4 text-brand" />
                 <span>Việc công</span>
               </label>
               <label
@@ -332,7 +310,7 @@ export default function OutOfficeForm() {
                   ? "Mô tả lý do đến làm muộn..."
                   : "Mô tả lý do xin về sớm..."
             }
-            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#005a3c] focus:border-[#005a3c]"
+            className="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
           ></textarea>
         </div>
 
@@ -345,10 +323,14 @@ export default function OutOfficeForm() {
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> Quay lại danh sách
           </Link>
-          <SubmitButton
-            requestKind={requestKind}
+          <PendingSubmitButton
+            icon={Send}
+            pendingLabel="Đang gửi đơn..."
             disabled={exceedsDurationLimit}
-          />
+            className="w-full px-5 sm:w-auto"
+          >
+            {SUBMIT_LABELS[requestKind]}
+          </PendingSubmitButton>
         </div>
       </form>
 

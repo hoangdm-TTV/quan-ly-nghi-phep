@@ -14,13 +14,14 @@ import {
   getPendingOutOfficeRequestsForApprover,
   getPendingOutOfficeApprovalSummary,
 } from "@/lib/out-office/queries";
-import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
+import StatusBadge from "@/components/shared/status-badge";
+import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
 import Link from "next/link";
 import { Clock, ArrowRight, Briefcase, UserCheck } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
-import QueueEmptyState from "@/components/requests/queue-empty-state";
+import EmptyState from "@/components/shared/empty-state";
 import { formatIsoDateVN } from "@/lib/date-time";
 import { hasRole } from "@/lib/auth/roles";
 
@@ -89,7 +90,8 @@ export default async function ApprovalsOutOfficePage(
       )}
 
       {pendingRequests.length === 0 ? (
-        <QueueEmptyState
+        <EmptyState
+          tone="brand"
           icon={Clock}
           title="Không có đơn chưa duyệt"
           description="Hiện tại không có đơn xin ra ngoài nào đang chờ bạn duyệt."
@@ -130,10 +132,10 @@ export default async function ApprovalsOutOfficePage(
                     Chưa duyệt
                   </span>
                   <span className="text-xs font-bold text-slate-600">{req.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}</span>
-                  <OutOfficeStatusBadge status={req.status} requestKind={req.request_kind} />
+                  <StatusBadge {...outOfficeStatusDisplay(req.status, req.request_kind)} />
                   <Link
                     href={`/out-office/${req.id}`}
-                    className="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-[#005a3c] bg-emerald-50 hover:bg-[#005a3c] hover:text-white transition-all"
+                    className="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
                     title="Xem chi tiết"
                   >
                     Xem đơn

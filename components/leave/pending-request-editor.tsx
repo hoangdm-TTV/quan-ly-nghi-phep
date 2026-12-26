@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   cancelPendingLeaveRequestAction,
@@ -9,6 +8,8 @@ import {
 } from "@/lib/leave/actions";
 import DateInput from "@/components/shared/date-input";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
+import Button from "@/components/ui/button";
 
 /**
  * - PENDING: đơn mới đang chờ duyệt — sửa hoặc huỷ (xoá) đơn.
@@ -17,18 +18,6 @@ import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
  *   bước đầu) hoặc huỷ cập nhật để giữ nguyên bản đã duyệt.
  */
 export type LeaveEditorMode = "PENDING" | "REVISE" | "REVISION_PENDING";
-
-function SaveButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      disabled={pending}
-      className="min-h-11 rounded-lg bg-[#005a3c] px-3 py-2 text-xs font-bold text-white disabled:opacity-50 sm:min-h-0"
-    >
-      {pending ? "Đang lưu..." : label}
-    </button>
-  );
-}
 
 const COPY: Record<
   LeaveEditorMode,
@@ -111,7 +100,7 @@ export default function PendingLeaveEditor({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="min-h-11 rounded-lg bg-[#005a3c] px-3 py-2 text-xs font-bold text-white sm:min-h-0"
+          className="min-h-11 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white sm:min-h-0"
         >
           Cập nhật đơn
         </button>
@@ -196,15 +185,11 @@ export default function PendingLeaveEditor({
             </p>
           )}
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <SaveButton label={copy.save} />
+            <PendingSubmitButton size="sm">{copy.save}</PendingSubmitButton>
             {mode === "REVISE" && (
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 sm:min-h-0"
-              >
+              <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
                 Đóng
-              </button>
+              </Button>
             )}
           </div>
         </form>
@@ -216,7 +201,8 @@ export default function PendingLeaveEditor({
             <p className="mb-2 text-xs text-rose-700">{cancelState.error}</p>
           )}
           <ConfirmSubmitButton
-            className="min-h-11 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 sm:min-h-0"
+            variant="secondary"
+            className="border-rose-300 text-rose-700 hover:bg-rose-50"
             title={isRevisionPending ? "Huỷ bản cập nhật?" : "Hủy đơn nghỉ phép?"}
             message={
               isRevisionPending

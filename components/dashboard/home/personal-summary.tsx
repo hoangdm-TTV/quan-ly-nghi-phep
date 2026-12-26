@@ -16,7 +16,7 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
           <div className="flex items-center gap-3 text-sm sm:text-base font-semibold">
             <Link
               href="/leave?tab=mine"
-              className="text-[#005a3c] hover:underline"
+              className="text-brand hover:underline"
             >
               Xem đơn nghỉ phép →
             </Link>
@@ -28,15 +28,15 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
         {/* KPI Card 1: Nghỉ phép */}
         <Link
           href="/dashboard/details?type=leave&scope=mine&status=ALL"
-          className="group bg-white rounded-2xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] border border-slate-200/70 border-t-4 border-t-[#005a3c] hover:shadow-md transition-all flex flex-col justify-between"
+          className="group bg-white rounded-2xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] border border-slate-200/70 border-t-4 border-t-brand hover:shadow-md transition-all flex flex-col justify-between"
         >
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-[#005a3c] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-brand flex items-center justify-center shrink-0">
                 <CalendarDays className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 group-hover:text-[#005a3c] transition-colors">
+                <h3 className="text-base font-bold text-slate-900 group-hover:text-brand transition-colors">
                   Đơn nghỉ phép
                 </h3>
                 <p className="text-sm text-slate-500">
@@ -46,7 +46,7 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
             </div>
             <span className="flex shrink-0 items-baseline gap-1 leading-none">
               <span
-                className={`text-4xl font-black tabular-nums tracking-tight ${numberTone(stats.myLeaveTotal, "text-[#005a3c]")}`}
+                className={`text-4xl font-black tabular-nums tracking-tight ${numberTone(stats.myLeaveTotal, "text-brand")}`}
               >
                 {stats.myLeaveTotal}
               </span>
@@ -62,14 +62,14 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
                 </span>{" "}
                 đang chờ
               </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-500/10 text-[#005a3c]">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-500/10 text-brand">
                 <span className="mr-1 text-sm font-bold tabular-nums">
                   {stats.myLeaveApproved}
                 </span>{" "}
                 đã duyệt
               </span>
             </div>
-            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#005a3c] group-hover:translate-x-1 transition-all" />
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-brand group-hover:translate-x-1 transition-all" />
           </div>
         </Link>
 
@@ -110,7 +110,7 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
                 </span>{" "}
                 đang chờ
               </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-500/10 text-[#005a3c]">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-500/10 text-brand">
                 <span className="mr-1 text-sm font-bold tabular-nums">
                   {stats.myOutOfficeCompleted}
                 </span>{" "}

@@ -5,6 +5,7 @@ import { CalendarDays, Clock3, Search, Users } from "lucide-react";
 import type { AbsenceCalendarItem } from "@/lib/dashboard/calendar";
 import { formatLeavePeriod } from "@/lib/leave/day-part";
 import { formatIsoDateVN } from "@/lib/date-time";
+import EmptyState from "@/components/shared/empty-state";
 
 export default function AbsenceCalendar({
   items,
@@ -36,7 +37,7 @@ export default function AbsenceCalendar({
       >
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-            <CalendarDays className="w-5 h-5 text-[#005a3c]" /> Lịch vắng mặt
+            <CalendarDays className="w-5 h-5 text-brand" /> Lịch vắng mặt
           </h2>
           <p className="text-sm sm:text-base text-slate-500">
             Các đơn đã duyệt trong phạm vi quyền của bạn; có thể lọc thêm theo
@@ -67,9 +68,7 @@ export default function AbsenceCalendar({
         </div>
       </div>
       {filtered.length === 0 ? (
-        <p className="rounded-xl bg-slate-50 p-5 text-base text-slate-500">
-          Không có lịch vắng mặt phù hợp.
-        </p>
+        <EmptyState variant="box" title="Không có lịch vắng mặt phù hợp." />
       ) : (
         <div
           className={`grid grid-cols-1 gap-3 md:grid-cols-2 ${compact ? "lg:grid-cols-1" : "xl:grid-cols-3"}`}

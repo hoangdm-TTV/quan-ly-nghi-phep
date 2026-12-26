@@ -1,23 +1,15 @@
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   cancelApprovedEarlyDepartureAction,
   convertEarlyDepartureToOutingAction,
 } from "@/lib/out-office/actions";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
+import Button from "@/components/ui/button";
 
 type Mode = "idle" | "convert" | "cancel";
-
-const buttonBase =
-  "min-h-11 rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50 sm:min-h-0";
-
-function PendingLabel({ idle, busy }: { idle: string; busy: string }) {
-  const { pending } = useFormStatus();
-  return <>{pending ? busy : idle}</>;
-}
 
 /**
  * Đơn về sớm đã duyệt, Bảo vệ chưa xác nhận rời công ty: người nộp có thể đổi sang
@@ -59,20 +51,17 @@ export default function ApprovedEarlyDepartureActions({
 
       {mode === "idle" && (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setMode("convert")}
-            className={`${buttonBase} bg-[#005a3c] text-white`}
-          >
+          <Button size="sm" onClick={() => setMode("convert")}>
             Đổi thành đơn ra ngoài
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setMode("cancel")}
-            className={`${buttonBase} border border-rose-300 bg-white text-rose-700`}
+            className="border-rose-300 text-rose-700 hover:bg-rose-50"
           >
             Hủy đơn về sớm
-          </button>
+          </Button>
         </div>
       )}
 
@@ -120,20 +109,16 @@ export default function ApprovedEarlyDepartureActions({
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <ConfirmSubmitButton
               tone="primary"
-              className={`${buttonBase} bg-[#005a3c] text-white`}
+              pendingLabel="Đang đổi..."
               title="Đổi thành đơn ra ngoài?"
               message="Đơn về sớm hết hiệu lực; đơn ra ngoài quay về Chờ duyệt và phải được duyệt lại trước khi ra."
               confirmLabel="Đổi đơn"
             >
-              <PendingLabel idle="Xác nhận đổi đơn" busy="Đang đổi..." />
+              Xác nhận đổi đơn
             </ConfirmSubmitButton>
-            <button
-              type="button"
-              onClick={() => setMode("idle")}
-              className={`${buttonBase} border border-slate-300 bg-white text-slate-700`}
-            >
+            <Button variant="secondary" size="sm" onClick={() => setMode("idle")}>
               Đóng
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -158,20 +143,16 @@ export default function ApprovedEarlyDepartureActions({
           )}
           <div className="flex flex-wrap gap-2">
             <ConfirmSubmitButton
-              className={`${buttonBase} bg-rose-600 text-white hover:bg-rose-700`}
+              pendingLabel="Đang hủy..."
               title="Hủy đơn về sớm?"
               message="Đơn chuyển sang “Đã hủy” và không còn hiệu lực với Bảo vệ. Không thể hoàn tác."
               confirmLabel="Hủy đơn"
             >
-              <PendingLabel idle="Xác nhận hủy đơn" busy="Đang hủy..." />
+              Xác nhận hủy đơn
             </ConfirmSubmitButton>
-            <button
-              type="button"
-              onClick={() => setMode("idle")}
-              className={`${buttonBase} border border-slate-300 bg-white text-slate-700`}
-            >
+            <Button variant="secondary" size="sm" onClick={() => setMode("idle")}>
               Đóng
-            </button>
+            </Button>
           </div>
         </form>
       )}

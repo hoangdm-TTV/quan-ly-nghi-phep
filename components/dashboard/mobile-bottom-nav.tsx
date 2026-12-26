@@ -99,9 +99,9 @@ export default function MobileBottomNav({
             <Link
               href="/leave/new"
               onClick={() => closeIfCurrent("/leave/new")}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-emerald-50 hover:text-[#005a3c]"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-emerald-50 hover:text-brand"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-[#005a3c]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-brand">
                 <LinkPendingIcon icon={CalendarDays} className="h-4 w-4" />
               </span>
               <span>Đơn nghỉ phép</span>
@@ -130,7 +130,7 @@ export default function MobileBottomNav({
             href="/"
             className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
               isActive("/", true)
-                ? "text-[#005a3c]"
+                ? "text-brand"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -143,7 +143,7 @@ export default function MobileBottomNav({
               href="/leave"
               className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
                 isActive("/leave")
-                  ? "text-[#005a3c]"
+                  ? "text-brand"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -159,7 +159,7 @@ export default function MobileBottomNav({
                 onClick={() => setQuickOpen((v) => !v)}
                 aria-label={quickOpen ? "Đóng tạo đơn nhanh" : "Tạo đơn mới"}
                 aria-expanded={quickOpen}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#005a3c] text-white shadow-md transition-transform active:scale-95"
+                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand text-white shadow-md transition-transform active:scale-95"
               >
                 {quickOpen ? (
                   <X className="h-5 w-5" />
@@ -175,7 +175,7 @@ export default function MobileBottomNav({
               href="/out-office"
               className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
                 isActive("/out-office")
-                  ? "text-[#005a3c]"
+                  ? "text-brand"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -189,7 +189,7 @@ export default function MobileBottomNav({
               href={approvalHref}
               className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
                 isActive("/approvals")
-                  ? "text-[#005a3c]"
+                  ? "text-brand"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -208,7 +208,7 @@ export default function MobileBottomNav({
               href="/profile"
               className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
                 isActive("/profile")
-                  ? "text-[#005a3c]"
+                  ? "text-brand"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >

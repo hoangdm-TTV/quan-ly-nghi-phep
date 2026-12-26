@@ -6,8 +6,9 @@ import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { getApprovalMetricDetails } from "@/lib/dashboard/queries";
 import { getScopedLeaveRequests } from "@/lib/leave/queries";
 import { getScopedOutOfficeRequests } from "@/lib/out-office/queries";
-import LeaveStatusBadge from "@/components/leave/leave-status-badge";
-import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
+import EmptyState from "@/components/shared/empty-state";
+import StatusBadge from "@/components/shared/status-badge";
+import { leaveStatusDisplay, outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { formatIsoDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 import { validDate } from "@/lib/validation/date";
@@ -126,7 +127,7 @@ export default async function DashboardDetailsPage(
                 </Link>
               </li>
             ))}
-            {rows.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-500">Chưa có lịch sử xử lý trong kỳ và phạm vi này.</li>}
+            {rows.length === 0 && <li><EmptyState variant="inline" title="Chưa có lịch sử xử lý trong kỳ và phạm vi này." /></li>}
           </ul>
           <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
@@ -160,7 +161,7 @@ export default async function DashboardDetailsPage(
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">Chưa có lịch sử xử lý trong kỳ và phạm vi này.</td></tr>
+                  <tr><td colSpan={6}><EmptyState variant="inline" title="Chưa có lịch sử xử lý trong kỳ và phạm vi này." /></td></tr>
                 )}
               </tbody>
             </table>
@@ -279,11 +280,11 @@ export default async function DashboardDetailsPage(
                     <p className="mt-1 text-sm text-slate-800"><span className="whitespace-nowrap">{formatIsoDateRangeVN(row.start_date, row.end_date)}</span> <span className="whitespace-nowrap text-slate-500">· {row.duration_days} ngày</span></p>
                     <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
                   </div>
-                  <div className="shrink-0"><LeaveStatusBadge status={row.status} /></div>
+                  <div className="shrink-0"><StatusBadge {...leaveStatusDisplay(row.status)} /></div>
                 </Link>
               </li>
             ))}
-            {requests.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</li>}
+            {requests.length === 0 && <li><EmptyState variant="inline" title="Không có đơn phù hợp với thống kê này." /></li>}
           </ul>
           <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
@@ -310,11 +311,11 @@ export default async function DashboardDetailsPage(
                       <p className="text-xs text-slate-500">{row.duration_days} ngày</p>
                     </td>
                     <td className="hidden px-4 py-3 xl:table-cell" title={row.reason || ""}><div className="min-w-[10rem] max-w-[18rem] whitespace-normal break-words line-clamp-2">{row.reason || "—"}</div></td>
-                    <td className="px-4 py-3"><LeaveStatusBadge status={row.status} /></td>
+                    <td className="px-4 py-3"><StatusBadge {...leaveStatusDisplay(row.status)} /></td>
                     <td className="whitespace-nowrap px-4 py-3"><Link href={`/leave/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                   </tr>
                 ))}
-                {requests.length === 0 && <tr><td colSpan={100} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
+                {requests.length === 0 && <tr><td colSpan={100}><EmptyState variant="inline" title="Không có đơn phù hợp với thống kê này." /></td></tr>}
               </tbody>
             </table>
           </div>
@@ -369,11 +370,11 @@ export default async function DashboardDetailsPage(
                   {actualTracking && <p className="text-xs font-semibold text-slate-700">Kế toán chốt: {formatActualDuration(row.actual_duration_minutes)}</p>}
                   <p className="mt-0.5 truncate text-xs text-slate-500">{row.reason || "—"}</p>
                 </div>
-                <div className="max-w-[7rem] shrink-0"><OutOfficeStatusBadge status={row.status} wrap /></div>
+                <div className="max-w-[7rem] shrink-0"><StatusBadge {...outOfficeStatusDisplay(row.status)} wrap /></div>
               </Link>
             </li>
           ))}
-          {requests.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</li>}
+          {requests.length === 0 && <li><EmptyState variant="inline" title="Không có đơn phù hợp với thống kê này." /></li>}
         </ul>
         <div className="hidden overflow-x-auto md:block">
           <table className="min-w-full text-left text-sm">
@@ -437,11 +438,11 @@ export default async function DashboardDetailsPage(
                       />
                     </td>
                   )}
-                  <td className="px-4 py-3"><OutOfficeStatusBadge status={row.status} /></td>
+                  <td className="px-4 py-3"><StatusBadge {...outOfficeStatusDisplay(row.status)} /></td>
                   <td className="whitespace-nowrap px-4 py-3"><Link href={`/out-office/${row.id}`} className="font-semibold text-emerald-800 hover:underline">Mở đơn →</Link></td>
                 </tr>
               ))}
-              {requests.length === 0 && <tr><td colSpan={100} className="px-4 py-10 text-center text-sm text-slate-500">Không có đơn phù hợp với thống kê này.</td></tr>}
+              {requests.length === 0 && <tr><td colSpan={100}><EmptyState variant="inline" title="Không có đơn phù hợp với thống kê này." /></td></tr>}
             </tbody>
           </table>
         </div>

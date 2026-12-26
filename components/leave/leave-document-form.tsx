@@ -1,12 +1,12 @@
 "use client";
 
 import { FormEvent, useRef, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { AlertCircle, Loader2, Upload, Sparkles } from "lucide-react";
+import { AlertCircle, Upload, Sparkles } from "lucide-react";
 import {
   uploadLeaveDocumentAction,
   LeaveActionState,
 } from "@/lib/leave/actions";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 
 const MAX_IMAGE_EDGE = 2200;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -53,36 +53,6 @@ async function optimizeImage(file: File): Promise<File> {
   } finally {
     bitmap.close();
   }
-}
-
-function UploadButton({ compressing }: { compressing: boolean }) {
-  const { pending } = useFormStatus();
-  const busy = pending || compressing;
-
-  return (
-    <button
-      type="submit"
-      disabled={busy}
-      className="inline-flex items-center rounded-lg bg-[#005a3c] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#044e3f] disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {compressing ? (
-        <>
-          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-          Đang tối ưu ảnh...
-        </>
-      ) : pending ? (
-        <>
-          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-          Đang tải giấy lên...
-        </>
-      ) : (
-        <>
-          <Upload className="mr-1.5 h-4 w-4" />
-          Nộp giấy đã ký
-        </>
-      )}
-    </button>
-  );
 }
 
 export default function LeaveDocumentForm({
@@ -179,7 +149,7 @@ export default function LeaveDocumentForm({
           onChange={(event) =>
             setSelectedFileName(event.target.files?.[0]?.name || "")
           }
-          className="block w-full text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#005a3c]"
+          className="block w-full text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand"
         />
         <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
           <Sparkles className="h-3 w-3 text-teal-600" />
@@ -200,7 +170,15 @@ export default function LeaveDocumentForm({
         </div>
       )}
 
-      <UploadButton compressing={compressing} />
+      <PendingSubmitButton
+        size="sm"
+        icon={Upload}
+        pendingLabel="Đang tải giấy lên..."
+        busy={compressing}
+        busyLabel="Đang tối ưu ảnh..."
+      >
+        Nộp giấy đã ký
+      </PendingSubmitButton>
     </form>
   );
 }

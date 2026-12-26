@@ -12,6 +12,7 @@ import { canManageHr } from "@/lib/auth/admin-account";
 import EmployeeDirectoryFilters from "@/components/employees/employee-directory-filters";
 import PaginationControls from "@/components/shared/pagination-controls";
 import { parseEmployeeFilters } from "@/lib/employees/filters";
+import EmptyState from "@/components/shared/empty-state";
 
 export const metadata = {
   title: "Danh bạ nhân sự | Tri Thức Việt",
@@ -211,13 +212,12 @@ export default async function EmployeesPage(
         </div>
 
         {employees.length === 0 ? (
-          <div className="px-6 py-16 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-              <UsersRound className="h-6 w-6" />
-            </div>
-            <h3 className="mt-3 text-sm font-bold text-slate-800">Không tìm thấy nhân sự</h3>
-            <p className="mt-1 text-xs text-slate-500">Thử thay đổi từ khóa hoặc bộ lọc trong phạm vi được phép.</p>
-          </div>
+          <EmptyState
+            icon={UsersRound}
+            title="Không tìm thấy nhân sự"
+            description="Thử thay đổi từ khóa hoặc bộ lọc trong phạm vi được phép."
+            className="rounded-none border-0 shadow-none"
+          />
         ) : (
           <>
             <div className="hidden overflow-x-auto md:block">

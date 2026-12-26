@@ -21,7 +21,10 @@ import {
   getUsersInScope,
 } from "@/lib/db/queries/users";
 import { redirect } from "next/navigation";
-import LeaveStatusBadge from "@/components/leave/leave-status-badge";
+import { buttonClassName } from "@/components/ui/button";
+import EmptyState from "@/components/shared/empty-state";
+import StatusBadge from "@/components/shared/status-badge";
+import { leaveStatusDisplay } from "@/lib/requests/status-display";
 import ExportForm from "@/components/requests/export-form";
 import ScopeFilterForm from "@/components/requests/scope-filter-form";
 import { getDashboardDateFilterSelection } from "@/lib/dashboard/date-filter";
@@ -196,7 +199,7 @@ export default async function LeaveListPage(
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
               Quản lý Đơn nghỉ phép
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-[#005a3c] border border-emerald-200">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-brand border border-emerald-200">
               {requests.length} đơn
             </span>
           </div>
@@ -210,7 +213,7 @@ export default async function LeaveListPage(
         {canSubmit && activeTab === "mine" && (
           <Link
             href="/leave/new"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl shadow-xs text-xs sm:text-sm font-bold text-white bg-[#005a3c] hover:bg-[#044e3f] transition-all"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl shadow-xs text-xs sm:text-sm font-bold text-white bg-brand hover:bg-brand-dark transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Tạo đơn nghỉ phép</span>
@@ -226,7 +229,7 @@ export default async function LeaveListPage(
               href={buildTabUrl("mine")}
               className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
                 activeTab === "mine"
-                  ? "bg-white text-[#005a3c] shadow-xs"
+                  ? "bg-white text-brand shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -237,7 +240,7 @@ export default async function LeaveListPage(
             href={buildTabUrl("scope")}
             className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
               activeTab === "scope"
-                ? "bg-white text-[#005a3c] shadow-xs"
+                ? "bg-white text-brand shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -282,7 +285,7 @@ export default async function LeaveListPage(
               href={buildFilterUrl(f.value)}
               className={`px-3.5 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap transition-all ${
                 isActive
-                  ? "bg-[#005a3c] text-white shadow-xs"
+                  ? "bg-brand text-white shadow-xs"
                   : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"
               }`}
             >
@@ -314,7 +317,7 @@ export default async function LeaveListPage(
                   )}
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-slate-900">
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                      <Calendar className="w-3.5 h-3.5 shrink-0 text-[#005a3c]" />
+                      <Calendar className="w-3.5 h-3.5 shrink-0 text-brand" />
                       {formatIsoDateVN(r.start_date)}{" "}
                       <span className="text-slate-400">→</span> {formatIsoDateVN(r.end_date)}
                     </span>
@@ -331,7 +334,7 @@ export default async function LeaveListPage(
                     )}
                   </p>
                 </div>
-                <LeaveStatusBadge status={r.status} />
+                <StatusBadge {...leaveStatusDisplay(r.status)} />
               </div>
               <p className="mt-2 line-clamp-2 text-sm text-slate-600">
                 {r.reason || "—"}
@@ -356,7 +359,7 @@ export default async function LeaveListPage(
                 )}
                 <Link
                   href={`/leave/${r.id}`}
-                  className="inline-flex min-h-11 items-center rounded-lg border border-emerald-200 bg-emerald-50 px-4 text-sm font-bold text-[#005a3c] transition-colors hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-emerald-200 bg-emerald-50 px-4 text-sm font-bold text-brand transition-colors hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
                 >
                   Chi tiết
                   <ArrowRight className="w-4 h-4 ml-1" />
@@ -367,32 +370,25 @@ export default async function LeaveListPage(
         </ul>
       )}
       {requests.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-            <FileText className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm font-bold text-slate-800">
-            Không có đơn nghỉ phép nào
-          </h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            {activeTab === "scope"
+        <EmptyState
+          icon={FileText}
+          title="Không có đơn nghỉ phép nào"
+          description={
+            activeTab === "scope"
               ? "Không có đơn nào phù hợp với bộ lọc hiện tại trong phạm vi của bạn."
               : currentFilter === "ALL"
                 ? "Bạn chưa tạo đơn nghỉ phép nào trong hệ thống."
-                : "Không có đơn nào phù hợp với bộ lọc hiện tại."}
-          </p>
-          {activeTab === "mine" && canSubmit && currentFilter === "ALL" && (
-            <div className="pt-2">
-              <Link
-                href="/leave/new"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl text-white bg-[#005a3c] hover:bg-[#044e3f]"
-              >
-                <Plus className="w-4 h-4" />
+                : "Không có đơn nào phù hợp với bộ lọc hiện tại."
+          }
+          action={
+            activeTab === "mine" && canSubmit && currentFilter === "ALL" && (
+              <Link href="/leave/new" className={buttonClassName({ size: "sm", className: "px-4" })}>
+                <Plus className="h-4 w-4" aria-hidden />
                 Tạo đơn đầu tiên
               </Link>
-            </div>
-          )}
-        </div>
+            )
+          }
+        />
       ) : (
         <div className="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
@@ -437,7 +433,7 @@ export default async function LeaveListPage(
                     )}
                     <td className="px-3 py-4 font-medium text-slate-900 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-[#005a3c]" />
+                        <Calendar className="w-3.5 h-3.5 text-brand" />
                         <span className="font-semibold">{formatIsoDateVN(r.start_date)}</span>
                         <span className="text-slate-400">→</span>
                         <span className="font-semibold">{formatIsoDateVN(r.end_date)}</span>
@@ -464,7 +460,7 @@ export default async function LeaveListPage(
                       <div className="min-w-[10rem] max-w-[15rem] whitespace-normal break-words line-clamp-2">{r.reason || "—"}</div>
                     </td>
                     <td className="px-3 py-4 whitespace-nowrap">
-                      <LeaveStatusBadge status={r.status} />
+                      <StatusBadge {...leaveStatusDisplay(r.status)} />
                     </td>
                     <td className="px-3 py-4 whitespace-nowrap sticky right-0 z-10 bg-white shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)] group-hover:bg-slate-50">
                       <div className="flex items-center justify-end gap-2">
@@ -488,7 +484,7 @@ export default async function LeaveListPage(
                         )}
                         <Link
                           href={`/leave/${r.id}`}
-                          className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#005a3c] transition-colors hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                          className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-brand transition-colors hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
                         >
                           Chi tiết
                           <ArrowRight className="w-3.5 h-3.5 ml-1" />

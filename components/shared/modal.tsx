@@ -13,6 +13,23 @@ const sizeClassNames: Record<ModalSize, string> = {
   lg: "max-w-xl",
 };
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, summary, [tabindex]:not([tabindex="-1"])';
+
+function focusableIn(panel: HTMLElement) {
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (element) => element.tabIndex >= 0 && element.getClientRects().length > 0,
+  );
+}
+
+/**
+ * Các modal đang mở, trên cùng nằm cuối. Modal có thể mở chồng nhau (hộp xác nhận
+ * trong form): chỉ modal trên cùng nhận phím và giữ focus; trang chỉ cuộn lại được khi
+ * đã đóng hết.
+ */
+const openPanels: HTMLElement[] = [];
+let pageOverflow = "";
+
 type ModalProps = {
   open: boolean;
   onClose: () => void;
@@ -51,21 +68,75 @@ export default function Modal({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useEffect(() => {
-    if (!open) return;
+  // Ghi lại ngay lúc render: tới khi effect chạy thì autoFocus trong modal đã lấy mất focus.
+  const wasOpenRef = useRef(false);
+  const openerRef = useRef<Element | null>(null);
+  if (open !== wasOpenRef.current) {
+    wasOpenRef.current = open;
+    if (open && typeof document !== "undefined") openerRef.current = document.activeElement;
+  }
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    panelRef.current?.focus();
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+
+    if (openPanels.length === 0) {
+      pageOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    openPanels.push(panel);
+    const isTopmost = () => openPanels[openPanels.length - 1] === panel;
+    // Phần tử có autoFocus đã nhận focus thì giữ nguyên.
+    if (!panel.contains(document.activeElement)) panel.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCloseRef.current();
+      if (!isTopmost()) return;
+      if (event.key === "Escape") {
+        // Đang gõ dấu tiếng Việt: Escape chỉ huỷ chữ đang gõ.
+        if (!event.isComposing) onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = focusableIn(panel);
+      const active = document.activeElement;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first) {
+        event.preventDefault();
+        panel.focus();
+      } else if (event.shiftKey && (active === first || active === panel)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    // Focus lọt ra trang phía sau bằng đường khác (vd: Tab ra khỏi iframe) thì kéo về.
+    const handleFocusIn = (event: FocusEvent) => {
+      if (isTopmost() && !panel.contains(event.target as Node)) {
+        (focusableIn(panel)[0] ?? panel).focus();
+      }
     };
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", handleFocusIn);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", handleFocusIn);
+      openPanels.splice(openPanels.indexOf(panel), 1);
+      if (openPanels.length === 0) document.body.style.overflow = pageOverflow;
+
+      // Trả focus về nút đã mở modal, trừ khi focus đã được chuyển đi chỗ khác.
+      const active = document.activeElement;
+      const opener = openerRef.current;
+      if (
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        (!active || active === document.body || panel.contains(active))
+      ) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, [open]);
 

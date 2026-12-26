@@ -13,7 +13,8 @@ import {
   getSafeUserById,
   hasActiveManagerForDepartment,
 } from "@/lib/db/queries/users";
-import LeaveStatusBadge from "@/components/leave/leave-status-badge";
+import StatusBadge from "@/components/shared/status-badge";
+import { leaveStatusDisplay } from "@/lib/requests/status-display";
 import LeaveDocumentForm from "@/components/leave/leave-document-form";
 import ApprovalActions from "@/components/leave/approval-actions";
 import PendingLeaveEditor, {
@@ -128,7 +129,7 @@ export default async function LeaveDetailPage(
           <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
           Quay lại danh sách
         </Link>
-        <LeaveStatusBadge status={request.status} />
+        <StatusBadge {...leaveStatusDisplay(request.status)} />
       </div>
 
       {/* Thông tin chính của đơn */}
@@ -143,7 +144,7 @@ export default async function LeaveDetailPage(
             </p>
             <Link
               href={`/leave/${request.id}/form`}
-              className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[#005a3c] underline hover:text-[#044e3f] sm:min-h-0"
+              className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-brand underline hover:text-brand-dark sm:min-h-0"
             >
               <FileText className="mr-1.5 h-3.5 w-3.5" />
               Xem đơn theo mẫu (có chữ ký)

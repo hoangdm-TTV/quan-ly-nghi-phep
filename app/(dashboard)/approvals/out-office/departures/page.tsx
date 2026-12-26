@@ -7,7 +7,9 @@ import { canViewRequestScope } from "@/lib/auth/roles";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canConfirmOutOfficeDepartures } from "@/lib/auth/roles";
 import { getPendingOutOfficeDepartureConfirmations, getPendingOutOfficeDepartureConfirmationCount } from "@/lib/out-office/queries";
-import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
+import EmptyState from "@/components/shared/empty-state";
+import StatusBadge from "@/components/shared/status-badge";
+import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import DepartureConfirmationActions from "@/components/out-office/departure-confirmation-actions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -42,9 +44,9 @@ export default async function OutOfficeDepartureConfirmationsPage(props: { searc
     {queueAll.length > 0 && (
       <QueueEmployeeFilter action="/approvals/out-office/departures" employeeId={employeeId} users={uniqueEmployees(queueAll)} />
     )}
-    {!requests.length ? <section className="rounded-2xl border border-slate-200 bg-white p-12 text-center"><Clock className="mx-auto h-8 w-8 text-slate-400"/><h2 className="mt-3 font-bold text-slate-800">Không có đơn chờ xác nhận</h2></section> :
+    {!requests.length ? <EmptyState icon={Clock} tone="brand" title="Không có đơn chờ xác nhận" /> :
       <section className="space-y-4">{requests.map((request) => <article key={request.id} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold text-slate-900"><EmployeeRequestsLink kind="out-office" employeeId={request.employee_id} name={request.employee_name} enabled={canOpenEmployee} /></h2><p className="mt-1 text-xs text-slate-500">{request.department_name || "Chưa phân bổ"}{request.team_name ? ` · ${request.team_name}` : ""}</p><p className="mt-1 text-xs font-bold text-emerald-800">{request.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}</p></div><OutOfficeStatusBadge status={request.status} requestKind={request.request_kind}/></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold text-slate-900"><EmployeeRequestsLink kind="out-office" employeeId={request.employee_id} name={request.employee_name} enabled={canOpenEmployee} /></h2><p className="mt-1 text-xs text-slate-500">{request.department_name || "Chưa phân bổ"}{request.team_name ? ` · ${request.team_name}` : ""}</p><p className="mt-1 text-xs font-bold text-emerald-800">{request.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}</p></div><StatusBadge {...outOfficeStatusDisplay(request.status, request.request_kind)} /></div>
         <div className={`grid gap-3 rounded-xl bg-slate-50 p-4 text-xs ${request.request_kind === "OUTING" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           <p><span className="block font-semibold text-slate-500">Ngày áp dụng</span><b>{formatIsoDateVN(request.request_date)}</b></p>
           <p><span className="block font-semibold text-slate-500">Khung giờ dự kiến</span><b>{request.start_time}–{request.end_time}</b></p>

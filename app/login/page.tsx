@@ -17,7 +17,7 @@ export default async function LoginPage() {
   return (
     <div className="min-h-screen bg-[#f6f7f5] lg:grid lg:grid-cols-12">
       {/* Left panel: Brand & Highlights (Desktop) */}
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#00452e] via-[#005a3c] to-[#0a4d44] p-10 text-white lg:col-span-5 lg:flex lg:flex-col lg:justify-between xl:col-span-5 xl:p-14">
+      <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#00452e] via-brand to-[#0a4d44] p-10 text-white lg:col-span-5 lg:flex lg:flex-col lg:justify-between xl:col-span-5 xl:p-14">
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-100 backdrop-blur-xs">
             <ShieldCheck className="h-3.5 w-3.5" />

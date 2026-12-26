@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { AlertCircle, Camera, Loader2, Upload } from "lucide-react";
+import { AlertCircle, Camera, Upload } from "lucide-react";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import {
   confirmReturnByPhotoAction,
   type OutOfficeActionState,
@@ -10,29 +10,6 @@ import {
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png"];
-
-function SubmitButton({ disabled }: { disabled: boolean }) {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={disabled || pending}
-      className="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50 sm:min-h-0"
-    >
-      {pending ? (
-        <>
-          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-          Đang gửi và đọc giờ trên ảnh...
-        </>
-      ) : (
-        <>
-          <Upload className="mr-1.5 h-4 w-4" />
-          Gửi ảnh xác nhận đã về
-        </>
-      )}
-    </button>
-  );
-}
 
 /** Nhân viên tải ảnh Timemark để tự xác nhận đã quay lại (đơn tự hoàn tất). */
 export default function ReturnPhotoUpload({ requestId }: { requestId: string }) {
@@ -113,7 +90,14 @@ export default function ReturnPhotoUpload({ requestId }: { requestId: string }) 
           Đã gửi ảnh, đơn ra ngoài đã hoàn tất.
         </p>
       )}
-      <SubmitButton disabled={!previewUrl} />
+      <PendingSubmitButton
+        size="sm"
+        icon={Upload}
+        pendingLabel="Đang gửi và đọc giờ trên ảnh..."
+        disabled={!previewUrl}
+      >
+        Gửi ảnh xác nhận đã về
+      </PendingSubmitButton>
     </form>
   );
 }

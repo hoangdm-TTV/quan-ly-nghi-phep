@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { RecentActivityItem } from "@/lib/dashboard/queries";
-import { StatusBadge } from "@/components/dashboard/home/shared";
+import { ActivityStatusBadge } from "@/components/dashboard/home/shared";
 import { formatDateTimeVN } from "@/lib/date-time";
+import EmptyState from "@/components/shared/empty-state";
 
 export default function PersonalActivity({
   activities,
@@ -33,9 +34,7 @@ export default function PersonalActivity({
         </div>
       </div>
       {activities.length === 0 ? (
-        <p className="rounded-lg bg-slate-50 p-6 text-center text-sm text-slate-500">
-          Chưa có đơn nào gần đây.
-        </p>
+        <EmptyState variant="box" title="Chưa có đơn nào gần đây." />
       ) : (
         <>
         <ul className="divide-y divide-slate-100 border-y border-slate-100 md:hidden">
@@ -52,7 +51,7 @@ export default function PersonalActivity({
                   )}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <StatusBadge status={item.status} />
+                  <ActivityStatusBadge status={item.status} />
                   <span className="whitespace-nowrap text-[11px] text-slate-400">
                     {formatDateTimeVN(item.createdAt)}
                   </span>
@@ -93,7 +92,7 @@ export default function PersonalActivity({
                     </span>
                   </td>
                   <td className="px-3 py-3">
-                    <StatusBadge status={item.status} />
+                    <ActivityStatusBadge status={item.status} />
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-slate-500">
                     {formatDateTimeVN(item.createdAt)}

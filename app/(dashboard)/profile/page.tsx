@@ -40,7 +40,7 @@ export default async function ProfilePage() {
           <UserAvatar
             userId={user.id}
             name={user.full_name}
-            className="h-20 w-20 rounded-2xl border-4 border-emerald-50 bg-emerald-100 text-2xl text-[#005a3c] shadow-xs"
+            className="h-20 w-20 rounded-2xl border-4 border-emerald-50 bg-emerald-100 text-2xl text-brand shadow-xs"
           />
           <div className="space-y-1">
             <h3 className="text-base font-bold text-slate-900">
@@ -49,7 +49,7 @@ export default async function ProfilePage() {
             <p className="break-all text-xs text-slate-500 font-medium">{user.email}</p>
           </div>
           <div className="pt-1">
-            <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-[#005a3c] border border-emerald-200">
+            <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-brand border border-emerald-200">
               {user.position || "Chưa cập nhật chức vụ"}
             </span>
           </div>
@@ -70,7 +70,7 @@ export default async function ProfilePage() {
           <div className="w-full pt-4 border-t border-slate-100 text-left text-xs space-y-2.5">
             <div className="flex items-center justify-between text-slate-500">
               <span>Trạng thái tài khoản:</span>
-              <span className="font-bold text-[#005a3c] flex items-center gap-1.5">
+              <span className="font-bold text-brand flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                 Đang hoạt động
               </span>
@@ -89,7 +89,7 @@ export default async function ProfilePage() {
           {/* Thông tin phòng ban và tổ chức */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Building className="w-4 h-4 text-[#005a3c]" />
+              <Building className="w-4 h-4 text-brand" />
               Thông tin tổ chức & Phòng ban
             </h3>
 
@@ -117,7 +117,7 @@ export default async function ProfilePage() {
           {/* Chữ ký mẫu dùng để ký đơn online */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-              <PenLine className="w-4 h-4 text-[#005a3c]" />
+              <PenLine className="w-4 h-4 text-brand" />
               Chữ ký mẫu
             </h3>
             <p className="text-xs leading-relaxed text-slate-500">
@@ -130,7 +130,7 @@ export default async function ProfilePage() {
           {/* Bảo mật tài khoản */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-              <LockKeyhole className="w-4 h-4 text-[#005a3c]" />
+              <LockKeyhole className="w-4 h-4 text-brand" />
               Bảo mật tài khoản
             </h3>
             <p className="text-xs leading-relaxed text-slate-500">
@@ -143,13 +143,13 @@ export default async function ProfilePage() {
           {/* Phạm vi phân quyền */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Shield className="w-4 h-4 text-[#005a3c]" />
+              <Shield className="w-4 h-4 text-brand" />
               Phạm vi quyền hạn hệ thống
             </h3>
 
             <div className="space-y-3 text-xs sm:text-sm leading-relaxed text-slate-700">
               <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#005a3c] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-slate-900">Xem và tạo đơn: </strong>
                   {hasRole(user, "DIRECTOR")
@@ -159,7 +159,7 @@ export default async function ProfilePage() {
               </div>
 
               <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#005a3c] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-slate-900">
                     Quyền phê duyệt đơn:{" "}
@@ -175,7 +175,7 @@ export default async function ProfilePage() {
               </div>
 
               <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#005a3c] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-slate-900">Bảo mật dữ liệu: </strong>
                   Mọi thao tác đọc, tạo hoặc duyệt đều được kiểm tra tính hợp lệ

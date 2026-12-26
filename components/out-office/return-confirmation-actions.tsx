@@ -1,35 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import {
   confirmOutOfficeReturnAction,
   type OutOfficeActionState,
 } from "@/lib/out-office/actions";
-
-function ConfirmButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50 sm:min-h-0"
-    >
-      {pending ? (
-        <>
-          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-          Đang xác nhận...
-        </>
-      ) : (
-        <>
-          <CheckCircle2 className="mr-1.5 h-4 w-4" />
-          Xác nhận đã quay lại
-        </>
-      )}
-    </button>
-  );
-}
 
 export default function ReturnConfirmationActions({
   requestId,
@@ -89,7 +66,9 @@ export default function ReturnConfirmationActions({
           Đã xác nhận nhân viên quay lại.
         </p>
       )}
-      <ConfirmButton />
+      <PendingSubmitButton size="sm" icon={CheckCircle2} pendingLabel="Đang xác nhận...">
+        Xác nhận đã quay lại
+      </PendingSubmitButton>
     </form>
   );
 }

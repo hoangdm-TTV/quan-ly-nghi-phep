@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useId, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import {
   createHolidayAction,
   updateHolidayAction,
   HolidayActionState,
 } from "@/lib/holidays/actions";
-import { Calendar, AlertCircle, Loader2, Send, X } from "lucide-react";
+import { Calendar, AlertCircle, Send, X } from "lucide-react";
 import Modal from "@/components/shared/modal";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
+import Button from "@/components/ui/button";
 import DateInput from "@/components/shared/date-input";
 
 interface HolidayFormProps {
@@ -21,39 +22,6 @@ interface HolidayFormProps {
     is_active: boolean;
   };
   onCancel: () => void;
-}
-
-function SubmitButton({
-  label,
-  onPendingChange,
-}: {
-  label: string;
-  onPendingChange: (pending: boolean) => void;
-}) {
-  const { pending } = useFormStatus();
-  // Báo trạng thái đang gửi ra ngoài form để modal không đóng khi bấm nền.
-  useEffect(() => {
-    onPendingChange(pending);
-  }, [pending, onPendingChange]);
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="inline-flex w-full items-center justify-center px-4 py-2.5 border border-transparent text-sm font-semibold rounded-lg sm:w-auto shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 transition-colors"
-    >
-      {pending ? (
-        <>
-          <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-          Đang lưu...
-        </>
-      ) : (
-        <>
-          <Send className="w-3.5 h-3.5 mr-1.5" />
-          {label}
-        </>
-      )}
-    </button>
-  );
 }
 
 export default function HolidayForm({
@@ -222,18 +190,16 @@ export default function HolidayForm({
         )}
 
         <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={submitting}
-            className="px-3.5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <Button variant="secondary" onClick={handleClose} disabled={submitting}>
             Hủy
-          </button>
-          <SubmitButton
-            label={mode === "create" ? "Thêm ngày lễ" : "Lưu thay đổi"}
+          </Button>
+          <PendingSubmitButton
+            icon={Send}
             onPendingChange={setSubmitting}
-          />
+            className="w-full sm:w-auto"
+          >
+            {mode === "create" ? "Thêm ngày lễ" : "Lưu thay đổi"}
+          </PendingSubmitButton>
         </div>
       </form>
     </Modal>

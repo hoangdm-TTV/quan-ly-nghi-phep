@@ -1,5 +1,6 @@
 import { History } from "lucide-react";
 import { formatDateTimeVN, formatIsoDateVN } from "@/lib/date-time";
+import EmptyState from "@/components/shared/empty-state";
 
 type ChangeHistoryEntry = {
   id: string;
@@ -309,9 +310,7 @@ export default function RequestHistoryTimeline({
       </div>
 
       {events.length === 0 ? (
-        <p className="py-2 text-xs italic text-slate-500">
-          Chưa ghi nhận hoạt động nào.
-        </p>
+        <EmptyState variant="inline" title="Chưa ghi nhận hoạt động nào." className="py-4" />
       ) : (
         <ol className="relative space-y-2 before:absolute before:bottom-4 before:left-[7px] before:top-2 before:w-px before:bg-slate-200">
           {events.map((event) => {

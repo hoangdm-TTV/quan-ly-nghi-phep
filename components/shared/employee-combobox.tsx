@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { rankByName } from "@/lib/search/name-search";
+import EmptyState from "@/components/shared/empty-state";
 
 type Props = {
   id: string;
@@ -125,7 +126,7 @@ export default function EmployeeCombobox({
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(null)}
-              className="block min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm font-semibold text-[#005a3c] hover:bg-emerald-50"
+              className="block min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm font-semibold text-brand hover:bg-emerald-50"
             >
               Tất cả nhân viên
             </button>
@@ -150,9 +151,7 @@ export default function EmployeeCombobox({
               </button>
             ))
           ) : (
-            <p className="px-3 py-2 text-sm text-slate-500">
-              Không tìm thấy nhân viên phù hợp.
-            </p>
+            <EmptyState variant="inline" title="Không tìm thấy nhân viên phù hợp." className="px-3 py-2 text-left" />
           )}
         </div>
       )}

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { CheckCircle2, XCircle, AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
+import Button from "@/components/ui/button";
 
 export type ApprovalActionState = {
   success?: boolean;
@@ -47,43 +48,6 @@ const APPROVE_TONES = {
   },
 } as const;
 
-function SubmitButton({
-  tone,
-  pendingLabel,
-  label,
-  icon: Icon,
-}: {
-  tone: "approve" | "reject";
-  pendingLabel: string;
-  label: string;
-  icon: typeof CheckCircle2;
-}) {
-  const { pending } = useFormStatus();
-  const color =
-    tone === "approve"
-      ? "bg-emerald-600 hover:bg-emerald-700"
-      : "bg-rose-600 hover:bg-rose-700";
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={`inline-flex min-h-11 items-center px-4 py-2 text-xs font-semibold rounded-lg text-white sm:min-h-0 ${color} disabled:opacity-50 transition-colors`}
-    >
-      {pending ? (
-        <>
-          <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-          {pendingLabel}
-        </>
-      ) : (
-        <>
-          <Icon className="w-3.5 h-3.5 mr-1.5" />
-          {label}
-        </>
-      )}
-    </button>
-  );
-}
-
 function ErrorBox({ message }: { message?: string }) {
   if (!message) return null;
   return (
@@ -91,18 +55,6 @@ function ErrorBox({ message }: { message?: string }) {
       <AlertCircle className="w-4 h-4 mr-1.5 flex-shrink-0" />
       <span>{message}</span>
     </div>
-  );
-}
-
-function CancelButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="min-h-11 px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 sm:min-h-0"
-    >
-      Hủy
-    </button>
   );
 }
 
@@ -167,13 +119,16 @@ export default function RequestApprovalActions({
             />
           </div>
           <div className="flex items-center gap-2">
-            <SubmitButton
-              tone="approve"
+            <PendingSubmitButton
+              size="sm"
               icon={CheckCircle2}
-              label={labels.approveSubmit}
               pendingLabel={labels.approvePending}
-            />
-            <CancelButton onClick={() => setMode("idle")} />
+            >
+              {labels.approveSubmit}
+            </PendingSubmitButton>
+            <Button variant="ghost" size="sm" onClick={() => setMode("idle")}>
+              Hủy
+            </Button>
           </div>
         </form>
       )}
@@ -197,13 +152,17 @@ export default function RequestApprovalActions({
             ></textarea>
           </div>
           <div className="flex items-center gap-2">
-            <SubmitButton
-              tone="reject"
+            <PendingSubmitButton
+              variant="danger"
+              size="sm"
               icon={XCircle}
-              label="Xác nhận từ chối"
               pendingLabel={labels.rejectPending}
-            />
-            <CancelButton onClick={() => setMode("idle")} />
+            >
+              Xác nhận từ chối
+            </PendingSubmitButton>
+            <Button variant="ghost" size="sm" onClick={() => setMode("idle")}>
+              Hủy
+            </Button>
           </div>
         </form>
       )}

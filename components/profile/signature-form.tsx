@@ -1,31 +1,13 @@
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
+import { AlertCircle, CheckCircle2, Save } from "lucide-react";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import SignatureField from "@/components/signature/signature-field";
 import {
   saveSignatureAction,
   SignatureActionState,
 } from "@/lib/signatures/actions";
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="inline-flex min-h-11 items-center rounded-lg bg-[#005a3c] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#044e3f] disabled:opacity-50 sm:min-h-0"
-    >
-      {pending ? (
-        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-      ) : (
-        <Save className="mr-1.5 h-4 w-4" />
-      )}
-      Lưu chữ ký mẫu
-    </button>
-  );
-}
 
 export default function SignatureForm() {
   const initialState: SignatureActionState = {};
@@ -52,7 +34,7 @@ export default function SignatureForm() {
           <span>Đã lưu chữ ký mẫu.</span>
         </div>
       )}
-      <SaveButton />
+      <PendingSubmitButton icon={Save}>Lưu chữ ký mẫu</PendingSubmitButton>
     </form>
   );
 }

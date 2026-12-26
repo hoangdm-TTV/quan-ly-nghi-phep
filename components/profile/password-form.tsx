@@ -1,27 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import PasswordInput from "@/components/ui/password-input";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import {
   changePasswordAction,
   ProfileActionState,
 } from "@/lib/profile/actions";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#044e3f] disabled:opacity-50"
-    >
-      {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-      {pending ? "Đang cập nhật..." : "Đổi mật khẩu"}
-    </button>
-  );
-}
 
 export default function PasswordForm() {
   const [state, action] = useActionState(
@@ -50,7 +36,7 @@ export default function PasswordForm() {
               name="currentPassword"
               autoComplete="current-password"
               required
-              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
+              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
             />
           </div>
         </label>
@@ -63,7 +49,7 @@ export default function PasswordForm() {
               minLength={8}
               maxLength={72}
               required
-              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
+              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
             />
           </div>
         </label>
@@ -76,7 +62,7 @@ export default function PasswordForm() {
               minLength={8}
               maxLength={72}
               required
-              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005a3c] focus:outline-none focus:ring-2 focus:ring-[#005a3c]/20"
+              className="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
             />
           </div>
         </label>
@@ -85,7 +71,7 @@ export default function PasswordForm() {
         Mật khẩu mới cần có ít nhất 8 ký tự, tối đa 72 byte và khác mật khẩu
         hiện tại. Các phiên đăng nhập khác sẽ bị đăng xuất.
       </p>
-      <SubmitButton />
+      <PendingSubmitButton pendingLabel="Đang cập nhật...">Đổi mật khẩu</PendingSubmitButton>
     </form>
   );
 }

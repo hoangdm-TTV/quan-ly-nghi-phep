@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { SafeUser } from "@/lib/types/user";
 import LogoutButton from "@/components/logout-button";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import BrandLogo from "@/components/brand/brand-logo";
 import PushNotificationSetup from "@/components/notifications/push-notification-setup";
 import UserAvatar from "@/components/profile/user-avatar";
 import NotificationBell from "@/components/notifications/notification-bell";
+import { useDismiss } from "@/components/shared/use-dismiss";
 
 interface AppHeaderProps {
   user: SafeUser;
@@ -19,6 +20,9 @@ interface AppHeaderProps {
 export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
   const canSubmit = canSubmitPersonalRequests(user);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const closeProfileMenu = useCallback(() => setProfileMenuOpen(false), []);
+  useDismiss(profileMenuRef, closeProfileMenu, profileMenuOpen);
 
   const roleBadgeColors: Record<string, string> = {
     DIRECTOR: "bg-teal-50 text-teal-800 border-teal-200",
@@ -53,7 +57,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
             <span className="truncate whitespace-nowrap text-sm font-bold text-slate-800">
               Cổng Quản lý Nghỉ phép &amp; Đơn ra ngoài
             </span>
-            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-[#005a3c]">
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-brand">
               TRI THỨC VIỆT
             </span>
           </div>
@@ -73,7 +77,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
 
         {canSubmit && (
           <div className="hidden items-center gap-2 sm:flex">
-            <Link href="/leave/new" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#005a3c] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#044e3f]">
+            <Link href="/leave/new" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-dark">
               <Plus className="h-3.5 w-3.5" />
               <span>Nghỉ phép</span>
             </Link>
@@ -87,7 +91,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
         {/* Profile chip trên desktop */}
         {(user.role !== "ACCOUNTANT" || user.roles.length > 1) && (
           <Link href="/profile" className="hidden items-center gap-2.5 rounded-xl border border-transparent p-1.5 transition-all hover:border-slate-200 hover:bg-slate-50 lg:flex" title="Xem hồ sơ tài khoản">
-            <UserAvatar userId={user.id} name={user.full_name} className="h-8 w-8 rounded-full border border-emerald-200 bg-emerald-100 text-xs text-[#005a3c] shadow-2xs" />
+            <UserAvatar userId={user.id} name={user.full_name} className="h-8 w-8 rounded-full border border-emerald-200 bg-emerald-100 text-xs text-brand shadow-2xs" />
             <div className="hidden min-w-0 text-left xl:block">
               <p className="max-w-[11rem] truncate whitespace-nowrap leading-tight text-xs font-semibold text-slate-900" title={user.full_name}>{user.full_name}</p>
               <div className="mt-0.5 flex items-center gap-1.5">
@@ -106,7 +110,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
         </div>
 
         {/* Mobile: avatar mở menu hồ sơ, bật thông báo và đăng xuất */}
-        <div className="relative lg:hidden">
+        <div ref={profileMenuRef} className="relative lg:hidden">
           <button
             type="button"
             aria-label="Mở menu tài khoản"
@@ -114,7 +118,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
             onClick={() => setProfileMenuOpen((value) => !value)}
             className="flex items-center gap-1 rounded-full p-0.5 transition-colors hover:bg-slate-100"
           >
-            <UserAvatar userId={user.id} name={user.full_name} className="h-9 w-9 rounded-full border border-emerald-200 bg-emerald-100 text-xs font-bold text-[#005a3c]" />
+            <UserAvatar userId={user.id} name={user.full_name} className="h-9 w-9 rounded-full border border-emerald-200 bg-emerald-100 text-xs font-bold text-brand" />
             <ChevronDown className={`hidden h-3.5 w-3.5 text-slate-500 min-[420px]:block ${profileMenuOpen ? "rotate-180" : ""}`} />
           </button>
           {profileMenuOpen && (
@@ -124,8 +128,8 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
                 <p className="mt-0.5 truncate text-[11px] text-slate-500">{user.position || "Chưa cập nhật chức vụ"}</p>
               </div>
               {(user.role !== "ACCOUNTANT" || user.roles.length > 1) && (
-                <Link href="/profile" onClick={() => setProfileMenuOpen(false)} className="mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                  <UserCheck className="h-4 w-4 text-[#005a3c]" /> Hồ sơ tài khoản
+                <Link href="/profile" onClick={closeProfileMenu} className="mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <UserCheck className="h-4 w-4 text-brand" /> Hồ sơ tài khoản
                 </Link>
               )}
               <div className="border-t border-slate-100 px-3 py-3">

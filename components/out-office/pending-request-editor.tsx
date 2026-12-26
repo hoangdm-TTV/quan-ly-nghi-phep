@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   cancelPendingOutOfficeRequestAction,
@@ -10,18 +9,7 @@ import {
 import type { OutOfficeReasonType } from "@/lib/out-office/workflow";
 import DateInput from "@/components/shared/date-input";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      disabled={pending}
-      className="min-h-11 rounded-lg bg-[#005a3c] px-3 py-2 text-xs font-bold text-white disabled:opacity-50 sm:min-h-0"
-    >
-      {pending ? "Đang lưu..." : "Lưu thay đổi"}
-    </button>
-  );
-}
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 
 export default function PendingOutOfficeEditor({
   request,
@@ -132,7 +120,7 @@ export default function PendingOutOfficeEditor({
           </p>
         )}
         <div className="sm:col-span-2">
-          <SaveButton />
+          <PendingSubmitButton size="sm">Lưu thay đổi</PendingSubmitButton>
         </div>
       </form>
       <form action={cancelAction}>
@@ -141,7 +129,8 @@ export default function PendingOutOfficeEditor({
           <p className="mb-2 text-xs text-rose-700">{cancelState.error}</p>
         )}
         <ConfirmSubmitButton
-          className="min-h-11 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 sm:min-h-0"
+          variant="secondary"
+          className="border-rose-300 text-rose-700 hover:bg-rose-50"
           title="Hủy đơn ra ngoài?"
           message="Đơn sẽ bị xóa vĩnh viễn và không thể khôi phục."
           confirmLabel="Hủy đơn"

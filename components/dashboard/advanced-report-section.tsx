@@ -13,6 +13,7 @@ import {
   buildLeaveDetailsHref,
   buildLeaveRankingHref,
 } from "@/lib/dashboard/detail-links";
+import EmptyState from "@/components/shared/empty-state";
 
 // Số 0 hiển thị nhạt để các số có giá trị nổi bật hơn
 function numberTone(value: number, tone = "text-slate-900") {
@@ -219,9 +220,7 @@ export default function AdvancedReportSection({
             </span>
           </div>
           {trend.length === 0 ? (
-            <p className="py-12 text-center text-sm text-slate-400">
-              Chưa có dữ liệu trong kỳ.
-            </p>
+            <EmptyState variant="inline" title="Chưa có dữ liệu trong kỳ." />
           ) : (
             <div
               className="overflow-x-auto pb-2"
@@ -329,9 +328,7 @@ export default function AdvancedReportSection({
             </span>
           </div>
           {departments.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
-              Chưa có dữ liệu phòng ban.
-            </p>
+            <EmptyState variant="inline" title="Chưa có dữ liệu phòng ban." />
           ) : (
             <div className="space-y-4">
               {departments.map((department) => {
@@ -494,9 +491,7 @@ export default function AdvancedReportSection({
             </Link>
           </div>
           {report.longLeaveRequests.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
-              Chưa có đơn phù hợp trong kỳ.
-            </p>
+            <EmptyState variant="inline" title="Chưa có đơn phù hợp trong kỳ." />
           ) : (
             <>
             {/* Mobile: dạng thẻ */}
@@ -581,9 +576,7 @@ export default function AdvancedReportSection({
             </div>
           </div>
           {report.topLeaveEmployees.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
-              Chưa có dữ liệu trong kỳ.
-            </p>
+            <EmptyState variant="inline" title="Chưa có dữ liệu trong kỳ." />
           ) : (
             <div className="space-y-1">
               <div className="grid grid-cols-[1.3rem_minmax(0,1fr)_3.5rem_2.5rem] gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs uppercase text-slate-500">
@@ -735,9 +728,7 @@ export default function AdvancedReportSection({
           </div>
         </div>
         {report.lateOutOfficeDetails.length === 0 ? (
-          <p className="rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">
-            Không có lượt về muộn trong kỳ.
-          </p>
+          <EmptyState variant="box" title="Không có lượt về muộn trong kỳ." />
         ) : (
           <>
           {/* Mobile: dạng thẻ */}

@@ -223,7 +223,7 @@ export default function EmployeeDirectoryFilters({
       <div className="flex gap-2 self-end">
         <button
           type="submit"
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#005a3c] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#044e3f] sm:min-h-10 sm:flex-none"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark sm:min-h-10 sm:flex-none"
         >
           <Search className="h-4 w-4" />
           Tìm

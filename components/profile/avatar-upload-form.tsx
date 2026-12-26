@@ -1,37 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Camera, ImagePlus, Loader2 } from "lucide-react";
+import { Camera, ImagePlus } from "lucide-react";
+import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import {
   ProfileActionState,
   updateProfileAvatarAction,
 } from "@/lib/profile/actions";
 import { shrinkAvatarImage } from "./shrink-avatar-image";
-
-function SaveAvatarButton({ processing }: { processing: boolean }) {
-  const { pending } = useFormStatus();
-  const busy = pending || processing;
-  return (
-    <button
-      type="submit"
-      disabled={busy}
-      className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#005a3c] px-3.5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#044e3f] disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      {busy ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
-      ) : (
-        <Camera className="h-4 w-4" />
-      )}
-      {pending
-        ? "Đang cập nhật..."
-        : processing
-          ? "Đang xử lý ảnh..."
-          : "Cập nhật ảnh"}
-    </button>
-  );
-}
 
 export default function AvatarUploadForm() {
   const router = useRouter();
@@ -112,7 +89,7 @@ export default function AvatarUploadForm() {
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-[#005a3c] transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-brand transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
         >
           <ImagePlus className="h-4 w-4" />
           Chọn ảnh
@@ -142,7 +119,14 @@ export default function AvatarUploadForm() {
           Đã cập nhật ảnh đại diện.
         </p>
       )}
-      <SaveAvatarButton processing={processing} />
+      <PendingSubmitButton
+        icon={Camera}
+        pendingLabel="Đang cập nhật..."
+        busy={processing}
+        busyLabel="Đang xử lý ảnh..."
+      >
+        Cập nhật ảnh
+      </PendingSubmitButton>
     </form>
   );
 }

@@ -41,7 +41,7 @@ export default function EntitlementForm({
           className="min-h-10 w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-900"
         />
       </label>
-      <PendingSubmitButton className="min-h-11 rounded-lg border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-800 sm:min-h-10">
+      <PendingSubmitButton variant="secondary" className="rounded-lg">
         Lưu
       </PendingSubmitButton>
       <div className="sm:col-span-3 empty:hidden">

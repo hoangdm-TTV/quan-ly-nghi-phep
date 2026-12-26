@@ -1,20 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import Modal from "@/components/shared/modal";
+import Button from "@/components/ui/button";
 
 export type ConfirmTone = "danger" | "primary";
 
-const TONES: Record<ConfirmTone, { button: string; icon: string; Icon: typeof AlertTriangle }> = {
+const TONES: Record<ConfirmTone, { icon: string; Icon: typeof AlertTriangle }> = {
   danger: {
-    button: "bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500",
     icon: "bg-rose-50 text-rose-600",
     Icon: AlertTriangle,
   },
   primary: {
-    button: "bg-[#005a3c] hover:bg-[#044e3f] focus-visible:ring-emerald-600",
-    icon: "bg-emerald-50 text-[#005a3c]",
+    icon: "bg-emerald-50 text-brand",
     Icon: CheckCircle2,
   },
 };
@@ -46,7 +45,8 @@ export default function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const { button, icon, Icon } = TONES[tone];
+  const titleId = useId();
+  const { icon, Icon } = TONES[tone];
   return (
     <Modal
       open={open}
@@ -54,26 +54,22 @@ export default function ConfirmDialog({
         if (!pending) onCancel();
       }}
       size="sm"
+      labelledBy={titleId}
       panelClassName="whitespace-normal text-left"
       footer={
         <div className="flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={pending}
-            className="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 sm:min-h-0"
-          >
+          <Button variant="ghost" onClick={onCancel} disabled={pending}>
             {cancelLabel}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={tone}
             onClick={onConfirm}
-            disabled={pending}
+            loading={pending}
+            loadingLabel="Đang xử lý..."
             autoFocus
-            className={`min-h-11 rounded-lg px-4 py-2 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 sm:min-h-0 ${button}`}
           >
-            {pending ? "Đang xử lý..." : confirmLabel}
-          </button>
+            {confirmLabel}
+          </Button>
         </div>
       }
     >
@@ -82,7 +78,7 @@ export default function ConfirmDialog({
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1 space-y-2">
-          <h2 className="text-base font-bold text-slate-900">{title}</h2>
+          <h2 id={titleId} className="text-base font-bold text-slate-900">{title}</h2>
           {message && <div className="text-sm text-slate-600">{message}</div>}
           {children}
           {error && (

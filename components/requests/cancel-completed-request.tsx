@@ -1,26 +1,11 @@
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { cancelCompletedLeaveRequestAction } from "@/lib/leave/actions";
 import { cancelCompletedOutOfficeRequestAction } from "@/lib/out-office/actions";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <ConfirmSubmitButton
-      disabled={pending}
-      className="min-h-11 rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 sm:min-h-0"
-      title="Huỷ đơn đã hoàn tất?"
-      message="Đơn chuyển sang “Đã huỷ”, người nộp nhận thông báo kèm lý do. Không thể hoàn tác trên giao diện."
-      confirmLabel="Huỷ đơn"
-    >
-      {pending ? "Đang huỷ..." : "Xác nhận huỷ đơn"}
-    </ConfirmSubmitButton>
-  );
-}
+import Button from "@/components/ui/button";
 
 /** Kế toán huỷ đơn đã hoàn tất: nhập lý do, xác nhận, đơn chuyển sang "Đã huỷ". */
 export default function CancelCompletedRequest({
@@ -54,13 +39,14 @@ export default function CancelCompletedRequest({
         </p>
       </div>
       {!open ? (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => setOpen(true)}
-          className="min-h-11 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 sm:min-h-0"
+          className="border-rose-300 text-rose-700 hover:bg-rose-50"
         >
           Huỷ đơn
-        </button>
+        </Button>
       ) : (
         <form
           action={formAction}
@@ -81,14 +67,17 @@ export default function CancelCompletedRequest({
           </label>
           {state.error && <p className="text-xs text-rose-700">{state.error}</p>}
           <div className="flex flex-wrap gap-2">
-            <SubmitButton />
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 sm:min-h-0"
+            <ConfirmSubmitButton
+              title="Huỷ đơn đã hoàn tất?"
+              message="Đơn chuyển sang “Đã huỷ”, người nộp nhận thông báo kèm lý do. Không thể hoàn tác trên giao diện."
+              confirmLabel="Huỷ đơn"
+              pendingLabel="Đang huỷ..."
             >
+              Xác nhận huỷ đơn
+            </ConfirmSubmitButton>
+            <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
               Đóng
-            </button>
+            </Button>
           </div>
         </form>
       )}

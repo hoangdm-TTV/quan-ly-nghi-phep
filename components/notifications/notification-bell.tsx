@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Loader2 } from "lucide-react";
 import { formatDateTimeVN } from "@/lib/date-time";
+import EmptyState from "@/components/shared/empty-state";
+import { useDismiss } from "@/components/shared/use-dismiss";
 
 type NotificationItem = {
   id: string;
@@ -20,6 +22,8 @@ export default function NotificationBell() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  useDismiss(containerRef, () => setOpen(false), open);
   const [loading, setLoading] = useState(false);
   // idle: chưa tải lần nào; ready: đã có dữ liệu; error: lần tải gần nhất thất bại.
   const [status, setStatus] = useState<"idle" | "ready" | "error">("idle");
@@ -106,11 +110,12 @@ export default function NotificationBell() {
   }
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-label="Thông báo"
+        aria-expanded={open}
         className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 sm:h-10 sm:w-10"
       >
         <Bell className="h-4 w-4" />
@@ -136,7 +141,7 @@ export default function NotificationBell() {
                 type="button"
                 onClick={markAllRead}
                 disabled={loading}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-[#005a3c] hover:underline sm:min-h-0 sm:py-1.5"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand hover:underline sm:min-h-0 sm:py-1.5"
               >
                 {loading ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -173,9 +178,7 @@ export default function NotificationBell() {
                 </button>
               </div>
             ) : items.length === 0 ? (
-              <p className="p-6 text-center text-xs text-slate-400">
-                Chưa có thông báo nào.
-              </p>
+              <EmptyState variant="inline" title="Chưa có thông báo nào." className="py-6 text-xs" />
             ) : (
               items.map((item) => (
                 <button

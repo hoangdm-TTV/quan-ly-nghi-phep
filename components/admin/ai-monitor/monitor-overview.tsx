@@ -1,6 +1,7 @@
 import type { ErrorStat, ModelQuota, ModelStat, MonitorSummary, TopQuestion } from "@/lib/assistant/monitor-queries";
 import { formatNumber } from "@/lib/date-time";
 import { errorLabel, formatPercent, formatSeconds, speedTone } from "./format";
+import EmptyState from "@/components/shared/empty-state";
 
 const card = "rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5";
 
@@ -87,7 +88,7 @@ export function ModelTable({ stats }: { stats: ModelStat[] }) {
     <section className={card}>
       <h2 className="text-base font-bold text-slate-900">Model nào trả lời</h2>
       <p className="mt-1 text-xs text-slate-500">Mỗi lượt gọi model được đếm riêng. Một câu hỏi có thể gọi nhiều model nếu model trước lỗi.</p>
-      {stats.length === 0 ? <p className="mt-3 text-sm text-slate-500">Chưa có dữ liệu.</p> : (
+      {stats.length === 0 ? <EmptyState variant="inline" title="Chưa có dữ liệu." className="py-4" /> : (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
             <thead className="text-xs text-slate-500"><tr className="border-b border-slate-200">
@@ -117,7 +118,7 @@ export function ErrorList({ errors }: { errors: ErrorStat[] }) {
   return (
     <section className={card}>
       <h2 className="text-base font-bold text-slate-900">Các loại lỗi</h2>
-      {errors.length === 0 ? <p className="mt-3 text-sm text-emerald-700">Không có lỗi trong kỳ này.</p> : (
+      {errors.length === 0 ? <EmptyState variant="inline" title="Không có lỗi trong kỳ này." className="py-4 text-emerald-700" /> : (
         <ul className="mt-3 space-y-2">
           {errors.map((error) => (
             <li key={error.code} className="rounded-xl border border-rose-100 bg-rose-50/50 p-3">
@@ -136,7 +137,7 @@ export function TopQuestionList({ questions }: { questions: TopQuestion[] }) {
   return (
     <section className={card}>
       <h2 className="text-base font-bold text-slate-900">Câu hỏi nhiều nhất</h2>
-      {questions.length === 0 ? <p className="mt-3 text-sm text-slate-500">Chưa có câu hỏi.</p> : (
+      {questions.length === 0 ? <EmptyState variant="inline" title="Chưa có câu hỏi." className="py-4" /> : (
         <ol className="mt-3 space-y-2">
           {questions.map((item, index) => (
             <li key={`${index}-${item.question}`} className="flex items-start gap-3 text-sm">

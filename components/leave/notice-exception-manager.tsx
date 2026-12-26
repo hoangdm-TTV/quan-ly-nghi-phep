@@ -9,6 +9,7 @@ import DateInput from "@/components/shared/date-input";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import { formatDateVN } from "@/lib/date-time";
 import { normalizeNameSearch, rankByName } from "@/lib/search/name-search";
+import EmptyState from "@/components/shared/empty-state";
 
 type EmployeeOption = {
   id: string;
@@ -127,7 +128,7 @@ export default function NoticeExceptionManager({
                     </button>
                   ))
                 ) : (
-                  <p className="px-3 py-2 text-sm text-slate-500">Không tìm thấy nhân viên phù hợp.</p>
+                  <EmptyState variant="inline" title="Không tìm thấy nhân viên phù hợp." className="px-3 py-2 text-left" />
                 )}
               </div>
             ) : (
@@ -163,7 +164,7 @@ export default function NoticeExceptionManager({
             <PendingSubmitButton
               disabled={employees.length === 0}
               pendingLabel="Đang mở quyền..."
-              className="min-h-11 w-full rounded-lg bg-[#005a3c] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#044e3f] sm:min-h-10 sm:w-auto"
+              className="w-full sm:w-auto"
             >
               Mở quyền nộp một đơn
             </PendingSubmitButton>
@@ -187,9 +188,7 @@ export default function NoticeExceptionManager({
           Ngoại lệ đang mở ({grants.length})
         </h2>
         {grants.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">
-            Hiện không có ngoại lệ nào đang chờ sử dụng.
-          </p>
+          <EmptyState variant="box" title="Hiện không có ngoại lệ nào đang chờ sử dụng." className="mt-4" />
         ) : (
           <>
           <ul className="mt-4 divide-y divide-slate-100 md:hidden">

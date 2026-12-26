@@ -1,39 +1,18 @@
+import StatusBadge from "@/components/shared/status-badge";
+import type { StatusDisplay } from "@/lib/requests/status-display";
 import type { AbsenceTrendGrouping } from "@/lib/dashboard/queries";
 import type { getDashboardDateFilterSelection } from "@/lib/dashboard/date-filter";
 
-const statusLabels: Record<string, { label: string; class: string }> = {
-  PENDING: {
-    label: "Chờ duyệt",
-    class: "bg-amber-500/10 text-amber-800 border-amber-500/20",
-  },
-  APPROVED_BY_LEAD: {
-    label: "Chờ Giám đốc",
-    class: "bg-blue-500/10 text-blue-800 border-blue-500/20",
-  },
-  WAITING_FOR_DOC: {
-    label: "Chờ nộp giấy",
-    class: "bg-violet-500/10 text-violet-800 border-violet-500/20",
-  },
-  APPROVED: {
-    label: "Chờ xác nhận ra/về",
-    class: "bg-emerald-500/10 text-[#005a3c] border-emerald-500/20",
-  },
-  RECORDED: {
-    label: "Đã ghi nhận (không cần duyệt)",
-    class: "bg-violet-500/10 text-violet-800 border-violet-500/20",
-  },
-  COMPLETED: {
-    label: "Hoàn tất",
-    class: "bg-emerald-500/10 text-[#005a3c] border-emerald-500/20",
-  },
-  REJECTED: {
-    label: "Từ chối",
-    class: "bg-rose-500/10 text-rose-800 border-rose-500/20",
-  },
-  CANCELLED: {
-    label: "Đã hủy",
-    class: "bg-slate-500/10 text-slate-700 border-slate-500/20",
-  },
+/** Nhãn rút gọn cho danh sách hoạt động ở trang chủ. */
+const ACTIVITY_STATUS: Record<string, StatusDisplay> = {
+  PENDING: { label: "Chờ duyệt", tone: "warning" },
+  APPROVED_BY_LEAD: { label: "Chờ Giám đốc", tone: "info" },
+  WAITING_FOR_DOC: { label: "Chờ nộp giấy", tone: "special" },
+  APPROVED: { label: "Chờ xác nhận ra/về", tone: "success" },
+  RECORDED: { label: "Đã ghi nhận (không cần duyệt)", tone: "special" },
+  COMPLETED: { label: "Hoàn tất", tone: "success" },
+  REJECTED: { label: "Từ chối", tone: "danger" },
+  CANCELLED: { label: "Đã hủy", tone: "neutral" },
 };
 
 // Số 0 hiển thị nhạt để các số có giá trị nổi bật hơn
@@ -41,19 +20,9 @@ export function numberTone(value: number, tone = "text-slate-900") {
   return value === 0 ? "text-slate-600" : tone;
 }
 
-export function StatusBadge({ status }: { status: string }) {
-  const cfg = statusLabels[status] || {
-    label: status,
-    class: "bg-slate-50 text-slate-700 border-slate-200",
-  };
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-semibold border ${cfg.class}`}
-    >
-      <span className="w-1.5 h-1.5 rounded-full mr-1.5 bg-current opacity-70"></span>
-      {cfg.label}
-    </span>
-  );
+export function ActivityStatusBadge({ status }: { status: string }) {
+  const display = ACTIVITY_STATUS[status] ?? { label: status, tone: "neutral" };
+  return <StatusBadge {...display} className="whitespace-normal text-sm font-semibold" />;
 }
 
 export function SectionHeading({

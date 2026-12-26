@@ -10,7 +10,9 @@ import {
   getPendingOutOfficeReturnConfirmationCount,
   getPendingOutOfficeReturnConfirmations,
 } from "@/lib/out-office/queries";
-import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
+import EmptyState from "@/components/shared/empty-state";
+import StatusBadge from "@/components/shared/status-badge";
+import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import ReturnConfirmationActions from "@/components/out-office/return-confirmation-actions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -70,12 +72,7 @@ export default async function OutOfficeReturnConfirmationsPage(
       )}
 
       {pendingRequests.length === 0 ? (
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
-          <Clock className="mx-auto h-8 w-8 text-slate-400" />
-          <h2 className="text-base font-bold text-slate-800">
-            Không có giấy ra ngoài chờ xác nhận
-          </h2>
-        </section>
+        <EmptyState icon={Clock} tone="brand" title="Không có giấy ra ngoài chờ xác nhận" />
       ) : (
         <section className="space-y-4">
           {pendingRequests.map((request) => (
@@ -98,7 +95,7 @@ export default async function OutOfficeReturnConfirmationsPage(
                     {request.team_name ? ` · ${request.team_name}` : ""}
                   </p>
                 </div>
-                <OutOfficeStatusBadge status={request.status} requestKind={request.request_kind} />
+                <StatusBadge {...outOfficeStatusDisplay(request.status, request.request_kind)} />
               </div>
 
               <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-3">

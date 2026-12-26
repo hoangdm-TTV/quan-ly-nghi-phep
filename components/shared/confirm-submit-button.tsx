@@ -2,8 +2,8 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { Loader2 } from "lucide-react";
 import ConfirmDialog, { type ConfirmTone } from "@/components/shared/confirm-dialog";
+import Button, { type ButtonSize, type ButtonVariant } from "@/components/ui/button";
 
 /**
  * Nút nằm trong <form>: bấm thì hỏi lại bằng hộp xác nhận dùng chung, đồng ý
@@ -11,20 +11,25 @@ import ConfirmDialog, { type ConfirmTone } from "@/components/shared/confirm-dia
  */
 export default function ConfirmSubmitButton({
   children,
+  variant,
+  size = "sm",
   className,
   title,
   message,
   confirmLabel,
   tone = "danger",
-  disabled,
+  pendingLabel = "Đang xử lý...",
 }: {
   children: ReactNode;
+  /** Kiểu nút mở hộp xác nhận; mặc định theo `tone`. */
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   className?: string;
   title: ReactNode;
   message?: ReactNode;
   confirmLabel?: string;
   tone?: ConfirmTone;
-  disabled?: boolean;
+  pendingLabel?: ReactNode;
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -33,12 +38,13 @@ export default function ConfirmSubmitButton({
 
   return (
     <>
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
-        disabled={disabled || pending}
-        aria-busy={pending}
-        className={`${className ?? ""} disabled:cursor-not-allowed disabled:opacity-60`}
+        variant={variant ?? tone}
+        size={size}
+        className={className}
+        loading={pending}
+        loadingLabel={pendingLabel}
         onClick={() => {
           // Kiểm tra các ô bắt buộc của form trước khi hỏi xác nhận.
           const form = buttonRef.current?.form;
@@ -46,15 +52,8 @@ export default function ConfirmSubmitButton({
           setOpen(true);
         }}
       >
-        {pending ? (
-          <span className="inline-flex items-center gap-1.5">
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
-            Đang xử lý...
-          </span>
-        ) : (
-          children
-        )}
-      </button>
+        {children}
+      </Button>
       <ConfirmDialog
         open={open}
         title={title}

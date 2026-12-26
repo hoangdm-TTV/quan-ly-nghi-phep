@@ -17,7 +17,10 @@ import {
   getUsersInScope,
 } from "@/lib/db/queries/users";
 import { redirect } from "next/navigation";
-import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
+import { buttonClassName } from "@/components/ui/button";
+import EmptyState from "@/components/shared/empty-state";
+import StatusBadge from "@/components/shared/status-badge";
+import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import ClickableRequestRow from "@/components/requests/clickable-request-row";
 import ExportForm from "@/components/requests/export-form";
 import ScopeFilterForm from "@/components/requests/scope-filter-form";
@@ -215,7 +218,7 @@ export default async function OutOfficeListPage(
         {canSubmit && activeTab === "mine" && (
           <Link
             href="/out-office/new"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl shadow-xs text-xs sm:text-sm font-bold text-white bg-[#005a3c] hover:bg-[#044e3f] transition-all"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl shadow-xs text-xs sm:text-sm font-bold text-white bg-brand hover:bg-brand-dark transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Tạo đơn ra ngoài</span>
@@ -231,7 +234,7 @@ export default async function OutOfficeListPage(
               href={buildTabUrl("mine")}
               className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
                 activeTab === "mine"
-                  ? "bg-white text-[#005a3c] shadow-xs"
+                  ? "bg-white text-brand shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -242,7 +245,7 @@ export default async function OutOfficeListPage(
             href={buildTabUrl("scope")}
             className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
               activeTab === "scope"
-                ? "bg-white text-[#005a3c] shadow-xs"
+                ? "bg-white text-brand shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -287,7 +290,7 @@ export default async function OutOfficeListPage(
               href={buildFilterUrl(f.value)}
               className={`px-3.5 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap transition-all ${
                 isActive
-                  ? "bg-[#005a3c] text-white shadow-xs"
+                  ? "bg-brand text-white shadow-xs"
                   : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"
               }`}
             >
@@ -318,7 +321,7 @@ export default async function OutOfficeListPage(
                     </div>
                   )}
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-slate-900">
-                    <Calendar className="w-3.5 h-3.5 shrink-0 text-[#005a3c]" />
+                    <Calendar className="w-3.5 h-3.5 shrink-0 text-brand" />
                     <span>{formatIsoDateVN(r.request_date)}</span>
                     <span className="text-slate-400">·</span>
                     <Clock className="w-3.5 h-3.5 shrink-0 text-slate-400" />
@@ -331,7 +334,7 @@ export default async function OutOfficeListPage(
                   <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
                     {r.request_kind === "LATE_ARRIVAL" ? "Đi muộn" : r.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}
                   </span>
-                  <OutOfficeStatusBadge status={r.status} requestKind={r.request_kind} wrap />
+                  <StatusBadge {...outOfficeStatusDisplay(r.status, r.request_kind)} wrap />
                 </div>
               </div>
               <p className="mt-2 line-clamp-2 text-sm text-slate-600">
@@ -359,7 +362,7 @@ export default async function OutOfficeListPage(
                 )}
                 <Link
                   href={`/out-office/${r.id}`}
-                  className="inline-flex min-h-11 items-center rounded-lg bg-emerald-50 px-4 text-sm font-bold text-[#005a3c] transition-all hover:bg-[#005a3c] hover:text-white"
+                  className="inline-flex min-h-11 items-center rounded-lg bg-emerald-50 px-4 text-sm font-bold text-brand transition-all hover:bg-brand hover:text-white"
                 >
                   Chi tiết
                   <ArrowRight className="w-4 h-4 ml-1" />
@@ -370,32 +373,25 @@ export default async function OutOfficeListPage(
         </ul>
       )}
       {requests.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-            <Clock className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm font-bold text-slate-800">
-            Không có đơn xin ra ngoài nào
-          </h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            {activeTab === "scope"
+        <EmptyState
+          icon={Clock}
+          title="Không có đơn xin ra ngoài nào"
+          description={
+            activeTab === "scope"
               ? "Không có đơn nào phù hợp với bộ lọc hiện tại trong phạm vi của bạn."
               : currentFilter === "ALL"
                 ? "Bạn chưa tạo đơn ra ngoài nào trong hệ thống."
-                : "Không có đơn nào phù hợp với bộ lọc hiện tại."}
-          </p>
-          {activeTab === "mine" && canSubmit && currentFilter === "ALL" && (
-            <div className="pt-2">
-              <Link
-                href="/out-office/new"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl text-white bg-[#005a3c] hover:bg-[#044e3f]"
-              >
-                <Plus className="w-4 h-4" />
+                : "Không có đơn nào phù hợp với bộ lọc hiện tại."
+          }
+          action={
+            activeTab === "mine" && canSubmit && currentFilter === "ALL" && (
+              <Link href="/out-office/new" className={buttonClassName({ size: "sm", className: "px-4" })}>
+                <Plus className="h-4 w-4" aria-hidden />
                 Tạo đơn đầu tiên
               </Link>
-            </div>
-          )}
-        </div>
+            )
+          }
+        />
       ) : (
         <div className="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
@@ -440,7 +436,7 @@ export default async function OutOfficeListPage(
                     )}
                     <td className="px-3 py-4 font-semibold text-slate-900 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-[#005a3c]" />
+                        <Calendar className="w-3.5 h-3.5 text-brand" />
                         <span>{formatIsoDateVN(r.request_date)}</span>
                       </div>
                     </td>
@@ -470,7 +466,7 @@ export default async function OutOfficeListPage(
                       </span>
                     </td>
                     <td className="px-3 py-4 whitespace-nowrap">
-                      <OutOfficeStatusBadge status={r.status} requestKind={r.request_kind} />
+                      <StatusBadge {...outOfficeStatusDisplay(r.status, r.request_kind)} />
                     </td>
                     <td className="px-3 py-4 text-right whitespace-nowrap sticky right-0 z-10 bg-white shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)] group-hover:bg-slate-50">
                       <div className="flex items-center justify-end gap-2">
@@ -490,7 +486,7 @@ export default async function OutOfficeListPage(
                       )}
                       <Link
                         href={`/out-office/${r.id}`}
-                        className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold text-[#005a3c] bg-emerald-50 hover:bg-[#005a3c] hover:text-white transition-all"
+                        className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
                       >
                         Chi tiết
                         <ArrowRight className="w-3.5 h-3.5 ml-1" />

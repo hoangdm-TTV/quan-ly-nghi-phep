@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PeriodBucket } from "@/lib/reports/types";
 import { formatNumber } from "@/lib/date-time";
+import EmptyState from "@/components/shared/empty-state";
 
 export type ChartSeries = {
   label: string;
@@ -42,7 +43,7 @@ export default function PeriodBarChart({
   const scrollable = periods.length > (grouped ? 10 : 12);
 
   if (totals.every((value) => value === 0)) {
-    return <p className="py-12 text-center text-sm text-slate-400">Chưa có dữ liệu trong kỳ.</p>;
+    return <EmptyState variant="inline" title="Chưa có dữ liệu trong kỳ." />;
   }
 
   const stackedBar = (index: number) => {

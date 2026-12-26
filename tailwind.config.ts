@@ -11,6 +11,8 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        // Màu chủ đạo: bg-brand, hover:bg-brand-dark, ring-brand/20…
+        brand: { DEFAULT: "#005a3c", dark: "#044e3f" },
       },
       // Code đang dùng một số class chỉ có ở Tailwind v4 (shadow-xs, shadow-2xs,
       // backdrop-blur-xs, border-l-3); khai báo lại với đúng giá trị của v4.

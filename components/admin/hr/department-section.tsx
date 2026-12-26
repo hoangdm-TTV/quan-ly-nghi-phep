@@ -25,7 +25,7 @@ export function DepartmentForm() {
       />
       <PendingSubmitButton
         pendingLabel="Đang thêm..."
-        className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white sm:min-h-10"
+        className="rounded-lg"
       >
         Thêm
       </PendingSubmitButton>
@@ -52,7 +52,7 @@ export function DepartmentRow({ department }: { department: HrDepartment }) {
             defaultValue={department.name}
             className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
-          <PendingSubmitButton className="min-h-11 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white sm:min-h-10">
+          <PendingSubmitButton variant="secondary" className="rounded-lg">
             Đổi tên
           </PendingSubmitButton>
           <div className="basis-full empty:hidden">
@@ -62,7 +62,8 @@ export function DepartmentRow({ department }: { department: HrDepartment }) {
         <form action={deleteAction}>
           <input type="hidden" name="id" value={department.id} />
           <ConfirmSubmitButton
-            className="min-h-11 w-full rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-700 sm:min-h-10 sm:w-auto"
+            variant="secondary"
+            className="w-full border-rose-300 text-rose-700 hover:bg-rose-50 sm:w-auto"
             title={`Xóa phòng ban "${department.name}"?`}
             message="Chỉ xóa được khi phòng ban chưa được sử dụng."
             confirmLabel="Xóa phòng ban"

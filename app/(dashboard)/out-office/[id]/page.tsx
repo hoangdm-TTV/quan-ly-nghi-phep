@@ -16,7 +16,8 @@ import {
 } from "@/lib/out-office/workflow";
 import TeamLeadCancelRequest from "@/components/out-office/team-lead-cancel-request";
 import ApprovedEarlyDepartureActions from "@/components/out-office/approved-early-departure-actions";
-import OutOfficeStatusBadge from "@/components/out-office/out-office-status-badge";
+import StatusBadge from "@/components/shared/status-badge";
+import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
 import ReturnConfirmationActions from "@/components/out-office/return-confirmation-actions";
 import DepartureConfirmationActions from "@/components/out-office/departure-confirmation-actions";
@@ -113,7 +114,7 @@ export default async function OutOfficeDetailPage(
           <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
           Quay lại danh sách
         </Link>
-        <OutOfficeStatusBadge status={request.status} requestKind={request.request_kind} />
+        <StatusBadge {...outOfficeStatusDisplay(request.status, request.request_kind)} />
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
@@ -137,7 +138,7 @@ export default async function OutOfficeDetailPage(
             )}
             <Link
               href={`/out-office/${request.id}/form`}
-              className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[#005a3c] underline hover:text-[#044e3f] sm:min-h-0"
+              className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-brand underline hover:text-brand-dark sm:min-h-0"
             >
               <FileText className="mr-1.5 h-3.5 w-3.5" />
               Xem giấy ra ngoài theo mẫu (có chữ ký)

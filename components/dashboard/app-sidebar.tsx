@@ -1,7 +1,7 @@
 "use client";
 import { canManageLeaveNoticeExceptions } from "@/lib/auth/roles";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SafeUser } from "@/lib/types/user";
@@ -38,6 +38,7 @@ import {
 import LinkPendingIcon from "@/components/shared/link-pending-icon";
 import BrandLogo from "@/components/brand/brand-logo";
 import UserAvatar from "@/components/profile/user-avatar";
+import { useEscapeKey } from "@/components/shared/use-dismiss";
 
 interface AppSidebarProps {
   user: SafeUser;
@@ -102,7 +103,7 @@ function SidebarIdentity({ user }: { user: SafeUser }) {
       <UserAvatar
         userId={user.id}
         name={user.full_name}
-        className="h-9 w-9 shrink-0 rounded-full border border-emerald-200 bg-emerald-100 text-xs text-[#005a3c]"
+        className="h-9 w-9 shrink-0 rounded-full border border-emerald-200 bg-emerald-100 text-xs text-brand"
       />
       <div className="min-w-0 flex-1">
         <p
@@ -117,6 +118,23 @@ function SidebarIdentity({ user }: { user: SafeUser }) {
         </p>
       </div>
     </>
+  );
+}
+
+/** Khớp breakpoint `lg`: từ đây sidebar luôn hiện, dưới đó là menu trượt. */
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
+function subscribeDesktop(onChange: () => void) {
+  const query = window.matchMedia(DESKTOP_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => true,
   );
 }
 
@@ -329,6 +347,27 @@ export default function AppSidebar({
     });
   }, [activeGroupIds, pathname, searchParams]);
 
+  const isDesktop = useIsDesktop();
+  const drawerOpen = isOpen && !isDesktop;
+  const asideRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  useEscapeKey(onClose, drawerOpen);
+
+  // Mở menu trượt: đưa focus vào menu; đóng thì trả về nút đã mở.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const aside = asideRef.current;
+    const opener = document.activeElement;
+    closeButtonRef.current?.focus({ preventScroll: true });
+    return () => {
+      const active = document.activeElement;
+      const focusLeft = active && active !== document.body && !aside?.contains(active);
+      if (!focusLeft && opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, [drawerOpen]);
+
   const toggleGroup = (id: string) => {
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   };
@@ -342,9 +381,15 @@ export default function AppSidebar({
         />
       )}
 
+      {/* Đóng trên mobile: inert để Tab/trình đọc màn hình không vào menu đang ẩn; iOS < 15.5
+          chưa hỗ trợ inert nên thêm invisible (chỉ ẩn sau khi trượt xong). */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
+        ref={asideRef}
+        inert={!isOpen && !isDesktop}
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col duration-200 ease-in-out lg:translate-x-0 ${
+          isOpen
+            ? "translate-x-0 transition-transform"
+            : "-translate-x-full transition-[transform,visibility] max-lg:invisible"
         }`}
       >
         {/* Brand Header - Aligned h-16 with top AppHeader */}
@@ -356,6 +401,7 @@ export default function AppSidebar({
             href="/"
           />
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Đóng menu"
@@ -387,7 +433,7 @@ export default function AppSidebar({
                   onClick={onClose}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                     isActive
-                      ? "bg-[#005a3c] text-white shadow-xs"
+                      ? "bg-brand text-white shadow-xs"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
@@ -414,13 +460,13 @@ export default function AppSidebar({
                   onClick={() => toggleGroup(item.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                     groupActive
-                      ? "bg-emerald-50/70 text-[#005a3c]"
+                      ? "bg-emerald-50/70 text-brand"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                   aria-expanded={isOpenGroup}
                 >
                   <GroupIcon
-                    className={`w-5 h-5 shrink-0 ${groupActive ? "text-[#005a3c]" : "text-slate-500"}`}
+                    className={`w-5 h-5 shrink-0 ${groupActive ? "text-brand" : "text-slate-500"}`}
                   />
                   <span className="flex-1 text-left">{item.name}</span>
                   <ChevronDown
@@ -447,13 +493,13 @@ export default function AppSidebar({
                           onClick={onClose}
                           className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                             isActive
-                              ? "bg-emerald-100/70 text-[#005a3c] font-bold border-l-3 border-[#005a3c]"
+                              ? "bg-emerald-100/70 text-brand font-bold border-l-3 border-brand"
                               : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                           }`}
                         >
                           <LinkPendingIcon
                             icon={ChildIcon}
-                            className={`w-4 h-4 shrink-0 ${isActive ? "text-[#005a3c]" : "text-slate-400"}`}
+                            className={`w-4 h-4 shrink-0 ${isActive ? "text-brand" : "text-slate-400"}`}
                           />
                           <span className="flex-1">{child.name}</span>
                           {child.badge !== undefined && child.badge > 0 && (

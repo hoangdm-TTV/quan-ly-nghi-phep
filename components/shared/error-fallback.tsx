@@ -65,7 +65,7 @@ export default function ErrorFallback({ error, reset, showHomeLink = true }: Err
         <button
           type="button"
           onClick={() => (chunkError ? window.location.reload() : reset())}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#005a3c] px-4 text-sm font-semibold text-white hover:bg-[#004a31]"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-[#004a31]"
         >
           <RotateCcw className="h-4 w-4" aria-hidden />
           {chunkError ? "Tải lại trang" : "Thử lại"}

@@ -8,11 +8,12 @@ description: Quy chuẩn giao diện và responsive cho web Quản lý nghỉ ph
 Mục tiêu: đẹp, chuyên nghiệp, dùng tốt trên điện thoại (375px) lẫn máy tính (1440px).
 
 ## Nhận diện
-- Màu chủ đạo `#005a3c` (hover `#044e3f`); nền trang `#f1f5f9`; viền `slate-200`; chữ phụ `slate-500`.
+- Màu chủ đạo `brand` (`#005a3c`, hover `brand-dark` `#044e3f`, khai báo ở `tailwind.config.ts`; không viết mã màu trực tiếp trong class); nền trang `#f1f5f9`; viền `slate-200`; chữ phụ `slate-500`.
 - Thẻ/khối: `rounded-2xl border border-slate-200 bg-white shadow-xs p-5 sm:p-6`.
-- Nút chính: `bg-[#005a3c] text-white rounded-lg font-semibold`; nút phụ: `border border-slate-300 bg-white`.
+- Nút: `components/ui/button.tsx` (variant primary/secondary/danger/ghost, `loading`; link giống nút dùng `buttonClassName`). Nút gửi form: `PendingSubmitButton`; cần hỏi lại: `ConfirmSubmitButton`/`ConfirmDialog`, không dùng `window.confirm`.
+- Danh sách rỗng: `components/shared/empty-state.tsx` (card/box/inline). Menu thả: hook `useDismiss` (bấm ra ngoài, Escape).
 - Icon: `lucide-react`. Không thêm thư viện UI mới khi chưa được duyệt.
-- Nhãn trạng thái dùng component sẵn có: `LeaveStatusBadge`, `OutOfficeStatusBadge`.
+- Nhãn trạng thái: `<StatusBadge {...leaveStatusDisplay(status)} />` / `outOfficeStatusDisplay(status, kind)` (`lib/requests/status-display.ts`).
 
 ## Breakpoint & bố cục
 - Mobile-first. Sidebar cố định từ `lg` (`lg:pl-72`), dưới `lg` là menu trượt.

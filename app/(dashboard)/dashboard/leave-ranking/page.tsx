@@ -19,6 +19,7 @@ import {
 import { formatIsoDateVN, formatNumber } from "@/lib/date-time";
 import { validDate } from "@/lib/validation/date";
 import SimplePagination from "@/components/shared/simple-pagination";
+import EmptyState from "@/components/shared/empty-state";
 
 const PAGE_SIZE = 25;
 
@@ -100,9 +101,7 @@ export default async function LeaveRankingPage(
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         {items.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-400">
-            Chưa có dữ liệu trong kỳ.
-          </p>
+          <EmptyState variant="inline" title="Chưa có dữ liệu trong kỳ." />
         ) : (
           <>
             {/* Điện thoại: dạng thẻ */}

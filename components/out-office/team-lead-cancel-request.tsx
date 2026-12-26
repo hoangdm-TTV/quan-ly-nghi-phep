@@ -1,28 +1,10 @@
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { cancelOutOfficeByTeamLeadAction } from "@/lib/out-office/actions";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
-
-const buttonBase =
-  "min-h-11 rounded-lg px-3 py-2 text-xs font-bold disabled:opacity-50 sm:min-h-0";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <ConfirmSubmitButton
-      disabled={pending}
-      className={`${buttonBase} bg-rose-600 text-white hover:bg-rose-700`}
-      title="Hủy đơn của thành viên?"
-      message="Đơn chuyển sang “Đã hủy”, người nộp nhận thông báo kèm lý do. Không thể hoàn tác."
-      confirmLabel="Hủy đơn"
-    >
-      {pending ? "Đang hủy..." : "Xác nhận hủy đơn"}
-    </ConfirmSubmitButton>
-  );
-}
+import Button from "@/components/ui/button";
 
 /** Trưởng nhóm hủy đơn ra ngoài / đi muộn / về sớm chưa hoàn tất của thành viên team. */
 export default function TeamLeadCancelRequest({
@@ -53,13 +35,14 @@ export default function TeamLeadCancelRequest({
         </p>
       </div>
       {!open ? (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => setOpen(true)}
-          className={`${buttonBase} border border-rose-300 bg-white text-rose-700`}
+          className="border-rose-300 text-rose-700 hover:bg-rose-50"
         >
           Hủy đơn
-        </button>
+        </Button>
       ) : (
         <form action={formAction} className="space-y-3">
           <input type="hidden" name="requestId" value={requestId} />
@@ -77,14 +60,17 @@ export default function TeamLeadCancelRequest({
           </label>
           {state.error && <p className="text-xs text-rose-700">{state.error}</p>}
           <div className="flex flex-wrap gap-2">
-            <SubmitButton />
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className={`${buttonBase} border border-slate-300 bg-white text-slate-700`}
+            <ConfirmSubmitButton
+              title="Hủy đơn của thành viên?"
+              message="Đơn chuyển sang “Đã hủy”, người nộp nhận thông báo kèm lý do. Không thể hoàn tác."
+              confirmLabel="Hủy đơn"
+              pendingLabel="Đang hủy..."
             >
+              Xác nhận hủy đơn
+            </ConfirmSubmitButton>
+            <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
               Đóng
-            </button>
+            </Button>
           </div>
         </form>
       )}
