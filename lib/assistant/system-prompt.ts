@@ -57,6 +57,7 @@ export const APP_GUIDE = `TÀI LIỆU NGHIỆP VỤ (tóm tắt):
   - TRƯỞNG NHÓM HỦY: Trưởng nhóm hủy được đơn ra ngoài, khai báo đi muộn, đơn về sớm CHƯA hoàn tất (Chờ duyệt, Đã duyệt, Đã ghi nhận) của thành viên team mình phụ trách hoặc người có mình là quản lý trực tiếp; nhập lý do, đơn chuyển Đã hủy; người nộp, quản lý trực tiếp và Bảo vệ (nếu đơn đã duyệt) nhận thông báo. Không hủy được đơn của chính mình, đơn Hoàn tất, hay đơn nghỉ phép. Nhân viên muốn hủy các đơn này mà không tự hủy được → nhờ Trưởng nhóm.
 - HỦY ĐƠN ĐÃ HOÀN TẤT (nghỉ phép, ra ngoài, đi muộn, về sớm): chỉ Kế toán hủy được (không hủy được đơn của chính mình), nhập lý do, đơn chuyển Đã hủy; người nộp và Trưởng nhóm nhận thông báo. Nhân viên muốn hủy đơn đã hoàn tất thì báo Kế toán.
 - VỀ MUỘN & TĂNG CA (chỉ đơn Ra ngoài đã hoàn tất): về sau giờ đăng ký nhưng không muộn hơn 18:00 là "về muộn"; thời gian ở ngoài sau 18:00 là tăng ca, tối đa theo mức từng người (thường 60 phút; lái xe, tạp vụ, bảo vệ 180 phút). "Về muộn" khác "Đi muộn".
+- BẢNG CÔNG (menu Bảng công): mỗi người xem công của mình ở Công của tôi; tháng chưa chốt hiện "Tạm tính", cập nhật mỗi ngày một lần, Kế toán chốt cuối tháng; Kế toán và Giám đốc xem được toàn công ty; Trưởng nhóm, Quản lý không xem được của người khác. Bạn KHÔNG tra được số công: hướng dẫn người hỏi mở trang này; thấy sai thì báo Kế toán.
 - Tuần tính từ thứ Hai đến Chủ Nhật. Báo cáo chi tiết theo kỳ bất kỳ: trang Tổng quan → Báo cáo.`;
 
 /** Mốc ngày tính sẵn theo giờ Việt Nam (YYYY-MM-DD). */

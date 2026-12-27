@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { formatNumber } from "@/lib/date-time";
+import { hasAttendance, isClockTime, paidLeaveOf, unpaidLeaveOf } from "@/lib/timesheet/cells";
+import { weekdayOf } from "@/lib/timesheet/month";
+import type { CompanyTimesheetRow } from "@/lib/timesheet/queries";
+import type { DayCells } from "@/lib/timesheet/types";
+import { NoAccount, rowHref } from "./company-table";
+import { SHIFT_NAMES, shortLabel, valueClass } from "./day-label";
+
+const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+const COUNTS: Array<{ label: string; valueOf: (cells: DayCells) => number }> = [
+  { label: "Có chấm công", valueOf: (cells) => (hasAttendance(cells) ? 1 : 0) },
+  { label: "Nghỉ phép", valueOf: paidLeaveOf },
+  { label: "Không phép", valueOf: unpaidLeaveOf },
+];
+
+const countDays = (row: CompanyTimesheetRow, valueOf: (cells: DayCells) => number) =>
+  (row.days ?? []).reduce((sum, cells) => sum + valueOf(cells), 0);
+
+const describe = (row: CompanyTimesheetRow) => [row.employee_code, row.section].filter(Boolean).join(" · ");
+
+/** Bảng công ty của tháng chưa có số tổng: giờ vào/ra và ký hiệu nghỉ từng ngày, tới ngày `lastDay`. */
+export default function CompanyAttendanceTable({
+  rows,
+  month,
+  lastDay,
+}: {
+  rows: CompanyTimesheetRow[];
+  month: string;
+  lastDay: number;
+}) {
+  const dayNumbers = Array.from({ length: lastDay }, (_, index) => index + 1);
+  return (
+    <>
+      <ul className="divide-y divide-slate-100 md:hidden">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <Link href={rowHref(row)} prefetch={false} className="flex items-center justify-between gap-3 px-4 py-3 active:bg-slate-50">
+              <span className="min-w-0">
+                <span className="block truncate font-semibold text-slate-900">{row.employee_name}</span>
+                <span className="block truncate text-xs text-slate-500">{describe(row)}</span>
+                {!row.user_id && <span className="mt-1 block"><NoAccount /></span>}
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="block text-base font-bold text-slate-900">{countDays(row, COUNTS[0].valueOf)}</span>
+                <span className="block text-[11px] text-slate-500">ngày có chấm công</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="min-w-full text-sm">
+          <thead className="text-xs font-bold text-slate-500">
+            <tr>
+              <th scope="col" className="sticky left-0 z-10 border-r border-slate-200 bg-slate-50 px-4 py-3 text-left">Nhân viên</th>
+              {COUNTS.map(({ label }) => (
+                <th key={label} scope="col" className="bg-slate-50 px-2 py-3 text-right">{label}</th>
+              ))}
+              {dayNumbers.map((day) => {
+                const weekday = weekdayOf(month, day);
+                return (
+                  <th key={day} scope="col" className={`px-1.5 py-2 text-center ${weekday === 0 ? "bg-rose-50 text-rose-700" : "bg-slate-50"}`}>
+                    <span className="block">{day}</span>
+                    <span className="block text-[11px] font-medium">{WEEKDAYS[weekday]}</span>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-4 py-2.5">
+                  <Link href={rowHref(row)} prefetch={false} className="whitespace-nowrap font-semibold text-emerald-800 hover:underline">
+                    {row.employee_name}
+                  </Link>
+                  <p className="whitespace-nowrap text-xs text-slate-500">{describe(row)}</p>
+                  {!row.user_id && <NoAccount />}
+                </td>
+                {COUNTS.map(({ label, valueOf }, index) => {
+                  const value = countDays(row, valueOf);
+                  return (
+                    <td key={label} className={`px-2 py-2.5 text-right tabular-nums ${index === 0 ? "font-bold text-slate-900" : "text-slate-700"}`}>
+                      {value ? formatNumber(value, 2) : "–"}
+                    </td>
+                  );
+                })}
+                {dayNumbers.map((day) => (
+                  <td key={day} className={`px-1.5 py-2 text-center text-xs tabular-nums ${weekdayOf(month, day) === 0 ? "bg-rose-50/50" : ""}`}>
+                    {row.days?.[day - 1]?.map((value, shift) =>
+                      value ? (
+                        <span key={shift} title={`${isClockTime(value) ? "Giờ chấm" : SHIFT_NAMES[shift]}: ${value}`} className={`block whitespace-nowrap leading-tight ${valueClass(value)}`}>
+                          {shortLabel(value, shift)}
+                        </span>
+                      ) : null,
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

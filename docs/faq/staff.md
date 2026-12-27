@@ -46,7 +46,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Vai trò hiển thị ngay cạnh tên của bạn ở góc trên bên phải màn hình.
 
 **H:** Menu của nhân viên có những mục gì?
-**Đ:** Tổng quan, Nghỉ phép (Đơn của tôi), Ra ngoài (Đơn của tôi), Danh bạ nhân sự và Hồ sơ tài khoản.
+**Đ:** Tổng quan, Nghỉ phép (Đơn của tôi), Ra ngoài (Đơn của tôi), Bảng công (Công của tôi), Danh bạ nhân sự và Hồ sơ tài khoản.
 
 **H:** Sao menu của tôi ít mục hơn đồng nghiệp?
 **Đ:** Mỗi người chỉ thấy các mục mà vai trò mình được dùng. Ví dụ mục duyệt đơn chỉ hiện với Quản lý, Giám đốc, Admin.
@@ -626,3 +626,23 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 
 **H:** Trợ lý AI trả lời có chính xác không?
 **Đ:** Trợ lý dựa trên tài liệu hướng dẫn và dữ liệu của bạn nhưng có thể sai. Với quyết định quan trọng, đối chiếu lại trên ứng dụng hoặc hỏi Admin/HR.
+
+## Bảng công
+
+**H:** Xem bảng công của tôi ở đâu?
+**Đ:** **Bảng công → Công của tôi**, chọn tháng. Có số ngày công, giờ tăng ca và công từng ngày. Tháng này được cập nhật hằng ngày dạng **Tạm tính**.
+
+**H:** "Tạm tính" trong bảng công nghĩa là gì?
+**Đ:** Số liệu cập nhật hằng ngày và còn thay đổi cho tới khi Kế toán chốt công cuối tháng. Hôm nay có thể chưa có, vì mỗi ngày chỉ cập nhật một lần.
+
+**H:** Sao tôi chưa thấy bảng công tháng này?
+**Đ:** Chưa tới giờ cập nhật, Kế toán chưa nhập, hoặc mã nhân viên của bạn trên ứng dụng chưa khớp với bảng công. Báo Kế toán kiểm tra.
+
+**H:** Bảng công của tôi bị sai thì làm sao?
+**Đ:** Báo Kế toán. Kế toán sửa xong thì ứng dụng cập nhật ở lần đồng bộ sau; bạn không tự sửa được trên ứng dụng.
+
+**H:** Ai xem được bảng công của tôi?
+**Đ:** Bạn, Kế toán và Giám đốc. Đồng nghiệp, Trưởng nhóm và Quản lý không xem được.
+
+**H:** Các ký hiệu trong bảng công nghĩa là gì?
+**Đ:** Số là giờ công, dấu + là tăng ca, Đ là ca đêm. P: nghỉ phép; KP: nghỉ không phép; 1/2: nửa ngày; NL: nghỉ lễ; TS: thai sản. Ký hiệu khác thì hỏi Kế toán.

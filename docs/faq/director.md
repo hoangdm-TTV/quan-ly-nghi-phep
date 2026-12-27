@@ -162,3 +162,8 @@ Câu hỏi thường gặp riêng của Giám đốc (vai trò DIRECTOR). Giám 
 
 **H:** Giám đốc chưa được gán quản lý trực tiếp?
 **Đ:** Không tạo được đơn nghỉ phép/ra ngoài. Liên hệ Admin gán người duyệt.
+
+## Giám đốc – Bảng công
+
+**H:** Giám đốc xem bảng công toàn công ty ở đâu?
+**Đ:** **Bảng công → Bảng công công ty**, chọn tháng, bấm vào tên để xem công từng ngày. Tháng chưa chốt hiện nhãn **Tạm tính**. Khi Kế toán chưa tổng hợp số công, bảng hiện giờ vào/ra từng ngày.

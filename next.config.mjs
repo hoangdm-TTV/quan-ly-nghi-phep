@@ -58,11 +58,18 @@ const nextConfig = {
   // Tách riêng thư mục build dev và prod để tránh xung đột cache
   distDir: isDev ? ".next-dev" : ".next",
 
+  // Chỉ ảnh hưởng `npm run dev`: mặc định Next bỏ trang không dùng quá 60 giây, bấm lại phải
+  // biên dịch lại. Không giữ lâu hơn: mỗi lần sửa file, Next biên dịch lại mọi trang đang giữ.
+  onDemandEntries: { maxInactiveAge: 10 * 60 * 1000 },
+
   // Tắt Image Optimization API (/_next/image): dự án chỉ dùng next/image cho logo,
   // và API này có lỗ hổng RCE/DoS đã công bố ở nhiều phiên bản Next.
   images: { unoptimized: true },
 
   experimental: {
+    // Trang tải trước khi rê chuột/chạm vào menu (menu-link.tsx) chỉ dùng lại tối đa 30 giây
+    // (mặc định 5 phút) để không hiện dữ liệu cũ.
+    staleTimes: { dynamic: 0, static: 30 },
     serverActions: {
       // Tệp lớn nhất là ảnh đại diện / giấy cũ 5MB; chừa thêm cho multipart/form-data.
       bodySizeLimit: "6mb",

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import Form from "next/form";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { useLiveSearch } from "@/components/shared/use-live-search";
 
 export type FilterOption = { id: string; name: string };
 export type FilterTeamOption = FilterOption & { department_id: string | null };
@@ -44,10 +44,7 @@ export default function EmployeeDirectoryFilters({
 }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const teamRef = useRef<HTMLSelectElement>(null);
-  const router = useRouter();
-  const pathname = usePathname();
-  const [search, setSearch] = useState(q);
-  const lastSubmittedSearch = useRef(q);
+  const { search, setSearch, markSubmitted } = useLiveSearch(q, formRef, "unassignedOnly");
   const availableTeams = departmentId
     ? teams.filter((team) => team.department_id === departmentId)
     : teams;
@@ -69,47 +66,13 @@ export default function EmployeeDirectoryFilters({
     window.setTimeout(() => formRef.current?.requestSubmit(), 0);
   };
 
-  // q đổi từ ngoài (Back/Forward, Xóa lọc) thì cập nhật ô tìm; q do chính ô này gửi
-  // thì giữ nguyên để không ghi đè chữ đang gõ.
-  useEffect(() => {
-    if (q === lastSubmittedSearch.current) return;
-    lastSubmittedSearch.current = q;
-    setSearch(q);
-  }, [q]);
-
-  useEffect(() => {
-    const normalizedSearch = search.trim();
-    if (normalizedSearch === lastSubmittedSearch.current) return;
-
-    const timeout = window.setTimeout(() => {
-      // Form vừa được gửi (Enter, đổi bộ lọc) đã kèm từ khoá này.
-      if (normalizedSearch === lastSubmittedSearch.current) return;
-      lastSubmittedSearch.current = normalizedSearch;
-      const params = new URLSearchParams(window.location.search);
-      params.delete("page");
-      params.delete("unassignedOnly"); // checkbox bỏ chọn không có trong FormData
-      // Lấy giá trị trên form vì URL có thể chưa kịp đổi theo bộ lọc vừa chọn.
-      new FormData(formRef.current ?? undefined).forEach((value, name) => {
-        const text = String(value).trim();
-        if (text) params.set(name, text);
-        else params.delete(name);
-      });
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    }, 250);
-
-    return () => window.clearTimeout(timeout);
-  }, [pathname, router, search]);
-
   return (
     <Form
       ref={formRef}
       action={basePath}
       scroll={false}
       prefetch={false}
-      onSubmit={() => {
-        lastSubmittedSearch.current = search.trim();
-      }}
+      onSubmit={markSubmitted}
       className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-4"
     >
       {Object.entries(hiddenFields).map(([name, value]) => (

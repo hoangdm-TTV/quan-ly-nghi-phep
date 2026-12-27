@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -12,7 +11,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import LinkPendingIcon from "@/components/shared/link-pending-icon";
+import MenuLink, { useMenuNavigation } from "@/components/shared/menu-link";
 import type { SafeUser } from "@/lib/types/user";
 import {
   canAccessRequestModules,
@@ -38,17 +37,14 @@ export default function MobileBottomNav({
   approvalCounts,
 }: MobileBottomNavProps) {
   const pathname = usePathname();
+  const { target, navigate } = useMenuNavigation();
+  const activePath = target ?? pathname;
   const [quickOpen, setQuickOpen] = useState(false);
 
   // Đổi trang (kể cả nút Back) thì đóng popup tạo đơn nhanh.
   useEffect(() => {
     setQuickOpen(false);
   }, [pathname]);
-
-  // Popup đóng khi trang mới đã mở (ở trên), để thấy vòng xoay trong lúc chờ.
-  const closeIfCurrent = (href: string) => {
-    if (pathname === href) setQuickOpen(false);
-  };
 
   const canUseRequests = canAccessRequestModules(user);
   const canSubmit = canSubmitPersonalRequests(user);
@@ -78,8 +74,8 @@ export default function MobileBottomNav({
 
   const isActive = (href: string, exact = false) =>
     exact
-      ? pathname === href
-      : pathname === href || pathname.startsWith(`${href}/`);
+      ? activePath === href
+      : activePath === href || activePath.startsWith(`${href}/`);
 
   return (
     <>
@@ -96,26 +92,28 @@ export default function MobileBottomNav({
             Tạo đơn nhanh
           </p>
           <div className="space-y-1.5">
-            <Link
+            <MenuLink
+              navigate={navigate}
               href="/leave/new"
-              onClick={() => closeIfCurrent("/leave/new")}
+              onClick={() => setQuickOpen(false)}
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-emerald-50 hover:text-brand"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-brand">
-                <LinkPendingIcon icon={CalendarDays} className="h-4 w-4" />
+                <CalendarDays className="h-4 w-4" />
               </span>
               <span>Đơn nghỉ phép</span>
-            </Link>
-            <Link
+            </MenuLink>
+            <MenuLink
+              navigate={navigate}
               href="/out-office/new"
-              onClick={() => closeIfCurrent("/out-office/new")}
+              onClick={() => setQuickOpen(false)}
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-700">
-                <LinkPendingIcon icon={Clock} className="h-4 w-4" />
+                <Clock className="h-4 w-4" />
               </span>
               <span>Ra ngoài / Đi muộn / Về sớm</span>
-            </Link>
+            </MenuLink>
           </div>
         </div>
       )}
@@ -126,30 +124,32 @@ export default function MobileBottomNav({
         className={`fixed inset-x-0 bottom-0 ${quickOpen ? "z-40" : "z-30"} border-t border-slate-200/80 bg-white/95 backdrop-blur-md lg:hidden`}
       >
         <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
-          <Link
+          <MenuLink
+            navigate={navigate}
             href="/"
-            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold ${
               isActive("/", true)
                 ? "text-brand"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
-            <LinkPendingIcon icon={LayoutDashboard} className="h-5 w-5" />
+            <LayoutDashboard className="h-5 w-5" />
             <span className="truncate">Tổng quan</span>
-          </Link>
+          </MenuLink>
 
           {canUseRequests && (
-            <Link
+            <MenuLink
+              navigate={navigate}
               href="/leave"
-              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold ${
                 isActive("/leave")
                   ? "text-brand"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <LinkPendingIcon icon={CalendarDays} className="h-5 w-5" />
+              <CalendarDays className="h-5 w-5" />
               <span className="truncate">Nghỉ phép</span>
-            </Link>
+            </MenuLink>
           )}
 
           {canSubmit && (
@@ -171,30 +171,32 @@ export default function MobileBottomNav({
           )}
 
           {canUseRequests && (
-            <Link
+            <MenuLink
+              navigate={navigate}
               href="/out-office"
-              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold ${
                 isActive("/out-office")
                   ? "text-brand"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <LinkPendingIcon icon={Clock} className="h-5 w-5" />
+              <Clock className="h-5 w-5" />
               <span className="truncate">Ra ngoài</span>
-            </Link>
+            </MenuLink>
           )}
 
           {hasAnyApproval ? (
-            <Link
+            <MenuLink
+              navigate={navigate}
               href={approvalHref}
-              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold ${
                 isActive("/approvals")
                   ? "text-brand"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
               <div className="relative">
-                <LinkPendingIcon icon={CheckSquare} className="h-5 w-5" />
+                <CheckSquare className="h-5 w-5" />
                 {totalApprovals > 0 && (
                   <span className="absolute -right-2 -top-1.5 min-w-4 rounded-full bg-amber-500 px-1 text-center text-[9px] font-bold leading-4 text-white">
                     {totalApprovals > 99 ? "99+" : totalApprovals}
@@ -202,19 +204,20 @@ export default function MobileBottomNav({
                 )}
               </div>
               <span className="truncate">Duyệt đơn</span>
-            </Link>
+            </MenuLink>
           ) : (
-            <Link
+            <MenuLink
+              navigate={navigate}
               href="/profile"
-              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold ${
                 isActive("/profile")
                   ? "text-brand"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <LinkPendingIcon icon={UserCheck} className="h-5 w-5" />
+              <UserCheck className="h-5 w-5" />
               <span className="truncate">Tài khoản</span>
-            </Link>
+            </MenuLink>
           )}
         </div>
       </nav>

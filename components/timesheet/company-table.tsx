@@ -1,0 +1,80 @@
+import Link from "next/link";
+import StatusBadge from "@/components/shared/status-badge";
+import { formatNumber } from "@/lib/date-time";
+import type { CompanyTimesheetRow } from "@/lib/timesheet/queries";
+import type { TimesheetTotals } from "@/lib/timesheet/types";
+
+const COLUMNS: Array<{ key: keyof TimesheetTotals; label: string }> = [
+  { key: "workDays", label: "Ngày công" },
+  { key: "dayHours", label: "Ca ngày" },
+  { key: "dayOvertime", label: "TC ngày" },
+  { key: "nightHours", label: "Ca đêm" },
+  { key: "nightOvertime", label: "TC đêm" },
+  { key: "sundayDay", label: "CN ngày" },
+  { key: "sundayNight", label: "CN đêm" },
+  { key: "holidayDay", label: "Lễ ngày" },
+  { key: "holidayNight", label: "Lễ đêm" },
+];
+
+export const rowHref = (row: CompanyTimesheetRow) => `/timesheet/row/${row.id}`;
+const numberOrDash = (value: number | undefined) => (value ? formatNumber(value, 2) : "–");
+
+export const NoAccount = () => <StatusBadge label="Chưa gắn tài khoản" tone="warning" />;
+
+export default function CompanyTimesheetTable({ rows }: { rows: CompanyTimesheetRow[] }) {
+  return (
+    <>
+      <ul className="divide-y divide-slate-100 md:hidden">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <Link href={rowHref(row)} prefetch={false} className="flex items-center justify-between gap-3 px-4 py-3 active:bg-slate-50">
+              <span className="min-w-0">
+                <span className="block truncate font-semibold text-slate-900">{row.employee_name}</span>
+                <span className="block truncate text-xs text-slate-500">
+                  {[row.employee_code, row.section].filter(Boolean).join(" · ")}
+                </span>
+                {!row.user_id && <span className="mt-1 block"><NoAccount /></span>}
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="block text-base font-bold text-slate-900">{numberOrDash(row.totals?.workDays)}</span>
+                <span className="block text-[11px] text-slate-500">ngày công</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="min-w-full text-sm">
+          <thead className="bg-slate-50 text-xs font-bold text-slate-500">
+            <tr>
+              <th scope="col" className="px-4 py-3 text-left">Nhân viên</th>
+              {COLUMNS.map(({ key, label }) => (
+                <th key={key} scope="col" className="whitespace-nowrap px-3 py-3 text-right">{label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((row) => (
+              <tr key={row.id} className="hover:bg-slate-50/70">
+                <td className="px-4 py-2.5">
+                  <Link href={rowHref(row)} prefetch={false} className="whitespace-nowrap font-semibold text-emerald-800 hover:underline">
+                    {row.employee_name}
+                  </Link>
+                  <p className="whitespace-nowrap text-xs text-slate-500">
+                    {[row.employee_code, row.section].filter(Boolean).join(" · ")}
+                  </p>
+                  {!row.user_id && <NoAccount />}
+                </td>
+                {COLUMNS.map(({ key }) => (
+                  <td key={key} className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${key === "workDays" ? "font-bold text-slate-900" : "text-slate-700"}`}>
+                    {numberOrDash(row.totals?.[key])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

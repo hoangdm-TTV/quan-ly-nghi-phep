@@ -1,8 +1,7 @@
 "use client";
 import { canManageLeaveNoticeExceptions } from "@/lib/auth/roles";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SafeUser } from "@/lib/types/user";
 import {
@@ -14,6 +13,8 @@ import {
   canSubmitPersonalRequests,
   canViewRequestScope,
   canManageHolidays,
+  canManageTimesheets,
+  canViewCompanyTimesheets,
 } from "@/lib/auth/roles";
 import { canManageHr } from "@/lib/auth/admin-account";
 import { hasRole } from "@/lib/auth/roles";
@@ -26,16 +27,18 @@ import {
   CheckCheck,
   CheckCircle2,
   UserCheck,
+  Upload,
   FileText,
   ChevronDown,
   CalendarCheck,
+  Table2,
   FolderOpen,
   UsersRound,
   ShieldCheck,
   Bot,
   X,
 } from "lucide-react";
-import LinkPendingIcon from "@/components/shared/link-pending-icon";
+import MenuLink, { useMenuNavigation } from "@/components/shared/menu-link";
 import BrandLogo from "@/components/brand/brand-logo";
 import UserAvatar from "@/components/profile/user-avatar";
 import { useEscapeKey } from "@/components/shared/use-dismiss";
@@ -144,8 +147,16 @@ export default function AppSidebar({
   isOpen,
   onClose,
 }: AppSidebarProps) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const currentPathname = usePathname();
+  const currentParams = useSearchParams();
+  // Bấm mục nào là tô sáng mục đó ngay, không chờ trang mở xong.
+  const { target, navigate } = useMenuNavigation();
+  const [targetPath, targetQuery] = target?.split("?") ?? [];
+  const pathname = targetPath ?? currentPathname;
+  const searchParams = useMemo(
+    () => (targetPath === undefined ? currentParams : new URLSearchParams(targetQuery)),
+    [targetPath, targetQuery, currentParams],
+  );
   const canSubmit = canSubmitPersonalRequests(user);
   const canApprove = canApproveWorkflowRequests(user);
   const canApproveOutOffice = canApproveOutOfficeRequests(user);
@@ -261,6 +272,33 @@ export default function AppSidebar({
           icon: CheckCircle2,
           show: canConfirmOutOffice,
           badge: approvalCounts.outOfficeReturns,
+        },
+      ],
+    },
+    {
+      kind: "group",
+      id: "timesheet",
+      name: "Bảng công",
+      icon: Table2,
+      show: true,
+      children: [
+        {
+          name: "Công của tôi",
+          href: "/timesheet/mine",
+          icon: FileText,
+          show: true,
+        },
+        {
+          name: "Bảng công công ty",
+          href: "/timesheet/company",
+          icon: FolderOpen,
+          show: canViewCompanyTimesheets(user),
+        },
+        {
+          name: "Quản lý bảng công",
+          href: "/timesheet/import",
+          icon: Upload,
+          show: canManageTimesheets(user),
         },
       ],
     },
@@ -386,7 +424,7 @@ export default function AppSidebar({
       <aside
         ref={asideRef}
         inert={!isOpen && !isDesktop}
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col duration-200 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-72 border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col duration-200 ease-in-out lg:translate-x-0 ${
           isOpen
             ? "translate-x-0 transition-transform"
             : "-translate-x-full transition-[transform,visibility] max-lg:invisible"
@@ -412,7 +450,7 @@ export default function AppSidebar({
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 px-2 py-4 space-y-1.5 overflow-y-auto [scrollbar-width:thin]">
           <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Hệ thống quản lý
           </p>
@@ -427,22 +465,22 @@ export default function AppSidebar({
               );
               const Icon = item.icon;
               return (
-                <Link
+                <MenuLink
                   key={item.name}
                   href={item.href}
+                  navigate={navigate}
                   onClick={onClose}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
                     isActive
                       ? "bg-brand text-white shadow-xs"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
-                  <LinkPendingIcon
-                    icon={Icon}
+                  <Icon
                     className={`w-5 h-5 shrink-0 ${isActive ? "text-white" : "text-slate-500"}`}
                   />
                   <span>{item.name}</span>
-                </Link>
+                </MenuLink>
               );
             }
 
@@ -458,7 +496,7 @@ export default function AppSidebar({
                 <button
                   type="button"
                   onClick={() => toggleGroup(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
                     groupActive
                       ? "bg-emerald-50/70 text-brand"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
@@ -477,7 +515,7 @@ export default function AppSidebar({
                 </button>
 
                 {isOpenGroup && (
-                  <div className="ml-4 pl-3.5 border-l-2 border-emerald-200/60 space-y-1 my-1">
+                  <div className="ml-4 pl-2 border-l-2 border-emerald-200/60 space-y-1 my-1">
                     {visibleChildren.map((child) => {
                       const isActive = isPathActive(
                         pathname,
@@ -487,18 +525,18 @@ export default function AppSidebar({
                       );
                       const ChildIcon = child.icon;
                       return (
-                        <Link
+                        <MenuLink
                           key={child.href}
                           href={child.href}
+                          navigate={navigate}
                           onClick={onClose}
-                          className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                          className={`flex items-center gap-2 px-2 py-2 rounded-lg text-sm font-medium ${
                             isActive
                               ? "bg-emerald-100/70 text-brand font-bold border-l-3 border-brand"
                               : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                           }`}
                         >
-                          <LinkPendingIcon
-                            icon={ChildIcon}
+                          <ChildIcon
                             className={`w-4 h-4 shrink-0 ${isActive ? "text-brand" : "text-slate-400"}`}
                           />
                           <span className="flex-1">{child.name}</span>
@@ -510,7 +548,7 @@ export default function AppSidebar({
                               {child.badge > 99 ? "99+" : child.badge}
                             </span>
                           )}
-                        </Link>
+                        </MenuLink>
                       );
                     })}
                   </div>
@@ -523,14 +561,15 @@ export default function AppSidebar({
         {/* Sidebar Footer: luôn cho biết đang đăng nhập tài khoản nào (kể cả Kế toán không có trang hồ sơ) */}
         <div className="shrink-0 border-t border-slate-200 bg-slate-50/70 p-3">
           {canViewProfile ? (
-            <Link
+            <MenuLink
               href="/profile"
+              navigate={navigate}
               onClick={onClose}
               title="Xem hồ sơ tài khoản"
               className="flex items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-white"
             >
               <SidebarIdentity user={user} />
-            </Link>
+            </MenuLink>
           ) : (
             <div className="flex items-center gap-2.5 p-1.5">
               <SidebarIdentity user={user} />

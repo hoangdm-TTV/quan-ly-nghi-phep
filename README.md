@@ -247,6 +247,15 @@ Không đưa `VAPID_PRIVATE_KEY` vào client hoặc Git. Web Push đã được 
 
 Để nhắc các đơn chờ quá 24 giờ, cấu hình cron bên ngoài gọi `GET /api/notifications/reminders` mỗi ngày với header `Authorization: Bearer <CRON_SECRET>`. Endpoint sử dụng các bảng đã có trong `000_initial_database.sql`; không công khai `CRON_SECRET` phía client.
 
+### Đồng bộ bảng công từ Google Sheet
+
+1. Trên Google Sheet, **Chia sẻ → Quyền truy cập chung** phải là **Bất kỳ ai có đường liên kết** (Người xem) và cho phép người xem tải xuống. App đọc qua link này, không cần khoá hay tài khoản Google.
+2. Admin vào `/timesheet/import` → **Cài đặt đồng bộ**: dán link, đặt giờ, bật. Bấm **Đồng bộ ngay** để thử.
+
+Ai có link cũng xem được **mọi sheet** trong file, nên file chỉ nên có bảng công, không để CCCD, số tài khoản hay lương. Chủ file tắt chia sẻ thì đồng bộ báo lỗi, app giữ bản gần nhất.
+
+App tự hẹn giờ trong tiến trình Next.js (`instrumentation.ts`), không cần cron. Tới giờ mà app đang tắt thì chạy bù khi bật lại trong ngày. Lỗi mạng thử lại tối đa 3 lần, cách nhau ít nhất 10 phút.
+
 ## Kiểm tra chất lượng (type-check, lint, test)
 
 Chạy trong PowerShell/cmd từ đường dẫn ổ đĩa viết HOA (`D:\quan-ly-nghi-phep`). Chạy từ Git Bash (`d:\...`) làm Vitest/Next nạp trùng module và báo lỗi khó hiểu.

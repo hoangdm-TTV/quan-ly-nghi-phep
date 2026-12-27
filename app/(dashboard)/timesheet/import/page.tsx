@@ -1,0 +1,126 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import EmptyState from "@/components/shared/empty-state";
+import StatusBadge from "@/components/shared/status-badge";
+import IssueList from "@/components/timesheet/issue-list";
+import TimesheetPageHeader from "@/components/timesheet/page-header";
+import SyncCard from "@/components/timesheet/sync-card";
+import { DeleteTimesheetButton, PublishTimesheetButton } from "@/components/timesheet/timesheet-actions";
+import TimesheetUploadForm from "@/components/timesheet/upload-form";
+import { buttonClassName } from "@/components/ui/button";
+import { requireAuth } from "@/lib/auth/permissions";
+import { canConfigureTimesheetSync, canManageTimesheets } from "@/lib/auth/roles";
+import { getVietnamCurrentDate } from "@/lib/dashboard/date-filter";
+import { formatDateTimeVN } from "@/lib/date-time";
+import { monthLabel } from "@/lib/timesheet/month";
+import { getTimesheetSummaries, type TimesheetSummary } from "@/lib/timesheet/queries";
+import { getTimesheetSync } from "@/lib/timesheet/sync";
+
+export const metadata = { title: "Quản lý bảng công" };
+
+const cardClassName = "rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6";
+
+/** 12 tháng gần nhất tính đến hôm nay, tháng hiện tại đứng đầu. */
+function recentMonths(today: string) {
+  const [year, month] = today.split("-").map(Number);
+  return Array.from({ length: 12 }, (_, index) => {
+    const value = new Date(Date.UTC(year, month - 1 - index, 1)).toISOString().slice(0, 7);
+    return { value, label: monthLabel(value) };
+  });
+}
+
+/** Bản chưa chốt: bản nháp tải tay, hoặc bản tạm tính đồng bộ từ Google Sheet. */
+function OpenSheetCard({ sheet, replaces }: { sheet: TimesheetSummary; replaces: boolean }) {
+  const label = monthLabel(sheet.month);
+  const isDraft = sheet.status === "DRAFT";
+  const unlinked = sheet.row_count - sheet.linked_count;
+  return (
+    <section className={`${cardClassName} space-y-4`}>
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-base font-bold text-slate-900">{label}</h2>
+          <StatusBadge label={isDraft ? "Bản nháp" : "Tạm tính"} tone="warning" />
+        </div>
+        <p className="mt-1 break-words text-xs text-slate-500">
+          {sheet.file_name} · sheet “{sheet.sheet_name}” · {isDraft ? `${sheet.uploader_name ?? "—"} tải lên lúc` : "đồng bộ lúc"}{" "}
+          {formatDateTimeVN(sheet.uploaded_at)}
+        </p>
+        <p className="mt-2 text-sm text-slate-700">
+          <strong>{sheet.row_count}</strong> người, <strong>{sheet.linked_count}</strong> đã gắn tài khoản
+          {unlinked > 0 && <>, <strong className="text-amber-800">{unlinked}</strong> chưa gắn được</>}.
+        </p>
+      </div>
+      {!sheet.has_totals && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          File chưa tổng hợp số công, nhân viên chỉ thấy giờ vào/ra.
+        </p>
+      )}
+      <IssueList issues={sheet.issues} />
+      <div className="flex flex-wrap items-start gap-2">
+        <PublishTimesheetButton id={sheet.id} label={label} unlinked={unlinked} replaces={replaces} />
+        <Link href={`/timesheet/company?month=${sheet.month}${isDraft ? "&draft=1" : ""}`} className={buttonClassName({ variant: "secondary" })}>
+          Xem từng người
+        </Link>
+        <DeleteTimesheetButton id={sheet.id} label={label} isDraft={isDraft} />
+      </div>
+    </section>
+  );
+}
+
+export default async function TimesheetImportPage() {
+  const user = await requireAuth();
+  if (!canManageTimesheets(user)) redirect("/timesheet/mine");
+
+  const [summaries, sync] = await Promise.all([getTimesheetSummaries(), getTimesheetSync()]);
+  const open = summaries.filter((item) => item.status !== "PUBLISHED");
+  const published = summaries.filter((item) => item.status === "PUBLISHED");
+  const visibleMonths = new Set(summaries.filter((item) => item.status !== "DRAFT").map((item) => item.month));
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-4">
+      <TimesheetPageHeader
+        title="Quản lý bảng công"
+        description="Bảng công đồng bộ hằng ngày hiện dạng Tạm tính, tới khi bạn chốt công."
+      />
+      <SyncCard sync={sync} canConfigure={canConfigureTimesheetSync(user)} />
+      {open.map((sheet) => (
+        <OpenSheetCard
+          key={sheet.id}
+          sheet={sheet}
+          replaces={sheet.status === "DRAFT" && visibleMonths.has(sheet.month)}
+        />
+      ))}
+      <section className={cardClassName}>
+        <h2 className="mb-3 text-base font-bold text-slate-900">Tải file bằng tay</h2>
+        <TimesheetUploadForm months={recentMonths(getVietnamCurrentDate())} />
+        <p className="mt-3 text-xs leading-5 text-slate-500">
+          Ứng dụng chỉ đọc sheet của tháng đã chọn (ví dụ “Tháng 11.2026”), không lưu file và không đọc các sheet khác.
+          Tải lại cùng tháng sẽ thay bản nháp cũ.
+        </p>
+      </section>
+      <section className={cardClassName}>
+        <h2 className="text-base font-bold text-slate-900">Đã chốt</h2>
+        {published.length === 0 ? (
+          <EmptyState variant="box" className="mt-3" title="Chưa chốt tháng nào." />
+        ) : (
+          <ul className="mt-2 divide-y divide-slate-100">
+            {published.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <Link href={`/timesheet/company?month=${item.month}`} className="font-semibold text-emerald-800 hover:underline">
+                    {monthLabel(item.month)}
+                  </Link>
+                  <p className="text-xs text-slate-500">
+                    {item.linked_count}/{item.row_count} người xem được
+                    {item.published_at && ` · chốt lúc ${formatDateTimeVN(item.published_at)}`}
+                  </p>
+                </div>
+                <DeleteTimesheetButton id={item.id} label={monthLabel(item.month)} isDraft={false} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

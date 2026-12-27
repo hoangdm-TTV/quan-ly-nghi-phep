@@ -23,7 +23,8 @@ export const E2E_EMAIL_DOMAIN = "e2e.test";
 export const E2E_NAME_PREFIX = "[E2E]";
 /** Gửi qua header X-Real-IP để bộ đếm đăng nhập sai của E2E tách khỏi người dùng thật. */
 export const E2E_CLIENT_IP = "e2e-playwright";
-const STATE_FILE = path.resolve(__dirname, "../.state/fixtures.json");
+/** Tách theo cổng để chạy nhiều nhóm E2E song song (mỗi nhóm một cổng và một DB riêng). */
+const STATE_FILE = path.resolve(__dirname, `../.state/fixtures-${process.env.E2E_PORT || 3100}.json`);
 
 export type E2eUser = {
   id: string;
