@@ -1,0 +1,115 @@
+# Sau mỗi lần sửa code hoặc .env:  npm run docker   (máy chủ Linux: bash deploy.sh)
+# (build -> sao lưu DB -> migrate -> thay app; bước nào lỗi thì dừng, bản đang chạy giữ nguyên)
+name: quan-ly-nghi-phep
+
+x-app: &app
+  image: quan-ly-nghi-phep:latest
+  # raw: giữ nguyên ký tự $ trong mật khẩu/khoá, không coi là biến.
+  env_file:
+    - path: .env
+      required: false
+      format: raw
+    - path: .env.local
+      required: false
+      format: raw
+  # Trong Docker luôn dùng dịch vụ db. DATABASE_URL trong .env dành cho lệnh chạy trực tiếp trên máy
+  # (npm run dev...), để trống ở đây thì app và migrate dùng các biến PG*.
+  environment:
+    DATABASE_URL: ""
+    PGHOST: db
+    PGPORT: "5432"
+    PGDATABASE: quan-ly-nghi-phep
+    PGUSER: postgres
+    PGPASSWORD: ${POSTGRES_PASSWORD:?Chua dat POSTGRES_PASSWORD trong .env}
+  logging: &logging
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: postgres:18-bookworm
+    command: ["postgres", "-c", "timezone=Asia/Ho_Chi_Minh"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: quan-ly-nghi-phep
+      # Chỉ có tác dụng khi tạo database lần đầu; đổi về sau phải dùng ALTER ROLE.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Chua dat POSTGRES_PASSWORD trong .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    # Chỉ máy này truy cập được (npm run dev, DBeaver); không mở ra mạng.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5435}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "quan-ly-nghi-phep"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+      start_interval: 1s
+    shm_size: 256mb
+    stop_grace_period: 60s
+    logging: *logging
+    restart: unless-stopped
+
+  # Chạy các migration còn thiếu rồi thoát; app chỉ khởi động khi bước này thành công.
+  migrate:
+    <<: *app
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+        SERVER_ACTION_ALLOWED_ORIGINS: ${SERVER_ACTION_ALLOWED_ORIGINS:-}
+    command: ["node", "scripts/migrate.js"]
+    healthcheck: { disable: true }
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    <<: *app
+    # Dùng chung image do dịch vụ migrate build, không build hai lần.
+    pull_policy: never
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    ports:
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-3000}:3000"
+    init: true
+    restart: unless-stopped
+
+  # Chỉ chạy khi được gọi: docker compose run --rm backup
+  backup:
+    image: postgres:18-bookworm
+    profiles: ["tools"]
+    entrypoint: ["bash", "/docker-backup.sh"]
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      PGHOST: db
+      PGDATABASE: quan-ly-nghi-phep
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Chua dat POSTGRES_PASSWORD trong .env}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/docker-backup.sh:/docker-backup.sh:ro
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  # Đưa app ra tên miền HTTPS, không cần mở cổng. Bật bằng .env: COMPOSE_PROFILES=tunnel và
+  # TUNNEL_TOKEN=...; trên Cloudflare trỏ tên miền về http://app:3000.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      app: { condition: service_healthy }
+    logging: *logging
+    restart: unless-stopped
+
+volumes:
+  # external: "docker compose down -v" không xoá được dữ liệu. npm run docker tự tạo nếu chưa có.
+  db-data:
+    name: quan-ly-nghi-phep-db
+    external: true

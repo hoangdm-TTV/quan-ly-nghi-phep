@@ -227,6 +227,59 @@ npm run start
 
 Các lệnh được khai báo trong `package.json`: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm run migrate`, `npm run seed`. Checkout hiện chưa có ESLint binary/config nên `npm run lint` cần được cấu hình trước khi dùng; kiểm tra TypeScript bằng `npx tsc --noEmit`. Repo chưa khai báo bộ test tự động riêng.
 
+### Chạy bằng Docker
+
+App và PostgreSQL 18 đều chạy trong Docker. Cần Docker Desktop (hoặc Docker Engine với Compose từ 2.30), Node.js, và file `.env` ở thư mục gốc có `POSTGRES_PASSWORD` (chỉ chữ và số). Lần đầu và **mỗi lần sửa code, thêm migration hoặc đổi `.env`** đều dùng một lệnh:
+
+```bash
+npm run docker
+```
+
+Lệnh này build image, bật database, sao lưu vào `backups/`, chạy các migration còn thiếu, rồi thay app tại [http://localhost:3000](http://localhost:3000). Bước nào lỗi thì dừng lại, bản đang chạy giữ nguyên. App và database tự chạy lại khi Docker khởi động.
+
+- Dữ liệu nằm trong volume `quan-ly-nghi-phep-db`, không mất khi build lại hay `docker compose down` (kể cả `-v`). **Chỉ mất khi chạy `docker volume rm quan-ly-nghi-phep-db` hoặc xoá dữ liệu Docker Desktop**, nên hãy chép `backups/` sang máy hoặc ổ khác định kỳ.
+- `npm run dev`, DBeaver...: kết nối `127.0.0.1:5435`, database `quan-ly-nghi-phep`, người dùng `postgres`, mật khẩu là `POSTGRES_PASSWORD` (đổi cổng bằng `DB_PORT`). Cổng này chỉ mở cho chính máy đó. `DATABASE_URL` trong `.env` chỉ dùng cho các lệnh chạy ngoài Docker.
+- `POSTGRES_PASSWORD` chỉ có tác dụng khi tạo database lần đầu. Muốn đổi: `docker compose exec db psql -U postgres -c "\password"`, rồi sửa `POSTGRES_PASSWORD` và `DATABASE_URL` trong `.env`, chạy lại `npm run docker`.
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` và `SERVER_ACTION_ALLOWED_ORIGINS` phải đặt trong `.env` (không phải `.env.local`) vì được ghi vào bản build.
+- Cổng 3000 đang bận (ví dụ `npm run dev`): thêm `APP_PORT=3001` vào `.env`.
+- Thư mục hoặc file mới ở gốc dự án mà app cần thì phải thêm vào `.dockerignore` (danh sách cho phép).
+
+| Lệnh | Việc |
+| --- | --- |
+| `docker compose logs -f app` | Xem log |
+| `docker compose ps` | Xem trạng thái |
+| `docker compose stop app` | Chỉ dừng app, database vẫn chạy (để dùng `npm run dev`) |
+| `docker compose down` | Dừng app và database, giữ dữ liệu |
+| `npm run db:backup` | Sao lưu ngay vào `backups/` (giữ 30 bản tự động mới nhất) |
+| `docker image prune` | Xoá các image cũ không còn tên (của mọi dự án) |
+
+Khôi phục từ bản sao lưu (**ghi đè toàn bộ dữ liệu hiện tại**; lỗi giữa chừng thì không đổi gì):
+
+```bash
+docker compose stop app
+docker compose cp backups/<tên-file>.dump db:/tmp/restore.dump
+docker compose exec db pg_restore -U postgres -d quan-ly-nghi-phep --clean --if-exists --single-transaction /tmp/restore.dump
+docker compose start app
+```
+
+Chuyển database đang chạy ở nơi khác vào Docker lần đầu: dừng app cũ, `docker volume create quan-ly-nghi-phep-db`, `docker compose up -d --wait db`, xuất bằng `pg_dump -Fc`, khôi phục bằng các lệnh trên, rồi mới `npm run docker`. Database cũ chưa có `schema_migrations` thì baseline trước khi xuất (xem mục Database).
+
+### Đưa lên máy chủ Linux (VPS)
+
+Máy chủ chỉ cần Docker (Compose từ 2.30), không cần Node.js hay PostgreSQL. Đã thử với RAM 2 GB. Chép mã nguồn và `.env` lên một thư mục (ví dụ `/ttv/nghi-phep`), rồi:
+
+```bash
+bash deploy.sh backups/<tên-file>.dump   # lần đầu, nạp dữ liệu có sẵn
+bash deploy.sh                           # lần đầu với database mới, và MỌI lần cập nhật sau này
+```
+
+- Script tự thêm vào `.env` các giá trị còn thiếu: mật khẩu database, `CRON_SECRET`, `TRUSTED_PROXY_HOPS=1`, `APP_BIND=127.0.0.1` và cổng còn trống (`APP_PORT` từ 3000, `DB_PORT` từ 5435). **Giữ kỹ file `.env` này**: mất mật khẩu thì app không vào được database.
+- Đăng nhập bắt buộc qua tên miền **HTTPS**; mở `http://<IP>:3000` sẽ không đăng nhập được. Chọn một cách:
+  - `cloudflared`/Nginx đã cài sẵn trên VPS: trỏ tên miền về `http://localhost:<APP_PORT>`.
+  - Chưa có: thêm `COMPOSE_PROFILES=tunnel` và `TUNNEL_TOKEN=<token>` vào `.env`, chạy lại `bash deploy.sh`, rồi trên Cloudflare Zero Trust (Networks → Tunnels) trỏ tên miền về `http://app:3000`.
+- Nạp dữ liệu chỉ chạy khi database còn trống, không bao giờ ghi đè.
+- Sao lưu hằng ngày lúc 2 giờ (giờ của VPS), thêm bằng `crontab -e`: `0 2 * * * cd /ttv/nghi-phep && docker compose run --rm -T backup`. Vẫn cần chép `backups/` sang máy khác.
+
 ## Web Push và nhắc việc (tùy chọn)
 
 Tạo cặp VAPID key:

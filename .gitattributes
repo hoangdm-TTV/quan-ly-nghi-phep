@@ -1,0 +1,2 @@
+# Script chạy trong Linux/Docker: luôn xuống dòng kiểu LF, kể cả khi checkout trên Windows.
+*.sh text eol=lf

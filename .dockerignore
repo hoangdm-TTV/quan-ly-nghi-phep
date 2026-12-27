@@ -1,0 +1,25 @@
+# Chỉ đưa vào image những gì cần để build/chạy. Danh sách cho phép (allowlist): tệp mới ở thư mục
+# gốc mặc định KHÔNG vào image, nên .env, .work (dữ liệu nhân sự thật)... không thể lọt vào.
+*
+
+!app
+!components
+!lib
+!docs
+!migrations
+!public
+!scripts
+!instrumentation.ts
+!middleware.ts
+!next.config.mjs
+!postcss.config.js
+!tailwind.config.ts
+!tsconfig.json
+!eslint.config.mjs
+!package.json
+!package-lock.json
+
+**/.env*
+**/*.log
+**/.DS_Store
+**/Thumbs.db

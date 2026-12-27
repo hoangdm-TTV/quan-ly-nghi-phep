@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "docker": "docker volume create quan-ly-nghi-phep-db && docker compose build && docker compose up -d --wait db && docker compose run --rm backup && docker compose run --rm migrate && docker compose up -d",
+    "db:backup": "docker compose run --rm backup",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

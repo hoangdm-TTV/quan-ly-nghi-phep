@@ -43,6 +43,9 @@ Thumbs.db
 # Dữ liệu làm việc cục bộ (có dữ liệu nhân sự thật) - không đưa lên git
 .work/
 
+# Bản sao lưu database (có dữ liệu nhân sự thật)
+/backups/
+
 # Kết quả kiểm thử E2E (Playwright) + dữ liệu mẫu tạm (có mật khẩu tài khoản E2E)
 /playwright-report/
 /test-results/
