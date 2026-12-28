@@ -323,6 +323,14 @@ export default function AppSidebar({
     },
     {
       kind: "leaf",
+      name: "Số liệu sử dụng",
+      href: "/admin/usage",
+      icon: BarChart3,
+      show: canManageHr(user),
+      exact: false,
+    },
+    {
+      kind: "leaf",
       name: "Hồ sơ tài khoản",
       href: "/profile",
       icon: UserCheck,

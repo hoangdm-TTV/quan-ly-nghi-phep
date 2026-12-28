@@ -209,6 +209,7 @@ Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là
 | `014_multiple_user_roles.sql` | Thêm danh sách vai trò, giữ nguyên role chính và gán role đó làm vai trò ban đầu cho nhân viên hiện có. |
 | `019_schema_fixes_and_indexes.sql` | Bổ sung khoá ngoại `out_office_requests.departure_confirmed_by` (`ON DELETE SET NULL`) và 8 index cho danh sách, lịch sử, thông báo. |
 | `020_request_data_version.sql` | Bảng `data_versions` và trigger tăng số phiên bản mỗi khi đơn được thêm, sửa, xoá; dùng làm khoá cache báo cáo trang tổng quan. |
+| `026_usage_events.sql` | Bảng `usage_events`: số liệu ẩn danh về việc tạo đơn (không có người dùng, IP, nội dung, giờ), giữ 180 ngày. |
 
 ### Chạy ở chế độ phát triển và production
 

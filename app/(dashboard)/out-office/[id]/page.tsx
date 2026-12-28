@@ -109,7 +109,7 @@ export default async function OutOfficeDetailPage(
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/out-office"
-          className="inline-flex items-center text-xs font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex min-h-11 items-center text-xs font-medium text-slate-600 hover:text-slate-900 sm:min-h-0"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
           Quay lại danh sách
@@ -146,7 +146,7 @@ export default async function OutOfficeDetailPage(
           </div>
 
           {canUploadReturnPhoto && (
-            <div className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 sm:max-w-sm">
+            <div id="return-photo" className="w-full scroll-mt-20 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:max-w-sm">
               <p className="mb-2 text-xs font-semibold text-slate-700">
                 Tự xác nhận đã về bằng ảnh Timemark:
               </p>

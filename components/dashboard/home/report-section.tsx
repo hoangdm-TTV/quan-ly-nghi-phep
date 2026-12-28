@@ -8,6 +8,7 @@ import type {
 import { leaveReportStatusOptions } from "@/lib/dashboard/report-filter-options";
 import type { getDashboardDateFilterSelection } from "@/lib/dashboard/date-filter";
 import ReportFilterForm from "@/components/dashboard/report-filter-form";
+import MobileCollapse from "@/components/shared/mobile-collapse";
 import { numberTone } from "@/components/dashboard/home/shared";
 
 export default function ReportSection({
@@ -88,13 +89,20 @@ export default function ReportSection({
             Tình hình nghỉ phép và ra ngoài theo kỳ · {scopeLabel}
           </p>
         </div>
-        <ReportFilterForm
-          {...dateFilter}
-          leaveStatus={leaveStatus}
-          outOfficeStatus={outOfficeStatus}
-        />
+        <MobileCollapse
+          label="Lọc theo kỳ, trạng thái"
+          defaultOpen={
+            dateFilter.view !== "all" || isFilteringLeaveStatus || isFilteringOutOfficeStatus
+          }
+        >
+          <ReportFilterForm
+            {...dateFilter}
+            leaveStatus={leaveStatus}
+            outOfficeStatus={outOfficeStatus}
+          />
+        </MobileCollapse>
       </div>
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           {
             label: "Nhân viên nghỉ phép",
@@ -161,11 +169,11 @@ export default function ReportSection({
           <Link
             key={item.label}
             href={item.href}
-            className={`group flex h-full min-h-40 rounded-2xl border border-slate-200/80 border-t-4 ${item.accentBorder} bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:p-5`}
+            className={`group flex h-full rounded-2xl min-[420px]:min-h-40 border border-slate-200/80 border-t-4 ${item.accentBorder} bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:p-5`}
           >
             <div className="flex w-full items-start gap-2 sm:gap-3">
               <span
-                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-lg sm:h-10 sm:w-10 ${item.color}`}
+                className={`mt-0.5 hidden h-8 w-8 shrink-0 min-[420px]:flex items-center justify-center rounded-xl text-lg sm:h-10 sm:w-10 ${item.color}`}
               >
                 <span className="h-2 w-2 rounded-full bg-current" />
               </span>
@@ -191,7 +199,7 @@ export default function ReportSection({
                     </span>
                   )}
                 </div>
-                <div className="mt-1.5 min-h-8 space-y-0.5 text-[13px] font-medium leading-4 text-slate-600">
+                <div className="mt-1.5 hidden min-h-8 space-y-0.5 text-[13px] min-[420px]:block font-medium leading-4 text-slate-600">
                   {item.detail.map((line) => (
                     <p key={line}>{line}</p>
                   ))}

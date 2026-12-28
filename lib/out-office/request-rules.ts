@@ -2,7 +2,7 @@
 import { MAX_LIMITED_OUT_OFFICE_HOURS } from "./calculator";
 import type { OutOfficeReasonType, OutOfficeRequestKind } from "./workflow";
 
-const SHIFT_START = "07:30";
+export const SHIFT_START = "07:30";
 export const SHIFT_END = "18:00";
 
 export const HOUR_LIMIT_ERROR =

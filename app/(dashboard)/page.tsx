@@ -21,7 +21,11 @@ import { getApprovalCounts } from "@/lib/dashboard/approval-counts";
 import { getCachedDashboardReports } from "@/lib/dashboard/cached-reports";
 import PersonalSummary from "@/components/dashboard/home/personal-summary";
 import ApprovalNotice from "@/components/dashboard/home/approval-notice";
+import OngoingOutings from "@/components/dashboard/home/ongoing-outings";
 import PersonalActivity from "@/components/dashboard/home/personal-activity";
+import MobileCollapse from "@/components/shared/mobile-collapse";
+import PushReminder from "@/components/notifications/push-reminder";
+import { getOngoingOutings } from "@/lib/out-office/queries";
 import {
   CardSkeleton,
   ReportSkeleton,
@@ -99,11 +103,12 @@ export default async function DashboardPage(
   reports?.catch(() => undefined);
 
   // Phần nhẹ, hiện trước: số đơn cần xử lý (dùng chung query với layout) và đơn cá nhân.
-  const [counts, stats, recentActivities] = await Promise.all([
+  const [counts, stats, recentActivities, ongoingOutings] = await Promise.all([
     getApprovalCounts(user),
     // Thẻ tổng hợp cá nhân chỉ có ở giao diện không có báo cáo.
     hasPersonalDashboard && !needsReport ? getDashboardStats(user) : null,
     hasPersonalDashboard ? getRecentActivities(user) : null,
+    hasPersonalDashboard ? getOngoingOutings(user.id) : [],
   ]);
   const hasPendingWork = Object.values(counts).some((count) => count > 0);
 
@@ -119,9 +124,18 @@ export default async function DashboardPage(
             ? `Quản lý phê duyệt & Đơn phòng ban ${user.department_name || ""}`
             : "Cổng thông tin gửi đơn nghỉ phép & đơn ra ngoài cá nhân";
 
-  // Không có đơn chờ thì hàng đợi không hiện gì: bỏ luôn để khung giữ chỗ khỏi nháy.
+  // Trong lúc tải danh sách đã có ngay số đơn và nút mở hàng đợi. Không có đơn chờ thì bỏ hẳn khối.
   const approvalQueue = hasPendingWork && (
-    <Suspense fallback={<CardSkeleton label="Đang tải đơn cần xử lý…" />}>
+    <Suspense
+      fallback={
+        <ApprovalNotice
+          leaveCount={counts.leave}
+          outOfficeCount={counts.outOffice}
+          departureCount={counts.outOfficeDepartures}
+          returnCount={counts.outOfficeReturns}
+        />
+      }
+    >
       <StreamedApprovalQueue user={user} />
     </Suspense>
   );
@@ -130,7 +144,7 @@ export default async function DashboardPage(
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Compact Greeting Strip */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand via-[#06573d] to-[#0c4e46] px-5 py-4 sm:px-7 sm:py-5 text-white shadow-sm">
         <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -148,7 +162,7 @@ export default async function DashboardPage(
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
               Xin chào, {user.full_name}
             </h1>
-            <p className="mt-0.5 text-sm text-emerald-100/90 max-w-2xl">
+            <p className="mt-0.5 hidden max-w-2xl text-sm text-emerald-100/90 sm:block">
               {roleDescription}
             </p>
           </div>
@@ -158,14 +172,14 @@ export default async function DashboardPage(
             <div className="flex items-center gap-2.5 flex-wrap sm:hidden">
               <Link
                 href="/leave/new"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-brand font-bold text-sm hover:bg-emerald-50 shadow-xs transition-all"
+                className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-brand font-bold text-sm hover:bg-emerald-50 shadow-xs transition-all"
               >
                 <Plus className="w-4 h-4" />
                 <span>Tạo đơn nghỉ phép</span>
               </Link>
               <Link
                 href="/out-office/new"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 text-white border border-white/25 font-semibold text-sm hover:bg-white/20 transition-all"
+                className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 text-white border border-white/25 font-semibold text-sm hover:bg-white/20 transition-all"
               >
                 <Clock className="w-4 h-4" />
                 <span>Ra ngoài</span>
@@ -178,12 +192,13 @@ export default async function DashboardPage(
         <div className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
       </div>
 
-      <ApprovalNotice
-        leaveCount={counts.leave}
-        outOfficeCount={counts.outOffice}
-        departureCount={counts.outOfficeDepartures}
-        returnCount={counts.outOfficeReturns}
-      />
+      <OngoingOutings outings={ongoingOutings} />
+
+      {approvalQueue}
+
+      {hasPendingWork && (
+        <PushReminder reason="Bật thông báo để biết ngay khi có đơn cần bạn xử lý" />
+      )}
 
       {isAccountant && (
         <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-4 text-sm sm:text-base text-amber-900 flex items-start gap-3">
@@ -222,24 +237,24 @@ export default async function DashboardPage(
               dateFilter={dateFilter}
             />
           </Suspense>
-          <Suspense
-            fallback={<CardSkeleton label="Đang tải báo cáo chi tiết…" rows={6} />}
-          >
-            <StreamedAdvancedReport
-              reports={reports}
-              trendGrouping={groupBy}
-              reportFrom={reportFrom}
-              reportTo={reportTo}
-              statusFilters={statusFilters}
-            />
-          </Suspense>
-          {approvalQueue}
+          <MobileCollapse label="Báo cáo chi tiết">
+            <Suspense
+              fallback={<CardSkeleton label="Đang tải báo cáo chi tiết…" rows={6} />}
+            >
+              <StreamedAdvancedReport
+                reports={reports}
+                trendGrouping={groupBy}
+                reportFrom={reportFrom}
+                reportTo={reportTo}
+                statusFilters={statusFilters}
+              />
+            </Suspense>
+          </MobileCollapse>
           {personalActivity}
         </>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-            {approvalQueue}
             {stats && <PersonalSummary stats={stats} />}
             {personalActivity}
           </div>

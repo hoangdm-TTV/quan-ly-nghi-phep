@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { LoaderCircle, MessageCircle } from "lucide-react";
 import type { AssistantPanelProps } from "./assistant-panel";
 import { PANEL_FRAME_CLASS } from "./panel-frame";
@@ -35,6 +36,9 @@ function PanelLoadError({ open }: AssistantPanelProps) {
   );
 }
 
+/** Trên điện thoại nút nổi che ô nhập và nút gửi của các form dài này. */
+const HIDDEN_ON_MOBILE = ["/leave/new", "/out-office/new"];
+
 interface AssistantWidgetProps {
   userId: string;
   suggestions: string[];
@@ -43,6 +47,8 @@ interface AssistantWidgetProps {
 export default function AssistantWidget({ userId, suggestions }: AssistantWidgetProps) {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
+  const pathname = usePathname();
+  const hiddenOnMobile = !open && HIDDEN_ON_MOBILE.includes(pathname);
 
   function toggle() {
     setOpened(true);
@@ -54,7 +60,7 @@ export default function AssistantWidget({ userId, suggestions }: AssistantWidget
       {opened && (
         <AssistantPanel key={userId} userId={userId} suggestions={suggestions} open={open} onClose={() => setOpen(false)} />
       )}
-      <button type="button" onClick={toggle} aria-label={open ? "Đóng trợ lý AI" : "Mở trợ lý AI"} aria-expanded={open} className="fixed bottom-20 right-4 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-lg transition hover:bg-brand-dark sm:right-6 lg:bottom-6 lg:z-50 lg:h-14"><MessageCircle className="h-5 w-5" /><span>Trợ lý AI</span></button>
+      <button type="button" onClick={toggle} aria-label={open ? "Đóng trợ lý AI" : "Mở trợ lý AI"} aria-expanded={open} className={`fixed bottom-20 right-4 z-30 inline-flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-white shadow-lg transition hover:bg-brand-dark sm:right-6 lg:bottom-6 lg:z-50 lg:h-14 lg:w-auto lg:px-4 ${hiddenOnMobile ? "max-lg:hidden" : ""}`}><MessageCircle className="h-5 w-5" aria-hidden /><span className="hidden lg:inline">Trợ lý AI</span></button>
     </>
   );
 }

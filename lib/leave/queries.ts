@@ -451,3 +451,15 @@ export async function getScopedLeaveRequests(
   const res = await query<LeaveRequestDetail>(sql, params);
   return res.rows;
 }
+
+/** Số điện thoại trong đơn nghỉ phép gần nhất của nhân viên; "" nếu chưa có. */
+export async function getLastContactPhone(employeeId: string): Promise<string> {
+  const result = await query<{ contact_phone: string }>(
+    `SELECT contact_phone FROM leave_requests
+      WHERE employee_id = $1 AND contact_phone <> ''
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [employeeId],
+  );
+  return result.rows[0]?.contact_phone ?? "";
+}

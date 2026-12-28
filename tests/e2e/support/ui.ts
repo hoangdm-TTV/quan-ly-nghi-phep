@@ -7,7 +7,33 @@ export function toVNDate(iso: string): string {
   return `${day}/${month}/${year}`;
 }
 
+/**
+ * WebKit không nhận cookie `Secure` qua http://localhost (Chrome thì có ngoại lệ), nên tự
+ * đặt cookie phiên không có cờ này. Chỉ trong E2E; web thật chạy HTTPS.
+ */
+async function acceptSessionCookieOnWebKit(page: Page) {
+  if (page.context().browser()?.browserType().name() !== "webkit") return;
+  await page.route(/\/login(\?|$)/, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch({ maxRedirects: 0 });
+    for (const { name, value } of response.headersArray()) {
+      if (name.toLowerCase() !== "set-cookie") continue;
+      const pair = value.split(";")[0];
+      const cookieName = pair.slice(0, pair.indexOf("="));
+      const cookieValue = pair.slice(pair.indexOf("=") + 1);
+      if (cookieValue) {
+        await page.context().addCookies([{ name: cookieName, value: cookieValue, url: page.url(), httpOnly: true, secure: false }]);
+      }
+    }
+    // WebKit không cho trả mã 303; Next chuyển trang theo header x-action-redirect nên 200 là đủ.
+    const headers = response.headers();
+    delete headers["set-cookie"];
+    await route.fulfill({ response, status: 200, headers });
+  });
+}
+
 export async function login(page: Page, user: E2eUser, password = fixtures().password) {
+  await acceptSessionCookieOnWebKit(page);
   await page.goto("/login");
   await page.locator("#identifier").fill(user.username);
   await page.locator("#password").fill(password);

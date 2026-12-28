@@ -18,8 +18,10 @@ async function submitLeave(
   await page.goto("/leave/new");
   await page.locator("#startDate").fill(toVNDate(date));
   await page.locator("#endDate").fill(toVNDate(date));
-  await page.locator("#startDayPart").selectOption(periods.start);
-  await page.locator("#endDayPart").selectOption(periods.end);
+  // Nghỉ một ngày: chọn Cả ngày / Buổi sáng / Buổi chiều.
+  const choice =
+    periods.start !== periods.end ? "Cả ngày" : periods.start === "MORNING" ? "Buổi sáng" : "Buổi chiều";
+  await page.getByText(choice, { exact: true }).click();
   await page.locator("#contactPhone").fill("0912345678");
   await page.locator("#reason").fill(reason);
   // Tài khoản E2E đã có chữ ký mẫu → form dùng chữ ký đó, không cần vẽ.
@@ -101,6 +103,7 @@ test("Trưởng phòng từ chối đơn: bắt buộc lý do, nhân viên thấ
   await confirm.click();
   await expect(card.getByText("Lý do từ chối cần ít nhất 5 ký tự.")).toBeVisible();
   expect(await requestStatus("leave_requests", request!.id)).toBe("PENDING");
+  await expect(reason).toHaveValue("ko");
 
   await reason.fill("E2E trùng lịch dự án quan trọng");
   await confirm.click();

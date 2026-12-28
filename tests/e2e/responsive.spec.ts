@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { closeDb, fixtures } from "./support/db";
 import { loginAs } from "./support/ui";
 
-/** Chạy trong project "mobile-375": các trang chính không được tràn ngang ở màn hình 375px. */
+/** Chạy trong các project điện thoại (375, 440 WebKit, 360): trang chính không được tràn ngang. */
 test.afterAll(closeDb);
 
 async function expectNoHorizontalOverflow(page: Page, path: string) {
@@ -16,14 +16,14 @@ async function expectNoHorizontalOverflow(page: Page, path: string) {
   expect(overflow, `${path} tràn ngang ${overflow}px`).toBeLessThanOrEqual(0);
 }
 
-test("nhân viên: trang chính hiển thị vừa màn hình 375px", async ({ page }) => {
+test("nhân viên: trang chính hiển thị vừa màn hình điện thoại", async ({ page }) => {
   await loginAs(page, fixtures().users.staff);
   for (const path of ["/", "/leave", "/leave/new", "/out-office", "/out-office/new", "/profile"]) {
     await expectNoHorizontalOverflow(page, path);
   }
 });
 
-test("quản trị: trang nhân sự và ngày lễ hiển thị vừa màn hình 375px", async ({ page }) => {
+test("quản trị: trang nhân sự và ngày lễ hiển thị vừa màn hình điện thoại", async ({ page }) => {
   await loginAs(page, fixtures().users.admin);
   for (const path of [
     "/admin/hr",
@@ -36,7 +36,7 @@ test("quản trị: trang nhân sự và ngày lễ hiển thị vừa màn hìn
   }
 });
 
-test("các trang có bộ lọc hiển thị vừa màn hình 375px, kể cả khi chọn khoảng ngày", async ({ page }) => {
+test("các trang có bộ lọc hiển thị vừa màn hình điện thoại, kể cả khi chọn khoảng ngày", async ({ page }) => {
   await loginAs(page, fixtures().users.admin);
   for (const path of [
     "/?view=range&from=2026-01-01&to=2026-12-31",
@@ -48,6 +48,7 @@ test("các trang có bộ lọc hiển thị vừa màn hình 375px, kể cả k
     "/employees?pageSize=10&page=2",
     "/admin/hr?pageSize=10&page=2",
     "/admin/ai-monitor",
+    "/admin/usage",
   ]) {
     await expectNoHorizontalOverflow(page, path);
   }
@@ -64,5 +65,5 @@ test("chuông thông báo mở được và nằm gọn trong màn hình", async
   const box = await page.getByText("Thông báo", { exact: true }).first().boundingBox();
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });

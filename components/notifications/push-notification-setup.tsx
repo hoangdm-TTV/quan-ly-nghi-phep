@@ -3,17 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BellOff, BellPlus, BellRing, Loader2 } from "lucide-react";
-
-function encodeApplicationServerKey(key: string): ArrayBuffer {
-  const padding = "=".repeat((4 - (key.length % 4)) % 4);
-  const base64 = (key + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = window.atob(base64);
-  const bytes = new Uint8Array(new ArrayBuffer(raw.length));
-  for (let index = 0; index < raw.length; index += 1) {
-    bytes[index] = raw.charCodeAt(index);
-  }
-  return bytes.buffer;
-}
+import {
+  enablePushOnDevice,
+  isInstalledApp,
+  isIosDevice,
+  isPushDenied,
+  isPushSupported,
+  PUSH_ENABLED_EVENT,
+} from "@/components/notifications/push-client";
 
 export default function PushNotificationSetup({
   alwaysShowLabel = false,
@@ -37,23 +34,11 @@ export default function PushNotificationSetup({
   }, [message]);
 
   useEffect(() => {
-    const ua = window.navigator.userAgent;
-    const isIOS = /iPad|iPhone|iPod/.test(ua);
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      ("standalone" in window.navigator &&
-        Boolean((window.navigator as { standalone?: boolean }).standalone));
-
-    if (isIOS && !isStandalone) {
+    if (isIosDevice() && !isInstalledApp()) {
       setIsIosSafariBrowser(true);
     }
 
-    const isSupported =
-      window.isSecureContext &&
-      "serviceWorker" in navigator &&
-      "PushManager" in window &&
-      "Notification" in window;
-
+    const isSupported = isPushSupported();
     setSupported(isSupported);
     if (!isSupported) return;
 
@@ -123,9 +108,18 @@ export default function PushNotificationSetup({
       router.refresh();
     };
 
+    // Vừa bật ở chỗ khác trên trang (lời nhắc, nút còn lại).
+    const handleEnabled = () => {
+      setDenied(false);
+      setEnabled(true);
+    };
+
     navigator.serviceWorker.addEventListener("message", handlePushMessage);
-    return () =>
+    window.addEventListener(PUSH_ENABLED_EVENT, handleEnabled);
+    return () => {
       navigator.serviceWorker.removeEventListener("message", handlePushMessage);
+      window.removeEventListener(PUSH_ENABLED_EVENT, handleEnabled);
+    };
   }, [router]);
 
   async function enableNotifications() {
@@ -134,9 +128,8 @@ export default function PushNotificationSetup({
     // Nếu đang bị chặn, hiển thị hướng dẫn mở lại ngay khi bấm nút
     if (Notification.permission === "denied") {
       setDenied(true);
-      const isIOS = /iPad|iPhone|iPod/.test(window.navigator.userAgent);
       setMessage(
-        isIOS
+        isIosDevice()
           ? "Bạn đã tắt thông báo. Hãy vào Cài đặt iPhone → tìm ứng dụng này → Thông báo → bật Cho phép thông báo, sau đó bấm lại nút này."
           : "Bạn đã chặn thông báo. Hãy bấm vào biểu tượng Ổ khóa / Cài đặt bên trái thanh địa chỉ web → Quyền → chuyển Thông báo sang Cho phép, rồi tải lại trang.",
       );
@@ -147,24 +140,6 @@ export default function PushNotificationSetup({
     setMessage("");
 
     try {
-      const permission =
-        Notification.permission === "granted"
-          ? "granted"
-          : await Notification.requestPermission();
-
-      if (permission === "denied") {
-        setDenied(true);
-        throw new Error(
-          "Bạn vừa chọn Chặn thông báo. Để nhận tin duyệt đơn, hãy mở Cài đặt trình duyệt/điện thoại và cấp lại quyền Thông báo.",
-        );
-      }
-
-      if (permission !== "granted") {
-        throw new Error("Bạn chưa cho phép gửi thông báo.");
-      }
-
-      setDenied(false);
-
       try {
         const AudioCtx =
           window.AudioContext ||
@@ -172,81 +147,23 @@ export default function PushNotificationSetup({
             .webkitAudioContext;
         if (AudioCtx) {
           if (!audioContext.current) audioContext.current = new AudioCtx();
-          if (audioContext.current.state === "suspended") {
-            await audioContext.current.resume();
-          }
-          setSoundReady(true);
+          // Không chờ: tiếng chuông hỏng cũng không được chặn việc xin quyền thông báo.
+          void audioContext.current
+            .resume()
+            .then(() => setSoundReady(true))
+            .catch(() => undefined);
         }
       } catch {
         // Bỏ qua lỗi audio trên iOS
       }
 
-      const keyResponse = await fetch("/api/notifications/vapid-public-key");
-      const keyData = await keyResponse.json();
-      if (!keyResponse.ok || !keyData.publicKey) {
-        throw new Error(
-          keyData.error || "Không lấy được cấu hình thông báo đẩy.",
-        );
-      }
+      await enablePushOnDevice();
 
-      await navigator.serviceWorker.register("/service-worker.js");
-      const registration = await navigator.serviceWorker.ready;
-      let subscription = await registration.pushManager.getSubscription();
-      const expectedKey = new Uint8Array(
-        encodeApplicationServerKey(keyData.publicKey),
-      );
-
-      if (subscription) {
-        const currentKey = subscription.options.applicationServerKey;
-        const keyMatches =
-          currentKey &&
-          new Uint8Array(currentKey).length === expectedKey.length &&
-          new Uint8Array(currentKey).every(
-            (byte, index) => byte === expectedKey[index],
-          );
-        if (!keyMatches) {
-          await fetch("/api/notifications/subscription", {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ endpoint: subscription.endpoint }),
-          });
-          await subscription.unsubscribe();
-          subscription = null;
-        }
-      }
-
-      if (!subscription) {
-        subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: expectedKey.buffer,
-        });
-      }
-
-      const saveResponse = await fetch("/api/notifications/subscription", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(subscription),
-      });
-      if (!saveResponse.ok) {
-        const saveData = await saveResponse.json().catch(() => ({}));
-        throw new Error(
-          saveData.error || "Không lưu được thiết bị nhận thông báo.",
-        );
-      }
-
-      const testResponse = await fetch("/api/notifications/test", {
-        method: "POST",
-      });
-      const testData = await testResponse.json();
-      if (!testResponse.ok) {
-        throw new Error(
-          testData.error || "Đã lưu thiết bị nhưng chưa gửi được push thử.",
-        );
-      }
-
+      setDenied(false);
       setEnabled(true);
       setMessage("Đã bật thông báo đẩy thành công trên thiết bị này.");
     } catch (error) {
+      setDenied(isPushDenied());
       setMessage(
         error instanceof Error
           ? error.message

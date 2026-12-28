@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState, useActionState } from "react";
+import { useState } from "react";
 import {
   createOutOfficeRequestAction,
   OutOfficeActionState,
@@ -9,20 +9,31 @@ import {
   calculateEstimatedHours,
   MAX_LIMITED_OUT_OFFICE_HOURS,
 } from "@/lib/out-office/calculator";
+import { addMinutesToTime } from "@/lib/out-office/quick-time";
+import { SHIFT_END, SHIFT_START } from "@/lib/out-office/request-rules";
 import {
-  AlertCircle,
   ArrowLeft,
+  ChevronDown,
   Send,
   Clock,
   Briefcase,
   UserCheck,
 } from "lucide-react";
 import Link from "next/link";
+import ChoiceTile from "@/components/requests/choice-tile";
+import DraftNotice from "@/components/requests/draft-notice";
+import {
+  clearRequestDraft,
+  requestDraftKey,
+  useRequestDraft,
+} from "@/components/requests/request-draft";
+import { useRequestForm } from "@/components/requests/use-request-form";
 import RequestReviewModal from "@/components/requests/request-review-modal";
 import SignatureField from "@/components/signature/signature-field";
+import FormErrorAlert from "@/components/shared/form-error-alert";
 import DateInput from "@/components/shared/date-input";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
-import { formatIsoDateOrDash } from "@/lib/date-time";
+import { formatDateTimeVN, formatIsoDateOrDash } from "@/lib/date-time";
 
 function calculateHoursClient(start: string, end: string): number {
   if (
@@ -41,12 +52,30 @@ const SUBMIT_LABELS = {
   EARLY_DEPARTURE: "Ký và gửi đơn xin về sớm",
 } as const;
 
-export default function OutOfficeForm() {
-  const initialState: OutOfficeActionState = {};
-  const [state, formAction] = useActionState(
-    createOutOfficeRequestAction,
-    initialState,
-  );
+type RequestKind = keyof typeof SUBMIT_LABELS;
+
+/** Giờ cố định của từng loại; đơn ra ngoài tự nhập cả hai. */
+const FIXED_TIMES: Record<RequestKind, { start: string; end: string }> = {
+  OUTING: { start: "", end: "" },
+  LATE_ARRIVAL: { start: SHIFT_START, end: "" },
+  EARLY_DEPARTURE: { start: "", end: SHIFT_END },
+};
+
+/** Theo đơn thật tháng 12/2026: đa số đi 1–2,5 giờ, chỉ 2% đi 30 phút. */
+const QUICK_DURATIONS = [
+  { label: "+1 giờ", minutes: 60 },
+  { label: "+1,5 giờ", minutes: 90 },
+  { label: "+2 giờ", minutes: 120 },
+];
+
+const quickButtonClass =
+  "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-1 text-sm sm:px-3 font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9 sm:text-xs";
+
+function currentTimeVN() {
+  return formatDateTimeVN(new Date()).slice(0, 5);
+}
+
+export default function OutOfficeForm({ userId }: { userId: string }) {
   const todayStr = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Ho_Chi_Minh",
     year: "numeric",
@@ -56,19 +85,48 @@ export default function OutOfficeForm() {
   const [requestDate, setRequestDate] = useState(todayStr);
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
-  const [requestKind, setRequestKind] = useState<"OUTING" | "LATE_ARRIVAL" | "EARLY_DEPARTURE">("OUTING");
+  const [requestKind, setRequestKind] = useState<RequestKind>("OUTING");
   const [reasonType, setReasonType] = useState<"WORK" | "PERSONAL">("WORK");
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [reviewData, setReviewData] = useState({
-    requestDate: "",
-    startTime: "",
-    endTime: "",
-    requestKind: "OUTING",
-    reasonType: "WORK",
-    reason: "",
+  const [reason, setReason] = useState("");
+  const draftKey = requestDraftKey(userId, "out-office");
+
+  const {
+    state,
+    formAction,
+    formRef,
+    handleSubmit,
+    reviewOpen,
+    closeReview,
+    confirmSubmit,
+  } = useRequestForm<OutOfficeActionState>({
+    form: "OUT_OFFICE",
+    draftKey,
+    action: createOutOfficeRequestAction,
+    onReview: () => true,
   });
-  const formRef = useRef<HTMLFormElement>(null);
-  const confirmedRef = useRef(false);
+
+  const fixedTimes = FIXED_TIMES[requestKind];
+  const { restored, dismiss } = useRequestDraft(
+    draftKey,
+    { requestDate, startTime, endTime, requestKind, reasonType, reason },
+    Boolean(reason) || startTime !== fixedTimes.start || endTime !== fixedTimes.end,
+    (draft) => {
+      const kind: RequestKind =
+        draft.requestKind === "LATE_ARRIVAL" || draft.requestKind === "EARLY_DEPARTURE"
+          ? draft.requestKind
+          : "OUTING";
+      // Nháp của hôm trước: giữ lý do, bỏ ngày giờ đã qua.
+      const isOutdated = !draft.requestDate || draft.requestDate < todayStr;
+      setRequestKind(kind);
+      setRequestDate(isOutdated ? todayStr : draft.requestDate);
+      setStartTime(FIXED_TIMES[kind].start || (isOutdated ? "" : (draft.startTime ?? "")));
+      setEndTime(FIXED_TIMES[kind].end || (isOutdated ? "" : (draft.endTime ?? "")));
+      setReasonType(draft.reasonType === "PERSONAL" ? "PERSONAL" : "WORK");
+      setReason(draft.reason ?? "");
+    },
+  );
+
+  const isToday = requestDate === todayStr;
   const hasValidTimeRange =
     /^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) &&
     /^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) &&
@@ -79,47 +137,25 @@ export default function OutOfficeForm() {
   const exceedsDurationLimit =
     durationLimitApplies && diffHours > MAX_LIMITED_OUT_OFFICE_HOURS;
 
-  useEffect(() => {
-    if (state.error) confirmedRef.current = false;
-  }, [state.error]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    if (confirmedRef.current) {
-      confirmedRef.current = false;
-      return;
-    }
-
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    setReviewData({
-      requestDate: String(data.get("requestDate") || ""),
-      startTime: String(data.get("startTime") || ""),
-      endTime: String(data.get("endTime") || ""),
-      requestKind: String(data.get("requestKind") || "OUTING"),
-      reasonType: String(data.get("reasonType") || "WORK"),
-      reason: String(data.get("reason") || "").trim(),
-    });
-    setReviewOpen(true);
-  }
-
-  function confirmSubmit() {
-    confirmedRef.current = true;
-    setReviewOpen(false);
-    formRef.current?.requestSubmit();
-  }
-
-  function changeRequestKind(kind: "OUTING" | "LATE_ARRIVAL" | "EARLY_DEPARTURE") {
+  function changeRequestKind(kind: RequestKind) {
     setRequestKind(kind);
-    if (kind === "LATE_ARRIVAL") {
-      setStartTime("07:30");
-      setEndTime("");
-    } else if (kind === "EARLY_DEPARTURE") {
-      setStartTime("");
-      setEndTime("18:00");
-    } else {
-      setStartTime("");
-      setEndTime("");
-    }
+    setStartTime(FIXED_TIMES[kind].start);
+    setEndTime(FIXED_TIMES[kind].end);
+  }
+
+  function resetForm() {
+    clearRequestDraft(draftKey);
+    setRequestDate(todayStr);
+    changeRequestKind("OUTING");
+    setReasonType("WORK");
+    setReason("");
+    dismiss();
+  }
+
+  function addDuration(minutes: number) {
+    const start = startTime || currentTimeVN();
+    setStartTime(start);
+    setEndTime(addMinutesToTime(start, minutes));
   }
 
   return (
@@ -128,45 +164,55 @@ export default function OutOfficeForm() {
         ref={formRef}
         action={formAction}
         onSubmit={handleSubmit}
-        className="space-y-6"
+        className="space-y-5 sm:space-y-6"
       >
-        {state.error && (
-          <div className="flex items-center p-3 text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-xl">
-            <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0" />
-            <span>{state.error}</span>
-          </div>
-        )}
-
-        <div className="p-4 bg-amber-50/80 border border-amber-200/90 rounded-xl text-xs sm:text-sm text-amber-950 space-y-1">
-          <p className="font-bold text-amber-900">Quy trình theo loại khai báo:</p>
-          {requestKind === "LATE_ARRIVAL" ? (
-            <p>Đi muộn chỉ để thông tin, không cần duyệt. Hệ thống gửi ghi nhận cho quản lý; giờ bắt đầu làm cố định 07:30.</p>
-          ) : requestKind === "EARLY_DEPARTURE" ? (
-            <p>Về sớm cần quản lý duyệt như đơn ra ngoài. Giờ kết thúc làm cố định 18:00; sau khi duyệt, Bảo vệ xác nhận thời điểm rời công ty.</p>
-          ) : (
-            <>
-              <p>1. <strong>Xin phép:</strong> Ký và gửi đơn; chỉ ra ngoài sau khi Quản lý trực tiếp hoặc Giám đốc duyệt.</p>
-              <p>2. <strong>Khi bắt đầu ra:</strong> Xuất trình đơn đã duyệt cho Bảo vệ để xác nhận giờ thực tế.</p>
-              <p>3. <strong>Khi quay lại:</strong> Kế toán xác nhận bạn đã về làm việc; không cần nộp giấy xác nhận.</p>
-            </>
-          )}
-        </div>
+        {restored && <DraftNotice onDiscard={resetForm} />}
+        <FormErrorAlert state={state} />
 
         <fieldset>
           <legend className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Loại khai báo</legend>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {([
               ["OUTING", "Ra ngoài"],
               ["LATE_ARRIVAL", "Đi muộn"],
               ["EARLY_DEPARTURE", "Về sớm"],
             ] as const).map(([kind, label]) => (
-              <label key={kind} className={`flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer ${requestKind === kind ? "border-brand bg-emerald-50 font-bold text-brand" : "border-slate-200 bg-white text-slate-700"}`}>
-                <input type="radio" name="requestKind" value={kind} checked={requestKind === kind} onChange={() => changeRequestKind(kind)} />
+              <ChoiceTile
+                key={kind}
+                name="requestKind"
+                value={kind}
+                checked={requestKind === kind}
+                onSelect={() => changeRequestKind(kind)}
+              >
                 {label}
-              </label>
+              </ChoiceTile>
             ))}
           </div>
         </fieldset>
+
+        <details className="group rounded-xl border border-amber-200/90 bg-amber-50/80 text-sm text-amber-950">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+            {requestKind === "LATE_ARRIVAL"
+              ? "Chỉ ghi nhận, không cần duyệt"
+              : requestKind === "EARLY_DEPARTURE"
+                ? "Cần duyệt trước, Bảo vệ xác nhận khi về"
+                : "Cần duyệt trước khi ra ngoài"}
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="space-y-1 px-4 pb-3">
+            {requestKind === "LATE_ARRIVAL" ? (
+              <p>Hệ thống gửi ghi nhận cho quản lý; giờ bắt đầu làm cố định 07:30.</p>
+            ) : requestKind === "EARLY_DEPARTURE" ? (
+              <p>Quản lý duyệt như đơn ra ngoài. Giờ kết thúc làm cố định 18:00; sau khi duyệt, Bảo vệ xác nhận thời điểm rời công ty.</p>
+            ) : (
+              <>
+                <p>1. <strong>Xin phép:</strong> chỉ ra ngoài sau khi Quản lý trực tiếp hoặc Giám đốc duyệt.</p>
+                <p>2. <strong>Khi bắt đầu ra:</strong> xuất trình đơn đã duyệt cho Bảo vệ để xác nhận giờ thực tế.</p>
+                <p>3. <strong>Khi quay lại:</strong> mở đơn và tải ảnh Timemark, hoặc nhờ Kế toán xác nhận.</p>
+              </>
+            )}
+          </div>
+        </details>
 
         <div>
           <label
@@ -185,13 +231,13 @@ export default function OutOfficeForm() {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 items-end gap-3 sm:gap-4">
           <div>
             <label
               htmlFor="startTime"
               className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
             >
-              {requestKind === "LATE_ARRIVAL" ? "Giờ bắt đầu làm (cố định)" : requestKind === "EARLY_DEPARTURE" ? "Giờ rời công ty" : "Giờ bắt đầu đi"}
+              {requestKind === "LATE_ARRIVAL" ? "Giờ vào làm (cố định)" : requestKind === "EARLY_DEPARTURE" ? "Giờ rời công ty" : "Giờ bắt đầu đi"}
             </label>
             <input
               id="startTime"
@@ -210,7 +256,7 @@ export default function OutOfficeForm() {
               htmlFor="endTime"
               className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
             >
-              {requestKind === "LATE_ARRIVAL" ? "Giờ đến làm" : requestKind === "EARLY_DEPARTURE" ? "Giờ kết thúc làm (cố định)" : "Giờ kết thúc dự kiến"}
+              {requestKind === "LATE_ARRIVAL" ? "Giờ đến làm" : requestKind === "EARLY_DEPARTURE" ? "Giờ tan làm (cố định)" : "Giờ về dự kiến"}
             </label>
             <input
               id="endTime"
@@ -226,6 +272,36 @@ export default function OutOfficeForm() {
           </div>
         </div>
 
+        {(isToday || requestKind === "OUTING") && (
+          <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Chọn giờ nhanh">
+            {isToday && (
+              <button
+                type="button"
+                className={quickButtonClass}
+                onClick={() =>
+                  requestKind === "LATE_ARRIVAL"
+                    ? setEndTime(currentTimeVN())
+                    : setStartTime(currentTimeVN())
+                }
+              >
+                Bây giờ
+              </button>
+            )}
+            {requestKind === "OUTING" &&
+              (isToday || startTime) &&
+              QUICK_DURATIONS.map(({ label, minutes }) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  className={quickButtonClass}
+                  onClick={() => addDuration(minutes)}
+                >
+                  {label}
+                </button>
+              ))}
+          </div>
+        )}
+
         {startTime && endTime && (
           <div className="p-3.5 bg-blue-50/80 border border-blue-200/80 rounded-xl text-xs sm:text-sm text-blue-950 flex items-center justify-between">
               <span className="flex items-center gap-2 font-semibold">
@@ -233,7 +309,7 @@ export default function OutOfficeForm() {
             </span>
             <span className="font-black text-sm text-blue-800">
               {diffHours > 0
-                ? `${diffHours} giờ`
+                ? `${diffHours.toLocaleString("vi-VN")} giờ`
                 : hasValidTimeRange
                   ? "0 giờ"
                   : "Giờ kết thúc phải sau giờ bắt đầu"}
@@ -258,7 +334,7 @@ export default function OutOfficeForm() {
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
               Mục đích / loại lý do
             </label>
-            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <label
                 className={`flex items-center gap-2.5 p-3.5 border rounded-xl cursor-pointer transition-all ${reasonType === "WORK" ? "bg-emerald-50 border-brand text-brand font-bold shadow-2xs" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
               >
@@ -270,8 +346,8 @@ export default function OutOfficeForm() {
                   onChange={() => setReasonType("WORK")}
                   className="text-brand focus:ring-brand"
                 />
-                <Briefcase className="w-4 h-4 text-brand" />
-                <span>Việc công</span>
+                <Briefcase className="h-4 w-4 shrink-0 text-brand max-[399px]:hidden" />
+                <span className="whitespace-nowrap">Việc công</span>
               </label>
               <label
                 className={`flex items-center gap-2.5 p-3.5 border rounded-xl cursor-pointer transition-all ${reasonType === "PERSONAL" ? "bg-slate-100 border-slate-400 text-slate-900 font-bold shadow-2xs" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
@@ -284,8 +360,8 @@ export default function OutOfficeForm() {
                   onChange={() => setReasonType("PERSONAL")}
                   className="text-slate-700 focus:ring-slate-700"
                 />
-                <UserCheck className="w-4 h-4 text-slate-600" />
-                <span>Việc riêng</span>
+                <UserCheck className="h-4 w-4 shrink-0 text-slate-600 max-[399px]:hidden" />
+                <span className="whitespace-nowrap">Việc riêng</span>
               </label>
             </div>
           </div>
@@ -303,6 +379,8 @@ export default function OutOfficeForm() {
             name="reason"
             rows={3}
             required
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
             placeholder={
               requestKind === "OUTING"
                 ? "VD: Đi gặp khách hàng A tại Quận 1 / Đi giải quyết thủ tục cá nhân..."
@@ -338,38 +416,38 @@ export default function OutOfficeForm() {
         open={reviewOpen}
         title="Kiểm tra đơn xin ra ngoài"
         description="Xem lại thông tin trước khi gửi đơn."
-        onClose={() => setReviewOpen(false)}
+        onClose={closeReview}
         onConfirm={confirmSubmit}
         items={[
           {
             label: "Loại khai báo",
-            value: reviewData.requestKind === "LATE_ARRIVAL" ? "Đi muộn (không cần duyệt)" : reviewData.requestKind === "EARLY_DEPARTURE" ? "Về sớm (cần duyệt)" : "Ra ngoài",
+            value: requestKind === "LATE_ARRIVAL" ? "Đi muộn (không cần duyệt)" : requestKind === "EARLY_DEPARTURE" ? "Về sớm (cần duyệt)" : "Ra ngoài",
           },
           {
             label: "Ngày áp dụng",
-            value: formatIsoDateOrDash(reviewData.requestDate),
+            value: formatIsoDateOrDash(requestDate),
           },
           {
             label: "Khung giờ",
-            value: `${reviewData.startTime || "—"} – ${reviewData.endTime || "—"}`,
+            value: `${startTime || "—"} – ${endTime || "—"}`,
           },
           {
             label: "Thời lượng trong giờ làm việc",
-            value: `${calculateHoursClient(reviewData.startTime, reviewData.endTime)} giờ`,
+            value: `${diffHours.toLocaleString("vi-VN")} giờ`,
             emphasis: true,
           },
-          ...(reviewData.requestKind === "OUTING"
+          ...(requestKind === "OUTING"
             ? [
                 {
                   label: "Mục đích",
                   value:
-                    reviewData.reasonType === "PERSONAL"
+                    reasonType === "PERSONAL"
                       ? "Việc riêng"
                       : "Việc công",
                 },
               ]
             : []),
-          { label: "Nội dung lý do", value: reviewData.reason },
+          { label: "Nội dung lý do", value: reason.trim() },
         ]}
       />
     </>

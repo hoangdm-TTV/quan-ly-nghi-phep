@@ -2,6 +2,7 @@
 
 import { useState, useActionState } from "react";
 import { CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { keepFormValues } from "@/components/shared/form-error-alert";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import Button from "@/components/ui/button";
 
@@ -84,14 +85,14 @@ export default function RequestApprovalActions({
             <>
               <button
                 onClick={() => setMode("approve")}
-                className="inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-semibold rounded-lg sm:min-h-0 sm:py-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+                className="inline-flex min-h-11 flex-1 items-center justify-center px-4 py-2.5 text-xs font-semibold rounded-lg sm:min-h-0 sm:flex-none sm:py-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
                 {labels.approveButton}
               </button>
               <button
                 onClick={() => setMode("reject")}
-                className="inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-semibold rounded-lg sm:min-h-0 sm:py-1.5 text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors"
+                className="inline-flex min-h-11 flex-1 items-center justify-center px-4 py-2.5 text-xs font-semibold rounded-lg sm:min-h-0 sm:flex-none sm:py-1.5 text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors"
               >
                 <XCircle className="w-3.5 h-3.5 mr-1.5" />
                 Từ chối
@@ -104,6 +105,7 @@ export default function RequestApprovalActions({
       {mode === "approve" && (
         <form
           action={approveFormAction}
+          ref={keepFormValues}
           className={`p-3 border rounded-lg space-y-2.5 ${toneClass.form}`}
         >
           <input type="hidden" name="requestId" value={requestId} />
@@ -136,6 +138,7 @@ export default function RequestApprovalActions({
       {mode === "reject" && (
         <form
           action={rejectFormAction}
+          ref={keepFormValues}
           className="p-3 bg-rose-50/60 border border-rose-200 rounded-lg space-y-2.5"
         >
           <input type="hidden" name="requestId" value={requestId} />

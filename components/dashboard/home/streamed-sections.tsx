@@ -106,9 +106,9 @@ export function ReportSkeleton() {
       <SkeletonBox className="h-8 w-40 rounded-lg" />
       <SkeletonBox className="h-11 w-full rounded-xl" />
       {/* Cùng lưới và chiều cao tối thiểu với 4 thẻ trong ReportSection. */}
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <SkeletonBox key={index} className="h-40 rounded-2xl" />
+          <SkeletonBox key={index} className="h-28 rounded-2xl min-[420px]:h-40" />
         ))}
       </div>
     </SkeletonRegion>

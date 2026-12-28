@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SafeUser, UserRole } from "@/lib/types/user";
 import { makeUser } from "./helpers";
 
-const { getSessionId, getUserBySession } = vi.hoisted(() => ({
+const { getSessionId, getUserBySession, requestHeaders } = vi.hoisted(() => ({
+  requestHeaders: new Headers(),
   getSessionId: vi.fn(),
   getUserBySession: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({ getSessionIdFromCookie: getSessionId }));
 vi.mock("@/lib/db/queries/users", () => ({ getSafeUserBySessionId: getUserBySession }));
+vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
@@ -140,6 +142,16 @@ describe("getCurrentUser / requireAuth", () => {
     expect(await getCurrentUser()).toBeNull();
     expect(getUserBySession).not.toHaveBeenCalled();
     await expect(requireAuth()).rejects.toThrow("REDIRECT /login");
+  });
+
+  it("nhớ trang đang mở để đăng nhập xong quay lại", async () => {
+    getSessionId.mockResolvedValue(undefined);
+    requestHeaders.set("x-app-path", "/leave/123?tab=mine");
+    try {
+      await expect(requireAuth()).rejects.toThrow("REDIRECT /login?next=%2Fleave%2F123%3Ftab%3Dmine");
+    } finally {
+      requestHeaders.delete("x-app-path");
+    }
   });
 
   it.each<[string, SafeUser | null]>([

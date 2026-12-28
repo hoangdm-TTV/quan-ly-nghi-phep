@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import LoginForm from "@/components/login-form";
 import BrandLogo from "@/components/brand/brand-logo";
@@ -8,10 +9,13 @@ export const metadata = {
   title: "Đăng nhập | TRI THỨC VIỆT - Quản lý Nghỉ phép & Đơn ra ngoài",
 };
 
-export default async function LoginPage() {
+export default async function LoginPage(props: {
+  searchParams?: Promise<{ next?: string | string[] }>;
+}) {
+  const next = safeNextPath((await props.searchParams)?.next);
   const user = await getCurrentUser();
   if (user) {
-    redirect("/");
+    redirect(next);
   }
 
   return (
@@ -92,7 +96,7 @@ export default async function LoginPage() {
 
         <div className="mt-6 w-full max-w-md">
           <div className="rounded-3xl border border-slate-200/70 bg-white px-5 py-8 shadow-[0_2px_10px_rgba(15,23,42,0.04)] sm:px-10 sm:py-10">
-            <LoginForm />
+            <LoginForm next={next} />
           </div>
         </div>
       </div>

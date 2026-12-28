@@ -107,7 +107,7 @@ export default function ApprovalQueue({
   if (groups.length === 0) return null;
 
   return (
-    <section className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-white rounded-2xl p-5 sm:p-6 shadow-sm border border-amber-200/90 border-l-4 border-l-amber-500 space-y-4">
+    <section className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-white rounded-2xl p-4 sm:p-6 shadow-sm border border-amber-200/90 border-l-4 border-l-amber-500 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -117,7 +117,7 @@ export default function ApprovalQueue({
             <h2 className="text-base font-bold text-slate-900">
               Đơn cần bạn xử lý
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="hidden text-sm text-slate-600 sm:block">
               Đang hiển thị tối đa {PREVIEW_LIMIT} đơn mỗi loại; mở hàng đợi
               để xem toàn bộ.
             </p>
@@ -129,7 +129,7 @@ export default function ApprovalQueue({
             <Link
               key={group.key}
               href={group.queueHref}
-              className={`px-3 py-1.5 text-sm font-bold rounded-lg text-white shadow-xs transition-colors ${group.buttonClass}`}
+              className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm sm:min-h-0 font-bold rounded-lg text-white shadow-xs transition-colors ${group.buttonClass}`}
             >
               {group.queueLabel}
             </Link>

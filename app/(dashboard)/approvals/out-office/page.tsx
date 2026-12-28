@@ -64,9 +64,9 @@ export default async function ApprovalsOutOfficePage(
   const needsActionCount = summary.total;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       <ApprovalQueueHeader
-        title="Hàng đợi duyệt đơn ra ngoài"
+        title="Duyệt đơn ra ngoài"
         badge={<>{needsActionCount} đơn chưa duyệt</>}
         description={
           hasRole(user, "ADMIN")
@@ -77,7 +77,7 @@ export default async function ApprovalsOutOfficePage(
         }
         switchLink={{
           href: "/approvals/leave",
-          label: "← Chuyển sang duyệt Nghỉ phép",
+          label: "← Sang duyệt nghỉ phép",
         }}
       />
 
@@ -101,9 +101,9 @@ export default async function ApprovalsOutOfficePage(
           {pendingRequests.map((req) => (
             <div
               key={req.id}
-              className="bg-white rounded-2xl border border-amber-300 ring-1 ring-amber-100 shadow-xs p-6 hover:shadow-md transition-all space-y-4"
+              className="bg-white rounded-2xl border border-amber-300 ring-1 ring-amber-100 shadow-xs p-4 sm:p-6 hover:shadow-md transition-all space-y-3 sm:space-y-4"
             >
-              <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-slate-100 pb-3 sm:pb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center font-bold text-sm shrink-0">
                     {req.employee_name.slice(0, 2).toUpperCase()}
@@ -132,10 +132,12 @@ export default async function ApprovalsOutOfficePage(
                     Chưa duyệt
                   </span>
                   <span className="text-xs font-bold text-slate-600">{req.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}</span>
-                  <StatusBadge {...outOfficeStatusDisplay(req.status, req.request_kind)} />
+                  <span className="hidden sm:inline-flex">
+                    <StatusBadge {...outOfficeStatusDisplay(req.status, req.request_kind)} />
+                  </span>
                   <Link
                     href={`/out-office/${req.id}`}
-                    className="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
+                    className="inline-flex min-h-11 items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:min-h-0 font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
                     title="Xem chi tiết"
                   >
                     Xem đơn
@@ -145,7 +147,7 @@ export default async function ApprovalsOutOfficePage(
               </div>
 
               {/* Thông tin thời gian và lý do */}
-              <div className={`grid grid-cols-1 ${req.request_kind === "OUTING" ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 text-xs sm:text-sm bg-slate-50/80 p-4 rounded-xl border border-slate-200/70`}>
+              <div className={`grid grid-cols-2 ${req.request_kind === "OUTING" ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 text-xs sm:text-sm bg-slate-50/80 p-3 sm:p-4 rounded-xl border border-slate-200/70`}>
                 <div>
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
                     Ngày ra ngoài:
@@ -156,7 +158,7 @@ export default async function ApprovalsOutOfficePage(
                 </div>
                 <div>
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
-                    Khung giờ & Thời lượng giờ làm:
+                    Khung giờ:
                   </span>
                   <span className="font-bold text-slate-900">
                     {req.start_time} → {req.end_time} ({req.estimated_hours}h)
@@ -189,7 +191,7 @@ export default async function ApprovalsOutOfficePage(
 
               {/* Thao tác duyệt hoặc từ chối */}
               <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <span className="text-xs text-slate-500 font-medium">
+                <span className="hidden text-xs font-medium text-slate-500 sm:inline">
                   Duyệt đơn trước khi nhân viên ra ngoài
                 </span>
                 <OutOfficeApprovalActions

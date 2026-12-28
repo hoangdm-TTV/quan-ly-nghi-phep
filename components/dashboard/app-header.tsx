@@ -116,7 +116,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
             aria-label="Mở menu tài khoản"
             aria-expanded={profileMenuOpen}
             onClick={() => setProfileMenuOpen((value) => !value)}
-            className="flex items-center gap-1 rounded-full p-0.5 transition-colors hover:bg-slate-100"
+            className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full p-0.5 transition-colors hover:bg-slate-100"
           >
             <UserAvatar userId={user.id} name={user.full_name} className="h-9 w-9 rounded-full border border-emerald-200 bg-emerald-100 text-xs font-bold text-brand" />
             <ChevronDown className={`hidden h-3.5 w-3.5 text-slate-500 min-[420px]:block ${profileMenuOpen ? "rotate-180" : ""}`} />

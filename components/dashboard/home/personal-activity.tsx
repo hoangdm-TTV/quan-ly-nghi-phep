@@ -21,13 +21,13 @@ export default function PersonalActivity({
         <div className="flex flex-wrap gap-2 text-sm font-semibold">
           <Link
             href="/leave?tab=mine"
-            className="rounded-lg border border-slate-200 px-3 py-2 text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 px-3 py-2 text-slate-700 hover:bg-slate-50"
           >
             Xem đơn nghỉ phép
           </Link>
           <Link
             href="/out-office?tab=mine"
-            className="rounded-lg border border-slate-200 px-3 py-2 text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 px-3 py-2 text-slate-700 hover:bg-slate-50"
           >
             Xem đơn ra ngoài
           </Link>

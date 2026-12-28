@@ -642,3 +642,34 @@ export async function getOutOfficeViewAccess(
     canView: isOwner || hasManagerialAccess || canConfirmReturn || canConfirmDeparture,
   };
 }
+
+export type OngoingOuting = {
+  id: string;
+  request_kind: "OUTING" | "EARLY_DEPARTURE";
+  request_date: string;
+  start_time: string;
+  end_time: string;
+  /** Bảo vệ đã xác nhận ra, còn chờ xác nhận về. */
+  has_departed: boolean;
+};
+
+/** Đơn đã duyệt mà chính người nộp phải làm bước tiếp theo (đưa Bảo vệ xem, tải ảnh về). */
+export async function getOngoingOutings(employeeId: string): Promise<OngoingOuting[]> {
+  const result = await query<OngoingOuting>(
+    `SELECT id, request_kind,
+            TO_CHAR(request_date, 'YYYY-MM-DD') AS request_date,
+            TO_CHAR(start_time, 'HH24:MI') AS start_time,
+            TO_CHAR(end_time, 'HH24:MI') AS end_time,
+            actual_departure_at IS NOT NULL AS has_departed
+       FROM out_office_requests
+      WHERE employee_id = $1
+        AND status = 'APPROVED'
+        AND ((request_kind = 'OUTING' AND actual_departure_at IS NOT NULL)
+          OR (request_kind IN ('OUTING', 'EARLY_DEPARTURE') AND actual_departure_at IS NULL
+              AND request_date >= (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))
+      ORDER BY has_departed DESC, request_date, start_time
+      LIMIT 3`,
+    [employeeId],
+  );
+  return result.rows;
+}

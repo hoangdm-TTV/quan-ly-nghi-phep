@@ -4,6 +4,7 @@ import { useEffect, useState, useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { XCircle } from "lucide-react";
 import Modal from "@/components/shared/modal";
+import { keepFormValues } from "@/components/shared/form-error-alert";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import Button from "@/components/ui/button";
 import { rejectLeaveRequestAction } from "@/lib/leave/actions";
@@ -34,7 +35,7 @@ function RejectForm({
   }, [state.success, onDone, router]);
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction} ref={keepFormValues} className="space-y-3">
       <input type="hidden" name="requestId" value={requestId} />
       <label className="block text-xs font-semibold text-slate-700">
         Lý do từ chối <span className="text-rose-600">*</span>
@@ -85,7 +86,7 @@ export default function QuickRejectButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+        className="inline-flex min-h-11 items-center rounded-lg border border-rose-300 bg-white px-3 sm:min-h-0 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
       >
         <XCircle className="mr-1 h-3.5 w-3.5" />
         Từ chối

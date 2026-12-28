@@ -3,6 +3,7 @@
 import { logoutAction } from "@/lib/auth/actions";
 import { LogOut } from "lucide-react";
 import { clearAllChatHistory } from "@/components/assistant/chat-storage";
+import { clearAllRequestDrafts } from "@/components/requests/request-draft";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
 
 /**
@@ -31,6 +32,7 @@ export default function LogoutButton() {
         const pushEndpoint = await getDevicePushEndpoint();
         // Xoá lịch sử chat AI (có thể chứa số liệu đồng nghiệp) trước khi rời phiên.
         clearAllChatHistory();
+        clearAllRequestDrafts();
         await logoutAction(pushEndpoint);
       }}
     >

@@ -8,6 +8,7 @@ import {
 } from "@/lib/leave/actions";
 import DateInput from "@/components/shared/date-input";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
+import { keepFormValues } from "@/components/shared/form-error-alert";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import Button from "@/components/ui/button";
 
@@ -106,7 +107,7 @@ export default function PendingLeaveEditor({
         </button>
       )}
       {canEdit && open && (
-        <form action={editAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <form action={editAction} ref={keepFormValues} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input type="hidden" name="requestId" value={request.id} />
           <label className="text-xs font-semibold text-slate-700">
             Từ ngày
@@ -115,7 +116,7 @@ export default function PendingLeaveEditor({
               name="startDate"
               defaultValue={request.start_date}
               wrapperClassName="mt-1"
-              className="block w-full rounded-lg border border-slate-300 bg-white p-2 font-normal"
+              className="block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0 font-normal"
             />
           </label>
           <label className="text-xs font-semibold text-slate-700">
@@ -125,7 +126,7 @@ export default function PendingLeaveEditor({
               name="endDate"
               defaultValue={request.end_date}
               wrapperClassName="mt-1"
-              className="block w-full rounded-lg border border-slate-300 bg-white p-2 font-normal"
+              className="block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0 font-normal"
             />
           </label>
           <label className="text-xs font-semibold text-slate-700">
@@ -133,7 +134,7 @@ export default function PendingLeaveEditor({
             <select
               name="startDayPart"
               defaultValue={request.start_day_part}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
             >
               <option value="MORNING">Buổi sáng</option>
               <option value="AFTERNOON">Buổi chiều</option>
@@ -144,7 +145,7 @@ export default function PendingLeaveEditor({
             <select
               name="endDayPart"
               defaultValue={request.end_day_part}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
             >
               <option value="MORNING">Buổi sáng</option>
               <option value="AFTERNOON">Buổi chiều</option>
@@ -160,7 +161,7 @@ export default function PendingLeaveEditor({
               maxLength={20}
               inputMode="tel"
               defaultValue={request.contact_phone || ""}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
             />
           </label>
           <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
@@ -171,7 +172,7 @@ export default function PendingLeaveEditor({
               maxLength={1000}
               name="reason"
               defaultValue={request.reason || ""}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
             />
           </label>
           {editState.error && (

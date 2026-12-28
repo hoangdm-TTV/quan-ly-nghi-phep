@@ -4,10 +4,11 @@ import { useRef, useState } from "react";
 import Form from "next/form";
 import Link from "next/link";
 import EmployeeCombobox from "@/components/shared/employee-combobox";
+import MobileCollapse from "@/components/shared/mobile-collapse";
 import remountOnUrlChange from "@/components/shared/remount-on-url-change";
 
 const controlClassName =
-  "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand sm:text-sm";
+  "min-h-11 w-full sm:min-h-10 min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand sm:text-sm";
 
 /** Bộ lọc theo tên cho các hàng đợi duyệt/xác nhận (tự lọc khi chọn). */
 function QueueEmployeeFilter({
@@ -21,8 +22,12 @@ function QueueEmployeeFilter({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [selected, setSelected] = useState(employeeId);
+  // Hàng đợi chỉ có đơn của một người: trên điện thoại ẩn bộ lọc để đơn lên cao hơn.
+  const hideOnMobile = !employeeId && users.length < 2;
 
   return (
+    <div className={hideOnMobile ? "hidden sm:block" : undefined}>
+    <MobileCollapse label="Lọc theo nhân viên" defaultOpen={Boolean(employeeId)}>
     <Form
       ref={formRef}
       action={action}
@@ -53,12 +58,14 @@ function QueueEmployeeFilter({
           href={action}
           scroll={false}
           prefetch={false}
-          className="flex h-10 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:text-sm"
+          className="flex h-11 items-center sm:h-10 justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:text-sm"
         >
           Xóa lọc
         </Link>
       )}
     </Form>
+    </MobileCollapse>
+    </div>
   );
 }
 

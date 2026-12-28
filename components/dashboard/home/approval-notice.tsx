@@ -77,7 +77,7 @@ export default function ApprovalNotice({
           <Link
             key={item.key}
             href={item.href}
-            className={`rounded-xl px-3.5 py-2 text-sm font-bold text-white shadow-xs transition hover:-translate-y-0.5 ${item.buttonClass}`}
+            className={`inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 text-sm font-bold text-white shadow-xs transition hover:-translate-y-0.5 ${item.buttonClass}`}
           >
             {item.label}
           </Link>

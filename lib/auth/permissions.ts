@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { loginUrlFor, REQUEST_PATH_HEADER } from "./next-path";
 import { getSessionIdFromCookie } from "./session";
 import { getSafeUserBySessionId } from "@/lib/db/queries/users";
 import { SafeUser } from "@/lib/types/user";
@@ -26,12 +28,12 @@ export const getCurrentUser = cache(
 
 /**
  * Bắt buộc người dùng phải đăng nhập để truy cập
- * Nếu chưa đăng nhập -> chuyển hướng về trang /login
+ * Nếu chưa đăng nhập -> chuyển về /login kèm trang đang mở để đăng nhập xong quay lại
  */
 export async function requireAuth(): Promise<SafeUser> {
   const user = await getCurrentUser();
   if (!user) {
-    redirect("/login");
+    redirect(loginUrlFor((await headers()).get(REQUEST_PATH_HEADER)));
   }
   return user;
 }

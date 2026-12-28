@@ -22,6 +22,7 @@ import EmptyState from "@/components/shared/empty-state";
 import StatusBadge from "@/components/shared/status-badge";
 import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import ClickableRequestRow from "@/components/requests/clickable-request-row";
+import PushReminder from "@/components/notifications/push-reminder";
 import ExportForm from "@/components/requests/export-form";
 import ScopeFilterForm from "@/components/requests/scope-filter-form";
 import { getDashboardDateFilterSelection } from "@/lib/dashboard/date-filter";
@@ -218,7 +219,7 @@ export default async function OutOfficeListPage(
         {canSubmit && activeTab === "mine" && (
           <Link
             href="/out-office/new"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl shadow-xs text-xs sm:text-sm font-bold text-white bg-brand hover:bg-brand-dark transition-all"
+            className="inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 sm:min-h-0 rounded-xl shadow-xs text-xs sm:text-sm font-bold text-white bg-brand hover:bg-brand-dark transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Tạo đơn ra ngoài</span>
@@ -226,13 +227,17 @@ export default async function OutOfficeListPage(
         )}
       </div>
 
+      {activeTab === "mine" && requests.length > 0 && (
+        <PushReminder reason="Bật thông báo để biết ngay khi đơn được duyệt" />
+      )}
+
       {/* Tabs Switcher: Đơn của tôi / Toàn bộ đơn */}
       {hasScope && (
         <div className="flex items-center gap-2 bg-slate-200/60 p-1.5 rounded-xl w-fit">
           {canSubmit && (
             <Link
               href={buildTabUrl("mine")}
-              className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
+              className={`inline-flex min-h-11 items-center px-4 py-2 text-xs sm:min-h-0 sm:text-sm font-bold rounded-lg transition-all ${
                 activeTab === "mine"
                   ? "bg-white text-brand shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -243,7 +248,7 @@ export default async function OutOfficeListPage(
           )}
           <Link
             href={buildTabUrl("scope")}
-            className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
+            className={`inline-flex min-h-11 items-center px-4 py-2 text-xs sm:min-h-0 sm:text-sm font-bold rounded-lg transition-all ${
               activeTab === "scope"
                 ? "bg-white text-brand shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -288,7 +293,7 @@ export default async function OutOfficeListPage(
             <Link
               key={f.value}
               href={buildFilterUrl(f.value)}
-              className={`px-3.5 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap transition-all ${
+              className={`inline-flex min-h-11 items-center px-3.5 py-1.5 text-xs sm:min-h-0 font-bold rounded-xl whitespace-nowrap transition-all ${
                 isActive
                   ? "bg-brand text-white shadow-xs"
                   : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"

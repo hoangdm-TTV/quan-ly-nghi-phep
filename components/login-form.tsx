@@ -5,9 +5,10 @@ import { loginAction, ActionState } from "@/lib/auth/actions";
 import { Mail, Lock, ArrowRight, AlertCircle } from "lucide-react";
 import PasswordInput from "@/components/ui/password-input";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
+import { keepFormValues } from "@/components/shared/form-error-alert";
 import { clearAllChatHistory } from "@/components/assistant/chat-storage";
 
-export default function LoginForm() {
+export default function LoginForm({ next }: { next: string }) {
   const initialState: ActionState = {};
   const [state, formAction] = useActionState(loginAction, initialState);
 
@@ -18,7 +19,8 @@ export default function LoginForm() {
   }, []);
 
   return (
-    <form action={formAction} className="space-y-6 sm:space-y-5">
+    <form action={formAction} ref={keepFormValues} className="space-y-6 sm:space-y-5">
+      <input type="hidden" name="next" value={next} />
       {state.error && (
         <div className="flex items-center p-4 text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-2xl">
           <AlertCircle className="w-5 h-5 mr-2.5 flex-shrink-0" />

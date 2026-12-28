@@ -71,9 +71,11 @@ Cách bật thông báo đẩy:
 2. Khi trình duyệt hỏi, chọn **Cho phép**.
 3. Nút đổi thành **Đã bật thông báo** là xong. Ứng dụng sẽ gửi thử một thông báo.
 
+Ngoài ra, sau khi bạn gửi đơn hoặc khi có đơn cần xử lý, ứng dụng nhắc bật thông báo nếu thiết bị chưa bật. Bấm **✕** thì 14 ngày sau mới nhắc lại.
+
 Trường hợp riêng:
 
-- **iPhone/iPad:** mở ứng dụng bằng Safari, bấm nút **Chia sẻ (↑)** → **Thêm vào MH chính**, rồi mở ứng dụng từ biểu tượng trên màn hình chính và bật thông báo ở đó.
+- **iPhone/iPad (iOS 16.4 trở lên):** mở ứng dụng bằng Safari, bấm nút **Chia sẻ (↑)** → **Thêm vào MH chính**, rồi mở ứng dụng từ biểu tượng trên màn hình chính và bật thông báo ở đó.
 - **Nút báo "Thông báo bị chặn":** bấm biểu tượng ổ khoá bên trái thanh địa chỉ → **Quyền** → chuyển **Thông báo** sang **Cho phép**, rồi tải lại trang. Trên iPhone: vào **Cài đặt** → tìm ứng dụng → **Thông báo** → bật **Cho phép thông báo**.
 - **Nút báo "Bật tiếng chuông":** thông báo đã bật, bấm thêm một lần để có âm thanh trong lần mở này.
 
@@ -98,16 +100,16 @@ Tài khoản chỉ có vai trò Kế toán không có mục này: cần đổi m
 ### B1. Tạo đơn nghỉ phép
 
 1. Bấm nút tạo đơn nghỉ phép trên thanh đầu trang.
-2. Chọn **Từ ngày** và **Đến ngày**. Ngày bắt đầu nghỉ phải cách ngày gửi đơn ít nhất **3 ngày dương lịch**, tính theo ngày tại Việt Nam (không tính theo giờ làm việc). Ví dụ: hôm nay ngày 5 thì ngày bắt đầu sớm nhất có thể chọn là ngày 8. Ngày nghỉ Chủ Nhật hoặc ngày lễ không bị trừ phép nhưng vẫn phải tuân thủ thời hạn báo trước.
-3. Chọn **Buổi bắt đầu nghỉ** và **Buổi kết thúc nghỉ**:
-   - Chỉ nghỉ sáng: chọn sáng ở cả hai mục = **0,5 ngày**.
-   - Chỉ nghỉ chiều: chọn chiều ở cả hai mục = **0,5 ngày**.
-   - Nghỉ cả ngày trong một ngày: chọn bắt đầu sáng, kết thúc chiều = **1 ngày**.
-   - Nghỉ cả ngày thứ Hai đến sáng thứ Ba: chọn bắt đầu sáng, kết thúc sáng = **1,5 ngày**, vẫn chỉ gửi **một đơn**.
-4. Nhập **Số điện thoại liên hệ** và **Lý do xin nghỉ phép** (ít nhất 5 ký tự).
+2. Chọn **Từ ngày**; **Đến ngày** tự điền theo, nghỉ nhiều ngày thì sửa lại. Ngày bắt đầu nghỉ phải cách ngày gửi đơn ít nhất **3 ngày dương lịch**, tính theo ngày tại Việt Nam (không tính theo giờ làm việc). Ví dụ: hôm nay ngày 5 thì ngày bắt đầu sớm nhất có thể chọn là ngày 8. Ngày nghỉ Chủ Nhật hoặc ngày lễ không bị trừ phép nhưng vẫn phải tuân thủ thời hạn báo trước.
+3. Chọn buổi nghỉ:
+   - Nghỉ trong một ngày: bấm **Cả ngày** (**1 ngày**), **Buổi sáng** hoặc **Buổi chiều** (**0,5 ngày**).
+   - Nghỉ nhiều ngày: chọn **Buổi bắt đầu nghỉ** và **Buổi kết thúc nghỉ**. Ví dụ nghỉ cả thứ Hai đến sáng thứ Ba: bắt đầu sáng, kết thúc sáng = **1,5 ngày**, vẫn chỉ gửi **một đơn**.
+4. Nhập **Lý do xin nghỉ phép** (ít nhất 5 ký tự). **Số điện thoại liên hệ** được điền sẵn theo đơn gần nhất, đổi số thì sửa lại.
 5. Nếu cần, nhập **Ghi chú bàn giao**.
 6. Ký vào ô **Chữ ký người làm đơn** (có thể dùng chữ ký mẫu đã lưu).
 7. Bấm **Ký và gửi đơn nghỉ phép**, xem lại thông tin trong bảng kiểm tra rồi xác nhận gửi.
+
+**Đang điền dở:** ứng dụng tự lưu nháp đơn nghỉ phép và đơn ra ngoài trên chính thiết bị đó, giữ tối đa 3 ngày. Mở lại trang tạo đơn là còn nội dung; bấm **Nhập lại từ đầu** nếu muốn xoá nháp. Nháp không lưu chữ ký, và tự xoá khi gửi xong hoặc khi bạn đăng xuất. Gửi lỗi hoặc mất mạng thì nội dung vẫn còn trên trang, sửa rồi gửi lại.
 
 Nếu ngày bắt đầu nghỉ còn chưa đủ 3 ngày báo trước, ứng dụng sẽ báo ngày sớm nhất được gửi và khóa nút gửi. Hãy liên hệ Giám đốc để xin mở ngoại lệ cho đúng ngày nghỉ; sau khi được cấp, tải lại trang tạo đơn rồi gửi như bình thường. Ngoại lệ chỉ cho phép **nộp một đơn** đúng ngày bắt đầu đã chọn, không đồng nghĩa với việc đơn được duyệt.
 
@@ -162,7 +164,7 @@ Trong biểu mẫu, chọn một trong ba loại. Ca làm việc là **07:30–1
 
 - **Đi muộn:** giờ bắt đầu được cố định ở **07:30**, không thể sửa; nhập giờ kết thúc dự kiến. Khai báo này **không cần duyệt** và không chuyển vào hàng đợi Bảo vệ/Kế toán. Quản lý nhận thông báo để nắm tình hình.
 - **Về sớm:** giờ kết thúc được cố định ở **18:00**, không thể sửa; nhập giờ bắt đầu rời công ty. Đơn cần Quản lý trực tiếp hoặc Giám đốc duyệt.
-- **Ra ngoài:** nhập giờ bắt đầu và giờ kết thúc dự kiến, chọn mục đích **Việc công** hoặc **Việc riêng**. Đơn cần được duyệt trước khi ra ngoài.
+- **Ra ngoài:** nhập giờ bắt đầu và giờ kết thúc dự kiến, chọn mục đích **Việc công** hoặc **Việc riêng**. Có nút nhanh **Bây giờ**, **+1 giờ**, **+1,5 giờ**, **+2 giờ**. Đơn cần được duyệt trước khi ra ngoài.
 
 Đơn **Việc riêng**, **Đi muộn** và **Về sớm** không được vượt quá **4 giờ làm việc**. Đơn **Việc công** không áp dụng giới hạn này. Khi tính thời lượng, hệ thống chỉ tính phần giao với hai ca làm nêu trên.
 
@@ -173,6 +175,8 @@ Với cả ba loại, nhập nội dung lý do và ký vào ô **Chữ ký ngư�
 1. Quản lý trực tiếp duyệt đơn; Giám đốc có thể duyệt đè. Chỉ ra ngoài sau khi đơn đã được duyệt.
 2. Khi thực tế chuẩn bị rời công ty, xuất trình đơn đã duyệt cho Bảo vệ. Bảo vệ (hoặc Admin) vào **Ra ngoài → Xác nhận bắt đầu ra**; hệ thống lưu thời điểm thực tế và tài khoản xác nhận.
 3. Khi quay lại làm việc, nhân viên mở đơn và tải **ảnh Timemark** vừa chụp (bấm **Chọn ảnh Timemark**); đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) vào **Ra ngoài → Xác nhận đã về** để hoàn tất; không cần nộp giấy. Nếu người xin là Kế toán duy nhất đang hoạt động, Quản lý/Giám đốc đã duyệt đơn có thể xác nhận thay.
+
+Khi đơn đã duyệt mà chưa xong, trang **Tổng quan** nhắc bước tiếp theo (đưa Bảo vệ xem đơn, tải ảnh Timemark khi quay lại); bấm vào để mở đúng đơn.
 
 **Về sau 18:00 và tăng ca (đơn ra ngoài):**
 
@@ -305,6 +309,8 @@ Dùng Phần A và Phần B, cộng thêm:
 - **Xác nhận giờ ra và đã về:** vào **Ra ngoài → Xác nhận bắt đầu ra** hoặc **Ra ngoài → Xác nhận đã về** để xử lý đơn của người khác; khi xác nhận đã về có thể nhập giờ về thực tế và ghi chú (lệch giờ bấm quá 5 phút phải ghi lý do). Không thể tự duyệt hoặc tự xác nhận đơn của chính mình.
 - **Quản trị nhân sự và ngày lễ:** dùng các mục quản trị để cập nhật nhân sự, phòng ban, team, hạn mức nghỉ và ngày lễ. Việc cấp vai trò Admin vẫn giới hạn theo chính sách tài khoản hệ thống.
 - Đơn cá nhân của Admin vẫn cần được gán **quản lý trực tiếp**; đơn đó do người khác duyệt theo quy trình, Admin không tự duyệt.
+
+**Số liệu sử dụng** (mục **Số liệu sử dụng**): xem mọi người mở form, gửi được, bị từ chối hay gặp lỗi mạng bao nhiêu lần, bằng loại máy nào, điền mất bao lâu. Số liệu ẩn danh: không lưu tên, IP, nội dung đơn hay giờ gửi; tự xoá sau 180 ngày.
 
 **Quản lý ngày lễ** (mục **Quản lý ngày lễ**):
 

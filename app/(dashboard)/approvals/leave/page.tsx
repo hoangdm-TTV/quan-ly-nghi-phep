@@ -71,13 +71,11 @@ export default async function ApprovalsLeavePage(
     pendingRequests.filter((req) => req.requires_director_approval),
   );
   const needsActionCount = summary.total;
-  const firstLevelCount = summary.firstLevel;
-  const finalLevelCount = summary.finalLevel;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       <ApprovalQueueHeader
-        title="Hàng đợi duyệt đơn nghỉ phép"
+        title="Duyệt đơn nghỉ phép"
         badge={<>{needsActionCount} đơn cần xử lý</>}
         description={
           hasRole(user, "ADMIN")
@@ -86,59 +84,26 @@ export default async function ApprovalsLeavePage(
         }
         switchLink={{
           href: "/approvals/out-office",
-          label: "Chuyển sang duyệt Ra ngoài →",
+          label: "Sang duyệt ra ngoài →",
         }}
       />
 
-      {needsActionCount > 0 && (
-        <div
-          className="grid grid-cols-1 sm:grid-cols-3 gap-3"
-          aria-live="polite"
-        >
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-amber-800">
-              Cần xử lý ngay
-            </p>
-            <p className="mt-1 text-2xl font-black text-amber-950">
-              {needsActionCount}
-            </p>
-            <p className="text-xs font-medium text-amber-800">
-              đơn đang chờ bạn xem
-            </p>
-          </div>
-          <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-blue-800">
-              {hasRole(user, "ADMIN")
-                ? "Chờ xử lý trực tiếp"
-                : hasRole(user, "DIRECTOR")
-                  ? "Chờ duyệt trực tiếp"
-                  : "Chờ duyệt cấp 1"}
-            </p>
-            <p className="mt-1 text-2xl font-black text-blue-950">
-              {firstLevelCount}
-            </p>
-            <p className="text-xs font-medium text-blue-800">
-              {hasRole(user, "ADMIN")
-                ? "đơn đang chờ có thể được Admin xử lý trực tiếp"
-                : hasRole(user, "DIRECTOR")
-                  ? "đơn PENDING có thể được Giám đốc duyệt trực tiếp"
-                  : "đơn chưa được Trưởng phòng duyệt"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-violet-800">
-              {hasRole(user, "ADMIN") ? "Chờ Admin xử lý" : "Chờ duyệt cấp 2"}
-            </p>
-            <p className="mt-1 text-2xl font-black text-violet-950">
-              {finalLevelCount}
-            </p>
-            <p className="text-xs font-medium text-violet-800">
-              {hasRole(user, "ADMIN")
-                ? "đơn đã qua cấp 1, Admin có thể duyệt trực tiếp"
-                : "đơn đang chờ Giám đốc duyệt"}
-            </p>
-          </div>
-        </div>
+      {/* Chỉ có một loại thì con số này đã nằm trên tiêu đề. */}
+      {summary.firstLevel > 0 && summary.finalLevel > 0 && (
+        <p className="flex flex-wrap gap-2 text-sm" aria-live="polite">
+          <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-900">
+            {hasRole(user, "ADMIN")
+              ? "Chưa qua cấp 1"
+              : hasRole(user, "DIRECTOR")
+                ? "Chờ duyệt trực tiếp"
+                : "Chờ duyệt cấp 1"}
+            : <strong>{summary.firstLevel}</strong>
+          </span>
+          <span className="rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-900">
+            {hasRole(user, "ADMIN") ? "Đã qua cấp 1" : "Chờ duyệt cấp 2"}:{" "}
+            <strong>{summary.finalLevel}</strong>
+          </span>
+        </p>
       )}
 
       {queueAll.length > 0 && (
@@ -161,13 +126,13 @@ export default async function ApprovalsLeavePage(
           {pendingRequests.map((req) => (
             <div
               key={req.id}
-              className={`bg-white rounded-2xl border shadow-xs p-6 hover:shadow-md transition-all space-y-4 ${
+              className={`bg-white rounded-2xl border shadow-xs p-4 sm:p-6 hover:shadow-md transition-all space-y-3 sm:space-y-4 ${
                 req.status === "PENDING"
                   ? "border-amber-300 ring-1 ring-amber-100"
                   : "border-violet-300 ring-1 ring-violet-100"
               }`}
             >
-              <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-slate-100 pb-3 sm:pb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-emerald-100 text-brand border border-emerald-200 flex items-center justify-center font-bold text-sm shrink-0">
                     {req.employee_name.slice(0, 2).toUpperCase()}
@@ -215,10 +180,12 @@ export default async function ApprovalsLeavePage(
                       Đơn cập nhật
                     </span>
                   )}
-                  <StatusBadge {...leaveStatusDisplay(req.status)} />
+                  <span className="hidden sm:inline-flex">
+                    <StatusBadge {...leaveStatusDisplay(req.status)} />
+                  </span>
                   <Link
                     href={`/leave/${req.id}`}
-                    className="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
+                    className="inline-flex min-h-11 items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:min-h-0 font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
                     title="Xem chi tiết"
                   >
                     Xem đơn
@@ -228,7 +195,7 @@ export default async function ApprovalsLeavePage(
               </div>
 
               {/* Thông tin thời gian và lý do */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm bg-slate-50/80 p-4 rounded-xl border border-slate-200/70">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm bg-slate-50/80 p-3 sm:p-4 rounded-xl border border-slate-200/70">
                 <div>
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
                     Thời gian nghỉ:
@@ -253,7 +220,7 @@ export default async function ApprovalsLeavePage(
                     {req.duration_days} ngày
                   </span>
                 </div>
-                <div>
+                <div className="hidden sm:block">
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-0.5">
                     Cấp duyệt hiện tại:
                   </span>
@@ -282,7 +249,7 @@ export default async function ApprovalsLeavePage(
 
               {/* Khu vực thao tác Duyệt / Từ chối */}
               <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <span className="text-xs text-slate-400">
+                <span className="order-last text-xs text-slate-500 sm:order-none">
                   Gửi lúc {formatDateTimeVN(req.created_at)}
                 </span>
                 <ApprovalActions requestId={req.id} />

@@ -207,7 +207,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Không. Ngoại lệ chỉ cho phép nộp đơn; đơn vẫn đi theo luồng duyệt thông thường.
 
 **H:** Chọn buổi nghỉ thế nào?
-**Đ:** Chọn **Buổi bắt đầu nghỉ** và **Buổi kết thúc nghỉ**. Sáng–sáng hoặc chiều–chiều trong một ngày = 0,5 ngày; sáng–chiều = 1 ngày.
+**Đ:** Nghỉ trong một ngày: bấm **Buổi sáng** hoặc **Buổi chiều** (0,5 ngày), hoặc **Cả ngày** (1 ngày). Nghỉ nhiều ngày: chọn **Buổi bắt đầu nghỉ** và **Buổi kết thúc nghỉ**.
 
 **H:** Nghỉ nửa ngày buổi sáng chọn thế nào?
 **Đ:** Chọn Từ ngày và Đến ngày cùng một ngày, buổi bắt đầu **sáng**, buổi kết thúc **sáng** = 0,5 ngày.

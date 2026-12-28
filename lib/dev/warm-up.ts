@@ -31,6 +31,7 @@ const PATHS = [
   "/profile",
   "/admin/hr",
   "/admin/ai-monitor",
+  "/admin/usage",
   "/timesheet/row/warm-up",
   "/timesheet/attendance/warm-up",
   "/leave/warm-up",

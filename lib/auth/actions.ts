@@ -17,6 +17,7 @@ import { getUserByLogin } from "@/lib/db/queries/users";
 import { query } from "@/lib/db/pool";
 import { removePushSubscription } from "@/lib/notifications/web-push-service";
 import { UserWithPassword } from "@/lib/types/user";
+import { safeNextPath } from "./next-path";
 import { verifyPassword } from "./password";
 import { getCurrentUser } from "./permissions";
 import {
@@ -142,8 +143,8 @@ export async function loginAction(
     };
   }
 
-  // 6. Chuyển hướng tới trang nội bộ sau khi đăng nhập thành công
-  redirect("/");
+  // 6. Về trang đang mở dở trước khi hết phiên (vd: đơn trong thông báo), không có thì về trang chủ
+  redirect(safeNextPath(formData.get("next")));
 }
 
 const pushEndpointSchema = z.string().url().max(2048);

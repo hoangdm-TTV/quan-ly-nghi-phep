@@ -54,6 +54,22 @@ export default defineConfig({
         hasTouch: true,
       },
     },
+    // Máy người dùng thật hay dùng (28/12/2026): iPhone màn hình lớn, rồi Android 360px.
+    // WebKit là nhân của Safari; cần `npx playwright install webkit`.
+    {
+      name: "iphone",
+      testMatch: /(responsive|mobile-forms)\.spec\.ts/,
+      use: { ...devices["iPhone 15 Pro Max"], viewport: { width: 440, height: 956 } },
+    },
+    {
+      name: "android-360",
+      testMatch: /(responsive|mobile-forms)\.spec\.ts/,
+      use: {
+        ...devices["Galaxy S9+"],
+        ...(channel === "bundled" ? {} : { channel }),
+        viewport: { width: 360, height: 800 },
+      },
+    },
   ],
   webServer: {
     command: `npx next start -p ${port}`,
