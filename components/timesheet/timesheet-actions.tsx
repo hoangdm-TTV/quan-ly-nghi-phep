@@ -34,14 +34,14 @@ export function PublishTimesheetButton({ id, label, unlinked, replaces }: Props 
   );
 }
 
-export function DeleteTimesheetButton({ id, label, isDraft }: Props & { isDraft: boolean }) {
+export function DeleteTimesheetButton({ id, label, isDraft, size = "md" }: Props & { isDraft: boolean; size?: "sm" | "md" }) {
   const [state, formAction] = useActionState(deleteTimesheetAction, null);
   return (
     <form action={formAction} className="flex flex-col items-start gap-2">
       <input type="hidden" name="id" value={id} />
       <ConfirmSubmitButton
         variant="secondary"
-        size={isDraft ? "md" : "sm"}
+        size={size}
         title={isDraft ? `Xoá bản nháp ${label}?` : `Gỡ bảng công ${label}?`}
         message={
           isDraft

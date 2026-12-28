@@ -48,7 +48,8 @@ export default function TimesheetDetailView({ sheet }: { sheet: TimesheetDetail 
               <Tile key={key} label={label} value={totals[key]} unit="giờ" />
             ))}
           </dl>
-        ) : (
+        ) : sheet.status === "PROVISIONAL" ? null : (
+          // Bản tạm tính đã có ProvisionalNotice báo điều này ở đầu trang.
           <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             Tháng này mới có giờ chấm công vào/ra, chưa tổng hợp số công.
           </p>

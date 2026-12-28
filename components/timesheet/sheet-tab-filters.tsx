@@ -30,10 +30,10 @@ export default function SheetTabFilters({
       scroll={false}
       prefetch={false}
       onSubmit={markSubmitted}
-      className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_1fr_auto]"
+      className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_1fr_auto]"
     >
       <input type="hidden" name="pageSize" value={pageSize} />
-      <label className="min-w-0 text-xs font-semibold text-slate-700">
+      <label className="col-span-2 min-w-0 text-xs font-semibold text-slate-700 sm:col-span-1">
         Sheet
         <select
           key={tab}
@@ -54,7 +54,7 @@ export default function SheetTabFilters({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           maxLength={100}
-          placeholder="Tên, mã NV hoặc ngày (16/12/2026)"
+          placeholder="Tên, mã NV hoặc ngày"
           className={fieldClass}
         />
       </label>

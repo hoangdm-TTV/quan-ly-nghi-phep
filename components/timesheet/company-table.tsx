@@ -51,22 +51,22 @@ export default function CompanyTimesheetTable({ rows }: { rows: CompanyRow[] }) 
           </li>
         ))}
       </ul>
-      <div className="hidden overflow-x-auto md:block">
+      <div className="isolate hidden max-h-[75vh] overflow-auto md:block" tabIndex={0} role="region" aria-label="Bảng công công ty">
         <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 text-xs font-bold text-slate-500">
+          <thead className="text-xs font-bold text-slate-600">
             <tr>
-              <th scope="col" className="px-4 py-3 text-left">Nhân viên</th>
+              <th scope="col" className="sticky left-0 top-0 z-30 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-slate-200 bg-slate-50 px-4 py-3 text-left">Nhân viên</th>
               {COLUMNS.map(({ key, label }) => (
-                <th key={key} scope="col" className="whitespace-nowrap px-3 py-3 text-right">{label}</th>
+                <th key={key} scope="col" className="sticky top-0 z-20 bg-slate-50 whitespace-nowrap px-3 py-3 text-right">{label}</th>
               ))}
-              <th scope="col" className="whitespace-nowrap px-3 py-3 text-right">Giờ nghỉ</th>
-              <th scope="col" className="whitespace-nowrap px-3 py-3 text-right">Chuyên cần</th>
+              <th scope="col" className="sticky top-0 z-20 bg-slate-50 whitespace-nowrap px-3 py-3 text-right">Giờ nghỉ</th>
+              <th scope="col" className="sticky top-0 z-20 bg-slate-50 whitespace-nowrap px-3 py-3 text-right">Chuyên cần</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50/70">
-                <td className="px-4 py-2.5">
+              <tr key={row.id} className="group hover:bg-slate-50">
+                <td className="sticky left-0 z-10 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-slate-200 bg-white px-4 py-2.5 group-hover:bg-slate-50">
                   <Link href={rowHref(row)} prefetch={false} className="whitespace-nowrap font-semibold text-emerald-800 hover:underline">
                     {row.employee_name}
                   </Link>

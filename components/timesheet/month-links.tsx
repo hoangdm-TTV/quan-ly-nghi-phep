@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { monthLabel } from "@/lib/timesheet/month";
 
@@ -5,18 +8,26 @@ import { monthLabel } from "@/lib/timesheet/month";
 export default function MonthLinks({
   months,
   selected,
-  hrefFor,
+  hrefs,
 }: {
   months: string[];
   selected: string;
-  hrefFor: (month: string) => string;
+  /** Link của từng tháng, cùng thứ tự với `months`. */
+  hrefs: string[];
 }) {
+  const navRef = useRef<HTMLElement>(null);
+  // Tháng cũ nằm khuất bên phải trên điện thoại: đưa tháng đang chọn vào giữa.
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (nav && current) nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+  }, [selected]);
   return (
-    <nav aria-label="Chọn tháng" className="flex gap-2 overflow-x-auto pb-1">
-      {months.map((month) => (
+    <nav ref={navRef} aria-label="Chọn tháng" className="relative flex gap-2 overflow-x-auto pb-1">
+      {months.map((month, index) => (
         <Link
           key={month}
-          href={hrefFor(month)}
+          href={hrefs[index]}
           prefetch={false}
           aria-current={month === selected ? "page" : undefined}
           className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border px-4 text-sm font-semibold sm:min-h-10 ${

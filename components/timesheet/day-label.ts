@@ -11,8 +11,12 @@ export function valueClass(value: string) {
   return "text-amber-800";
 }
 
-/** Nhãn ngắn trong ô ngày: "8", "+3" (tăng ca), "Đ 8" (đêm), "Đ +2" (tăng ca đêm). */
+/**
+ * Nhãn ngắn trong ô ngày: "8", "+3" (tăng ca), "Đ 8" (đêm), "Đ +2" (tăng ca đêm).
+ * Ký hiệu nghỉ ("1/2P") hay được ghi nhờ ở dòng Ca đêm nên không thêm "Đ".
+ */
 export function shortLabel(value: string, shift: number) {
+  if (!isClockTime(value) && !/^\d+(\.\d+)?$/.test(value)) return value;
   const overtime = shift % 2 === 1 && /^\d+(\.\d+)?$/.test(value) ? "+" : "";
   return `${shift >= 2 ? "Đ " : ""}${overtime}${value.replace(".", ",")}`;
 }

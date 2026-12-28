@@ -1,5 +1,7 @@
 import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
+import { shortLabel } from "@/components/timesheet/day-label";
+import { monthView } from "@/lib/timesheet/month-view";
 import { monthOfSheetName, parseTimesheetWorkbook } from "@/lib/timesheet/parse-workbook";
 import { readSheetTabs } from "@/lib/timesheet/read-tabs";
 import { tabBlocks } from "@/lib/timesheet/tab-view";
@@ -55,6 +57,46 @@ describe("xem sheet theo khối", () => {
   });
   it("sheet không có STT không bị gộp thành một khối", () => {
     expect(tabBlocks(Array.from({ length: 25 }, (_, n) => ({ n, cells: ["", "x"] }))).map((block) => block.rows.length)).toEqual([10, 10, 5]);
+  });
+});
+
+describe("bảng công tháng gộp theo người", () => {
+  const rows = readSheetTabs(timesheetFile([
+    { code: "NV1", name: "Nguyễn An", days: { 2: [8, 1], 4: [4, null, "1/2P"] } },
+    { code: "NV2", name: "Trần Bình" },
+  ]))[0].rows;
+
+  it("gộp 5 dòng của mỗi người, giữ đủ ô và tách tên công ty ra ngoài", () => {
+    const view = monthView(tabBlocks(rows))!;
+    expect(view.intro.map((row) => row.cells[0])).toEqual(["CÔNG TY KIỂM THỬ"]);
+    expect(view.people.map(({ name, details, rows: own }) => [name, details, own.map((row) => row.n)])).toEqual([
+      ["Nguyễn An", ["NV1", "Dịch vụ"], [4, 5, 6, 7, 8]],
+      ["Trần Bình", ["NV2", "Dịch vụ"], [9, 10, 11, 12, 13]],
+    ]);
+    expect(view.columns[0]).toEqual({ index: 5, label: "1", weekday: "CN" });
+    expect(view.people[0].rows[2].cells[view.columns[3].index]).toBe("1/2P");
+  });
+  it("dòng tổng cộng, ký tên ở cuối không bị gộp vào người cuối", () => {
+    const footer = [{ n: 14, cells: ["", "", "", "Tổng cộng"] }, { n: 15, cells: ["", "", "Người lập"] }];
+    const view = monthView(tabBlocks([...rows, ...footer]))!;
+    expect(view.people.slice(1).map((person) => person.rows.length)).toEqual([5, 1, 1]);
+  });
+  it("cột phụ tách riêng kèm tên cột, bỏ ngày trống 00/01/1900", () => {
+    const wide = [
+      { n: 1, cells: ["STT", "Mã NV", "Họ và tên", "Ngày sinh", "Ngày nghỉ", "Bộ Phận", "Ca", "01", "02"] },
+      { n: 2, cells: ["1", "NV1", "Nguyễn An", "17/10/1989", "00/01/1900", "Quản lý", "Ca ngày", "8.00"] },
+      { n: 3, cells: ["", "", "", "", "", "Quản lý", "Tăng ca ngày", "2.50"] },
+    ];
+    expect(monthView(tabBlocks(wide))!.people).toMatchObject([
+      { name: "Nguyễn An", details: ["NV1", "Quản lý"], extra: ["Ngày sinh: 17/10/1989"] },
+    ]);
+  });
+  it("nhãn ô ngày: ký hiệu nghỉ ghi ở dòng Ca đêm không bị hiện thành ca đêm", () => {
+    expect([shortLabel("1/2P", 2), shortLabel("7.5", 2), shortLabel("3", 3), shortLabel("1.5", 1)]).toEqual(["1/2P", "Đ 7,5", "Đ +3", "+1,5"]);
+  });
+  it("sheet khác hoặc bố cục lạ thì hiện nguyên sheet", () => {
+    expect(monthView(tabBlocks(readSheetTabs(workbook())[0].rows))).toBeNull();
+    expect(monthView(tabBlocks(rows.slice(0, 1)))).toBeNull();
   });
 });
 

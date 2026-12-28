@@ -28,7 +28,7 @@ export default async function MyTimesheetPage(props: { searchParams?: Promise<{ 
       />
       {sheet ? (
         <>
-          <MonthLinks months={months} selected={sheet.month} hrefFor={(value) => `/timesheet/mine?month=${value}`} />
+          <MonthLinks months={months} selected={sheet.month} hrefs={months.map((value) => `/timesheet/mine?month=${value}`)} />
           <ProvisionalNotice status={sheet.status} hasTotals={Boolean(sheet.totals)} updatedAt={sheet.uploaded_at} />
           <TimesheetDetailView sheet={sheet} />
         </>

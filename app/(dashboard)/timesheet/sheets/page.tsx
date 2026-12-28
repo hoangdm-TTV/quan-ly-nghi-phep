@@ -3,11 +3,13 @@ import { FileSpreadsheet } from "lucide-react";
 import EmptyState from "@/components/shared/empty-state";
 import PaginationControls from "@/components/shared/pagination-controls";
 import TimesheetPageHeader from "@/components/timesheet/page-header";
+import SheetMonthTable from "@/components/timesheet/sheet-month-table";
 import SheetTabFilters from "@/components/timesheet/sheet-tab-filters";
 import SheetTabTable from "@/components/timesheet/sheet-tab-table";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canAccessTimesheets } from "@/lib/auth/roles";
 import { formatDateTimeVN } from "@/lib/date-time";
+import { monthView } from "@/lib/timesheet/month-view";
 import { tabBlocks } from "@/lib/timesheet/tab-view";
 import { getSheetTabRows, getSheetTabs } from "@/lib/timesheet/tabs";
 
@@ -34,6 +36,8 @@ export default async function SheetTabsPage(props: {
   const lastPage = Math.max(1, Math.ceil(blocks.length / pageSize));
   const requestedPage = Number(searchParams.page);
   const page = Number.isInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, lastPage) : 1;
+  const pageBlocks = blocks.slice((page - 1) * pageSize, page * pageSize);
+  const month = tab ? monthView(pageBlocks) : null;
 
   return (
     <main className="mx-auto max-w-7xl space-y-4">
@@ -54,8 +58,10 @@ export default async function SheetTabsPage(props: {
           </div>
           {blocks.length === 0 ? (
             <EmptyState variant="inline" title={q ? "Không tìm thấy dòng nào phù hợp." : "Sheet này đang trống."} />
+          ) : month ? (
+            <SheetMonthTable view={month} />
           ) : (
-            <SheetTabTable blocks={blocks.slice((page - 1) * pageSize, page * pageSize)} />
+            <SheetTabTable blocks={pageBlocks} />
           )}
           <PaginationControls
             basePath="/timesheet/sheets"

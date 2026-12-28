@@ -56,11 +56,24 @@ function OpenSheetCard({ sheet, replaces }: { sheet: TimesheetSummary; replaces:
           File tháng này mới có giờ chấm công, chưa tổng hợp số công. Nên đợi có số công rồi mới chốt.
         </p>
       )}
-      <IssueList issues={sheet.issues} />
+      {sheet.issues.length > 0 ? (
+        // Nhiều tháng cùng mở thì trang rất dài: chỉ bản nháp vừa tải lên mới mở sẵn.
+        <details open={isDraft} className="rounded-xl border border-slate-200">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-slate-800">
+            <span className="min-w-0">Điểm cần kiểm tra</span>
+            <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-950">{sheet.issues.length}</span>
+          </summary>
+          <div className="border-t border-slate-200 p-3">
+            <IssueList issues={sheet.issues} />
+          </div>
+        </details>
+      ) : (
+        <IssueList issues={sheet.issues} />
+      )}
       <div className="flex flex-wrap items-start gap-2">
         <PublishTimesheetButton id={sheet.id} label={label} unlinked={unlinked} replaces={replaces} />
         <Link href={`${companyMonthPath(sheet.has_totals)}?month=${sheet.month}${isDraft ? "&draft=1" : ""}`} className={buttonClassName({ variant: "secondary" })}>
-          Xem từng người
+          Xem chi tiết
         </Link>
         <DeleteTimesheetButton id={sheet.id} label={label} isDraft={isDraft} />
       </div>
@@ -117,7 +130,7 @@ export default async function TimesheetImportPage() {
                     {item.published_at && ` · chốt lúc ${formatDateTimeVN(item.published_at)}`}
                   </p>
                 </div>
-                <DeleteTimesheetButton id={item.id} label={monthLabel(item.month)} isDraft={false} />
+                <DeleteTimesheetButton id={item.id} label={monthLabel(item.month)} isDraft={false} size="sm" />
               </li>
             ))}
           </ul>

@@ -146,7 +146,7 @@ export default async function CompanyMonthView({
         }
       />
       {!isDraft && month && (
-        <MonthLinks months={months} selected={month} hrefFor={monthHref} />
+        <MonthLinks months={months} selected={month} hrefs={months.map(monthHref)} />
       )}
       {shown && <ProvisionalNotice status={shown.status} hasTotals={shown.has_totals} updatedAt={shown.uploaded_at} />}
       {all.length === 0 ? (

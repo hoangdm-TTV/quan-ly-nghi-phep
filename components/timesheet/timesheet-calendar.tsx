@@ -1,3 +1,4 @@
+import { isClockTime } from "@/lib/timesheet/cells";
 import { weekdayOf } from "@/lib/timesheet/month";
 import type { DayCells } from "@/lib/timesheet/types";
 import { SHIFT_NAMES, shortLabel, valueClass } from "./day-label";
@@ -20,9 +21,10 @@ function DayCell({ day, cells, isSunday }: { day: number; cells: DayCells; isSun
         <span
           key={shift}
           title={`${SHIFT_NAMES[shift]}: ${value}`}
-          className={`max-w-full break-words text-center leading-tight ${valueClass(value)} ${
-            shift === 0 ? "text-xs font-bold sm:text-sm" : "text-[11px] font-medium sm:text-xs"
-          }`}
+          className={`max-w-full text-center leading-tight ${valueClass(value)} ${
+            // Giờ chấm "06:50" phải nằm gọn một dòng trong ô hẹp của điện thoại.
+            isClockTime(value) ? "whitespace-nowrap tracking-tight" : "break-words"
+          } ${shift === 0 ? "text-[11px] font-bold min-[400px]:text-xs sm:text-sm" : "text-[11px] font-medium sm:text-xs"}`}
         >
           <span className="sr-only">{SHIFT_NAMES[shift]}: </span>
           {shortLabel(value, shift)}

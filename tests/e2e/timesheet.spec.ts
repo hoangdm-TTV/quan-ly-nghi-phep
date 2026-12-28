@@ -79,6 +79,12 @@ test("Admin tải lên, chốt công; nhân viên và Kế toán không vào đ�
   await page.goto("/timesheet/company");
   await checkLayout(page, "company");
   const diligence = page.locator('select[name="diligence"]');
+  // Điện thoại: ô lọc thu gọn, bấm "Lọc" mới mở.
+  await page.setViewportSize(PHONE);
+  await expect(diligence).toBeHidden();
+  await page.getByRole("button", { name: "Lọc", exact: true }).click();
+  await expect(diligence).toBeVisible();
+  await page.setViewportSize(DESKTOP);
   await diligence.selectOption("yes");
   await expect(page).toHaveURL(/diligence=yes/);
   await page.getByRole("link", { name: "Xóa lọc" }).click();
@@ -143,6 +149,22 @@ test("Admin đặt link, giờ đồng bộ; tháng chưa có số công nằm r
   await expect(page.getByRole("heading", { name: "Dữ liệu chấm công" })).toBeVisible();
   await expect(page.getByRole("cell", { name: /07:18/ })).toBeVisible();
   await checkLayout(page, "company-attendance");
+  // Cuộn ngang: cột tên đứng yên, còn đường kẻ ngăn với các ngày.
+  const table = page.getByRole("region", { name: "Dữ liệu chấm công" });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const nameCell = await table.evaluate((element) => {
+    element.scrollTo(400, 0);
+    const cell = element.querySelector("tbody td")!;
+    const line = getComputedStyle(cell, "::after");
+    return {
+      scrolled: element.scrollLeft > 0,
+      left: Math.round(cell.getBoundingClientRect().left - element.getBoundingClientRect().left),
+      line: [line.content, line.width, line.position],
+    };
+  });
+  expect(nameCell).toEqual({ scrolled: true, left: 0, line: ['""', "1px", "absolute"] });
+  if (process.env.E2E_SHOTS) await table.screenshot({ path: path.join(process.env.E2E_SHOTS, "attendance-scrolled.png") });
+  await page.setViewportSize(DESKTOP);
   await page.getByRole("link", { name: staff.fullName }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/timesheet\/attendance\//);
   await checkLayout(page, "attendance-row");
@@ -210,9 +232,25 @@ test("Admin xem bản sao mọi sheet", async ({ page }) => {
   await expect(page.locator('select[name="tab"]')).toHaveValue("Tháng 11.2026");
   await expect(page.getByText("Về muộn vì đi công tác")).toBeVisible();
   await checkLayout(page, "sheets");
+  // Cuộn trong bảng: tên, ca và hàng ngày vẫn nằm yên ở mép.
+  const region = page.getByRole("region", { name: "Nội dung sheet" });
+  const pinned = () => region.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const at = (selector: string) => element.querySelector(selector)!.getBoundingClientRect();
+    return {
+      name: Math.round(at("tbody th[scope=rowgroup]").left - box.left),
+      shift: Math.round(at("tbody th[scope=row]").left - at("tbody th[scope=rowgroup]").right),
+      head: Math.round(at("thead th:last-child").top - box.top),
+    };
+  });
+  const before = await pinned();
+  await region.evaluate((element) => element.scrollTo(600, 500));
+  expect(await region.evaluate((element) => [element.scrollLeft > 100, element.scrollTop])).toEqual([true, 500]);
+  expect(await pinned()).toEqual(before);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "sheets-scrolled.png") });
   await page.getByRole("link", { name: "Trang sau" }).click();
-  await expect(page.getByRole("cell", { name: "Người Số 24" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Họ và tên" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Người Số 24" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Nhân viên" })).toBeVisible();
   await page.getByRole("textbox", { name: "Tìm trong sheet" }).pressSequentially("nguoi so 17", { delay: 60 });
   await expect(page.getByText("Hiển thị 1–1 trong 1 kết quả")).toBeVisible();
   await page.locator('select[name="tab"]').selectOption({ label: "Bảo vệ (đang ẩn)" });

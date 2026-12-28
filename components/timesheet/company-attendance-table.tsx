@@ -43,6 +43,14 @@ export default function CompanyAttendanceTable({
               <span className="min-w-0">
                 <span className="block truncate font-semibold text-slate-900">{row.employee_name}</span>
                 <span className="block truncate text-xs text-slate-500">{describe(row)}</span>
+                {COUNTS.slice(1).some(({ valueOf }) => countDays(row, valueOf) > 0) && (
+                  <span className="block text-xs text-slate-600">
+                    {COUNTS.slice(1)
+                      .filter(({ valueOf }) => countDays(row, valueOf) > 0)
+                      .map(({ label, valueOf }) => `${label} ${formatNumber(countDays(row, valueOf), 2)} ngày`)
+                      .join(" · ")}
+                  </span>
+                )}
                 {!row.user_id && <span className="mt-1 block"><NoAccount /></span>}
               </span>
               <span className="shrink-0 text-right">
@@ -53,18 +61,18 @@ export default function CompanyAttendanceTable({
           </li>
         ))}
       </ul>
-      <div className="hidden overflow-x-auto md:block">
+      <div className="isolate hidden max-h-[75vh] overflow-auto md:block" tabIndex={0} role="region" aria-label="Dữ liệu chấm công">
         <table className="min-w-full text-sm">
-          <thead className="text-xs font-bold text-slate-500">
+          <thead className="text-xs font-bold text-slate-600">
             <tr>
-              <th scope="col" className="sticky left-0 z-10 border-r border-slate-200 bg-slate-50 px-4 py-3 text-left">Nhân viên</th>
+              <th scope="col" className="sticky left-0 top-0 z-30 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-slate-200 bg-slate-50 px-4 py-3 text-left">Nhân viên</th>
               {COUNTS.map(({ label }) => (
-                <th key={label} scope="col" className="bg-slate-50 px-2 py-3 text-right">{label}</th>
+                <th key={label} scope="col" className="sticky top-0 z-20 bg-slate-50 px-2 py-3 text-right">{label}</th>
               ))}
               {dayNumbers.map((day) => {
                 const weekday = weekdayOf(month, day);
                 return (
-                  <th key={day} scope="col" className={`px-1.5 py-2 text-center ${weekday === 0 ? "bg-rose-50 text-rose-700" : "bg-slate-50"}`}>
+                  <th key={day} scope="col" className={`sticky top-0 z-20 px-1.5 py-2 text-center ${weekday === 0 ? "bg-rose-50 text-rose-700" : "bg-slate-50"}`}>
                     <span className="block">{day}</span>
                     <span className="block text-[11px] font-medium">{WEEKDAYS[weekday]}</span>
                   </th>
@@ -74,8 +82,8 @@ export default function CompanyAttendanceTable({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((row) => (
-              <tr key={row.id}>
-                <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-4 py-2.5">
+              <tr key={row.id} className="group hover:bg-slate-50">
+                <td className="sticky left-0 z-10 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-slate-200 bg-white px-4 py-2.5 group-hover:bg-slate-50">
                   <Link href={`${detailPath}/${row.id}`} prefetch={false} className="whitespace-nowrap font-semibold text-emerald-800 hover:underline">
                     {row.employee_name}
                   </Link>
