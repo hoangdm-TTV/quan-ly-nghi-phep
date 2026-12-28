@@ -67,14 +67,19 @@ function numberAt(sheet: XLSX.WorkSheet, r: number, c: number | undefined): numb
   return typeof value === "number" && Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
 }
 
+/** "Tháng 11.2026", "7.2026", "05.2026" → "2026-11"...; tên khác → null. */
+export function monthOfSheetName(name: string): string | null {
+  const match = /^(?:tháng\s*)?(0?[1-9]|1[0-2])[./-](\d{4})$/i.exec(name.normalize("NFC").trim());
+  return match ? `${match[2]}-${match[1].padStart(2, "0")}` : null;
+}
+
 /**
  * Tìm sheet tên "Tháng 11.2026", "7.2026", "05.2026"... File tải tay chỉ có 1 sheet không ghi
  * tháng trong tên thì lấy luôn.
  */
 function findSheetName(names: string[], month: string, requireSheetName: boolean): string {
   const [year, monthNumber] = month.split("-").map(Number);
-  const pattern = new RegExp(`^(tháng\\s*)?0?${monthNumber}[./-]${year}$`, "i");
-  const matches = names.filter((name) => pattern.test(name.normalize("NFC").trim()));
+  const matches = names.filter((name) => monthOfSheetName(name) === month);
   if (matches.length === 1) return matches[0];
   if (matches.length > 1) {
     throw new TimesheetFileError(`File có nhiều sheet của ${monthLabel(month)}: ${matches.join(", ")}. Hãy chỉ giữ lại một.`);
@@ -113,7 +118,9 @@ function assertDayColumns(sheet: XLSX.WorkSheet, layout: Layout, month: string) 
   const total = daysInMonth(month);
   for (let day = 1; day <= total; day++) {
     const c = layout.firstDay + day - 1;
-    if (Number(textAt(sheet, layout.headerRow, c)) !== day) {
+    // Có tháng ô tiêu đề là ngày đầy đủ (01/05/2026) chỉ hiện "01": đọc chữ hiện trong ô.
+    const shown = Number(cellAt(sheet, layout.headerRow, c)?.w);
+    if (Number(textAt(sheet, layout.headerRow, c)) !== day && shown !== day) {
       throw new TimesheetFileError(`Thiếu hoặc sai cột ngày ${day}. ${monthLabel(month)} cần đủ cột từ 1 đến ${total}.`);
     }
     const label = textAt(sheet, layout.headerRow + 1, c).toUpperCase();

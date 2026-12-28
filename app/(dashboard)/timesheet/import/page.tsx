@@ -3,13 +3,14 @@ import { redirect } from "next/navigation";
 import EmptyState from "@/components/shared/empty-state";
 import StatusBadge from "@/components/shared/status-badge";
 import IssueList from "@/components/timesheet/issue-list";
+import { companyMonthPath } from "@/components/timesheet/company-month-view";
 import TimesheetPageHeader from "@/components/timesheet/page-header";
 import SyncCard from "@/components/timesheet/sync-card";
 import { DeleteTimesheetButton, PublishTimesheetButton } from "@/components/timesheet/timesheet-actions";
 import TimesheetUploadForm from "@/components/timesheet/upload-form";
 import { buttonClassName } from "@/components/ui/button";
 import { requireAuth } from "@/lib/auth/permissions";
-import { canConfigureTimesheetSync, canManageTimesheets } from "@/lib/auth/roles";
+import { canAccessTimesheets } from "@/lib/auth/roles";
 import { getVietnamCurrentDate } from "@/lib/dashboard/date-filter";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { monthLabel } from "@/lib/timesheet/month";
@@ -52,13 +53,13 @@ function OpenSheetCard({ sheet, replaces }: { sheet: TimesheetSummary; replaces:
       </div>
       {!sheet.has_totals && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          File chưa tổng hợp số công, nhân viên chỉ thấy giờ vào/ra.
+          File tháng này mới có giờ chấm công, chưa tổng hợp số công. Nên đợi có số công rồi mới chốt.
         </p>
       )}
       <IssueList issues={sheet.issues} />
       <div className="flex flex-wrap items-start gap-2">
         <PublishTimesheetButton id={sheet.id} label={label} unlinked={unlinked} replaces={replaces} />
-        <Link href={`/timesheet/company?month=${sheet.month}${isDraft ? "&draft=1" : ""}`} className={buttonClassName({ variant: "secondary" })}>
+        <Link href={`${companyMonthPath(sheet.has_totals)}?month=${sheet.month}${isDraft ? "&draft=1" : ""}`} className={buttonClassName({ variant: "secondary" })}>
           Xem từng người
         </Link>
         <DeleteTimesheetButton id={sheet.id} label={label} isDraft={isDraft} />
@@ -69,7 +70,7 @@ function OpenSheetCard({ sheet, replaces }: { sheet: TimesheetSummary; replaces:
 
 export default async function TimesheetImportPage() {
   const user = await requireAuth();
-  if (!canManageTimesheets(user)) redirect("/timesheet/mine");
+  if (!canAccessTimesheets(user)) redirect("/");
 
   const [summaries, sync] = await Promise.all([getTimesheetSummaries(), getTimesheetSync()]);
   const open = summaries.filter((item) => item.status !== "PUBLISHED");
@@ -82,7 +83,7 @@ export default async function TimesheetImportPage() {
         title="Quản lý bảng công"
         description="Bảng công đồng bộ hằng ngày hiện dạng Tạm tính, tới khi bạn chốt công."
       />
-      <SyncCard sync={sync} canConfigure={canConfigureTimesheetSync(user)} />
+      <SyncCard sync={sync} />
       {open.map((sheet) => (
         <OpenSheetCard
           key={sheet.id}
@@ -95,7 +96,8 @@ export default async function TimesheetImportPage() {
         <TimesheetUploadForm months={recentMonths(getVietnamCurrentDate())} />
         <p className="mt-3 text-xs leading-5 text-slate-500">
           Ứng dụng chỉ đọc sheet của tháng đã chọn (ví dụ “Tháng 11.2026”), không lưu file và không đọc các sheet khác.
-          Tải lại cùng tháng sẽ thay bản nháp cũ.
+          Tải lại cùng tháng sẽ thay bản nháp cũ. File còn giờ vào/ra thì giờ đó được giữ ngay vào
+          Dữ liệu chấm công, chỉ điền chỗ còn thiếu.
         </p>
       </section>
       <section className={cardClassName}>
@@ -107,11 +109,11 @@ export default async function TimesheetImportPage() {
             {published.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <Link href={`/timesheet/company?month=${item.month}`} className="font-semibold text-emerald-800 hover:underline">
+                  <Link href={`${companyMonthPath(item.has_totals)}?month=${item.month}`} className="font-semibold text-emerald-800 hover:underline">
                     {monthLabel(item.month)}
                   </Link>
                   <p className="text-xs text-slate-500">
-                    {item.linked_count}/{item.row_count} người xem được
+                    {item.linked_count}/{item.row_count} người đã gắn tài khoản
                     {item.published_at && ` · chốt lúc ${formatDateTimeVN(item.published_at)}`}
                   </p>
                 </div>

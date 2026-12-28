@@ -4,8 +4,10 @@ import { query } from "@/lib/db/pool";
 import { createInAppNotifications } from "@/lib/notifications/in-app";
 import { downloadSheetWorkbook, GoogleSheetError } from "./google-sheet";
 import { monthLabel, previousMonth } from "./month";
-import { MissingSheetError, TimesheetFileError } from "./parse-workbook";
+import { MissingSheetError, monthOfSheetName, TimesheetFileError } from "./parse-workbook";
+import { readSheetTabs, type SheetTab } from "./read-tabs";
 import { saveTimesheetFile } from "./store";
+import { saveSheetTabs } from "./tabs";
 
 const MAX_ATTEMPTS = 3;
 /** Đầu tháng Kế toán có thể chưa tạo sheet mới: tới hết ngày này chưa coi là lỗi. */
@@ -48,8 +50,8 @@ export async function saveTimesheetSync(
   );
 }
 
-/** Tháng này, và tháng trước nếu Kế toán chưa chốt bản tạm tính. */
-async function monthsToSync(currentMonth: string): Promise<string[]> {
+/** Tháng này, và tháng trước nếu Kế toán chưa chốt bản tạm tính: thiếu hoặc sai là lỗi. */
+async function requiredMonths(currentMonth: string): Promise<string[]> {
   const previous = previousMonth(currentMonth);
   const open = await query(
     "SELECT 1 FROM timesheets WHERE month = $1::date AND status = 'PROVISIONAL'",
@@ -63,9 +65,24 @@ async function syncFile(fileId: string): Promise<SyncResult> {
   const currentMonth = today.slice(0, 7);
   const { name, bytes } = await downloadSheetWorkbook(fileId);
 
+  let tabs: SheetTab[];
+  try {
+    tabs = readSheetTabs(bytes);
+  } catch (error) {
+    if (!(error instanceof TimesheetFileError)) throw error;
+    return { status: "ERROR", message: error.message };
+  }
+  await saveSheetTabs(tabs);
+
+  const required = await requiredMonths(currentMonth);
+  const inFile = tabs
+    .map((tab) => monthOfSheetName(tab.name) ?? "")
+    .filter((month) => month && month <= currentMonth);
+  const months = Array.from(new Set([...required, ...inFile])).sort();
+
   let failed = false;
-  const messages: string[] = [];
-  for (const month of await monthsToSync(currentMonth)) {
+  const messages = [`Đã đọc ${tabs.length} sheet.`];
+  for (const month of months) {
     try {
       const saved = await saveTimesheetFile(bytes, name, month, { status: "PROVISIONAL" });
       messages.push(saved ? `${monthLabel(month)}: ${saved.rowCount} người.` : `${monthLabel(month)} đã chốt, không đồng bộ.`);
@@ -74,7 +91,8 @@ async function syncFile(fileId: string): Promise<SyncResult> {
       const sheetNotReady =
         error instanceof MissingSheetError && month === currentMonth &&
         Number(today.slice(8)) <= NEW_SHEET_GRACE_DAYS;
-      if (!sheetNotReady) failed = true;
+      // Sheet tháng cũ sai thì chỉ ghi lại, không báo lỗi mỗi ngày.
+      if (!sheetNotReady && required.includes(month)) failed = true;
       messages.push(error.message);
     }
   }
@@ -104,13 +122,13 @@ export async function runTimesheetSync(fileId: string): Promise<SyncResult> {
 async function notifyFailure(message: string): Promise<void> {
   const recipients = await query<{ id: string }>(
     `SELECT id FROM users
-      WHERE roles && ARRAY['ACCOUNTANT', 'ADMIN']::character varying(20)[]
+      WHERE 'ADMIN' = ANY(roles)
         AND is_active = TRUE AND employment_status = 'ACTIVE'`,
   );
   await createInAppNotifications(recipients.rows.map((row) => row.id), {
     type: "TIMESHEET_SYNC",
     title: "Không đồng bộ được bảng công",
-    body: `${message} Nhân viên vẫn xem được bản gần nhất.`,
+    body: `${message} Ứng dụng giữ bản gần nhất.`,
     url: "/timesheet/import",
   });
 }

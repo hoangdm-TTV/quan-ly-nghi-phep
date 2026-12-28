@@ -1,7 +1,8 @@
 import Link from "next/link";
 import StatusBadge from "@/components/shared/status-badge";
 import { formatNumber } from "@/lib/date-time";
-import type { CompanyTimesheetRow } from "@/lib/timesheet/queries";
+import type { CompanyRow } from "@/lib/timesheet/company-filter";
+import { DILIGENCE_BONUS, hasDiligenceBonus } from "@/lib/timesheet/diligence";
 import type { TimesheetTotals } from "@/lib/timesheet/types";
 
 const COLUMNS: Array<{ key: keyof TimesheetTotals; label: string }> = [
@@ -16,12 +17,16 @@ const COLUMNS: Array<{ key: keyof TimesheetTotals; label: string }> = [
   { key: "holidayNight", label: "Lễ đêm" },
 ];
 
-export const rowHref = (row: CompanyTimesheetRow) => `/timesheet/row/${row.id}`;
+const rowHref = (row: CompanyRow) => `/timesheet/row/${row.id}`;
 const numberOrDash = (value: number | undefined) => (value ? formatNumber(value, 2) : "–");
+
+/** Tiền chuyên cần của một người; "–" là không được. */
+const bonusOf = ({ hoursOff }: CompanyRow) =>
+  hoursOff !== null && hasDiligenceBonus(hoursOff) ? `${formatNumber(DILIGENCE_BONUS)} đ` : "–";
 
 export const NoAccount = () => <StatusBadge label="Chưa gắn tài khoản" tone="warning" />;
 
-export default function CompanyTimesheetTable({ rows }: { rows: CompanyTimesheetRow[] }) {
+export default function CompanyTimesheetTable({ rows }: { rows: CompanyRow[] }) {
   return (
     <>
       <ul className="divide-y divide-slate-100 md:hidden">
@@ -32,6 +37,9 @@ export default function CompanyTimesheetTable({ rows }: { rows: CompanyTimesheet
                 <span className="block truncate font-semibold text-slate-900">{row.employee_name}</span>
                 <span className="block truncate text-xs text-slate-500">
                   {[row.employee_code, row.section].filter(Boolean).join(" · ")}
+                </span>
+                <span className="block text-xs text-slate-500">
+                  Nghỉ {formatNumber(row.hoursOff ?? 0, 2)} giờ · Chuyên cần {bonusOf(row)}
                 </span>
                 {!row.user_id && <span className="mt-1 block"><NoAccount /></span>}
               </span>
@@ -51,6 +59,8 @@ export default function CompanyTimesheetTable({ rows }: { rows: CompanyTimesheet
               {COLUMNS.map(({ key, label }) => (
                 <th key={key} scope="col" className="whitespace-nowrap px-3 py-3 text-right">{label}</th>
               ))}
+              <th scope="col" className="whitespace-nowrap px-3 py-3 text-right">Giờ nghỉ</th>
+              <th scope="col" className="whitespace-nowrap px-3 py-3 text-right">Chuyên cần</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -70,6 +80,12 @@ export default function CompanyTimesheetTable({ rows }: { rows: CompanyTimesheet
                     {numberOrDash(row.totals?.[key])}
                   </td>
                 ))}
+                <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">
+                  {numberOrDash(row.hoursOff ?? undefined)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-emerald-800">
+                  {bonusOf(row)}
+                </td>
               </tr>
             ))}
           </tbody>

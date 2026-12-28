@@ -19,9 +19,9 @@ export function PublishTimesheetButton({ id, label, unlinked, replaces }: Props 
         title={`Chốt công ${label}?`}
         message={
           <>
-            Đây sẽ là bảng công chính thức nhân viên xem được, và tháng này không đồng bộ nữa.
-            {replaces && " Bản nhân viên đang xem của tháng này sẽ bị thay thế."}
-            {unlinked > 0 && ` ${unlinked} người chưa gắn được tài khoản sẽ chưa xem được.`}
+            Đây sẽ là bảng công chính thức, và tháng này không đồng bộ nữa.
+            {replaces && " Bản đang dùng của tháng này sẽ bị thay thế."}
+            {unlinked > 0 && ` ${unlinked} người chưa gắn được tài khoản.`}
           </>
         }
         confirmLabel="Chốt công"
@@ -46,7 +46,7 @@ export function DeleteTimesheetButton({ id, label, isDraft }: Props & { isDraft:
         message={
           isDraft
             ? "File Excel trên máy bạn không bị ảnh hưởng, có thể tải lên lại."
-            : "Nhân viên không xem được công tháng này nữa, trừ khi tháng này được đồng bộ hoặc tải lên lại."
+            : "Tháng này sẽ hiện lại nếu còn trong Google Sheet hoặc được tải lên lại."
         }
         confirmLabel={isDraft ? "Xoá bản nháp" : "Gỡ bảng công"}
         pendingLabel="Đang xoá..."

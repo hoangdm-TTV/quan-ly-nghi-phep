@@ -26,7 +26,7 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 **Đ:** Không. Ngày lễ, hạn mức và hồ sơ nhân sự do Admin quản lý.
 
 **H:** Menu của Kế toán có những mục gì?
-**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty); Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty, Xác nhận đã về); Bảng công (Công của tôi, Bảng công công ty, Quản lý bảng công); Danh bạ nhân sự. Tài khoản chỉ có vai trò Kế toán không có Hồ sơ tài khoản.
+**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty); Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty, Xác nhận đã về); Danh bạ nhân sự. Tài khoản chỉ có vai trò Kế toán không có Hồ sơ tài khoản.
 
 **H:** Sao Kế toán không có mục Hồ sơ tài khoản?
 **Đ:** Theo thiết kế, tài khoản chỉ có vai trò Kế toán không có trang Hồ sơ tài khoản (được gán thêm vai trò khác thì có). Cần đổi mật khẩu, liên hệ Admin.
@@ -201,32 +201,3 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 
 **H:** Kế toán có huỷ được đơn hoàn tất của chính mình không?
 **Đ:** Không. Cần một Kế toán khác huỷ; Admin và các vai trò khác không có chức năng huỷ đơn đã hoàn tất.
-
-## Kế toán – Bảng công
-
-**H:** Bảng công đồng bộ từ Google Sheet thế nào?
-**Đ:** Mỗi ngày vào giờ đã đặt, ứng dụng tự đọc sheet của tháng này (ví dụ "Tháng 11.2026") và cho nhân viên xem dạng **Tạm tính**. Tháng trước chưa chốt cũng được cập nhật tiếp. Muốn cập nhật ngay thì vào **Bảng công → Quản lý bảng công**, bấm **Đồng bộ ngay**.
-
-**H:** Chốt công cuối tháng thế nào?
-**Đ:** Bấm **Đồng bộ ngay**, xem các điểm cần kiểm tra rồi bấm **Chốt công**. Từ đó tháng này là chính thức, sửa trên Google Sheet không làm đổi nữa.
-
-**H:** Đồng bộ bảng công bị lỗi thì sao?
-**Đ:** Nhân viên vẫn xem được bản gần nhất và Kế toán nhận thông báo kèm lý do. Hay gặp: thiếu sheet của tháng, sai cột ngày hoặc hàng thứ. Sửa trên Google Sheet rồi bấm **Đồng bộ ngay**.
-
-**H:** Tải bảng công lên ứng dụng bằng tay thế nào?
-**Đ:** **Bảng công → Quản lý bảng công → Tải file bằng tay**: chọn tháng, chọn file Excel (.xlsx, tối đa 5MB), bấm **Tải lên**. File cần có sheet tên theo tháng, ví dụ "Tháng 11.2026". Kiểm tra bản nháp rồi bấm **Chốt công**.
-
-**H:** Nhân viên thấy bảng công khi nào?
-**Đ:** Bản đồng bộ hằng ngày thì thấy ngay, dạng **Tạm tính**. File tải tay thì chỉ thấy sau khi bấm **Chốt công**; nhân viên và Giám đốc chưa xem được bản nháp.
-
-**H:** Bảng công đã chốt bị sai thì sửa thế nào?
-**Đ:** Sửa trong file Excel, tải lại đúng tháng đó rồi bấm **Chốt công**; bản mới thay bản cũ. Muốn ẩn ngay thì bấm **Gỡ**.
-
-**H:** Vì sao có người "Chưa gắn tài khoản" trong bảng công?
-**Đ:** Ứng dụng gắn theo mã nhân viên và so lại tên. Thiếu mã, trùng mã, mã chưa có tài khoản hoặc tên khác thì không gắn, để không ai thấy công của người khác. Sửa mã rồi đồng bộ hoặc tải lại file.
-
-**H:** Bảng công lệch với đơn nghỉ phép nghĩa là gì?
-**Đ:** File ghi nghỉ phép mà không có đơn đã duyệt, ghi không phép mà có đơn, hoặc có đơn nghỉ cả ngày mà vẫn đủ công. Đây chỉ là cảnh báo, ứng dụng không tự sửa số liệu.
-
-**H:** Xem bảng công toàn công ty ở đâu?
-**Đ:** **Bảng công → Bảng công công ty**, chọn tháng, tìm theo tên, mã nhân viên hoặc bộ phận. Giám đốc cũng xem được mục này. File chưa có số tổng thì bảng hiện giờ vào/ra từng ngày; số công hiện sau khi điền các cột tổng (Ngày công, Ca ngày, TCN…) cho từ nửa số người trở lên và đồng bộ lại.

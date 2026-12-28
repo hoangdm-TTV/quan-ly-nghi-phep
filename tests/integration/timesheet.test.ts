@@ -58,8 +58,8 @@ beforeEach(() => pool.query("DELETE FROM timesheets"));
 afterAll(() => pool.end());
 
 describe("bảng công", () => {
-  it("chỉ Kế toán và Admin tải lên, công bố, xoá được", async () => {
-    const managers = keysWith("ACCOUNTANT", "ADMIN");
+  it("chỉ Admin tải lên, công bố, xoá được", async () => {
+    const managers = keysWith("ADMIN");
     const others = USER_KEYS.filter((key) => !managers.includes(key));
     expect(managers.length).toBeGreaterThan(0);
     for (const key of others) expect((await upload(key)).error).toContain("không có quyền");
@@ -75,52 +75,50 @@ describe("bảng công", () => {
     expect(await sheetId("DRAFT")).toBe(id);
   });
 
-  it("chưa công bố: nhân viên không thấy gì, chỉ người quản lý bảng công mở được", async () => {
-    await upload(keysWith("ACCOUNTANT")[0]);
+  it("chưa công bố: không gắn vào công của ai, chỉ Admin mở được", async () => {
+    await upload(keysWith("ADMIN")[0]);
     expect(await getMyTimesheetMonths(ids.staffA)).toEqual([]);
     expect(await getMyTimesheet(ids.staffA, MONTH)).toBeNull();
-    expect((await viewersOf(await rowIdOf("staffA", "DRAFT"))).sort()).toEqual(keysWith("ACCOUNTANT", "ADMIN").sort());
+    expect((await viewersOf(await rowIdOf("staffA", "DRAFT"))).sort()).toEqual(keysWith("ADMIN").sort());
   });
 
-  it("đã công bố: ai xem của người đó; Kế toán, Giám đốc xem tất cả; Quản lý, Trưởng nhóm thì không", async () => {
-    const [accountant] = keysWith("ACCOUNTANT");
-    await upload(accountant);
-    expect((await publish(accountant)).success).toBeTruthy();
+  it("đã công bố: dòng công gắn đúng người; chỉ Admin mở được, kể cả chính chủ, Kế toán, Giám đốc cũng không", async () => {
+    const [admin] = keysWith("ADMIN");
+    await upload(admin);
+    expect((await publish(admin)).success).toBeTruthy();
     for (const [index, key] of USER_KEYS.entries()) {
       const mine = await getMyTimesheet(ids[key], MONTH);
       expect(mine).toMatchObject({ user_id: ids[key], employee_code: `T${index}` });
       expect(mine!.days[1][0]).toBe(String(index + 1));
     }
-    const companyViewers = keysWith("ACCOUNTANT", "DIRECTOR", "ADMIN");
-    const expected = USER_KEYS.filter((key) => key === "staffA" || companyViewers.includes(key));
-    expect(await viewersOf(await rowIdOf("staffA", "PUBLISHED"))).toEqual(expected);
+    expect(await viewersOf(await rowIdOf("staffA", "PUBLISHED"))).toEqual(keysWith("ADMIN"));
   });
 
   it("tải lại: bản cũ vẫn hiện tới khi công bố bản mới; xoá thì hết hiện", async () => {
-    const [accountant] = keysWith("ACCOUNTANT");
-    await upload(accountant);
-    await publish(accountant);
+    const [admin] = keysWith("ADMIN");
+    await upload(admin);
+    await publish(admin);
     const hours = async () => (await getMyTimesheet(ids.staffA, MONTH))?.days[1][0];
     const before = Number(await hours());
-    await upload(accountant, people(1));
-    await upload(accountant, people(2));
+    await upload(admin, people(1));
+    await upload(admin, people(2));
     expect(Number(await hours())).toBe(before);
-    await publish(accountant);
+    await publish(admin);
     expect(Number(await hours())).toBe(before + 2);
     expect((await getTimesheetSummaries()).map((item) => item.status)).toEqual(["PUBLISHED"]);
 
-    actAs(accountant);
+    actAs(admin);
     await deleteTimesheetAction(null, form({ id: await sheetId("PUBLISHED") }));
     expect(await hours()).toBeUndefined();
   });
 
   it("mã đúng mà tên khác: người mang mã đó không thấy công", async () => {
-    const [accountant] = keysWith("ACCOUNTANT");
+    const [admin] = keysWith("ADMIN");
     const rows = people();
     rows[USER_KEYS.indexOf("staffA")].name = "Người Khác Hẳn";
-    await upload(accountant, rows);
+    await upload(admin, rows);
     expect((await getTimesheetSummaries())[0].issues.map((issue) => issue.kind)).toContain("NAME_MISMATCH");
-    await publish(accountant);
+    await publish(admin);
     expect(await getMyTimesheet(ids.staffA, MONTH)).toBeNull();
   });
 });

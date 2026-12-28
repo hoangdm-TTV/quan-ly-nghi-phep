@@ -1,12 +1,15 @@
 /** Đồng bộ bảng công từ Google Sheet trên DB thật; Google được giả lập qua fetch. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pool } from "@/lib/db/pool";
+import { getAttendanceMonths, getAttendanceRow, getCompanyAttendance } from "@/lib/timesheet/attendance";
+import { getSafeUserById } from "@/lib/db/queries/users";
 import { parseSheetFileId } from "@/lib/timesheet/google-sheet";
 import {
   publishTimesheetAction, saveTimesheetSyncAction, syncTimesheetNowAction, uploadTimesheetAction,
 } from "@/lib/timesheet/actions";
 import { getMyTimesheet, getTimesheetSummaries } from "@/lib/timesheet/queries";
 import { getTimesheetSync, runScheduledTimesheetSync, saveTimesheetSync } from "@/lib/timesheet/sync";
+import { getSheetTabRows, getSheetTabs } from "@/lib/timesheet/tabs";
 import { timesheetFile, type SheetPerson } from "../unit/timesheet-workbook";
 import { USER_KEYS, actAs, createWorld, form, ids, type UserKey } from "./support/world";
 
@@ -57,6 +60,8 @@ beforeEach(async () => {
     });
   }));
   await pool.query("DELETE FROM timesheets");
+  await pool.query("DELETE FROM sheet_tabs");
+  await pool.query("DELETE FROM attendance_rows");
   await pool.query("DELETE FROM notifications");
   await setSync("enabled = FALSE, file_id = NULL, last_run_date = NULL, attempts = 0, last_status = NULL, last_run_at = NULL");
 });
@@ -66,7 +71,7 @@ afterAll(async () => {
 });
 
 describe("cài đặt", () => {
-  it("chỉ Admin đổi được link và giờ; Kế toán bấm đồng bộ được, người khác thì không", async () => {
+  it("chỉ Admin đổi được link, giờ và bấm đồng bộ", async () => {
     const [admin] = await usersWith("ADMIN");
     const settings = () => form({ link: LINK, runTime: "17:30", enabled: "true" });
     for (const key of USER_KEYS.filter((user) => user !== admin)) {
@@ -80,13 +85,12 @@ describe("cài đặt", () => {
     expect((await saveTimesheetSyncAction(null, form({ link: LINK, runTime: "25:00" }))).error).toContain("Giờ");
     expect((await saveTimesheetSyncAction(null, form({ link: "", runTime: "08:00", enabled: "true" }))).error).toContain("link");
 
-    const managers = [...(await usersWith("ACCOUNTANT")), admin];
-    for (const key of USER_KEYS.filter((user) => !managers.includes(user))) {
+    for (const key of USER_KEYS.filter((user) => user !== admin)) {
       actAs(key);
       expect((await syncTimesheetNowAction()).error).toContain("không có quyền");
     }
     expect(google.urls).toEqual([]);
-    actAs(managers[0]);
+    actAs(admin);
     expect((await syncTimesheetNowAction()).success).toContain("Tháng 11/2026");
   });
 
@@ -115,10 +119,10 @@ describe("đồng bộ", () => {
   });
 
   it("đã chốt thì không đồng bộ đè lên; chốt thay cả bản tạm tính", async () => {
-    const [accountant] = await usersWith("ACCOUNTANT");
+    const [admin] = await usersWith("ADMIN");
     await makeDue();
     await runScheduledTimesheetSync();
-    actAs(accountant);
+    actAs(admin);
     const file = new File([new Uint8Array(timesheetFile(people(7)))], "cong.xlsx");
     await uploadTimesheetAction(null, form({ month: "2026-11", file }));
     expect(await hours()).toBe("8");
@@ -132,7 +136,7 @@ describe("đồng bộ", () => {
   it("chốt thẳng bản tạm tính", async () => {
     await makeDue();
     await runScheduledTimesheetSync();
-    actAs((await usersWith("ACCOUNTANT"))[0]);
+    actAs((await usersWith("ADMIN"))[0]);
     await publishTimesheetAction(null, form({ id: (await getTimesheetSummaries())[0].id }));
     expect(await getMyTimesheet(ids[USER_KEYS[0]], "2026-11")).toMatchObject({ status: "PUBLISHED" });
   });
@@ -150,7 +154,7 @@ describe("đồng bộ", () => {
     expect(await runScheduledTimesheetSync()).toMatchObject({ status: "ERROR" });
   });
 
-  it("file sai hoặc mất quá nửa số người: giữ bản cũ và báo Kế toán", async () => {
+  it("file sai hoặc mất quá nửa số người: giữ bản cũ và báo Admin", async () => {
     await makeDue();
     await runScheduledTimesheetSync();
     for (const broken of [timesheetFile(people(1), { firstWeekday: 3 }), timesheetFile(people(1, 2))]) {
@@ -160,9 +164,90 @@ describe("đồng bộ", () => {
       expect(await runScheduledTimesheetSync()).toMatchObject({ status: "ERROR" });
       expect(await hours()).toBe("8");
       const notified = (await pool.query("SELECT user_id FROM notifications")).rows.map((row) => row.user_id);
-      for (const key of await usersWith("ACCOUNTANT")) expect(notified).toContain(ids[key]);
-      expect(notified).not.toContain(ids.staffA);
+      expect(notified.sort()).toEqual((await usersWith("ADMIN")).map((key) => ids[key]).sort());
     }
+  });
+
+  it("giữ giờ chấm công sau khi file đổi sang số công, kể cả tháng đã chốt; chỉ Admin mở được", async () => {
+    const at = (time: number) => time / 24;
+    const day = async () => (await getCompanyAttendance("2026-11"))[0].days![1];
+    google.file = timesheetFile(people(at(7.3)));
+    await makeDue();
+    await runScheduledTimesheetSync();
+    expect(await day()).toEqual(["07:18", "", "", ""]);
+    const { id } = (await getCompanyAttendance("2026-11"))[0];
+
+    const totals = [1, 8, 0, 0, 0, 0, 0, 0, 0];
+    google.file = timesheetFile(people(8).map((person) => ({ ...person, totals })));
+    await setSync("last_run_date = NULL");
+    await runScheduledTimesheetSync();
+    expect(await hours()).toBe("8");
+    expect(await day()).toEqual(["07:18", "", "", ""]);
+
+    await pool.query("UPDATE timesheets SET status = 'PUBLISHED'");
+    google.file = timesheetFile(people(at(7.5)));
+    await setSync("last_run_date = NULL");
+    await runScheduledTimesheetSync();
+    expect(await hours()).toBe("8");
+    expect(await day()).toEqual(["07:30", "", "", ""]);
+
+    // Id không đổi qua các lần đồng bộ nên link chi tiết vẫn mở được.
+    const viewers = [];
+    for (const key of USER_KEYS) if (await getAttendanceRow((await getSafeUserById(ids[key]))!, id)) viewers.push(key);
+    expect(viewers).toEqual(await usersWith("ADMIN"));
+  });
+
+  it("tháng đã toàn số công thì không tạo dữ liệu chấm công; tải tay file cũ còn giờ thì lấy lại được", async () => {
+    await makeDue();
+    await runScheduledTimesheetSync();
+    expect(await getAttendanceMonths()).toEqual([]);
+    actAs((await usersWith("ADMIN"))[0]);
+    const file = new File([new Uint8Array(timesheetFile(people(7.3 / 24)))], "cu.xlsx");
+    expect((await uploadTimesheetAction(null, form({ month: "2026-11", file }))).success).toBeTruthy();
+    expect((await getAttendanceMonths()).map((item) => item.month)).toEqual(["2026-11"]);
+    expect(await hours()).toBe("8");
+  });
+
+  it("lưu nguyên mọi sheet, lần sau thay lần trước; file hỏng thì giữ bản cũ", async () => {
+    google.file = timesheetFile(people(8), { extraSheets: ["Bảo vệ", "Lễ tân"] });
+    await makeDue();
+    expect((await runScheduledTimesheetSync())!.message).toContain("Đã đọc 3 sheet");
+    expect((await getSheetTabs()).map((tab) => tab.name)).toEqual(["Bảo vệ", "Lễ tân", "Tháng 11.2026"]);
+    expect(await getSheetTabRows("Bảo vệ")).toEqual([{ n: 1, cells: ["Không đọc"] }]);
+
+    google.file = timesheetFile(people(8), { extraSheets: ["Lễ tân"] });
+    await setSync("last_run_date = NULL");
+    await runScheduledTimesheetSync();
+    google.file = Buffer.from("PK hỏng");
+    await setSync("last_run_date = NULL");
+    expect(await runScheduledTimesheetSync()).toMatchObject({ status: "ERROR" });
+    expect((await getSheetTabs()).map((tab) => tab.name)).toEqual(["Lễ tân", "Tháng 11.2026"]);
+    expect(await hours()).toBe("8");
+  });
+
+  it("đồng bộ cả tháng cũ có trong file; tháng cũ sai không thành lỗi; chưa tới tháng thì bỏ qua", async () => {
+    clock.today = "2026-12-02";
+    await makeDue();
+    expect(await runScheduledTimesheetSync()).toMatchObject({ status: "OK" });
+    expect(await hours()).toBe("8");
+    await pool.query("UPDATE timesheets SET status = 'PUBLISHED'");
+    google.file = timesheetFile(people(3));
+    await setSync("last_run_date = NULL");
+    expect((await runScheduledTimesheetSync())!.message).toContain("Tháng 11/2026 đã chốt");
+    expect(await hours()).toBe("8");
+
+    await pool.query("DELETE FROM timesheets");
+    google.file = timesheetFile(people(8), { firstWeekday: 3 });
+    await setSync("last_run_date = NULL");
+    const result = await runScheduledTimesheetSync();
+    expect(result).toMatchObject({ status: "OK" });
+    expect(result!.message).toContain("Ngày 1 trong file");
+
+    clock.today = "2026-10-02";
+    google.file = timesheetFile(people(8));
+    await setSync("last_run_date = NULL");
+    await runScheduledTimesheetSync();
+    expect(await getTimesheetSummaries()).toEqual([]);
   });
 
   it("file bị tắt chia sẻ hoặc bị xoá: báo lý do, giữ bản cũ, không thử lại", async () => {

@@ -24,7 +24,7 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | Xác nhận nhân viên đã về (chỉ đơn ra ngoài) | – | – | Chỉ khi là người duyệt thay cho Kế toán duy nhất | ✓, trừ đơn của mình | Chỉ khi là người duyệt thay cho Kế toán duy nhất | – | Mọi đơn Bảo vệ đã xác nhận ra |
 | Huỷ đơn ra ngoài/đi muộn/về sớm chưa hoàn tất của thành viên | – | ✓, trong team hoặc được gán trực tiếp | – | – | – | – | – |
 | Huỷ đơn đã hoàn tất (chuyển sang "Đã huỷ") | – | – | – | ✓, trừ đơn của mình | – | – | – |
-| Xem bảng công của mình | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Bảng công, dữ liệu chấm công | – | – | – | – | – | – | ✓ |
 | Quản lý ngày lễ | – | – | – | – | – | – | ✓ |
 | Quản trị nhân sự | – | – | – | – | – | – | ✓ |
 
@@ -55,7 +55,6 @@ Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạ
 | **Tổng quan** | Xem số liệu trong phạm vi bạn được xem. Người có quyền xem báo cáo có thể chọn kiểu xem ngày, tuần, tháng, năm hoặc khoảng tùy chọn, đồng thời lọc riêng trạng thái nghỉ phép và ra ngoài; các báo cáo tự cập nhật khi thay đổi lựa chọn. Bấm vào số liệu để mở danh sách chi tiết tương ứng. |
 | **Nghỉ phép** | Đơn nghỉ phép của bạn; đơn của người khác và mục duyệt đơn nếu vai trò của bạn có quyền. Giám đốc có thêm mục **Ngoại lệ báo trước** để mở quyền nộp đơn đột xuất. |
 | **Ra ngoài** | Đơn ra ngoài, khai báo đi muộn và đơn về sớm; Bảo vệ xác nhận thời điểm rời công ty, Kế toán xác nhận đã về đối với đơn ra ngoài. |
-| **Bảng công** | Công từng tháng của bạn, cập nhật hằng ngày dạng **Tạm tính** tới khi Kế toán chốt. Kế toán và Giám đốc xem thêm được toàn công ty. |
 | **Danh bạ nhân sự** | Tra cứu đồng nghiệp trong phạm vi bạn được xem; có ô tìm kiếm và bộ lọc phòng ban, team. |
 | **Hồ sơ tài khoản** | Đổi mật khẩu, đổi ảnh đại diện. |
 
@@ -260,7 +259,6 @@ Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
 - Khi xác nhận muộn, nhập **Giờ về thực tế**; nếu lệch giờ bấm quá 5 phút phải ghi lý do. Ô **tăng ca** trên Tổng quan cho tổng phút tăng ca sau 18:00 và số đơn ảnh cần xem lại giờ.
 - Không thể tự xác nhận đơn ra ngoài của chính mình. Nếu công ty chỉ có một Kế toán đang hoạt động, người đã duyệt đơn đó xác nhận thay.
 - Danh bạ nhân sự hiển thị toàn công ty.
-- **Bảng công:** vào **Bảng công → Quản lý bảng công**. Mỗi ngày ứng dụng tự đọc Google Sheet vào giờ đã đặt và cho nhân viên xem dạng **Tạm tính**; bấm **Đồng bộ ngay** nếu cần gấp. Trang liệt kê các điểm cần kiểm tra (thiếu mã, tên không khớp, tổng lệch, lệch với đơn nghỉ phép). Cuối tháng xem xong thì bấm **Chốt công**, từ đó tháng này không đổi theo Google Sheet nữa. Khi không đồng bộ được, dùng **Tải file bằng tay** rồi chốt.
 - **Huỷ đơn đã hoàn tất:** khi đơn không còn đúng thực tế (ví dụ đã xin nghỉ nhưng vẫn đi làm), mở chi tiết đơn nghỉ phép **Hoàn tất**/**Chờ nộp giấy đã ký**, hoặc đơn ra ngoài/đi muộn/về sớm **Hoàn tất**. Ở phần **Huỷ đơn đã hoàn tất**, bấm **Huỷ đơn**, nhập lý do (ít nhất 5 ký tự) rồi **Xác nhận huỷ đơn**.
   - Đơn chuyển sang **Đã huỷ**, vẫn xem được, không tính vào ngày phép, lịch vắng và thống kê. Ngày phép đã dùng được trả lại.
   - Người nộp nhận thông báo kèm lý do; trang chi tiết và lịch sử đơn ghi rõ ai huỷ, lúc nào, lý do.

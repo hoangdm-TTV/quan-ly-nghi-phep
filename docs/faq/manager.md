@@ -38,7 +38,7 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **Đ:** Không. Ngày lễ, hạn mức nghỉ phép và hồ sơ nhân sự do Admin quản lý.
 
 **H:** Menu của Quản lý có những mục gì?
-**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Đơn phòng ban, Duyệt đơn nghỉ phép); Ra ngoài (Đơn của tôi, Đơn phòng ban, Duyệt đơn ra ngoài); Bảng công (Công của tôi); Danh bạ nhân sự; Hồ sơ tài khoản.
+**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Đơn phòng ban, Duyệt đơn nghỉ phép); Ra ngoài (Đơn của tôi, Đơn phòng ban, Duyệt đơn ra ngoài); Danh bạ nhân sự; Hồ sơ tài khoản.
 
 ## Quản lý – Duyệt đơn nghỉ phép
 

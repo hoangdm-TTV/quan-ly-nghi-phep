@@ -13,8 +13,7 @@ import {
   canSubmitPersonalRequests,
   canViewRequestScope,
   canManageHolidays,
-  canManageTimesheets,
-  canViewCompanyTimesheets,
+  canAccessTimesheets,
 } from "@/lib/auth/roles";
 import { canManageHr } from "@/lib/auth/admin-account";
 import { hasRole } from "@/lib/auth/roles";
@@ -28,6 +27,7 @@ import {
   CheckCircle2,
   UserCheck,
   Upload,
+  FileSpreadsheet,
   FileText,
   ChevronDown,
   CalendarCheck,
@@ -280,26 +280,13 @@ export default function AppSidebar({
       id: "timesheet",
       name: "Bảng công",
       icon: Table2,
-      show: true,
+      show: canAccessTimesheets(user),
       children: [
-        {
-          name: "Công của tôi",
-          href: "/timesheet/mine",
-          icon: FileText,
-          show: true,
-        },
-        {
-          name: "Bảng công công ty",
-          href: "/timesheet/company",
-          icon: FolderOpen,
-          show: canViewCompanyTimesheets(user),
-        },
-        {
-          name: "Quản lý bảng công",
-          href: "/timesheet/import",
-          icon: Upload,
-          show: canManageTimesheets(user),
-        },
+        { name: "Công của tôi", href: "/timesheet/mine", icon: FileText, show: true },
+        { name: "Bảng công công ty", href: "/timesheet/company", icon: FolderOpen, show: true },
+        { name: "Dữ liệu chấm công", href: "/timesheet/attendance", icon: Clock, show: true },
+        { name: "Dữ liệu Google Sheet", href: "/timesheet/sheets", icon: FileSpreadsheet, show: true },
+        { name: "Quản lý bảng công", href: "/timesheet/import", icon: Upload, show: true },
       ],
     },
     {

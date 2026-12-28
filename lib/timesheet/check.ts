@@ -24,7 +24,7 @@ export type ApprovedLeave = {
 
 export type MatchedRow = ParsedRow & { userId: string | null };
 
-const FULL_DAY_HOURS = 8;
+export const FULL_DAY_HOURS = 8;
 /** Lệch dưới nửa giờ là do Kế toán làm tròn. */
 const TOTAL_TOLERANCE = 0.5;
 
@@ -66,7 +66,7 @@ export function matchAccounts(
 }
 
 /** Các ngày (từ 1) cả công ty nghỉ lễ: ít nhất 1/5 số người ghi NL. */
-function holidayDays(rows: ParsedRow[]): Set<number> {
+export function holidayDays(rows: Array<Pick<ParsedRow, "days">>): Set<number> {
   const days = new Set<number>();
   for (let index = 0; index < (rows[0]?.days.length ?? 0); index++) {
     const count = rows.filter((row) => symbolOf(row.days[index][0]) === HOLIDAY_SYMBOL).length;

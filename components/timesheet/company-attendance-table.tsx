@@ -4,7 +4,7 @@ import { hasAttendance, isClockTime, paidLeaveOf, unpaidLeaveOf } from "@/lib/ti
 import { weekdayOf } from "@/lib/timesheet/month";
 import type { CompanyTimesheetRow } from "@/lib/timesheet/queries";
 import type { DayCells } from "@/lib/timesheet/types";
-import { NoAccount, rowHref } from "./company-table";
+import { NoAccount } from "./company-table";
 import { SHIFT_NAMES, shortLabel, valueClass } from "./day-label";
 
 const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -16,19 +16,22 @@ const COUNTS: Array<{ label: string; valueOf: (cells: DayCells) => number }> = [
 ];
 
 const countDays = (row: CompanyTimesheetRow, valueOf: (cells: DayCells) => number) =>
-  (row.days ?? []).reduce((sum, cells) => sum + valueOf(cells), 0);
+  row.days.reduce((sum, cells) => sum + valueOf(cells), 0);
 
 const describe = (row: CompanyTimesheetRow) => [row.employee_code, row.section].filter(Boolean).join(" · ");
 
-/** Bảng công ty của tháng chưa có số tổng: giờ vào/ra và ký hiệu nghỉ từng ngày, tới ngày `lastDay`. */
+/** Dữ liệu chấm công của công ty: giờ vào/ra và ký hiệu nghỉ từng ngày, tới ngày `lastDay`. */
 export default function CompanyAttendanceTable({
   rows,
   month,
   lastDay,
+  detailPath,
 }: {
   rows: CompanyTimesheetRow[];
   month: string;
   lastDay: number;
+  /** Trang chi tiết của một dòng, vd. "/timesheet/attendance". */
+  detailPath: string;
 }) {
   const dayNumbers = Array.from({ length: lastDay }, (_, index) => index + 1);
   return (
@@ -36,7 +39,7 @@ export default function CompanyAttendanceTable({
       <ul className="divide-y divide-slate-100 md:hidden">
         {rows.map((row) => (
           <li key={row.id}>
-            <Link href={rowHref(row)} prefetch={false} className="flex items-center justify-between gap-3 px-4 py-3 active:bg-slate-50">
+            <Link href={`${detailPath}/${row.id}`} prefetch={false} className="flex items-center justify-between gap-3 px-4 py-3 active:bg-slate-50">
               <span className="min-w-0">
                 <span className="block truncate font-semibold text-slate-900">{row.employee_name}</span>
                 <span className="block truncate text-xs text-slate-500">{describe(row)}</span>
@@ -73,7 +76,7 @@ export default function CompanyAttendanceTable({
             {rows.map((row) => (
               <tr key={row.id}>
                 <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-4 py-2.5">
-                  <Link href={rowHref(row)} prefetch={false} className="whitespace-nowrap font-semibold text-emerald-800 hover:underline">
+                  <Link href={`${detailPath}/${row.id}`} prefetch={false} className="whitespace-nowrap font-semibold text-emerald-800 hover:underline">
                     {row.employee_name}
                   </Link>
                   <p className="whitespace-nowrap text-xs text-slate-500">{describe(row)}</p>

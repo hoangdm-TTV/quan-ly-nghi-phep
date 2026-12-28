@@ -10,13 +10,7 @@ const STATUS: Record<SyncStatus, { label: string; tone: "success" | "info" | "wa
   ERROR: { label: "Lỗi", tone: "danger" },
 };
 
-export default function SyncCard({
-  sync,
-  canConfigure,
-}: {
-  sync: TimesheetSync | null;
-  canConfigure: boolean;
-}) {
+export default function SyncCard({ sync }: { sync: TimesheetSync | null }) {
   const status = sync?.last_status ? STATUS[sync.last_status] : null;
   return (
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
@@ -24,7 +18,7 @@ export default function SyncCard({
         <h2 className="text-base font-bold text-slate-900">Đồng bộ từ Google Sheet</h2>
         <p className="mt-1 text-sm text-slate-600">
           {sync?.enabled
-            ? `Tự chạy lúc ${sync.run_time} hằng ngày. Nhân viên thấy ngay dạng Tạm tính.`
+            ? `Tự chạy lúc ${sync.run_time} hằng ngày.`
             : "Tự đồng bộ hằng ngày đang tắt."}
         </p>
         {status && sync?.last_run_at && (
@@ -37,20 +31,18 @@ export default function SyncCard({
         )}
       </div>
       {sync?.file_id && <SyncNowButton />}
-      {canConfigure && (
-        <details open={!sync?.file_id} className="rounded-xl border border-slate-200">
-          <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-slate-800">
-            Cài đặt đồng bộ
-          </summary>
-          <div className="border-t border-slate-200 p-4">
-            <SyncSettingsForm
-              enabled={sync?.enabled ?? false}
-              link={sync?.file_id ? `https://docs.google.com/spreadsheets/d/${sync.file_id}` : ""}
-              runTime={sync?.run_time ?? "12:00"}
-            />
-          </div>
-        </details>
-      )}
+      <details open={!sync?.file_id} className="rounded-xl border border-slate-200">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-slate-800">
+          Cài đặt đồng bộ
+        </summary>
+        <div className="border-t border-slate-200 p-4">
+          <SyncSettingsForm
+            enabled={sync?.enabled ?? false}
+            link={sync?.file_id ? `https://docs.google.com/spreadsheets/d/${sync.file_id}` : ""}
+            runTime={sync?.run_time ?? "12:00"}
+          />
+        </div>
+      </details>
     </section>
   );
 }

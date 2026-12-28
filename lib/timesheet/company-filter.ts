@@ -1,4 +1,6 @@
+import { UNASSIGNED_FILTER } from "@/lib/employees/filters";
 import { rankByName } from "@/lib/search/name-search";
+import { hasDiligenceBonus, type DiligenceFilter } from "./diligence";
 import type { CompanyTimesheetRow } from "./queries";
 
 /** File ghi lẫn "Tuyển dụng" và "Tuyển Dụng": coi là một bộ phận. */
@@ -20,12 +22,57 @@ export function sectionOptions(rows: CompanyTimesheetRow[]): Array<{ id: string;
   })).sort((a, b) => a.name.localeCompare(b.name, "vi"));
 }
 
+export interface TeamOption {
+  id: string;
+  name: string;
+  department_id: string | null;
+}
+
+/** Phòng ban và team của những người có trong bảng công. */
+export function orgOptions(rows: CompanyTimesheetRow[]) {
+  const departments = new Map<string, { id: string; name: string }>();
+  const teams = new Map<string, TeamOption>();
+  for (const row of rows) {
+    if (row.department_id) {
+      departments.set(row.department_id, { id: row.department_id, name: row.department_name ?? "" });
+    }
+    if (row.team_id) {
+      teams.set(row.team_id, { id: row.team_id, name: row.team_name ?? "", department_id: row.team_department_id });
+    }
+  }
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "vi");
+  return {
+    departments: Array.from(departments.values()).sort(byName),
+    teams: Array.from(teams.values()).sort(byName),
+  };
+}
+
+const matchesId = (id: string | null, filter: string) =>
+  !filter || (filter === UNASSIGNED_FILTER ? !id : id === filter);
+
+export interface CompanyRowFilter {
+  q: string;
+  departmentId: string;
+  teamId: string;
+  section: string;
+  unlinkedOnly: boolean;
+  diligence: DiligenceFilter;
+}
+
+/** Dòng công kèm số giờ nghỉ trong tháng; null khi tháng chưa có số công. */
+export type CompanyRow = CompanyTimesheetRow & { hoursOff: number | null };
+
 export function filterCompanyRows(
-  rows: CompanyTimesheetRow[],
-  { q, section, unlinkedOnly }: { q: string; section: string; unlinkedOnly: boolean },
-): CompanyTimesheetRow[] {
+  rows: CompanyRow[],
+  { q, departmentId, teamId, section, unlinkedOnly, diligence }: CompanyRowFilter,
+): CompanyRow[] {
   const kept = rows.filter(
-    (row) => (!section || sectionKey(row.section) === section) && (!unlinkedOnly || !row.user_id),
+    (row) =>
+      matchesId(row.department_id, departmentId) &&
+      matchesId(row.team_id, teamId) &&
+      (!section || sectionKey(row.section) === section) &&
+      (!unlinkedOnly || !row.user_id) &&
+      (!diligence || (row.hoursOff !== null && hasDiligenceBonus(row.hoursOff) === (diligence === "yes"))),
   );
   return rankByName(
     kept,

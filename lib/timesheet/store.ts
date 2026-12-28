@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { query } from "@/lib/db/pool";
 import { withTransaction } from "@/lib/db/transaction";
+import { saveAttendance } from "./attendance";
 import { checkRows, matchAccounts } from "./check";
 import { monthLabel } from "./month";
 import { parseTimesheetWorkbook, TimesheetFileError } from "./parse-workbook";
@@ -37,6 +38,8 @@ export async function saveTimesheetFile(
 
   return withTransaction(async (client) => {
     await lockTimesheets(client);
+    // Cả khi tháng đã chốt: giữ giờ chấm công không làm đổi bảng công.
+    await saveAttendance(client, month, rows, isSync ? "SYNC" : "UPLOAD");
     if (isSync) {
       const current = await query<{ status: string; row_count: number }>(
         `SELECT t.status, (SELECT COUNT(*)::int FROM timesheet_rows r WHERE r.timesheet_id = t.id) AS row_count

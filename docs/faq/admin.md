@@ -197,3 +197,26 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 
 **H:** Admin có tạo đơn được không?
 **Đ:** Có, như nhân viên. Đơn của Admin cần được gán quản lý trực tiếp và do người khác duyệt.
+
+## Admin – Bảng công
+
+**H:** Ai xem được phần Bảng công?
+**Đ:** Chỉ Admin. Các vai trò khác không thấy mục này trong menu và mở link cũng không vào được.
+
+**H:** Bảng công công ty khác Dữ liệu chấm công thế nào?
+**Đ:** **Bảng công công ty** là số công đã tổng hợp (ngày công, giờ ca, tăng ca). **Dữ liệu chấm công** là giờ vào/ra từng ngày. File Google ghi số công đè lên giờ vào/ra, nên mỗi lần đồng bộ ứng dụng giữ riêng giờ vào/ra; tháng nào có cả hai thì bấm vào tên trong Bảng công công ty để đối chiếu. Trước khi Kế toán đổi sang số công, nên bấm **Đồng bộ ngay** để giữ giờ của những ngày cuối. Tháng cũ đã mất giờ vào/ra thì tải tay file phiên bản cũ còn giờ, ứng dụng tự giữ lại.
+
+**H:** Xem ai được tiền chuyên cần ở đâu?
+**Đ:** **Bảng công công ty**, chọn tháng rồi lọc **Chuyên cần → Có**. Cả tháng nghỉ không quá 8 giờ thì được 500.000 đ. Cột **Giờ nghỉ** là số giờ còn thiếu so với 8 giờ của mỗi ngày Thứ 2 đến Thứ 7: tính cả nghỉ có phép, không phép, đi muộn, về sớm, ngày trống và nghỉ hẳn; không tính ngày lễ, tăng ca không bù giờ nghỉ.
+
+**H:** Bảng công đồng bộ từ Google Sheet thế nào?
+**Đ:** Mỗi ngày vào giờ đã đặt, ứng dụng tự đọc cả file. Mọi sheet tên theo tháng (ví dụ "Tháng 11.2026") thành bảng công; tháng đã chốt thì giữ nguyên. Cần ngay thì vào **Bảng công → Quản lý bảng công**, bấm **Đồng bộ ngay**. Lỗi thì ứng dụng giữ bản gần nhất và báo cho Admin.
+
+**H:** Xem sheet chấm công theo tiếng, Bảo vệ, Lễ tân, Dự án, PQL ở đâu?
+**Đ:** **Bảng công → Dữ liệu Google Sheet**: chọn sheet, tìm theo tên hoặc ngày. Đây là bản sao mọi sheet trong file, kể cả sheet ẩn và ghi chú trong ô.
+
+**H:** Chốt công cuối tháng thế nào?
+**Đ:** Ở **Quản lý bảng công**, bấm **Đồng bộ ngay**, xem các điểm cần kiểm tra rồi bấm **Chốt công**. Từ đó sửa trên Google Sheet không làm đổi tháng này nữa. Cần sửa thì tải file bằng tay đúng tháng đó rồi chốt lại.
+
+**H:** Vì sao có người "Chưa gắn tài khoản" trong bảng công?
+**Đ:** Thiếu mã, trùng mã, mã chưa có tài khoản hoặc tên khác với hồ sơ. Sửa mã rồi đồng bộ lại.

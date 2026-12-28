@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import { canManageTimesheets, canViewCompanyTimesheets } from "@/lib/auth/roles";
+import { canAccessTimesheets } from "@/lib/auth/roles";
 import { query } from "@/lib/db/pool";
 import type { SafeUser } from "@/lib/types/user";
 import { daysInMonth, isoDateOf } from "./month";
@@ -50,18 +50,10 @@ export async function getMyTimesheet(userId: string, month: string): Promise<Tim
   return result.rows[0] ?? null;
 }
 
-/**
- * Một dòng công theo id. Chỉ trả về khi là của chính người xem, hoặc người xem được xem toàn
- * công ty; bản nháp chỉ dành cho người quản lý bảng công.
- */
+/** Một dòng công theo id, kể cả bản nháp. Trả về null nếu người xem không có quyền. */
 export async function getTimesheetRow(viewer: SafeUser, rowId: string): Promise<TimesheetDetail | null> {
-  const result = await query<TimesheetDetail>(
-    `${DETAIL_SELECT}
-      WHERE r.id = $1
-        AND (r.user_id = $2 OR $3::boolean)
-        AND (t.status <> 'DRAFT' OR $4::boolean)`,
-    [rowId, viewer.id, canViewCompanyTimesheets(viewer), canManageTimesheets(viewer)],
-  );
+  if (!canAccessTimesheets(viewer)) return null;
+  const result = await query<TimesheetDetail>(`${DETAIL_SELECT} WHERE r.id = $1`, [rowId]);
   return result.rows[0] ?? null;
 }
 
@@ -71,21 +63,31 @@ export interface CompanyTimesheetRow {
   employee_code: string | null;
   employee_name: string;
   section: string;
+  /** Phòng ban, team hiện tại của tài khoản đã gắn; chưa gắn tài khoản thì null. */
+  department_id: string | null;
+  department_name: string | null;
+  team_id: string | null;
+  team_name: string | null;
+  /** Phòng ban mà team thuộc về. */
+  team_department_id: string | null;
   totals: TimesheetTotals | null;
-  /** Chỉ có khi chưa có số tổng. */
-  days: DayCells[] | null;
+  days: DayCells[];
 }
 
-/** Mọi người trong bảng công một tháng (kèm từng ngày nếu chưa có số tổng). Nơi gọi phải kiểm tra quyền. */
+/** Mọi người trong bảng công một tháng (kèm công từng ngày). Nơi gọi phải kiểm tra quyền. */
 export async function getCompanyTimesheet(
   month: string,
   isDraft: boolean,
 ): Promise<CompanyTimesheetRow[]> {
   const result = await query<CompanyTimesheetRow>(
-    `SELECT r.id, r.user_id, r.employee_code, r.employee_name, r.section, r.totals,
-            CASE WHEN r.totals IS NULL THEN r.days END AS days
+    `SELECT r.id, r.user_id, r.employee_code, r.employee_name, r.section, r.totals, r.days,
+            u.department_id, d.name AS department_name,
+            u.team_id, tm.name AS team_name, tm.department_id AS team_department_id
        FROM timesheet_rows r
        JOIN timesheets t ON t.id = r.timesheet_id
+       LEFT JOIN users u ON u.id = r.user_id
+       LEFT JOIN departments d ON d.id = u.department_id
+       LEFT JOIN teams tm ON tm.id = u.team_id
       WHERE t.month = $1::date AND (t.status = 'DRAFT') = $2
       ORDER BY r.row_order`,
     [`${month}-01`, isDraft],
@@ -96,13 +98,15 @@ export async function getCompanyTimesheet(
 export interface VisibleTimesheet {
   month: string;
   status: TimesheetStatus;
+  /** FALSE: tháng mới có giờ chấm công vào/ra, chưa có số công. */
+  has_totals: boolean;
   uploaded_at: Date;
 }
 
-/** Bảng công nhân viên đang xem được, mỗi tháng một bản (tạm tính hoặc đã chốt). */
+/** Bảng công đang dùng, mỗi tháng một bản (tạm tính hoặc đã chốt). */
 export async function getVisibleTimesheets(): Promise<VisibleTimesheet[]> {
   const result = await query<VisibleTimesheet>(
-    `SELECT ${MONTH_SQL} AS month, t.status, t.uploaded_at FROM timesheets t
+    `SELECT ${MONTH_SQL} AS month, t.status, t.has_totals, t.uploaded_at FROM timesheets t
       WHERE t.status <> 'DRAFT' ORDER BY t.month DESC LIMIT 60`,
   );
   return result.rows;

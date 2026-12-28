@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { hasAttendance } from "@/lib/timesheet/cells";
-import { filterCompanyRows, sectionOptions } from "@/lib/timesheet/company-filter";
+import { UNASSIGNED_FILTER } from "@/lib/employees/filters";
+import { monthlyHoursOff } from "@/lib/timesheet/diligence";
+import { filterCompanyRows, orgOptions, sectionOptions } from "@/lib/timesheet/company-filter";
 import { checkRows, matchAccounts, type ApprovedLeave } from "@/lib/timesheet/check";
 import { parseTimesheetWorkbook } from "@/lib/timesheet/parse-workbook";
 import { validMonth } from "@/lib/timesheet/month";
+import type { DayCells } from "@/lib/timesheet/types";
 import { timesheetFile, type SheetPerson } from "./timesheet-workbook";
 
 const MONTH = "2026-11";
@@ -123,15 +126,47 @@ describe("ngày có chấm công", () => {
   });
 });
 
+describe("chuyên cần", () => {
+  // Tháng 11/2026: ngày 1, 8 là Chủ nhật; ngày 9 là lễ; ngày 10 cả công ty chưa có dữ liệu.
+  const sheet = (days: Record<number, string[]>) => ({
+    days: Array.from({ length: 10 }, (_, index): DayCells => {
+      const day = index + 1;
+      const [a = "", b = "", c = "", d = ""] =
+        days[day] ?? (day === 1 || day === 8 || day === 10 ? [] : [day === 9 ? "NL" : "8"]);
+      return [a, b, c, d];
+    }),
+  });
+  it.each([
+    ["đủ công, bỏ qua Chủ nhật, lễ, ngày chưa có dữ liệu", {}, 0],
+    ["nghỉ phép 1 ngày", { 2: ["P"] }, 8],
+    ["nửa ngày không phép + về sớm", { 2: ["4", "1/2KP"], 3: ["7.5"] }, 4.5],
+    ["ca đêm đủ giờ", { 2: ["", "", "8"] }, 0],
+    ["tăng ca không bù giờ nghỉ", { 2: ["6", "3"] }, 2],
+    ["nghỉ hẳn, ô trống", { 5: ["NH"], 6: [], 7: [] }, 24],
+  ])("%s", (_, days, expected) => {
+    expect(monthlyHoursOff([sheet(days), sheet({})], "2026-11")).toEqual([expected, 0]);
+  });
+});
+
 describe("lọc bảng công công ty", () => {
-  const person = (employee_name: string, section: string, user_id: string | null = "u") =>
-    ({ id: employee_name, user_id, employee_code: null, employee_name, section, totals: null, days: null });
+  const noOrg = {
+    department_id: null, department_name: null, team_id: null, team_name: null, team_department_id: null,
+  };
+  const org = (department: string, team: string | null) => ({
+    department_id: department, department_name: `Phòng ${department}`,
+    team_id: team, team_name: team && `Team ${team}`, team_department_id: team && department,
+  });
+  const person = (
+    employee_name: string, section: string, user_id: string | null = "u",
+    place: typeof noOrg | ReturnType<typeof org> = noOrg,
+  ) => ({ id: employee_name, user_id, employee_code: null, employee_name, section, totals: null, days: [], hoursOff: null as number | null, ...place });
   const rows = [
-    person("Nguyễn An", "Tuyển dụng"), person("Trần Bình", "Tuyển Dụng", null),
-    person("Lê Chi", "Tuyển dụng"), person("Phạm Dung", "Lái Xe"), person("Vũ Em", ""),
+    person("Nguyễn An", "Tuyển dụng", "u", org("B", "b1")), person("Trần Bình", "Tuyển Dụng", null),
+    person("Lê Chi", "Tuyển dụng", "u", org("B", "b1")), person("Phạm Dung", "Lái Xe", "u", org("A", null)), person("Vũ Em", ""),
   ];
   const names = (filter: Partial<Parameters<typeof filterCompanyRows>[1]>) =>
-    filterCompanyRows(rows, { q: "", section: "", unlinkedOnly: false, ...filter }).map((row) => row.employee_name);
+    filterCompanyRows(rows, { q: "", departmentId: "", teamId: "", section: "", unlinkedOnly: false, diligence: "", ...filter })
+      .map((row) => row.employee_name);
 
   it("gộp bộ phận chỉ khác hoa thường, bỏ ô trống", () => {
     expect(sectionOptions(rows)).toEqual([{ id: "lái xe", name: "Lái Xe" }, { id: "tuyển dụng", name: "Tuyển dụng" }]);
@@ -142,5 +177,25 @@ describe("lọc bảng công công ty", () => {
     expect(names({ section: "tuyển dụng" })).toEqual(["Nguyễn An", "Trần Bình", "Lê Chi"]);
     expect(names({ section: "tuyển dụng", unlinkedOnly: true })).toEqual(["Trần Bình"]);
     expect(names({ q: "dung", section: "lái xe" })).toEqual(["Phạm Dung"]);
+  });
+
+  it("lọc chuyên cần: đúng 8 giờ vẫn được, chưa có số công thì không thuộc nhóm nào", () => {
+    const withHours = [8, 8.5, 0, null].map((hoursOff, index) => ({ ...rows[index], hoursOff }));
+    const kept = (diligence: "yes" | "no") =>
+      filterCompanyRows(withHours, { q: "", departmentId: "", teamId: "", section: "", unlinkedOnly: false, diligence })
+        .map((row) => row.employee_name);
+    expect(kept("yes")).toEqual(["Nguyễn An", "Lê Chi"]);
+    expect(kept("no")).toEqual(["Trần Bình"]);
+  });
+
+  it("lọc theo phòng ban, team; chưa gắn tài khoản tính là chưa phân", () => {
+    expect(orgOptions(rows)).toEqual({
+      departments: [{ id: "A", name: "Phòng A" }, { id: "B", name: "Phòng B" }],
+      teams: [{ id: "b1", name: "Team b1", department_id: "B" }],
+    });
+    expect(names({ departmentId: "B" })).toEqual(["Nguyễn An", "Lê Chi"]);
+    expect(names({ teamId: "b1", q: "chi" })).toEqual(["Lê Chi"]);
+    expect(names({ departmentId: UNASSIGNED_FILTER })).toEqual(["Trần Bình", "Vũ Em"]);
+    expect(names({ departmentId: "A", teamId: UNASSIGNED_FILTER })).toEqual(["Phạm Dung"]);
   });
 });

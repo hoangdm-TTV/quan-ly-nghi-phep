@@ -86,21 +86,7 @@ export function canManageHolidays(role: RoleSubject): boolean {
   return hasRole(role, "ADMIN");
 }
 
-/** Xem bảng công toàn công ty; các vai trò khác chỉ xem được của chính mình. */
-export function canViewCompanyTimesheets(role: RoleSubject): boolean {
-  return (
-    hasRole(role, "DIRECTOR") ||
-    hasRole(role, "ACCOUNTANT") ||
-    hasRole(role, "ADMIN")
-  );
-}
-
-/** Đặt link Google Sheet và giờ đồng bộ bảng công. */
-export function canConfigureTimesheetSync(role: RoleSubject): boolean {
+/** Toàn bộ phần Bảng công (xem, chấm công, đồng bộ, chốt). Đang giới hạn cho Admin. */
+export function canAccessTimesheets(role: RoleSubject): boolean {
   return hasRole(role, "ADMIN");
-}
-
-/** Tải lên, đồng bộ, chốt và xoá bảng công. */
-export function canManageTimesheets(role: RoleSubject): boolean {
-  return hasRole(role, "ACCOUNTANT") || hasRole(role, "ADMIN");
 }

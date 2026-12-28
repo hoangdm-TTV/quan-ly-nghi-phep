@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
-import { canConfigureTimesheetSync, canManageTimesheets } from "@/lib/auth/roles";
+import { canAccessTimesheets } from "@/lib/auth/roles";
 import { query } from "@/lib/db/pool";
 import { withTransaction } from "@/lib/db/transaction";
 import { isUuid } from "@/lib/validation/uuid";
@@ -32,7 +32,7 @@ export async function uploadTimesheetAction(
   formData: FormData,
 ): Promise<TimesheetActionState> {
   const user = await requireAuth();
-  if (!canManageTimesheets(user)) return { error: NO_PERMISSION };
+  if (!canAccessTimesheets(user)) return { error: NO_PERMISSION };
 
   const month = validMonth(formData.get("month"));
   if (!month) return { error: "Hãy chọn tháng của bảng công." };
@@ -62,7 +62,7 @@ export async function publishTimesheetAction(
   formData: FormData,
 ): Promise<TimesheetActionState> {
   const user = await requireAuth();
-  if (!canManageTimesheets(user)) return { error: NO_PERMISSION };
+  if (!canAccessTimesheets(user)) return { error: NO_PERMISSION };
   const id = formData.get("id");
   if (!isUuid(id)) return { error: NOT_FOUND };
 
@@ -100,7 +100,7 @@ export async function deleteTimesheetAction(
   formData: FormData,
 ): Promise<TimesheetActionState> {
   const user = await requireAuth();
-  if (!canManageTimesheets(user)) return { error: NO_PERMISSION };
+  if (!canAccessTimesheets(user)) return { error: NO_PERMISSION };
   const id = formData.get("id");
   if (!isUuid(id)) return { error: NOT_FOUND };
 
@@ -127,7 +127,7 @@ export async function deleteTimesheetAction(
 /** Lấy bảng công mới nhất từ Google Sheet ngay, không đợi tới giờ. */
 export async function syncTimesheetNowAction(): Promise<TimesheetActionState> {
   const user = await requireAuth();
-  if (!canManageTimesheets(user)) return { error: NO_PERMISSION };
+  if (!canAccessTimesheets(user)) return { error: NO_PERMISSION };
   try {
     const sync = await getTimesheetSync();
     if (!sync?.file_id) return { error: "Chưa cài đặt link Google Sheet." };
@@ -145,7 +145,7 @@ export async function saveTimesheetSyncAction(
   formData: FormData,
 ): Promise<TimesheetActionState> {
   const user = await requireAuth();
-  if (!canConfigureTimesheetSync(user)) return { error: "Bạn không có quyền đổi cài đặt đồng bộ." };
+  if (!canAccessTimesheets(user)) return { error: "Bạn không có quyền đổi cài đặt đồng bộ." };
 
   const link = String(formData.get("link") ?? "").trim();
   const fileId = link ? parseSheetFileId(link) : null;

@@ -2,14 +2,14 @@ import type { IssueKind, TimesheetIssue } from "@/lib/timesheet/types";
 
 /** Thứ tự hiện: việc có thể làm sai người/sai tiền trước. */
 const GROUPS: Array<{ kind: IssueKind; title: string; hint: string }> = [
-  { kind: "NAME_MISMATCH", title: "Mã đúng nhưng tên khác", hint: "Người này chưa xem được công. Sửa mã trong file hoặc hồ sơ nhân sự rồi tải lại." },
+  { kind: "NAME_MISMATCH", title: "Mã đúng nhưng tên khác", hint: "Dòng này chưa gắn cho ai. Sửa mã trong file hoặc hồ sơ nhân sự rồi tải lại." },
   { kind: "DUPLICATE_CODE", title: "Trùng mã nhân viên", hint: "Các dòng trùng chưa gắn cho ai. Sửa mã trong file rồi tải lại." },
-  { kind: "NO_CODE", title: "Thiếu mã nhân viên", hint: "Điền mã trong file rồi tải lại để người này xem được công." },
+  { kind: "NO_CODE", title: "Thiếu mã nhân viên", hint: "Điền mã trong file rồi tải lại để gắn đúng người." },
   { kind: "NO_ACCOUNT", title: "Chưa có tài khoản", hint: "Tạo tài khoản với đúng mã nhân viên rồi tải lại file." },
   { kind: "TOTAL_MISMATCH", title: "Tổng không khớp với từng ngày", hint: "Ứng dụng giữ nguyên tổng trong file. Hãy kiểm tra lại." },
   { kind: "LEAVE_MISMATCH", title: "Lệch với đơn nghỉ phép", hint: "So với các đơn nghỉ đã duyệt trên ứng dụng." },
   { kind: "CLOCK_TIME", title: "Còn giờ chấm chưa quy ra công", hint: "Các ô này không được cộng vào tổng khi đối chiếu." },
-  { kind: "UNKNOWN_SYMBOL", title: "Ký hiệu lạ", hint: "Nhân viên sẽ thấy đúng chữ đang ghi trong file." },
+  { kind: "UNKNOWN_SYMBOL", title: "Ký hiệu lạ", hint: "Ứng dụng giữ đúng chữ đang ghi trong file." },
 ];
 
 export default function IssueList({ issues }: { issues: TimesheetIssue[] }) {

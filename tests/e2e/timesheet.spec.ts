@@ -1,10 +1,11 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { readSheetTabs } from "../../lib/timesheet/read-tabs";
 import { timesheetFile } from "../unit/timesheet-workbook";
 import { closeDb, db, fixtures } from "./support/db";
 import { loginAs, logout } from "./support/ui";
 
-/** Kế toán tải bảng công → xem điểm cần kiểm tra → công bố → nhân viên xem công của mình. */
+/** Admin tải bảng công → xem điểm cần kiểm tra → chốt. Mọi vai trò khác không vào được phần này. */
 const PHONE = { width: 375, height: 812 };
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -23,6 +24,15 @@ async function checkLayout(page: Page, name: string) {
   }
 }
 
+/** Không thấy menu, mở link thì về trang chủ. */
+async function expectNoAccess(page: Page) {
+  await expect(page.getByRole("link", { name: /Công của tôi|Bảng công công ty|Dữ liệu chấm công/ })).toHaveCount(0);
+  for (const name of ["mine", "company", "attendance", "sheets", "import"]) {
+    await page.goto(`/timesheet/${name}`);
+    await expect(page, name).toHaveURL(/:\d+\/$/);
+  }
+}
+
 test.beforeAll(async () => {
   const { staff, lead } = fixtures().users;
   await db().query("UPDATE users SET employee_code = 'E2E01' WHERE id = $1", [staff.id]);
@@ -31,14 +41,16 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   const { staff, lead } = fixtures().users;
   await db().query("DELETE FROM timesheets");
+  await db().query("DELETE FROM sheet_tabs");
+  await db().query("DELETE FROM attendance_rows");
   await db().query("UPDATE timesheet_sync SET enabled = FALSE, file_id = NULL");
   await db().query("UPDATE users SET employee_code = NULL WHERE id = $1", [staff.id]);
   await db().query("UPDATE users SET role = 'TEAM_LEAD', roles = '{TEAM_LEAD}' WHERE id = $1", [lead.id]);
   await closeDb();
 });
 
-test("Kế toán tải lên, công bố; nhân viên chỉ xem được công của mình", async ({ page }) => {
-  const { staff, lead } = fixtures().users;
+test("Admin tải lên, chốt công; nhân viên và Kế toán không vào được", async ({ page }) => {
+  const { admin, staff, lead } = fixtures().users;
   const days = Object.fromEntries(
     Array.from({ length: 30 }, (_, index) => [index + 1, index % 7 === 0 ? [8, 2.5] : [7.5, 3]]),
   );
@@ -50,7 +62,7 @@ test("Kế toán tải lên, công bố; nhân viên chỉ xem được công c�
     { code: "E2E99", name: "Người Chưa Có Tài Khoản Tên Rất Dài", days: { 2: ["?"] }, totals: [20, 160, 0, 0, 0, 0, 0, 0, 0] },
   ]);
 
-  await loginAs(page, lead);
+  await loginAs(page, admin);
   await page.goto("/timesheet/import");
   await page.locator("#timesheet-month").selectOption("2026-11");
   await page.locator("#timesheet-file").setInputFiles({ name: "Bang cong.xlsx", mimeType: "application/octet-stream", buffer });
@@ -62,31 +74,32 @@ test("Kế toán tải lên, công bố; nhân viên chỉ xem được công c�
 
   await page.getByRole("button", { name: "Chốt công", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Chốt công" }).click();
-  await expect(page.getByText("1/2 người xem được")).toBeVisible();
+  await expect(page.getByText("1/2 người đã gắn tài khoản")).toBeVisible();
 
   await page.goto("/timesheet/company");
   await checkLayout(page, "company");
+  const diligence = page.locator('select[name="diligence"]');
+  await diligence.selectOption("yes");
+  await expect(page).toHaveURL(/diligence=yes/);
+  await page.getByRole("link", { name: "Xóa lọc" }).click();
+  await expect(page).not.toHaveURL(/diligence=/);
+  await expect(diligence).toHaveValue("");
   await page.getByRole("link", { name: /Người Chưa Có Tài Khoản/ }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/timesheet\/row\//);
   const otherRowUrl = page.url();
   await logout(page);
 
-  await loginAs(page, staff);
-  await page.goto("/timesheet/mine");
-  await expect(page.getByRole("heading", { name: staff.fullName })).toBeVisible();
-  await expect(page.getByText("23,5")).toBeVisible();
-  await checkLayout(page, "mine");
-  await expect(page.getByRole("link", { name: "Bảng công công ty" })).toHaveCount(0);
-  await page.goto("/timesheet/company");
-  await expect(page).toHaveURL(/\/timesheet\/mine/);
-  await page.goto("/timesheet/import");
-  await expect(page).toHaveURL(/\/timesheet\/mine/);
-  await page.goto(otherRowUrl);
-  await expect(page.getByText("Người Chưa Có Tài Khoản")).toHaveCount(0);
+  for (const user of [staff, lead]) {
+    await loginAs(page, user);
+    await expectNoAccess(page);
+    await page.goto(otherRowUrl);
+    await expect(page.getByText("Người Chưa Có Tài Khoản")).toHaveCount(0);
+    await logout(page);
+  }
 });
 
-test("Admin đặt link và giờ đồng bộ; Kế toán thấy lịch nhưng không đổi được; nhân viên thấy Tạm tính", async ({ page }) => {
-  const { admin, staff, lead } = fixtures().users;
+test("Admin đặt link, giờ đồng bộ; tháng chưa có số công nằm riêng ở Dữ liệu chấm công", async ({ page }) => {
+  const { admin, staff } = fixtures().users;
   await loginAs(page, admin);
   await page.goto("/timesheet/import");
   await page.locator("#sync-link").fill("https://docs.google.com/spreadsheets/d/e2e-khong-co-that-1234567890/edit");
@@ -103,21 +116,37 @@ test("Admin đặt link và giờ đồng bộ; Kế toán thấy lịch nhưng 
   await page.reload();
   await page.locator("summary").filter({ hasText: "Cài đặt đồng bộ" }).click();
   await checkLayout(page, "sync-admin");
-  await logout(page);
-
-  await loginAs(page, lead);
-  await page.goto("/timesheet/import");
-  await expect(page.getByText("Tự chạy lúc 23:59 hằng ngày")).toBeVisible();
-  await expect(page.getByText("Cài đặt đồng bộ")).toHaveCount(0);
   // Không bấm: máy chủ thử sẽ gọi Google thật. Kết quả đồng bộ do test tích hợp kiểm tra.
   await expect(page.getByRole("button", { name: "Đồng bộ ngay" })).toBeEnabled();
 
-  // Giữa tháng file chưa có số tổng: trang công ty hiện giờ vào/ra thay vì toàn dấu gạch.
-  await db().query("UPDATE timesheet_rows SET totals = NULL");
+  // Tháng mới có giờ vào/ra không nằm chung với bảng công; link cũ tự chuyển sang đúng trang.
+  await page.goto("/timesheet/attendance?month=2026-11");
+  await expect(page).toHaveURL(/\/timesheet\/company\?month=2026-11/);
+  // Có cả hai loại: trang chi tiết công hiện thêm giờ chấm để đối chiếu.
+  const copyAttendance = () => db().query(
+    `INSERT INTO attendance_rows (month, row_order, user_id, employee_code, employee_name, section, days)
+     SELECT '2026-11-01', row_order, user_id, employee_code, employee_name, section, days FROM timesheet_rows
+     ON CONFLICT DO NOTHING`,
+  );
+  await copyAttendance();
   await page.goto("/timesheet/company");
-  await expect(page.getByText("File tháng này chưa có số tổng")).toBeVisible();
+  await page.getByRole("link", { name: staff.fullName }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { name: "Công từng ngày", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Giờ chấm công từng ngày" })).toBeVisible();
+  await checkLayout(page, "row-compare");
+  await db().query("UPDATE timesheet_rows SET totals = NULL");
+  await db().query("UPDATE timesheets SET has_totals = FALSE");
+  await page.goto("/timesheet/company");
+  await expect(page.getByText("Chưa có tháng nào đã tổng hợp số công")).toBeVisible();
+  await page.goto("/timesheet/company?month=2026-11");
+  await expect(page).toHaveURL(/\/timesheet\/attendance\?month=2026-11/);
+  await expect(page.getByRole("heading", { name: "Dữ liệu chấm công" })).toBeVisible();
   await expect(page.getByRole("cell", { name: /07:18/ })).toBeVisible();
   await checkLayout(page, "company-attendance");
+  await page.getByRole("link", { name: staff.fullName }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/timesheet\/attendance\//);
+  await checkLayout(page, "attendance-row");
+  await page.getByRole("link", { name: "Quay lại" }).click();
 
   // Bộ lọc và phân trang giống trang Danh bạ nhân sự.
   const cells = (text: string) => page.getByRole("cell", { name: new RegExp(text) });
@@ -127,6 +156,8 @@ test("Admin đặt link và giờ đồng bộ; Kế toán thấy lịch nhưng 
      SELECT timesheet_id, 100 + n, 'Người Thêm ' || n, 'LÁI XE', days
        FROM timesheet_rows, generate_series(1, 12) AS n WHERE employee_code = 'E2E01'`,
   );
+  await copyAttendance();
+  await expect(page).toHaveURL(/attendance\?month/);
   await page.reload();
   const search = page.getByRole("textbox", { name: "Tìm nhân viên" });
   await page.locator('select[name="pageSize"]').selectOption("10");
@@ -144,15 +175,46 @@ test("Admin đặt link và giờ đồng bộ; Kế toán thấy lịch nhưng 
   await checkLayout(page, "company-filtered");
   await page.getByRole("link", { name: "Xóa lọc" }).click();
   await expect(search).toHaveValue("");
+  // Phòng ban, team lấy theo tài khoản đã gắn; đổi phòng ban thì bỏ team cũ.
+  const { departmentId, teamId } = fixtures();
+  await page.locator('select[name="departmentId"]').selectOption(departmentId);
+  await expect(page.getByText("trong 1 kết quả")).toBeVisible();
+  await page.locator('select[name="teamId"]').selectOption(teamId);
+  await expect.poll(() => param("teamId")).toBe(teamId);
+  await expect(cells(staff.fullName)).toBeVisible();
+  await page.locator('select[name="departmentId"]').selectOption({ label: "Chưa phân phòng ban" });
+  await expect(page.getByText("trong 13 kết quả")).toBeVisible();
+  expect(param("teamId")).toBe("");
+  await page.getByRole("link", { name: "Xóa lọc" }).click();
+  await expect(page.getByText("trong 14 kết quả")).toBeVisible();
   await page.locator('select[name="account"]').selectOption("none");
   await expect(cells(staff.fullName)).toHaveCount(0);
   await page.goBack();
   await expect(page.locator('select[name="account"]')).toHaveValue("");
   await expect(cells(staff.fullName)).toBeVisible();
-  await logout(page);
+});
 
-  await loginAs(page, staff);
-  await page.goto("/timesheet/mine");
-  await expect(page.getByText("Tạm tính", { exact: true })).toBeVisible();
-  await checkLayout(page, "mine-provisional");
+test("Admin xem bản sao mọi sheet", async ({ page }) => {
+  const { admin } = fixtures().users;
+  const people = Array.from({ length: 25 }, (_, index) => ({ code: `NV${index}`, name: `Người Số ${index}`, days: { 2: [8] } }));
+  const tabs = readSheetTabs(timesheetFile(people, { extraSheets: ["Bảo vệ"] }));
+  tabs[0].hidden = true;
+  tabs[1].rows[3].notes = { 6: "Về muộn vì đi công tác" };
+  for (const [position, tab] of tabs.entries()) {
+    await db().query("INSERT INTO sheet_tabs (position, name, hidden, rows) VALUES ($1, $2, $3, $4::jsonb)", [
+      position, tab.name, tab.hidden, JSON.stringify(tab.rows),
+    ]);
+  }
+  await loginAs(page, admin);
+  await page.goto("/timesheet/sheets");
+  await expect(page.locator('select[name="tab"]')).toHaveValue("Tháng 11.2026");
+  await expect(page.getByText("Về muộn vì đi công tác")).toBeVisible();
+  await checkLayout(page, "sheets");
+  await page.getByRole("link", { name: "Trang sau" }).click();
+  await expect(page.getByRole("cell", { name: "Người Số 24" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Họ và tên" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Tìm trong sheet" }).pressSequentially("nguoi so 17", { delay: 60 });
+  await expect(page.getByText("Hiển thị 1–1 trong 1 kết quả")).toBeVisible();
+  await page.locator('select[name="tab"]').selectOption({ label: "Bảo vệ (đang ẩn)" });
+  await expect(page.getByText("Không tìm thấy dòng nào phù hợp.")).toBeVisible();
 });

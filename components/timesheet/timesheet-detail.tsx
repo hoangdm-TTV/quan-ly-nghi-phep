@@ -50,12 +50,12 @@ export default function TimesheetDetailView({ sheet }: { sheet: TimesheetDetail 
           </dl>
         ) : (
           <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            Bảng công này mới có giờ vào/ra, chưa tổng hợp số công.
+            Tháng này mới có giờ chấm công vào/ra, chưa tổng hợp số công.
           </p>
         )}
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-2.5 pt-4 shadow-xs sm:p-6">
-        <h2 className="mb-3 px-1 text-base font-bold text-slate-900">Công từng ngày</h2>
+        <h2 className="mb-3 px-1 text-base font-bold text-slate-900">{totals ? "Công từng ngày" : "Giờ chấm công từng ngày"}</h2>
         <TimesheetCalendar month={sheet.month} days={sheet.days} />
       </section>
     </div>
