@@ -1,4 +1,5 @@
 import { vnToday, type DataSource, type Row } from "@/lib/assistant/catalog";
+import { addDays } from "@/lib/date-time";
 import type { SafeUser } from "@/lib/types/user";
 
 /**
@@ -12,6 +13,8 @@ import type { SafeUser } from "@/lib/types/user";
 const MAX_LEAVES = 8;
 const MAX_OUT_OFFICE = 12;
 const MAX_QUEUE = 10;
+/** Đơn cho ngày sắp tới (nghỉ đầu năm sau, về sớm tuần sau…) cũng phải thấy, không chỉ tới hôm nay/hết năm. */
+const LOOK_AHEAD_DAYS = 90;
 
 const pick = (sources: DataSource[], key: string) => sources.find((source) => source.key === key);
 
@@ -27,15 +30,19 @@ export async function buildMySnapshot(user: SafeUser, sources: DataSource[]): Pr
   const today = vnToday();
   const year = Number(today.slice(0, 4));
   const monthStart = `${today.slice(0, 8)}01`;
+  const yearEnd = `${year}-12-31`;
+  const horizon = addDays(today, LOOK_AHEAD_DAYS);
   const self = { employeeId: user.id };
   const safe = (promise: Promise<Awaited<ReturnType<DataSource["run"]>>> | undefined) =>
     promise ? promise.catch(() => null) : Promise.resolve(null);
 
-  const [balance, leaves, outs, queue] = await Promise.all([
+  const [balance, leaves, outs, queue, holidays, nextHolidays] = await Promise.all([
     safe(pick(sources, "so_du_phep")?.run(user, { ...self, nam: year })),
-    safe(pick(sources, "don_nghi_phep")?.run(user, { ...self, tu_ngay: `${year}-01-01`, den_ngay: `${year}-12-31`, trang_thai: "tat_ca" })),
-    safe(pick(sources, "don_ra_ngoai")?.run(user, { ...self, tu_ngay: monthStart, den_ngay: today, trang_thai: "tat_ca" })),
+    safe(pick(sources, "don_nghi_phep")?.run(user, { ...self, tu_ngay: `${year}-01-01`, den_ngay: horizon > yearEnd ? horizon : yearEnd, trang_thai: "tat_ca" })),
+    safe(pick(sources, "don_ra_ngoai")?.run(user, { ...self, tu_ngay: monthStart, den_ngay: horizon, trang_thai: "tat_ca" })),
     safe(pick(sources, "cho_toi_duyet")?.run(user, {})),
+    safe(pick(sources, "ngay_le")?.run(user, { nam: year })),
+    safe(pick(sources, "ngay_le")?.run(user, { nam: year + 1 })),
   ]);
 
   const out: string[] = [];
@@ -50,19 +57,25 @@ export async function buildMySnapshot(user: SafeUser, sources: DataSource[]): Pr
   if (leaves) {
     const rows = rowsOf(leaves);
     const recent = rows.slice(-MAX_LEAVES).reverse();
-    out.push(`- Đơn nghỉ phép năm ${year} (mọi trạng thái): ${rows.length} đơn${rows.length > MAX_LEAVES ? `, ${MAX_LEAVES} đơn gần nhất` : ""}${rows.length ? ":" : "."}`);
+    out.push(`- Đơn nghỉ phép từ đầu năm ${year} đến nay và sắp tới (mọi trạng thái): ${rows.length} đơn${rows.length > MAX_LEAVES ? `, ${MAX_LEAVES} đơn gần nhất` : ""}${rows.length ? ":" : "."}`);
     for (const row of recent) {
       out.push(`  - ${line([`${row.tu_ngay}–${row.den_ngay}`, `${row.so_ngay} ngày`, row.trang_thai, row.nguoi_duyet ? `duyệt/xử lý: ${row.nguoi_duyet}` : null, row.ly_do ? `lý do: ${row.ly_do}` : null])}`);
     }
   }
 
   if (outs) {
-    const rows = rowsOf(outs);
+    const all = rowsOf(outs);
+    const isoDate = (row: Row) => String(row.ngay).split("/").reverse().join("-");
+    const rows = all.filter((row) => isoDate(row) <= today);
+    const upcoming = all.filter((row) => isoDate(row) > today);
+    const describe = (row: Row) =>
+      `  - ${line([row.ngay, row.loai, row.loai === "Ra ngoài" ? row.muc_dich : null, row.gio_dang_ky, row.trang_thai, row.nguoi_duyet ? `duyệt: ${row.nguoi_duyet}` : null, row.phut_tang_ca ? `tăng ca ${row.phut_tang_ca} phút` : null, row.ve_muon ? "về muộn" : null])}`;
     const count = (kind: string, valid = true) =>
       rows.filter((row) => row.loai === kind && (!valid || !["Đã từ chối", "Đã hủy"].includes(String(row.trang_thai)))).length;
     out.push(`- Tháng này (${monthStart.split("-").reverse().join("/")} → hôm nay), không tính đơn bị từ chối/đã hủy: Đi muộn ${count("Đi muộn")} lần, Về sớm ${count("Về sớm")} lần, Ra ngoài ${count("Ra ngoài")} lần. Tổng ${rows.length} đơn mọi trạng thái${rows.length > MAX_OUT_OFFICE ? `, ${MAX_OUT_OFFICE} đơn gần nhất` : ""}${rows.length ? ":" : "."}`);
-    for (const row of rows.slice(-MAX_OUT_OFFICE).reverse()) {
-      out.push(`  - ${line([row.ngay, row.loai, row.loai === "Ra ngoài" ? row.muc_dich : null, row.gio_dang_ky, row.trang_thai, row.nguoi_duyet ? `duyệt: ${row.nguoi_duyet}` : null, row.phut_tang_ca ? `tăng ca ${row.phut_tang_ca} phút` : null, row.ve_muon ? "về muộn" : null])}`);
+    out.push(...rows.slice(-MAX_OUT_OFFICE).reverse().map(describe));
+    if (upcoming.length) {
+      out.push(`- Đơn ra ngoài/về sớm/đi muộn cho ngày SẮP TỚI: ${upcoming.length} đơn:`, ...upcoming.slice(0, MAX_OUT_OFFICE).map(describe));
     }
   }
 
@@ -75,5 +88,17 @@ export async function buildMySnapshot(user: SafeUser, sources: DataSource[]): Pr
     if (rows.length > MAX_QUEUE) out.push(`  - … còn ${rows.length - MAX_QUEUE} đơn (tra cho_toi_duyet để xem hết).`);
   }
 
+  const isoCell = (cell: unknown) => String(cell).split("/").reverse().join("-");
+  const comingHolidays = [...rowsOf(holidays), ...rowsOf(nextHolidays)]
+    .filter((row, index, all) => isoCell(row.den_ngay) >= today && all.findIndex((item) => item.ten === row.ten && item.tu_ngay === row.tu_ngay) === index);
+  if (comingHolidays.length) {
+    out.push(`- Ngày lễ sắp tới (chung toàn công ty): ${comingHolidays.map((row) => `${row.ten} ${row.tu_ngay === row.den_ngay ? row.tu_ngay : `${row.tu_ngay} → ${row.den_ngay} (${daysBetween(isoCell(row.tu_ngay), isoCell(row.den_ngay))} ngày)`}`).join("; ")}.`);
+  }
+
   return out.join("\n");
+}
+
+/** Số ngày tính cả hai đầu. */
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 }

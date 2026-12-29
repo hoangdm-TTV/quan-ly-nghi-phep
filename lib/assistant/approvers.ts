@@ -23,6 +23,8 @@ export type ApproverContext = {
   /** Nghỉ phép cần Giám đốc: cấp cuối (đơn đang Chờ Giám đốc duyệt). */
   leaveStep2: Approver[];
   hasManager: boolean;
+  /** Tên quản lý trực tiếp, để trả lời "quản lý của tôi là ai" kể cả khi người đó không duyệt được. */
+  managerName: string | null;
 };
 
 const CACHE_MS = 5 * 60_000;
@@ -71,7 +73,7 @@ export async function getApproverContext(applicant: SafeUser): Promise<ApproverC
     loadCandidates(applicant.manager_id),
     hasActiveManagerForDepartment(applicant.department_id),
   ]);
-  const value: ApproverContext = { outOffice: [], leaveSingle: [], leaveStep1: [], leaveStep2: [], hasManager: Boolean(applicant.manager_id && applicant.manager_id !== applicant.id) };
+  const value: ApproverContext = { outOffice: [], leaveSingle: [], leaveStep1: [], leaveStep2: [], hasManager: Boolean(applicant.manager_id && applicant.manager_id !== applicant.id), managerName: candidates.find((item) => item.id === applicant.manager_id && item.id !== applicant.id)?.full_name ?? null };
   const entry = (approver: SafeUser, action?: string): Approver => ({
     name: approver.full_name,
     position: approver.position,
@@ -98,6 +100,9 @@ export async function getApproverContext(applicant: SafeUser): Promise<ApproverC
       if (step2.allowed) value.leaveStep2.push(entry(approver, step2.action));
     }
   }
+  // Người nên liên hệ trước đứng đầu: quản lý trực tiếp → trưởng nhóm → Giám đốc → Admin.
+  const rank = ({ why }: Approver) => ["Quản lý trực tiếp", "Trưởng nhóm", "Giám đốc", "Admin"].findIndex((prefix) => why.startsWith(prefix)) + 1 || 9;
+  for (const approvers of [value.outOffice, value.leaveSingle, value.leaveStep1, value.leaveStep2]) approvers.sort((a, b) => rank(a) - rank(b));
   if (cache.size > 500) cache.clear();
   cache.set(key, { value, expiresAt: Date.now() + CACHE_MS });
   return value;
@@ -112,6 +117,7 @@ const list = (items: Approver[]) =>
 export function formatApprovers(context: ApproverContext): string {
   return [
     `(Tính từ DB theo đúng luồng duyệt của app; chỉ những người này bấm Duyệt được. Ai duyệt trước thì đơn đi tiếp.)`,
+    context.managerName ? `- Quản lý trực tiếp của người hỏi: ${context.managerName}.` : "",
     context.hasManager ? "" : "- Người hỏi CHƯA được gán quản lý trực tiếp: không gửi được đơn nghỉ phép/ra ngoài/về sớm cho tới khi Admin gán.",
     `- Đơn Ra ngoài / Về sớm (một lần duyệt):\n${list(context.outOffice)}`,
     `- Đi muộn: không ai duyệt (tự Đã ghi nhận), chỉ thông báo cho quản lý trực tiếp và trưởng nhóm.`,

@@ -48,7 +48,7 @@ Lưu ý:
 
 ### A2. Làm quen giao diện
 
-Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạn chỉ thấy những mục vai trò mình được dùng. **Trợ lý AI** mở bằng nút ở cuối menu này trên máy tính, hoặc nút tròn góc dưới bên phải trên điện thoại (nút tự ẩn khi cuộn xuống, cuộn lên là hiện lại). Trên điện thoại, bộ lọc và phần xuất Excel của danh sách đơn nằm trong nút **Bộ lọc danh sách** và **Xuất danh sách ra Excel / CSV**.
+Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạn chỉ thấy những mục vai trò mình được dùng. **Trợ lý** mở bằng nút nổi, ban đầu ở góc dưới bên phải: có chữ trên máy tính và máy tính bảng, nút tròn trên điện thoại. Nhấn giữ và kéo nút tới chỗ khác nếu nó che nội dung; thả tay thì nút tự về cạnh gần nhất và lần sau vẫn ở đó. Nút tự ẩn khi cuộn xuống, cuộn lên là hiện lại. Trên điện thoại, bộ lọc và phần xuất Excel của danh sách đơn nằm trong nút **Bộ lọc danh sách** và **Xuất danh sách ra Excel / CSV**.
 
 | Mục | Dùng để |
 | --- | --- |

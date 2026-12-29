@@ -8,6 +8,7 @@ import {
   aggregate,
   dateRange,
   fitResult,
+  vnToday,
   type Aggregation,
   type DataSource,
   type SourceParams,
@@ -26,7 +27,7 @@ export const MAX_RESULT_CHARS = 50_000;
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 /** Kỳ có tên: máy chủ tự đổi ra ngày (model nhỏ hay chép sai năm khi tự điền tu_ngay/den_ngay). */
-export const PERIODS = ["hom_nay", "hom_qua", "ngay_mai", "tuan_nay", "tuan_truoc", "tuan_sau", "thang_nay", "thang_truoc", "thang_sau", "nam_nay", "nam_truoc"] as const;
+export const PERIODS = ["hom_nay", "hom_qua", "ngay_mai", "sap_toi", "tuan_nay", "tuan_truoc", "tuan_sau", "thang_nay", "thang_truoc", "thang_sau", "nam_nay", "nam_truoc"] as const;
 const SELF_WORDS = new Set(["toi", "minh", "ban than", "cua toi", "em", "chinh toi"]);
 
 /** Khai báo hàm cho Gemini (schema dạng OpenAPI). `nguon` chỉ gồm nguồn người hỏi được dùng. */
@@ -39,9 +40,9 @@ export function toolDeclaration(sources: DataSource[]) {
       type: "OBJECT",
       properties: {
         nguon: { type: "STRING", enum: sources.map((source) => source.key), description: "Nguồn dữ liệu (xem danh sách trong lời dặn)." },
-        ky: { type: "STRING", enum: [...PERIODS], description: "Kỳ có tên — ƯU TIÊN dùng thay cho tu_ngay/den_ngay; máy chủ tự đổi ra ngày (và năm cho so_du_phep/ngay_le)." },
+        ky: { type: "STRING", enum: [...PERIODS], description: "Kỳ có tên (sap_toi = 7 ngày tới) — ƯU TIÊN dùng thay cho tu_ngay/den_ngay; máy chủ tự đổi ra ngày (và năm cho so_du_phep/ngay_le)." },
         tu_ngay: { type: "STRING", description: "Ngày bắt đầu YYYY-MM-DD, chỉ khi kỳ không có trong ky (vd. ngày cụ thể, tháng 3)." },
-        den_ngay: { type: "STRING", description: "Ngày kết thúc YYYY-MM-DD." },
+        den_ngay: { type: "STRING", description: "Ngày kết thúc YYYY-MM-DD; luôn gửi cùng tu_ngay (một ngày thì bằng tu_ngay)." },
         trang_thai: { type: "STRING", enum: [...STATUS_FILTERS], description: "Mặc định hieu_luc (không tính đơn bị từ chối/đã hủy)." },
         loai: { type: "STRING", enum: [...OUT_OFFICE_KIND_FILTERS], description: "Chỉ cho don_ra_ngoai." },
         nam: { type: "INTEGER", description: "Năm, cho so_du_phep / ngay_le." },
@@ -131,6 +132,8 @@ function unusedParams(source: DataSource, args: ToolArgs): string[] {
     .filter((key) => args[key] !== undefined && args[key] !== "" && !source.params.includes(key));
 }
 
+const KNOWN_ARGS = new Set(["nguon", "ky", "tu_ngay", "den_ngay", "trang_thai", "loai", "nam", "tu_khoa", "nhan_vien", "tong_hop"]);
+
 const FILTER_OPS = new Set(["bang", "khac", "chua", "trong", "lon_hon", "nho_hon", "co_gia_tri"]);
 
 /**
@@ -189,6 +192,18 @@ function toCode(value: string | undefined, allowed: readonly string[]): string |
   return allowed.includes(code) ? code : value;
 }
 
+/**
+ * Model hay chỉ gửi tu_ngay cho "tuần trước"/"tuần này": hiểu là hết tuần đó. Trước đây tra lố tới cuối tháng
+ * trong khi câu trả lời vẫn ghi là "tuần trước". Ngày 01 để nguyên (dateRange hiểu là cả tháng); ngày khác cũng vậy
+ * vì kết quả có ky_da_tra cho biết khoảng đã tra.
+ */
+function impliedEnd(from: string): string | undefined {
+  if (from.endsWith("-01")) return undefined;
+  const { hom_nay, hom_qua, ngay_mai, ...ranges } = dateAnchors();
+  if ([hom_nay, hom_qua, ngay_mai].includes(from)) return from;
+  return [ranges.tuan_truoc, ranges.tuan_nay, ranges.tuan_sau].find(([start]) => start === from)?.[1];
+}
+
 /** Chạy 1 lần gọi công cụ: kiểm tra → đổi tên → truy vấn trong phạm vi → tổng hợp → cắt gọn. */
 export async function runTool(user: SafeUser, sources: DataSource[], rawArgs: ToolArgs): Promise<{ result: Record<string, unknown>; log: ToolCallLog }> {
   const startedAt = Date.now();
@@ -216,6 +231,7 @@ export async function runTool(user: SafeUser, sources: DataSource[], rawArgs: To
     };
   }
   delete args.ky;
+  if (args.tu_ngay && !args.den_ngay && DATE_PATTERN.test(args.tu_ngay)) args.den_ngay = impliedEnd(args.tu_ngay);
   const source = sources.find((item) => item.key === args.nguon);
   const logArgs = Object.fromEntries(Object.entries(args).filter(([key]) => key !== "nguon"));
   const fail = (message: string) => ({
@@ -223,6 +239,9 @@ export async function runTool(user: SafeUser, sources: DataSource[], rawArgs: To
     log: { source: args.nguon ?? "?", args: logArgs, ok: false, ms: Date.now() - startedAt, error: message },
   });
   if (!source) return fail(`Nguồn '${args.nguon}' không có hoặc người hỏi không có quyền xem.`);
+  // Tên tham số sai (vd. "ngay": 2027) mà lặng lẽ bỏ qua thì kết quả là của kỳ khác → báo để AI gọi lại.
+  const unknownArgs = Object.keys(rawArgs).filter((key) => !KNOWN_ARGS.has(key));
+  if (unknownArgs.length) return fail(`Không có tham số: ${unknownArgs.join(", ")}. Nguồn này nhận: ${source.params.join(", ")}.`);
   const problem = validate(source, args);
   if (problem) return fail(problem);
 
@@ -267,6 +286,8 @@ export async function runTool(user: SafeUser, sources: DataSource[], rawArgs: To
       meta.ky_da_tra = `${from.split("-").reverse().join("/")} → ${to.split("-").reverse().join("/")}`;
     } else if (periodNote && source.params.includes("nam")) {
       meta.ky_da_tra = periodNote;
+    } else if (source.params.includes("nam")) {
+      meta.nam_da_tra = params.nam ?? Number(vnToday().slice(0, 4));
     }
     if (ignored.length) meta._bo_qua_tham_so = ignored.join(", ");
     if (output.truncatedAtSource) meta._cat_bot = true;

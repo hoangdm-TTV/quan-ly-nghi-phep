@@ -20,8 +20,9 @@ const EFFORT_OPTIONS: Array<{ value: ReasoningEffort; label: string }> = [
 const TIMEOUT_OPTIONS = [10_000, 15_000, 20_000, 30_000];
 const HEDGE_OPTIONS: Array<{ value: number; label: string }> = [
   { value: 0, label: "Tắt — chỉ chuyển khi model trước lỗi" },
+  { value: 1_500, label: "Sau 1,5 giây — khuyên dùng" },
   { value: 2_000, label: "Sau 2 giây" },
-  { value: 3_000, label: "Sau 3 giây — khuyên dùng" },
+  { value: 3_000, label: "Sau 3 giây" },
   { value: 4_000, label: "Sau 4 giây" },
   { value: 6_000, label: "Sau 6 giây" },
 ];

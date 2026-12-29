@@ -293,7 +293,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Ứng dụng không tính Chủ Nhật và ngày lễ nhưng có tính thứ Bảy, và tính theo buổi. Kiểm tra lại các buổi bắt đầu/kết thúc.
 
 **H:** Tôi còn bao nhiêu ngày phép năm nay?
-**Đ:** Xem trên trang **Tổng quan** phần thống kê cá nhân. Trợ lý AI cũng tra được số ngày còn lại ước tính của bạn (hạn mức trừ các đơn đang chờ và đã duyệt trong năm).
+**Đ:** Xem trên trang **Tổng quan** phần thống kê cá nhân. Trợ lý cũng tra được số ngày còn lại ước tính của bạn (hạn mức trừ các đơn đang chờ và đã duyệt trong năm).
 
 **H:** Đơn đang chờ duyệt có bị trừ vào ngày phép không?
 **Đ:** Có, đơn đang chờ được tính là đã giữ chỗ. Nếu đơn bị từ chối hoặc bị huỷ, số ngày được trả lại.
@@ -337,7 +337,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Có. Admin duyệt hoặc từ chối được mọi đơn đang chờ (trừ đơn của chính Admin).
 
 **H:** Trưởng nhóm có duyệt đơn của tôi không?
-**Đ:** Không. Trưởng nhóm chỉ xem đơn trong team, không duyệt.
+**Đ:** Đơn nghỉ phép thì không, Trưởng nhóm chỉ xem. Đơn ra ngoài và về sớm của thành viên team thì Trưởng nhóm duyệt được.
 
 **H:** Đơn của tôi gửi lâu chưa ai duyệt?
 **Đ:** Đơn chờ quá 24 giờ, hệ thống tự gửi nhắc cho người duyệt. Bạn cũng có thể nhắc trực tiếp Quản lý của mình.
@@ -375,7 +375,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Nhãn của đơn đã hoàn tất mà bạn gửi cập nhật để duyệt lại. Đơn quay về Chờ duyệt và đi lại luồng duyệt từ đầu.
 
 **H:** Đơn của tôi đang ở trạng thái nào?
-**Đ:** Vào **Nghỉ phép → Đơn của tôi** để xem trạng thái từng đơn. Trợ lý AI cũng tra được các đơn gần đây của bạn trong năm.
+**Đ:** Vào **Nghỉ phép → Đơn của tôi** để xem trạng thái từng đơn. Trợ lý cũng tra được các đơn gần đây của bạn trong năm.
 
 **H:** Xem lý do đơn bị từ chối ở đâu?
 **Đ:** Mở chi tiết đơn; lý do từ chối hiển thị trong đơn và trong lịch sử ở cuối trang.
@@ -505,7 +505,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Tạo đơn ra ngoài, chọn loại **Về sớm**. Giờ kết thúc cố định 18:00; nhập giờ bắt đầu rời công ty, lý do, ký rồi gửi.
 
 **H:** Đơn về sớm ai duyệt?
-**Đ:** Quản lý trực tiếp hoặc Giám đốc.
+**Đ:** Quản lý trực tiếp hoặc Trưởng nhóm phụ trách team của bạn; Giám đốc có thể duyệt đè. Hỏi trợ lý AI "đơn về sớm của tôi ai duyệt" để biết tên cụ thể.
 
 **H:** Về sớm tối đa bao lâu?
 **Đ:** Không quá 4 giờ làm việc.
@@ -528,7 +528,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Tạo đơn ra ngoài, chọn loại **Ra ngoài**, nhập giờ bắt đầu và giờ kết thúc dự kiến, chọn mục đích **Việc công** hoặc **Việc riêng**, nhập lý do, ký rồi gửi.
 
 **H:** Đơn ra ngoài ai duyệt?
-**Đ:** Quản lý trực tiếp; Giám đốc có thể duyệt đè. Chỉ ra ngoài sau khi đơn đã được duyệt.
+**Đ:** Quản lý trực tiếp hoặc Trưởng nhóm phụ trách team của bạn; Giám đốc có thể duyệt đè. Chỉ ra ngoài sau khi đơn đã được duyệt.
 
 **H:** Quy trình đơn ra ngoài gồm những bước nào?
 **Đ:** 1) Quản lý/Giám đốc duyệt. 2) Khi rời công ty, xuất trình đơn cho Bảo vệ để xác nhận giờ ra thực tế. 3) Khi quay lại, mở đơn trong **Ra ngoài → Đơn của tôi**, bấm **Chọn ảnh Timemark** và tải ảnh vừa chụp; đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) xác nhận đã về.
@@ -602,7 +602,10 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Nếu bạn tải ảnh Timemark, hệ thống lấy giờ chụp ảnh (đọc cả giờ Timemark in trên ảnh); không đọc được giờ chụp thì lấy giờ tải lên. Nếu Kế toán xác nhận, lấy giờ Kế toán ghi nhận. Nên chụp và tải ảnh ngay khi về để giờ được ghi đúng.
 
 **H:** Đơn của tôi có nhãn "cần xem lại giờ" là sao?
-**Đ:** Hệ thống không đọc được giờ chụp (cả EXIF lẫn giờ in trên ảnh, ví dụ ảnh mờ hoặc bị cắt mất phần giờ), hoặc giờ chụp lệch giờ tải lên quá 30 phút. Kế toán sẽ đối chiếu khi chốt tăng ca.
+**Đ:** Hệ thống không đọc được giờ chụp (cả EXIF lẫn giờ in trên ảnh, ví dụ ảnh mờ hoặc bị cắt mất phần giờ), hoặc giờ chụp lệch giờ tải lên quá 30 phút. Đơn vẫn hoàn tất: không đọc được giờ chụp thì giờ về lấy theo **giờ tải ảnh lên**. Kế toán sẽ đối chiếu khi chốt tăng ca.
+
+**H:** Ảnh Timemark không đọc được thời gian (ảnh mờ, mất giờ) thì sao?
+**Đ:** Ảnh vẫn được nhận và đơn vẫn hoàn tất, giờ về lấy theo **giờ bạn tải ảnh lên**. Đơn có nhãn "cần xem lại giờ" để Kế toán đối chiếu khi chốt tăng ca. Vì vậy nên tải ảnh ngay khi về, chụp rõ phần giờ.
 
 ## Nhân viên – Lỗi thường gặp và hỗ trợ
 
@@ -618,16 +621,16 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **H:** Liên hệ ai khi ứng dụng lỗi?
 **Đ:** Liên hệ Admin. Ghi lại câu báo lỗi và thao tác bạn vừa làm.
 
-**H:** Mở Trợ lý AI ở đâu?
-**Đ:** Trên máy tính: nút **Trợ lý AI** ở cuối menu bên trái. Trên điện thoại, máy tính bảng: nút tròn ở góc dưới bên phải; nút tự ẩn khi cuộn xuống, cuộn lên là hiện lại. Riêng trang tạo đơn trên điện thoại không có nút này.
+**H:** Mở Trợ lý (trợ lý AI) ở đâu?
+**Đ:** Bấm nút nổi, ban đầu ở góc dưới bên phải: trên máy tính, máy tính bảng nút có chữ **Trợ lý**, trên điện thoại là nút tròn. Nhấn giữ và kéo nút tới chỗ khác nếu nó che nội dung; thả tay thì nút tự về cạnh gần nhất và lần sau vẫn ở đó. Nút tự ẩn khi cuộn xuống, cuộn lên là hiện lại. Đóng khung chat bằng dấu X. Riêng trang tạo đơn trên điện thoại, máy tính bảng không có nút này.
 
-**H:** Trợ lý AI làm được gì?
-**Đ:** Giải thích quy định, hướng dẫn thao tác và tra cứu ngày phép, đơn gần đây của chính bạn. Trợ lý không tạo, sửa, duyệt hay huỷ đơn.
+**H:** Trợ lý làm được gì?
+**Đ:** Giải thích quy định, hướng dẫn thao tác, cho biết ai duyệt đơn của bạn và tra cứu ngày phép, đơn từ trong phạm vi bạn được xem. Có thể nhắn ngắn, viết tắt, hỏi nối tiếp. Trợ lý không tạo, sửa, duyệt hay huỷ đơn.
 
-**H:** Trợ lý AI có duyệt đơn giúp tôi không?
+**H:** Trợ lý có duyệt đơn giúp tôi không?
 **Đ:** Không. Trợ lý chỉ trả lời câu hỏi; mọi thao tác đơn phải làm trên ứng dụng.
 
-**H:** Trợ lý AI trả lời có chính xác không?
+**H:** Trợ lý trả lời có chính xác không?
 **Đ:** Trợ lý dựa trên tài liệu hướng dẫn và dữ liệu của bạn nhưng có thể sai. Với quyết định quan trọng, đối chiếu lại trên ứng dụng hoặc hỏi Admin/HR.
 
 ## Bảng công

@@ -23,7 +23,7 @@ Mục tiêu: đẹp, chuyên nghiệp, dùng tốt trên điện thoại (375px)
 
 ## Quy tắc bắt buộc (bài học đã gặp)
 1. **Ô nhập trên mobile bị ép 16px** (`app/globals.css`, chống iOS zoom). Không dùng `h-10` + `py-*` cho `input/select` → chữ bị cắt. Dùng `min-h-11 mouse:min-h-10 py-2`.
-2. **Nút "Trợ lý AI" nổi góc phải dưới** (chỉ dưới `lg`; từ `lg` nằm ở chân menu trái): vùng `main` đã có `pb-24 lg:pb-8`. Nội dung cuối trang/pagination không được đặt `fixed bottom` đè lên.
+2. **Nút trợ lý nổi, kéo được** (`assistant-launcher.tsx`; mặc định góc phải dưới, từ `sm` to hơn và có chữ, tự ẩn khi cuộn xuống; tên ở `lib/assistant/name.ts`): vùng `main` đã chừa chỗ ở đáy (`dashboard-shell.tsx`). Nội dung cuối trang/pagination không được đặt `fixed bottom` đè lên.
 3. **Bảng trên mobile**: dưới `md` hiển thị danh sách thẻ (`<ul className="divide-y md:hidden">`), bảng bọc `hidden overflow-x-auto md:block`. Thẻ: tên đậm + dòng phụ `text-xs text-slate-500` + badge/số liệu bên phải `shrink-0`.
 4. **Vùng chạm** ≥ 44px trên mọi máy cảm ứng, kể cả máy tính bảng (`h-11 w-11`, `min-h-11`). Muốn gọn hơn cho chuột thì dùng `mouse:` (`mouse:h-9`, `mouse:min-h-0`; khai báo ở `tailwind.config.ts`), KHÔNG dùng `sm:` để thu nhỏ nút, có `aria-label` cho nút chỉ có icon.
 5. Modal/menu thả: `w-[min(18rem,calc(100vw-1.5rem))]`, `max-h-[85vh] overflow-y-auto`.

@@ -1,15 +1,16 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { asksAboutApprover, normalizeQuestion, normalizeText } from "@/lib/assistant/understand";
 import type { UserRole } from "@/lib/types/user";
 
 const KNOWLEDGE_DIR = path.join(process.cwd(), "docs");
 const SUPPORTED_EXTENSIONS = new Set([".md", ".markdown", ".txt", ".csv"]);
 const MAX_CHUNK_CHARS = 1800;
-const MAX_RESULTS = 4;
+const MAX_RESULTS = 6;
 /** Bỏ đoạn có điểm < 40% đoạn tốt nhất: đoạn lạc đề làm AI trả lời lan man. */
 const RELATIVE_SCORE_CUTOFF = 0.4;
 /** Tổng ký tự tài liệu gửi AI (giữ prompt gọn, trả lời nhanh và đúng trọng tâm). */
-const MAX_TOTAL_CHARS = 5500;
+const MAX_TOTAL_CHARS = 4500;
 /** Đọc lại docs/ sau mỗi khoảng này (sửa tài liệu không cần khởi động lại server). */
 const CACHE_MS = 60_000;
 const STOP_WORDS = new Set([
@@ -20,6 +21,13 @@ const STOP_WORDS = new Set([
 ]);
 
 const FAQ_PREFIX = "docs/faq/";
+/**
+ * Chỉ tài liệu viết cho người dùng mới được đưa vào câu trả lời: FAQ và các file docs/HUONG-DAN*.
+ * Tài liệu kỹ thuật nội bộ để trong docs/ (vd. báo cáo phân tích mã nguồn, có nhắc lỗ hổng cũ) không được tra.
+ */
+const isUserDocument = (source: string) => source.startsWith(FAQ_PREFIX) || source.startsWith("docs/HUONG-DAN");
+/** FAQ Nhân viên đúng với mọi vai trò khi họ tạo đơn cho chính mình → ai cũng tra được. */
+const SHARED_FAQ = `${FAQ_PREFIX}staff.md`;
 /** Điểm cộng cho FAQ đúng vai trò để ưu tiên câu trả lời theo quyền của người hỏi. */
 const OWN_ROLE_FAQ_BONUS = 6;
 const ROLE_FAQ_FILES: Record<UserRole, string> = {
@@ -38,18 +46,8 @@ type KnowledgeChunk = {
   text: string;
 };
 
-function normalize(text: string): string {
-  return text
-    .toLocaleLowerCase("vi")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
 function searchTerms(text: string): string[] {
-  return Array.from(new Set(normalize(text).split(/\s+/).filter((term) => term.length > 1 && !STOP_WORDS.has(term))));
+  return Array.from(new Set(normalizeQuestion(text).split(" ").filter((term) => term.length > 1 && !STOP_WORDS.has(term))));
 }
 
 async function listKnowledgeFiles(directory: string): Promise<string[]> {
@@ -107,6 +105,13 @@ function splitDocument(source: string, content: string): KnowledgeChunk[] {
     };
 
     for (const paragraph of paragraphs) {
+      // Mỗi cặp hỏi–đáp là một đoạn riêng, câu hỏi làm tiêu đề: tìm trúng hơn và không kéo theo câu không liên quan.
+      const faqQuestion = paragraph.match(/^\*\*H:\*\*\s*(.+)/)?.[1];
+      if (faqQuestion && paragraph.length <= MAX_CHUNK_CHARS) {
+        if (buffer) { add(buffer); buffer = ""; }
+        chunks.push({ source, heading: `${section.heading} › ${faqQuestion.trim()}`, text: paragraph });
+        continue;
+      }
       if (paragraph.length > MAX_CHUNK_CHARS) {
         if (buffer) { add(buffer); buffer = ""; }
         for (let offset = 0; offset < paragraph.length; offset += MAX_CHUNK_CHARS) {
@@ -150,15 +155,21 @@ function termWeights(chunks: IndexedChunk[], terms: string[]): Map<string, numbe
 
 function rankChunk(chunk: IndexedChunk, terms: string[], weights: Map<string, number>, queryPhrases: string[]): number {
   let score = 0;
+  let covered = 0;
+  let total = 0;
   for (const term of terms) {
     const bodyHits = Math.min(3, countOccurrences(chunk.body, ` ${term} `));
     const headingHits = countOccurrences(chunk.heading, ` ${term} `);
-    score += (bodyHits * 2 + headingHits * 4) * (weights.get(term) ?? 0);
+    const weight = weights.get(term) ?? 0;
+    score += (bodyHits * 2 + Math.min(1, headingHits) * 4) * weight;
+    total += weight;
+    if (bodyHits || headingHits) covered += weight;
   }
   for (const phrase of queryPhrases) {
     if (phrase.length >= 5 && chunk.body.includes(phrase)) score += 5;
   }
-  return score;
+  // Đoạn khớp đủ các ý của câu hỏi hơn hẳn đoạn chỉ lặp nhiều lần một từ.
+  return total ? score * (0.4 + 0.6 * (covered / total)) : 0;
 }
 
 type IndexedChunk = KnowledgeChunk & { body: string; heading: string; rawHeading: string };
@@ -166,51 +177,52 @@ let chunkCache: { chunks: IndexedChunk[]; expiresAt: number } | null = null;
 
 async function loadChunks(): Promise<IndexedChunk[]> {
   if (chunkCache && chunkCache.expiresAt > Date.now()) return chunkCache.chunks;
-  const files = await listKnowledgeFiles(KNOWLEDGE_DIR);
+  const files = (await listKnowledgeFiles(KNOWLEDGE_DIR)).filter((filePath) => isUserDocument(path.relative(process.cwd(), filePath).replace(/\\/g, "/")));
   const chunks = (await Promise.all(files.map(async (filePath) => {
     const source = path.relative(process.cwd(), filePath).replace(/\\/g, "/");
     return splitDocument(source, await readFile(filePath, "utf8"));
   }))).flat().map((chunk) => ({
     ...chunk,
     rawHeading: chunk.heading,
-    body: ` ${normalize(chunk.text)} `,
-    heading: ` ${normalize(chunk.heading)} `,
+    body: ` ${normalizeText(chunk.text)} `,
+    heading: ` ${normalizeText(chunk.heading)} `,
   }));
   chunkCache = { chunks, expiresAt: Date.now() + CACHE_MS };
   return chunks;
 }
 
-/** Retrieves only the best matching text passages from docs/ for a given user question. */
-export async function searchInternalKnowledgeBase(
-  question: string,
-  roles: UserRole[] = [],
-): Promise<string> {
+/** Điểm của từ khoá lấy từ câu hỏi trước (câu nối tiếp) so với câu đang hỏi. */
+const CONTEXT_WEIGHT = 0.5;
+
+type RankedChunk = { chunk: IndexedChunk; score: number };
+
+/** Các đoạn tài liệu khớp nhất với câu hỏi, theo vai trò người hỏi. `context` = câu hỏi trước, để hiểu câu nối tiếp. */
+export async function findRelevantChunks(question: string, roles: UserRole[] = [], context = ""): Promise<RankedChunk[]> {
   const terms = searchTerms(question);
-  if (terms.length === 0) return "Không tìm thấy từ khóa nghiệp vụ đủ cụ thể để truy xuất tài liệu.";
+  const contextTerms = searchTerms(context).filter((term) => !terms.includes(term));
+  if (!terms.length && !contextTerms.length) return [];
 
-  const normalizedQuery = normalize(question);
-  const queryPhrases = normalizedQuery.split(/\s+/).filter((word) => word.length > 1)
-    .slice(0, -1).map((word, index, words) => `${word} ${words[index + 1]}`);
-  const allChunks = await loadChunks();
+  const words = normalizeQuestion(question).split(" ").filter((word) => word.length > 1);
+  const queryPhrases = words.slice(0, -1).map((word, index) => `${word} ${words[index + 1]}`);
+  const ownFaqs = new Set(roles.map((role) => `${FAQ_PREFIX}${ROLE_FAQ_FILES[role]}`));
+  // FAQ của vai trò khác bị loại để không hướng dẫn thao tác người hỏi không có quyền (trừ FAQ dùng chung).
+  const chunks = (await loadChunks()).filter(
+    (chunk) => !roles.length || !chunk.source.startsWith(FAQ_PREFIX) || chunk.source === SHARED_FAQ || ownFaqs.has(chunk.source),
+  );
+  const allTerms = [...terms, ...contextTerms];
+  const weights = termWeights(chunks, allTerms);
+  for (const term of contextTerms) weights.set(term, (weights.get(term) ?? 0) * CONTEXT_WEIGHT);
 
-  // FAQ của vai trò khác bị loại để không hướng dẫn thao tác người hỏi không có quyền.
-  const ownFaqs = new Set(
-    roles.map((role) => `${FAQ_PREFIX}${ROLE_FAQ_FILES[role]}`),
-  );
-  const chunks = allChunks.filter(
-    (chunk) => !roles.length || !chunk.source.startsWith(FAQ_PREFIX) || ownFaqs.has(chunk.source),
-  );
-  const weights = termWeights(chunks, terms);
   const scored = chunks
     .map((chunk) => {
-      const score = rankChunk(chunk, terms, weights, queryPhrases);
+      const score = rankChunk(chunk, allTerms, weights, queryPhrases);
       return { chunk, score: score > 0 && ownFaqs.has(chunk.source) ? score + OWN_ROLE_FAQ_BONUS : score };
     })
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score || a.chunk.source.localeCompare(b.chunk.source, "vi"));
 
   const topScore = scored[0]?.score ?? 0;
-  const ranked: typeof scored = [];
+  const ranked: RankedChunk[] = [];
   let totalChars = 0;
   for (const item of scored) {
     if (ranked.length >= MAX_RESULTS || item.score < topScore * RELATIVE_SCORE_CUTOFF) break;
@@ -218,11 +230,24 @@ export async function searchInternalKnowledgeBase(
     ranked.push(item);
     totalChars += item.chunk.text.length;
   }
+  return ranked;
+}
 
-  if (ranked.length === 0) return "Không tìm thấy đoạn tài liệu phù hợp với câu hỏi trong docs/.";
-  return ranked.map(({ chunk }, index) =>
-    `[Đoạn ${index + 1} | Nguồn: ${chunk.source} | Mục: ${chunk.rawHeading}]\n${chunk.text}`,
-  ).join("\n\n---\n\n");
+/** Đoạn tài liệu đưa sẵn vào lời dặn; null khi không có đoạn nào khớp. */
+export async function buildDocumentContext(question: string, roles: UserRole[], context = ""): Promise<string | null> {
+  // Hỏi "ai duyệt" thì lời dặn đã có tên người duyệt thật; câu FAQ chung ("Quản lý trực tiếp hoặc Giám đốc") chỉ làm AI trả lời chung chung.
+  const aboutApprover = asksAboutApprover(question);
+  const ranked = (await findRelevantChunks(question, roles, context))
+    .filter(({ chunk }) => !aboutApprover || !asksAboutApprover(chunk.rawHeading.split(" › ").pop() ?? ""));
+  return ranked.length ? ranked.map(({ chunk }) => `[${chunk.rawHeading}]\n${chunk.text}`).join("\n\n") : null;
+}
+
+/** Kết quả cho công cụ tra tài liệu (AI tự chọn từ khoá). */
+export async function searchInternalKnowledgeBase(question: string, roles: UserRole[] = []): Promise<string> {
+  if (!searchTerms(question).length) return "Không tìm thấy từ khóa nghiệp vụ đủ cụ thể để truy xuất tài liệu.";
+  const ranked = await findRelevantChunks(question, roles);
+  if (!ranked.length) return "Không tìm thấy đoạn tài liệu phù hợp với câu hỏi.";
+  return ranked.map(({ chunk }, index) => `[Đoạn ${index + 1} | Mục: ${chunk.rawHeading}]\n${chunk.text}`).join("\n\n---\n\n");
 }
 
 /* ---------- Trả lời thẳng từ FAQ (không gọi AI) ---------- */
@@ -260,7 +285,8 @@ async function loadFaqPairs(): Promise<FaqPair[]> {
  */
 export async function findDirectFaqAnswer(question: string, roles: UserRole[]): Promise<{ answer: string; source: string } | null> {
   if (!roles.length) return null;
-  const normalizedQuestion = ` ${normalize(question)} `;
+  if (asksAboutApprover(question)) return null;
+  const normalizedQuestion = ` ${normalizeQuestion(question)} `;
   if (PERSONAL_DATA_CUES.some((cue) => normalizedQuestion.includes(` ${cue} `))) return null;
   const terms = new Set(searchTerms(question));
   if (terms.size < 2) return null;

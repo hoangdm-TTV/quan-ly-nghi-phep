@@ -40,7 +40,7 @@ export default function DashboardShell({
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const toggleAssistant = useCallback(() => setAssistantOpen((open) => !open), []);
+  const openAssistant = useCallback(() => setAssistantOpen(true), []);
   const closeAssistant = useCallback(() => setAssistantOpen(false), []);
   const router = useRouter();
   const pathname = usePathname();
@@ -132,15 +132,13 @@ export default function DashboardShell({
         approvalCounts={counts}
         isOpen={sidebarOpen}
         onClose={closeSidebar}
-        assistantOpen={assistantOpen}
-        onToggleAssistant={toggleAssistant}
       />
 
       {/* Main layout container (chừa chỗ cho menu trái w-72) */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-72">
         <AppHeader user={user} onOpenSidebar={openSidebar} />
 
-        <main id="noi-dung" tabIndex={-1} className="flex-1 outline-none max-w-[1600px] w-full mx-auto px-4 pt-6 pb-[calc(9rem+var(--safe-bottom))] sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
+        <main id="noi-dung" tabIndex={-1} className="flex-1 outline-none max-w-[1600px] w-full mx-auto px-4 pt-6 pb-[calc(9rem+var(--safe-bottom))] sm:px-6 sm:pt-8 lg:px-8 lg:pb-28">
           {children}
         </main>
       </div>
@@ -149,7 +147,7 @@ export default function DashboardShell({
         userId={user.id}
         suggestions={assistantSuggestions}
         open={assistantOpen}
-        onToggle={toggleAssistant}
+        onOpen={openAssistant}
         onClose={closeAssistant}
       />
     </div>

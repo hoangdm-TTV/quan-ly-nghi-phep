@@ -8,18 +8,18 @@ import { loginAs } from "./support/ui";
  */
 test.afterAll(closeDb);
 // Màn hình rộng để khung trợ lý AI (góc phải dưới) không che bộ lọc.
-test.use({ viewport: { width: 1920, height: 1200 } });
+test.use({ viewport: { width: 2400, height: 1200 } });
 
 /** Mở trợ lý AI và đánh dấu tài liệu hiện tại; tải lại trang là mất cả hai. */
 async function openAssistant(page: Page) {
-  await page.getByRole("button", { name: /trợ lý/i }).last().click();
-  await expect(page.getByRole("region", { name: "Trợ lý AI" })).toBeVisible();
+  await page.getByRole("button", { name: "Mở Trợ lý" }).click();
+  await expect(page.getByRole("region", { name: "Trợ lý" })).toBeVisible();
   await page.evaluate(() => Object.assign(window, { __sameDocument: true }));
 }
 
 async function expectSameDocument(page: Page) {
   expect(await page.evaluate(() => "__sameDocument" in window)).toBe(true);
-  await expect(page.getByRole("region", { name: "Trợ lý AI" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Trợ lý" })).toBeVisible();
 }
 
 const param = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);

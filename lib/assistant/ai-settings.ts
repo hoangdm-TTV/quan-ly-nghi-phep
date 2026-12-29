@@ -13,7 +13,7 @@ export const REASONING_EFFORTS = ["none", "minimal", "low", "medium", "high"] as
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
 export const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/;
-export const DEFAULT_HEDGE_DELAY_MS = 3_000;
+export const DEFAULT_HEDGE_DELAY_MS = 1_500;
 export const MAX_MODELS = 10;
 export const ROLE_KEYS = ["STAFF", "TEAM_LEAD", "MANAGER", "ACCOUNTANT", "ADMIN", "DIRECTOR", "SECURITY"] as const;
 export const DEFAULT_MAX_ROUNDS = 6;
@@ -99,7 +99,7 @@ export function getEnvSettings(): AiSettings {
     reasoningEffort: effort && REASONING_EFFORTS.includes(effort) ? effort : "minimal",
     // Model lite trả chữ đầu trong 1–3s; quá 15s gần như là quá tải → chuyển model sau sớm hơn.
     perModelTimeoutMs: 15_000,
-    // Model lite thường trả byte đầu trong 1–2s; quá 3s gần như là đang nghẽn → gửi lặp sang model sau.
+    // Đo 29/12/2026: model lite trả byte đầu ~0,9–1,1s; quá 1,5s gần như là đang nghẽn → gửi lặp sang model sau.
     hedgeDelayMs: process.env.AI_HEDGE_DELAY_MS !== undefined && /^\d+$/.test(process.env.AI_HEDGE_DELAY_MS)
       ? Math.min(Number(process.env.AI_HEDGE_DELAY_MS), 15_000)
       : DEFAULT_HEDGE_DELAY_MS,

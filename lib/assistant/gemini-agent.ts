@@ -13,6 +13,8 @@ export const GEMINI_NATIVE_BASE = "https://generativelanguage.googleapis.com/v1b
 const SKIP_SIGNATURE = "skip_thought_signature_validator";
 const MIN_ATTEMPT_MS = 4_000;
 const MAX_CALLS_PER_ROUND = 8;
+/** Im lặng quá hedgeDelayMs × mức này rồi thua lượt gửi lặp thì coi là đang nghẽn. */
+const SLOW_FACTOR = 1.5;
 
 /** Phần JSON trong mỗi sự kiện stream của Gemini mà code này có đọc. */
 type GeminiStreamEvent = {
@@ -215,7 +217,7 @@ type RaceHooks = { signal: AbortSignal; onFirstChunk: () => void; onText: (text:
  *  - gọi model đầu; quá hedgeDelayMs chưa có byte nào → gọi thêm model kế tiếp song song (tối đa 2 cùng lúc);
  *  - model nào ra byte đầu tiên trước thắng, model kia bị huỷ ngay (ghi "cancelled", không tính lỗi);
  *  - chỉ chữ của model thắng được hiện; model thắng lỗi giữa chừng → "reset" rồi gọi model kế tiếp như cũ;
- *  - model lỗi trước khi ra chữ → gọi ngay model kế tiếp (không chờ).
+ *  - model lỗi trước khi ra chữ → gọi ngay model kế tiếp (không chờ), kể cả khi model còn lại chưa trả lời.
  * Trả về phần trả lời của model thắng, null nếu hết model/hết giờ, "stop" nếu API key bị từ chối.
  */
 function raceRound(params: {
@@ -294,6 +296,9 @@ function raceRound(params: {
         if (running.size === 0) {
           if (launchNext()) armHedge();
           else finish(null);
+        } else if (winner === null) {
+          // Lượt gửi lặp vừa lỗi (vd. 429) mà model kia vẫn im lặng → thay ngay bằng model kế tiếp, không ngồi chờ.
+          launchNext();
         }
       });
       return true;
@@ -327,6 +332,7 @@ export async function runAgent(params: {
   const failures: ModelFailure[] = [];
   const usage: AgentUsage = { promptTokens: 0, completionTokens: 0, thinkingTokens: 0, cachedTokens: 0 };
   let rounds = 0;
+  let models = params.models;
 
   for (let round = 1; round <= params.maxRounds; round += 1) {
     rounds = round;
@@ -346,7 +352,7 @@ export async function runAgent(params: {
       };
     };
     const roundOutcome = await raceRound({
-      models: params.models,
+      models,
       hedgeDelayMs: params.hedgeDelayMs ?? 0,
       deadline,
       call: async (model, hooks) => {
@@ -378,7 +384,11 @@ export async function runAgent(params: {
         }
         const { textSent: _sent, ...failure } = outcome;
         attempts.push({ model, ok: false, reason: failure.reason, status: failure.status, ms, round, detail: failure.detail?.slice(0, 200) });
-        if (failure.reason === "cancelled") return; // thua lượt gửi lặp: không phải lỗi của model
+        if (failure.reason === "cancelled") {
+          // Thua lượt gửi lặp: không phải lỗi. Riêng model đã im lặng lâu hơn hẳn mức chờ là đang nghẽn → tạm xếp sau.
+          if (params.hedgeDelayMs && ms >= params.hedgeDelayMs * SLOW_FACTOR) markModelFailure(model, "slow");
+          return;
+        }
         markModelFailure(model, failure.reason);
         failures.push(failure);
         console.error("[Assistant] Model failed", { model, round, reason: failure.reason, status: failure.status, detail: failure.detail });
@@ -390,6 +400,8 @@ export async function runAgent(params: {
     if (stopAll || !roundResult) return { ok: false, failures, rounds, usage, attempts };
 
     const { parts, model } = roundResult;
+    // Vòng sau gọi trước model vừa trả lời: đang nhanh, và giữ nguyên chữ ký suy nghĩ của nó.
+    models = [model, ...models.filter((item) => item !== model)];
     contents.push({ role: "model", parts, by: model });
     const calls = parts.filter((part) => part.functionCall).map((part) => part.functionCall!);
     const text = parts.filter((part) => part.text).map((part) => part.text).join("").trim();

@@ -142,7 +142,7 @@ export function takeRateLimit(userId: string): boolean {
 
 /* ---------- Tạm "nghỉ" model vừa hết lượt/quá tải để lần sau gọi model khác trước (tiết kiệm thời gian chờ). ---------- */
 
-const COOLDOWN_MS: Record<string, number> = { rate_limit: 60_000, overloaded: 30_000, timeout: 10 * 60_000, not_found: 10 * 60_000 };
+const COOLDOWN_MS: Record<string, number> = { rate_limit: 60_000, overloaded: 30_000, slow: 45_000, timeout: 10 * 60_000, not_found: 10 * 60_000 };
 const cooldownUntil = new Map<string, number>();
 
 export function markModelFailure(model: string, reason: string) {

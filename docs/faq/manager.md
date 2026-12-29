@@ -271,8 +271,8 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **H:** Quản lý có xem được số ngày phép còn lại của nhân viên không?
 **Đ:** Quản lý xem đơn và báo cáo của phòng; hạn mức phép từng người do Admin quản lý. Cần số liệu chính xác, hỏi Admin.
 
-**H:** Trợ lý AI có thống kê phòng ban giúp tôi không?
-**Đ:** Hiện trợ lý AI chỉ tra dữ liệu cá nhân của bạn và tài liệu hướng dẫn. Thống kê phòng ban xem trên **Tổng quan** và **Đơn phòng ban**.
+**H:** Trợ lý có thống kê phòng ban giúp tôi không?
+**Đ:** Có. Trợ lý đếm và xếp hạng đơn nghỉ phép, ra ngoài, đi muộn, về sớm trong phòng ban bạn được xem, ví dụ "tuần này phòng tôi ai nghỉ". Báo cáo chi tiết xem trên **Tổng quan** và **Đơn phòng ban**.
 
-**H:** Trợ lý AI có duyệt đơn thay tôi không?
+**H:** Trợ lý có duyệt đơn thay tôi không?
 **Đ:** Không. Trợ lý không tạo, sửa, duyệt hay huỷ đơn.

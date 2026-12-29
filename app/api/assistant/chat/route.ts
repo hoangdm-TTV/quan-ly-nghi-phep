@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/permissions";
-import { findDirectFaqAnswer } from "@/lib/assistant/knowledge-base";
+import { buildDocumentContext, findDirectFaqAnswer } from "@/lib/assistant/knowledge-base";
 import {
   countQuestionsToday,
   insertChatLog,
@@ -14,11 +14,13 @@ import {
 import { assistantModelChain, dailyLimitFor, getAiSettings } from "@/lib/assistant/ai-settings";
 import type { FailureReason, ModelFailure } from "@/lib/assistant/gemini-client";
 import { runAgent, type Content } from "@/lib/assistant/gemini-agent";
-import { SOURCE_LABEL, sourcesFor } from "@/lib/assistant/catalog";
+import { hasWiderScope, SOURCE_LABEL, sourcesFor, vnToday } from "@/lib/assistant/catalog";
 import { runTool, toolDeclaration, type ToolArgs, type ToolCallLog } from "@/lib/assistant/tools";
-import { buildSystemPrompt } from "@/lib/assistant/system-prompt";
+import { buildSystemPrompt, questionNotes } from "@/lib/assistant/system-prompt";
 import { getApproverContext } from "@/lib/assistant/approvers";
 import { buildMySnapshot } from "@/lib/assistant/my-snapshot";
+import { buildPeriodDigest } from "@/lib/assistant/period-digest";
+import { detectPeriods, isShortFollowUp, mentionsSelf } from "@/lib/assistant/understand";
 import { guardMutationRequest } from "@/lib/http/request-guard";
 
 export const runtime = "nodejs";
@@ -127,6 +129,7 @@ export async function POST(request: Request) {
   const history = parsed.data.messages.slice(-MAX_HISTORY);
   // Gemini cần lượt đầu là của người dùng.
   while (history.length && history[0].role !== "user") history.shift();
+  const previousQuestion = history.filter((message) => message.role === "user").slice(-2, -1)[0]?.content;
   const latestQuestion = history.filter((message) => message.role === "user").pop()?.content || "";
   if (!latestQuestion || history[history.length - 1].role !== "user") {
     return NextResponse.json({ error: "Tin nhắn cuối phải là câu hỏi." }, { status: 400 });
@@ -211,16 +214,28 @@ export async function POST(request: Request) {
 
   // 2. Ghép lời dặn: quy tắc + tài liệu (cố định) → nguồn theo quyền → người hỏi + mốc ngày.
   const sources = sourcesFor(user, settings.disabledSources);
-  const snapshot = await buildMySnapshot(user, sources).catch((error) => {
-    console.error("[Assistant] Snapshot failed", { message: error instanceof Error ? error.message : "unknown" });
+  // Lấy sẵn mọi thứ câu hỏi có thể cần (mỗi phần lỗi thì bỏ qua, AI vẫn tự tra được) → đa số câu trả lời chỉ 1 vòng AI.
+  const optional = <T,>(name: string, promise: Promise<T>) => promise.catch((error) => {
+    console.error("[Assistant] Prefetch failed", { name, message: error instanceof Error ? error.message : "unknown" });
     return null;
   });
+  const [snapshot, digest, documents, approvers] = await Promise.all([
+    optional("snapshot", buildMySnapshot(user, sources)),
+    optional("digest", buildPeriodDigest(user, sources, detectPeriods(latestQuestion, vnToday(), previousQuestion), mentionsSelf(latestQuestion), latestQuestion)),
+    sources.some((source) => source.key === "tai_lieu")
+      ? optional("documents", buildDocumentContext(latestQuestion, user.roles, isShortFollowUp(latestQuestion) ? previousQuestion : undefined))
+      : null,
+    approversPromise,
+  ]);
   const systemPrompt = buildSystemPrompt({
     user,
     sources,
     extraInstructions: settings.extraInstructions,
-    approvers: await approversPromise,
+    approvers,
     snapshot,
+    digest: digest?.text,
+    documents,
+    notes: questionNotes(latestQuestion, { wideScope: hasWiderScope(user), hasDigest: Boolean(digest), hasApprovers: Boolean(approvers) }),
   });
   const tool = toolDeclaration(sources);
   const models = orderModelsByHealth(assistantModelChain(settings));
@@ -231,7 +246,8 @@ export async function POST(request: Request) {
   prepareMs = Date.now() - startedAt;
 
   const answerWithAi = async (send: (event: StreamEvent) => void) => {
-    const toolCalls: ToolCallLog[] = [];
+    // Phần tra sẵn cũng vào nhật ký để Admin đối chiếu được số liệu, nhưng không hiện "Đã tra" cho người dùng.
+    const toolCalls: ToolCallLog[] = [...(digest?.calls ?? [])];
     const previousResults = new Map<string, Record<string, unknown>>();
     const aiStartedAt = Date.now();
     try {
@@ -268,7 +284,7 @@ export async function POST(request: Request) {
       });
       attempts.push(...result.attempts);
       aiMs = Date.now() - aiStartedAt;
-      const usedLabels = Array.from(new Set(toolCalls.filter((call) => call.ok).map((call) => SOURCE_LABEL[call.source] ?? call.source)));
+      const usedLabels = Array.from(new Set(toolCalls.filter((call) => call.ok && !call.args.tra_san).map((call) => SOURCE_LABEL[call.source] ?? call.source)));
 
       if (result.ok) {
         // 5. Nhật ký: câu hỏi, câu trả lời, từng lần tra, token.

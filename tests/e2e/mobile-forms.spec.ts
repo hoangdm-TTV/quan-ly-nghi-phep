@@ -147,7 +147,7 @@ test("ra ngoài: nút giờ nhanh, gửi được, trang chủ nhắc bước ti
   await expect(page.locator("#endTime")).toHaveValue("15:00");
   await page.locator("#reason").fill("E2E gặp khách hàng");
   await expect(signature(page)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mở trợ lý AI" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Mở Trợ lý" })).toBeHidden();
   await submitWithReview(page, "Ký và gửi đơn xin ra ngoài");
   await expect(page).toHaveURL(/\/out-office$/);
 

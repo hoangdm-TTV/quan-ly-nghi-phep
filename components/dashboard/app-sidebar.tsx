@@ -30,7 +30,6 @@ import {
   FileSpreadsheet,
   FileText,
   ChevronDown,
-  MessageCircle,
   CalendarCheck,
   Table2,
   FolderOpen,
@@ -54,8 +53,6 @@ interface AppSidebarProps {
   };
   isOpen: boolean;
   onClose: () => void;
-  assistantOpen: boolean;
-  onToggleAssistant: () => void;
 }
 
 interface NavLeaf {
@@ -149,8 +146,6 @@ export default function AppSidebar({
   approvalCounts,
   isOpen,
   onClose,
-  assistantOpen,
-  onToggleAssistant,
 }: AppSidebarProps) {
   const currentPathname = usePathname();
   const currentParams = useSearchParams();
@@ -556,17 +551,6 @@ export default function AppSidebar({
 
         {/* Sidebar Footer: luôn cho biết đang đăng nhập tài khoản nào (kể cả Kế toán không có trang hồ sơ) */}
         <div className="shrink-0 border-t border-slate-200 bg-slate-50/70 p-3 pb-[calc(0.75rem+var(--safe-bottom))]">
-          {/* Máy tính: trợ lý mở từ đây, không để nút nổi che cột thao tác của bảng. */}
-          <button
-            type="button"
-            onClick={onToggleAssistant}
-            aria-label={assistantOpen ? "Đóng trợ lý AI" : "Mở trợ lý AI"}
-            aria-expanded={assistantOpen}
-            className="mb-2 hidden min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark mouse:min-h-10 lg:flex"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden />
-            Trợ lý AI
-          </button>
           {canViewProfile ? (
             <MenuLink
               href="/profile"

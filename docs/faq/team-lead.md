@@ -31,6 +31,9 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 **H:** Trưởng nhóm có mở ngoại lệ báo trước cho thành viên được không?
 **Đ:** Không. Chỉ Giám đốc mở ngoại lệ báo trước.
 
+**H:** Nhân viên xin ra ngoài (hoặc về sớm) rồi không đi nữa, tôi hủy đơn thế nào?
+**Đ:** Đơn **Chờ duyệt** hay **Đã duyệt** đều hủy được, miễn chưa Hoàn tất. Vào **Ra ngoài → Đơn trong team**, mở đơn đó, ở phần **Trưởng nhóm hủy …** bấm **Hủy đơn**, nhập lý do (ít nhất 5 ký tự) rồi bấm **Xác nhận hủy đơn**. Đơn đã **Hoàn tất** thì báo Kế toán hủy. Đơn còn Chờ duyệt thì nhân viên cũng tự hủy được.
+
 **H:** Trưởng nhóm có huỷ đơn của thành viên được không?
 **Đ:** Với **đơn ra ngoài, khai báo đi muộn và đơn về sớm**: có, khi đơn **chưa hoàn tất** (Chờ duyệt, Đã duyệt, Đã ghi nhận) và người nộp thuộc team bạn phụ trách hoặc có bạn là quản lý trực tiếp. Mở chi tiết đơn, phần **Trưởng nhóm hủy …**, bấm **Hủy đơn**, nhập lý do (ít nhất 5 ký tự) rồi xác nhận. Đơn chuyển **Đã hủy** (không xoá), người nộp, quản lý trực tiếp, Trưởng nhóm khác của team và Bảo vệ (nếu đơn đã duyệt) nhận thông báo kèm lý do. Không hủy được đơn của chính mình. Đơn **Hoàn tất** do Kế toán huỷ. **Đơn nghỉ phép**: Trưởng nhóm không hủy được.
 
@@ -189,7 +192,7 @@ Câu hỏi thường gặp riêng của Trưởng nhóm (Team Lead). Trưởng n
 **Đ:** Sau khi Admin đổi team, đơn của người đó hiển thị theo team mới; bạn không còn thấy trong **Đơn trong team**.
 
 **H:** Trưởng nhóm có thể nhờ trợ lý AI thống kê team không?
-**Đ:** Trợ lý AI hiện chỉ tra được dữ liệu cá nhân của bạn và tài liệu hướng dẫn. Thống kê team xem trên **Tổng quan**.
+**Đ:** Có. Trợ lý đếm và xếp hạng đơn nghỉ phép, ra ngoài, đi muộn, về sớm trong team bạn phụ trách, ví dụ "hôm nay ai trong nhóm nghỉ". Báo cáo chi tiết xem trên **Tổng quan**.
 
 **H:** Tôi muốn được quyền duyệt đơn của team?
 **Đ:** Trưởng nhóm chỉ duyệt đơn ra ngoài/về sớm. Đề xuất với Admin/Ban giám đốc nếu cần thay đổi phân quyền đơn nghỉ phép.

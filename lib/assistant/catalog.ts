@@ -489,8 +489,29 @@ function distinctPeople(rows: Row[]): number | undefined {
   return key ? new Set(rows.map((row) => row[key])).size : undefined;
 }
 
+/**
+ * AI hay xếp hạng theo tong_<trường> (hoặc chính trường số) mà quên khai báo trong `cong`:
+ * trước đây mọi nhóm bằng nhau nên thứ tự trả về vô nghĩa. Tự thêm trường đó vào `cong`.
+ */
+function withSortTotals(spec: Aggregation | undefined, known: Set<string>): Aggregation | undefined {
+  const sortField = spec?.sap_xep?.truong;
+  if (!spec || !sortField || !spec.nhom_theo?.length || spec.nhom_theo.includes(sortField)) return spec;
+  const field = sortField.replace(/^tong_/, "");
+  if (!known.has(field)) return spec;
+  return { ...spec, cong: Array.from(new Set([...(spec.cong ?? []), field])), sap_xep: { ...spec.sap_xep!, truong: `tong_${field}` } };
+}
+
+/** Cắt còn `limit` dòng nhưng giữ thêm (tối đa 10) dòng đồng hạng với dòng cuối: hỏi "ai nhiều nhất" không bỏ sót người bằng nhau. */
+function takeWithTies(rows: Row[], limit: number, field: string): Row[] {
+  let end = Math.min(limit, rows.length);
+  const last = end ? comparable(rows[end - 1][field]) : null;
+  while (end < rows.length && end < limit + 10 && comparable(rows[end][field]) === last) end += 1;
+  return rows.slice(0, end);
+}
+
 export function aggregate(rows: Row[], spec: Aggregation | undefined): Record<string, unknown> {
   const known = new Set(rows.length ? Object.keys(rows[0]) : []);
+  spec = withSortTotals(spec, known);
   const unknown = [
     ...(spec?.loc ?? []).map((item) => item.truong),
     ...(spec?.nhom_theo ?? []),
@@ -502,6 +523,10 @@ export function aggregate(rows: Row[], spec: Aggregation | undefined): Record<st
   const people = distinctPeople(filtered);
   const result: Record<string, unknown> = { tong_so_dong: filtered.length };
   if (people !== undefined) result.so_nguoi_khac_nhau = people;
+  // Nguồn đơn ra ngoài gồm 3 loại: hỏi "ra ngoài mấy lần" mà quên lọc loai thì vẫn thấy số riêng từng loại.
+  const byKind: Record<string, number> = {};
+  for (const row of filtered) if (typeof row.loai === "string") byKind[row.loai] = (byKind[row.loai] ?? 0) + 1;
+  if (Object.keys(byKind).length > 1) result.so_dong_theo_loai = byKind;
   if (spec?.cong?.length) Object.assign(result, sums(filtered, spec.cong));
   const limit = Math.min(Math.max(spec?.gioi_han ?? 500, 1), 1000);
 
@@ -524,14 +549,19 @@ export function aggregate(rows: Row[], spec: Aggregation | undefined): Record<st
     });
     const sortField = spec.sap_xep?.truong ?? "so_dong";
     const desc = spec.sap_xep ? spec.sap_xep.giam_dan !== false : true;
+    if (list.length && !(sortField in list[0])) return { _loi: `Không xếp được theo '${sortField}'. Dùng một trong: ${Object.keys(list[0]).join(", ")}.` };
     list = sortRows(list, sortField, desc);
+    const shown = takeWithTies(list, limit, sortField);
     result.so_nhom = list.length;
-    result.nhom = list.slice(0, limit);
-    if (list.length > limit) result._cat_bot = true;
+    result.nhom = shown;
+    if (list.length > shown.length) result._cat_bot = true;
     return result;
   }
 
   if (!spec?.chi_dem) {
+    if (spec?.sap_xep && filtered.length && !known.has(spec.sap_xep.truong)) {
+      return { _loi: `Không xếp được theo '${spec.sap_xep.truong}'. Các trường hợp lệ: ${Array.from(known).join(", ")}.` };
+    }
     const sorted = spec?.sap_xep ? sortRows(filtered, spec.sap_xep.truong, spec.sap_xep.giam_dan !== false) : filtered;
     result.dong = sorted.slice(0, limit);
     if (sorted.length > limit) result._cat_bot = true;
