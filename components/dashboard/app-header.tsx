@@ -40,7 +40,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
         <button
           onClick={onOpenSidebar}
           aria-label="Mở menu"
-          className="-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:h-10 sm:w-10"
+          className="-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 mouse:h-10 mouse:w-10"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -57,7 +57,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
             <span className="truncate whitespace-nowrap text-sm font-bold text-slate-800">
               Cổng Quản lý Nghỉ phép &amp; Đơn ra ngoài
             </span>
-            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-brand">
+            <span className="hidden shrink-0 items-center whitespace-nowrap rounded-md bg-emerald-500/10 min-[1360px]:inline-flex px-2 py-0.5 text-[10px] font-bold text-brand">
               TRI THỨC VIỆT
             </span>
           </div>
@@ -77,11 +77,11 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
 
         {canSubmit && (
           <div className="hidden items-center gap-2 sm:flex">
-            <MenuLink href="/leave/new" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-dark">
+            <MenuLink href="/leave/new" className="inline-flex min-h-11 mouse:min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-dark">
               <Plus className="h-3.5 w-3.5" />
               <span>Nghỉ phép</span>
             </MenuLink>
-            <MenuLink href="/out-office/new" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50">
+            <MenuLink href="/out-office/new" className="inline-flex min-h-11 mouse:min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50">
               <Clock className="h-3.5 w-3.5 text-slate-500" />
               <span>Ra ngoài</span>
             </MenuLink>

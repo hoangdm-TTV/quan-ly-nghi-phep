@@ -126,7 +126,7 @@ export default function EmployeeCombobox({
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(null)}
-              className="block min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm font-semibold text-brand hover:bg-emerald-50"
+              className="block min-h-11 mouse:min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm font-semibold text-brand hover:bg-emerald-50"
             >
               Tất cả nhân viên
             </button>
@@ -143,7 +143,7 @@ export default function EmployeeCombobox({
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => choose(item)}
-                className={`block min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm text-slate-800 last:border-0 ${
+                className={`block min-h-11 mouse:min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm text-slate-800 last:border-0 ${
                   index === activeIndex ? "bg-emerald-50" : ""
                 } ${item.id === value ? "font-bold" : ""}`}
               >

@@ -69,7 +69,7 @@ const QUICK_DURATIONS = [
 ];
 
 const quickButtonClass =
-  "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-1 text-sm sm:px-3 font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9 sm:text-xs";
+  "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-1 text-sm sm:px-3 font-semibold text-slate-700 hover:bg-slate-50 mouse:min-h-9 sm:text-xs";
 
 function currentTimeVN() {
   return formatDateTimeVN(new Date()).slice(0, 5);
@@ -397,7 +397,7 @@ export default function OutOfficeForm({ userId }: { userId: string }) {
         <div className="flex flex-col-reverse gap-3 pt-4 border-t border-slate-100 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href="/out-office"
-            className="inline-flex min-h-11 items-center justify-center text-sm font-bold text-slate-600 hover:text-slate-900 sm:min-h-0 sm:justify-start"
+            className="inline-flex min-h-11 items-center justify-center text-sm font-bold text-slate-600 hover:text-slate-900 mouse:min-h-0 sm:justify-start"
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> Quay lại danh sách
           </Link>

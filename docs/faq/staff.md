@@ -618,6 +618,9 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **H:** Liên hệ ai khi ứng dụng lỗi?
 **Đ:** Liên hệ Admin. Ghi lại câu báo lỗi và thao tác bạn vừa làm.
 
+**H:** Mở Trợ lý AI ở đâu?
+**Đ:** Trên máy tính: nút **Trợ lý AI** ở cuối menu bên trái. Trên điện thoại, máy tính bảng: nút tròn ở góc dưới bên phải; nút tự ẩn khi cuộn xuống, cuộn lên là hiện lại. Riêng trang tạo đơn trên điện thoại không có nút này.
+
 **H:** Trợ lý AI làm được gì?
 **Đ:** Giải thích quy định, hướng dẫn thao tác và tra cứu ngày phép, đơn gần đây của chính bạn. Trợ lý không tạo, sửa, duyệt hay huỷ đơn.
 

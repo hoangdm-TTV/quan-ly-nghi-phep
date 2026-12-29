@@ -21,12 +21,12 @@ export function TeamForm({ departments }: { departments: HrDepartment[] }) {
         minLength={2}
         maxLength={255}
         placeholder="Tên team"
-        className="min-h-10 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        className="min-h-11 mouse:min-h-10 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
       />
       <select
         name="departmentId"
         required
-        className="min-h-10 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+        className="min-h-11 mouse:min-h-10 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
       >
         <option value="">Chọn phòng ban</option>
         {departments.map((d) => (
@@ -59,7 +59,7 @@ export function TeamRow({
   const [deleteState, deleteAction] = useActionState(deleteTeamAction, {});
   return (
     <details className="border-b border-slate-100 last:border-0">
-      <summary className="min-h-11 cursor-pointer break-words py-2.5 text-sm font-medium text-slate-700 sm:min-h-0">
+      <summary className="min-h-11 cursor-pointer break-words py-2.5 text-sm font-medium text-slate-700 mouse:min-h-0">
         {team.name} ·{" "}
         {departments.find((d) => d.id === team.department_id)?.name ||
           "Chưa phân bổ"}
@@ -71,12 +71,12 @@ export function TeamRow({
             name="name"
             required
             defaultValue={team.name}
-            className="min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-11 mouse:min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
           <select
             name="departmentId"
             defaultValue={team.department_id || ""}
-            className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="min-h-11 mouse:min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             {departments.map((d) => (
               <option key={d.id} value={d.id}>

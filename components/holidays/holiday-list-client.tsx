@@ -173,7 +173,7 @@ export default function HolidayListClient({
                             setEditTarget(h);
                             setShowForm(true);
                           }}
-                          className="mr-2 inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors sm:h-9 sm:w-9"
+                          className="mr-2 inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors mouse:h-9 mouse:w-9"
                           title="Chỉnh sửa"
                           aria-label={`Chỉnh sửa ${h.name}`}
                         >

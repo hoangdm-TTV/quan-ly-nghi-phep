@@ -8,7 +8,7 @@ import MobileCollapse from "@/components/shared/mobile-collapse";
 import remountOnUrlChange from "@/components/shared/remount-on-url-change";
 
 const controlClassName =
-  "min-h-11 w-full sm:min-h-10 min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand sm:text-sm";
+  "min-h-11 w-full mouse:min-h-10 min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand sm:text-sm";
 
 /** Bộ lọc theo tên cho các hàng đợi duyệt/xác nhận (tự lọc khi chọn). */
 function QueueEmployeeFilter({
@@ -58,7 +58,7 @@ function QueueEmployeeFilter({
           href={action}
           scroll={false}
           prefetch={false}
-          className="flex h-11 items-center sm:h-10 justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:text-sm"
+          className="flex h-11 items-center mouse:h-10 justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:text-sm"
         >
           Xóa lọc
         </Link>

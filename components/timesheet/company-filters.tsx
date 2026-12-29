@@ -11,7 +11,7 @@ import { MAX_HOURS_OFF, type DiligenceFilter } from "@/lib/timesheet/diligence";
 import Button, { buttonClassName } from "@/components/ui/button";
 
 const fieldClass =
-  "mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 sm:min-h-10";
+  "mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 mouse:min-h-10";
 
 /** Bộ lọc bảng công công ty: ngừng gõ hoặc đổi lựa chọn là lọc ngay. */
 export default function CompanyTimesheetFilters({

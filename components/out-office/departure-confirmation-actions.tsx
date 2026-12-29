@@ -13,12 +13,11 @@ export default function DepartureConfirmationActions({ requestId }: { requestId:
     {state.error && <p role="alert" className="text-xs text-rose-700">{state.error}</p>}
     {state.success && <p role="status" className="text-xs text-emerald-700">Đã ghi nhận thời điểm ra.</p>}
     <PendingSubmitButton
-      size="sm"
       icon={CheckCircle2}
       pendingLabel="Đang ghi nhận..."
-      className="px-4 sm:min-h-11"
+      className="w-full"
     >
-      Xác nhận nhân viên bắt đầu ra
+      Xác nhận bắt đầu ra
     </PendingSubmitButton>
   </form>;
 }

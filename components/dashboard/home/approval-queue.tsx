@@ -129,7 +129,7 @@ export default function ApprovalQueue({
             <Link
               key={group.key}
               href={group.queueHref}
-              className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm sm:min-h-0 font-bold rounded-lg text-white shadow-xs transition-colors ${group.buttonClass}`}
+              className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm mouse:min-h-0 font-bold rounded-lg text-white shadow-xs transition-colors ${group.buttonClass}`}
             >
               {group.queueLabel}
             </Link>

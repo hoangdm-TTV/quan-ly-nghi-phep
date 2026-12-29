@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Form from "next/form";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
+import Button from "@/components/ui/button";
 import { useLiveSearch } from "@/components/shared/use-live-search";
 
 export type FilterOption = { id: string; name: string };
@@ -57,10 +58,14 @@ export default function EmployeeDirectoryFilters({
       employmentStatus ||
       missingEntitlementYear,
   );
+  const activeCount = [departmentId, teamId, position, unassignedOnly, employmentStatus].filter(Boolean).length;
+  // Điện thoại: chỉ hiện ô tìm, các ô lọc mở ra khi cần (vẫn nằm trong form nên không mất giá trị).
+  const [isOpen, setIsOpen] = useState(activeCount > 0);
+  const collapsed = isOpen ? "" : "max-sm:hidden";
   const hiddenQuery = new URLSearchParams(hiddenFields).toString();
   const resetHref = hiddenQuery ? `${basePath}?${hiddenQuery}` : basePath;
   const selectClass =
-    "min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800";
+    "min-h-11 mouse:min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800";
 
   const submitOnChange = () => {
     window.setTimeout(() => formRef.current?.requestSubmit(), 0);
@@ -73,7 +78,7 @@ export default function EmployeeDirectoryFilters({
       scroll={false}
       prefetch={false}
       onSubmit={markSubmitted}
-      className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-4"
     >
       {Object.entries(hiddenFields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
@@ -86,7 +91,8 @@ export default function EmployeeDirectoryFilters({
         />
       )}
       <input type="hidden" name="pageSize" value={pageSize} />
-      <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
+      <div className="flex items-end gap-2 sm:col-span-2">
+      <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
         Tìm nhân viên
         <input
           name="q"
@@ -97,7 +103,17 @@ export default function EmployeeDirectoryFilters({
           className={`${selectClass} mt-1`}
         />
       </label>
-      <label className="text-xs font-semibold text-slate-700">
+        <Button
+          variant="secondary"
+          icon={SlidersHorizontal}
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(!isOpen)}
+          className="shrink-0 sm:hidden"
+        >
+          Lọc{activeCount > 0 && ` (${activeCount})`}
+        </Button>
+      </div>
+      <label className={`text-xs font-semibold text-slate-700 ${collapsed}`}>
         Phòng ban
         <select
           key={departmentId}
@@ -119,7 +135,7 @@ export default function EmployeeDirectoryFilters({
           <option value="__UNASSIGNED__">Chưa phân phòng ban</option>
         </select>
       </label>
-      <label className="text-xs font-semibold text-slate-700">
+      <label className={`text-xs font-semibold text-slate-700 ${collapsed}`}>
         Team
         <select
           key={`${departmentId}:${teamId}`}
@@ -138,7 +154,7 @@ export default function EmployeeDirectoryFilters({
           ))}
         </select>
       </label>
-      <label className="text-xs font-semibold text-slate-700">
+      <label className={`text-xs font-semibold text-slate-700 ${collapsed}`}>
         Chức vụ
         <select
           key={position}
@@ -156,7 +172,7 @@ export default function EmployeeDirectoryFilters({
           <option value="__UNASSIGNED__">Chưa cập nhật chức vụ</option>
         </select>
       </label>
-      <label className="text-xs font-semibold text-slate-700">
+      <label className={`text-xs font-semibold text-slate-700 ${collapsed}`}>
         Trạng thái nhân sự
         <select
           key={employmentStatus}
@@ -171,7 +187,7 @@ export default function EmployeeDirectoryFilters({
           <option value="TERMINATED">Đã nghỉ việc</option>
         </select>
       </label>
-      <label className="flex min-h-10 items-center gap-2 self-end rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+      <label className={`flex min-h-11 mouse:min-h-10 items-center gap-2 self-end rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 ${collapsed}`}>
         <input
           key={String(unassignedOnly)}
           type="checkbox"
@@ -183,10 +199,10 @@ export default function EmployeeDirectoryFilters({
         />
         Thiếu phòng ban hoặc team
       </label>
-      <div className="flex gap-2 self-end">
+      <div className={`flex gap-2 self-end ${collapsed}`}>
         <button
           type="submit"
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark sm:min-h-10 sm:flex-none"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark mouse:min-h-10 sm:flex-none"
         >
           <Search className="h-4 w-4" />
           Tìm
@@ -196,7 +212,7 @@ export default function EmployeeDirectoryFilters({
             href={resetHref}
             scroll={false}
             prefetch={false}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-700 sm:min-h-10 sm:flex-none"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-700 mouse:min-h-10 sm:flex-none"
           >
             Xóa lọc
           </Link>

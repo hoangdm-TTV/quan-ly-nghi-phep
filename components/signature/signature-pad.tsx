@@ -86,7 +86,7 @@ export default function SignaturePad({
       <button
         type="button"
         onClick={clear}
-        className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:text-slate-900 sm:min-h-0"
+        className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:text-slate-900 mouse:min-h-0"
       >
         <Eraser className="mr-1.5 h-3.5 w-3.5" />
         Xoá, ký lại

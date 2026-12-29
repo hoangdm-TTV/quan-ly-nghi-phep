@@ -30,7 +30,7 @@ export default function MonthLinks({
           href={hrefs[index]}
           prefetch={false}
           aria-current={month === selected ? "page" : undefined}
-          className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border px-4 text-sm font-semibold sm:min-h-10 ${
+          className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border px-4 text-sm font-semibold mouse:min-h-10 ${
             month === selected
               ? "border-brand bg-brand text-white"
               : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"

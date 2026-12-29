@@ -21,6 +21,7 @@ import Link from "next/link";
 import { Clock, ArrowRight, Briefcase, UserCheck } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
+import QueueTabs from "@/components/requests/queue-tabs";
 import EmptyState from "@/components/shared/empty-state";
 import { formatIsoDateVN } from "@/lib/date-time";
 import { hasRole } from "@/lib/auth/roles";
@@ -65,6 +66,7 @@ export default async function ApprovalsOutOfficePage(
 
   return (
     <div className="space-y-3 sm:space-y-6">
+      <QueueTabs user={user} current="out-office" />
       <ApprovalQueueHeader
         title="Duyệt đơn ra ngoài"
         badge={<>{needsActionCount} đơn chưa duyệt</>}
@@ -75,10 +77,6 @@ export default async function ApprovalsOutOfficePage(
               ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ của nhân viên, kể cả đơn đã được gán cho quản lý trực tiếp."
               : "Chỉ các đơn chờ quản lý trực tiếp duyệt mới xuất hiện tại đây. Sau khi duyệt, Bảo vệ ghi nhận giờ ra; khi nhân viên quay lại, Kế toán xác nhận hoàn tất."
         }
-        switchLink={{
-          href: "/approvals/leave",
-          label: "← Sang duyệt nghỉ phép",
-        }}
       />
 
       {queueAll.length > 0 && (
@@ -137,7 +135,7 @@ export default async function ApprovalsOutOfficePage(
                   </span>
                   <Link
                     href={`/out-office/${req.id}`}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:min-h-0 font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
+                    className="inline-flex min-h-11 items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs mouse:min-h-0 font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
                     title="Xem chi tiết"
                   >
                     Xem đơn

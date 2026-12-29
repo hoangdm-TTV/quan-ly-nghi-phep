@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
+import QueueTabs from "@/components/requests/queue-tabs";
 import EmptyState from "@/components/shared/empty-state";
 import { hasRole } from "@/lib/auth/roles";
 import { getMonthlyLeaveHistoryForRequests } from "@/lib/leave/monthly-history";
@@ -74,6 +75,7 @@ export default async function ApprovalsLeavePage(
 
   return (
     <div className="space-y-3 sm:space-y-6">
+      <QueueTabs user={user} current="leave" />
       <ApprovalQueueHeader
         title="Duyệt đơn nghỉ phép"
         badge={<>{needsActionCount} đơn cần xử lý</>}
@@ -82,10 +84,6 @@ export default async function ApprovalsLeavePage(
             ? "Bạn có thể duyệt hoặc từ chối mọi đơn đang chờ, trừ đơn của chính mình."
             : "Các đơn chưa được xử lý sẽ được ưu tiên hiển thị tại đây. Bạn chỉ nhìn thấy những đơn đang đến đúng bước duyệt của mình."
         }
-        switchLink={{
-          href: "/approvals/out-office",
-          label: "Sang duyệt ra ngoài →",
-        }}
       />
 
       {/* Chỉ có một loại thì con số này đã nằm trên tiêu đề. */}
@@ -185,7 +183,7 @@ export default async function ApprovalsLeavePage(
                   </span>
                   <Link
                     href={`/leave/${req.id}`}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:min-h-0 font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
+                    className="inline-flex min-h-11 items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs mouse:min-h-0 font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
                     title="Xem chi tiết"
                   >
                     Xem đơn

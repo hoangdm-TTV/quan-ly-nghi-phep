@@ -38,7 +38,7 @@ export default function EntitlementForm({
           step="0.5"
           required
           defaultValue={employee.entitled_days}
-          className="min-h-10 w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-900"
+          className="min-h-11 mouse:min-h-10 w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-900"
         />
       </label>
       <PendingSubmitButton variant="secondary" className="rounded-lg">

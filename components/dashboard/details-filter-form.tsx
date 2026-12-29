@@ -8,7 +8,7 @@ import EmployeeCombobox from "@/components/shared/employee-combobox";
 import remountOnUrlChange from "@/components/shared/remount-on-url-change";
 
 const controlClassName =
-  "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand sm:text-sm";
+  "min-h-11 mouse:min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand sm:text-sm";
 const labelClassName = "mb-1.5 block text-xs font-bold text-slate-700";
 
 type Props = {
@@ -158,7 +158,7 @@ function DetailsFilterForm({
             href={clearHref}
             scroll={false}
             prefetch={false}
-            className="flex h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:text-sm lg:w-auto"
+            className="flex h-11 mouse:h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:text-sm lg:w-auto"
           >
             Xóa lọc
           </Link>

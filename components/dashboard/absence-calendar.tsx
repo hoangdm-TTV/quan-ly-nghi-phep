@@ -53,13 +53,13 @@ export default function AbsenceCalendar({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm người, phòng, team"
-              className={`min-h-11 pl-8 pr-3 py-2 text-sm sm:min-h-0 rounded-lg border border-slate-300 w-full ${compact ? "" : "sm:w-56"}`}
+              className={`min-h-11 pl-8 pr-3 py-2 text-sm mouse:min-h-0 rounded-lg border border-slate-300 w-full ${compact ? "" : "sm:w-56"}`}
             />
           </label>
           <select
             value={type}
             onChange={(e) => setType(e.target.value as typeof type)}
-            className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm sm:min-h-0"
+            className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm mouse:min-h-0"
           >
             <option value="ALL">Tất cả</option>
             <option value="LEAVE">Nghỉ phép</option>

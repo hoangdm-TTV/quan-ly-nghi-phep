@@ -39,15 +39,15 @@ export default function LogList({ rows, total, page, period, filter, model, sear
 
       <Form key={`${filter}:${model}:${search}`} action="/admin/ai-monitor#nhat-ky" prefetch={false} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_12rem_1fr_auto]">
         <input type="hidden" name="period" value={period} />
-        <select name="filter" defaultValue={filter} aria-label="Lọc" className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm">
+        <select name="filter" defaultValue={filter} aria-label="Lọc" className="h-11 mouse:h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm">
           {(Object.keys(FILTER_LABELS) as LogFilter[]).map((key) => <option key={key} value={key}>{FILTER_LABELS[key]}</option>)}
         </select>
-        <select name="model" defaultValue={model} aria-label="Model trả lời" className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm">
+        <select name="model" defaultValue={model} aria-label="Model trả lời" className="h-11 mouse:h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm">
           <option value="">Mọi model</option>
           {models.map((item) => <option key={item} value={item}>{item}</option>)}
         </select>
-        <input name="q" defaultValue={search} maxLength={100} placeholder="Tìm câu hỏi hoặc tên người hỏi…" aria-label="Tìm kiếm" className="h-10 rounded-xl border border-slate-300 px-3 text-sm sm:col-span-2 lg:col-span-1" />
-        <button type="submit" className="h-10 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark sm:col-span-2 lg:col-span-1">Lọc</button>
+        <input name="q" defaultValue={search} maxLength={100} placeholder="Tìm câu hỏi hoặc tên người hỏi…" aria-label="Tìm kiếm" className="h-11 mouse:h-10 rounded-xl border border-slate-300 px-3 text-sm sm:col-span-2 lg:col-span-1" />
+        <button type="submit" className="h-11 mouse:h-10 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark sm:col-span-2 lg:col-span-1">Lọc</button>
       </Form>
 
       {rows.length === 0 ? <EmptyState variant="inline" title="Không có câu hỏi phù hợp." className="py-6" /> : (
@@ -119,9 +119,9 @@ export default function LogList({ rows, total, page, period, filter, model, sear
 
       {pages > 1 && (
         <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between text-sm">
-          {page > 1 ? <Link href={buildHref(base, page - 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">← Trước</Link> : <span />}
+          {page > 1 ? <Link href={buildHref(base, page - 1)} className="inline-flex min-h-11 mouse:min-h-0 items-center rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">← Trước</Link> : <span />}
           <span className="text-slate-500">Trang {page}/{pages}</span>
-          {page < pages ? <Link href={buildHref(base, page + 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Sau →</Link> : <span />}
+          {page < pages ? <Link href={buildHref(base, page + 1)} className="inline-flex min-h-11 mouse:min-h-0 items-center rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Sau →</Link> : <span />}
         </nav>
       )}
     </section>

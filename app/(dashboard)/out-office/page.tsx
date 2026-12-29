@@ -18,6 +18,7 @@ import {
 } from "@/lib/db/queries/users";
 import { redirect } from "next/navigation";
 import { buttonClassName } from "@/components/ui/button";
+import MobileCollapse from "@/components/shared/mobile-collapse";
 import EmptyState from "@/components/shared/empty-state";
 import StatusBadge from "@/components/shared/status-badge";
 import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
@@ -196,10 +197,22 @@ export default async function OutOfficeListPage(
     ] as const)
       if (searchParams?.[key]) exportParams.set(key, searchParams[key]!);
 
+  // Số ô đang lọc (không tính trạng thái, đã có hàng nút riêng bên dưới).
+  const activeFilterCount = [
+    searchParams?.departmentId,
+    searchParams?.teamId,
+    searchParams?.employeeId,
+    dateFilter.view !== "all",
+  ].filter(Boolean).length;
+  // Bảng của phòng ban/công ty có nhiều cột và nút duyệt: dưới 1360px dùng thẻ (máy tính bảng hai cột)
+  // để không cột nào bị cột Thao tác che.
+  const cardListClass = activeTab === "scope" ? "md:grid-cols-2 min-[1360px]:hidden" : "md:hidden";
+  const tableClass = activeTab === "scope" ? "min-[1360px]:block" : "md:block";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Page Header */}
-      <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-xs border border-slate-200/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <a href="#all-requests" className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
@@ -219,7 +232,7 @@ export default async function OutOfficeListPage(
         {canSubmit && activeTab === "mine" && (
           <Link
             href="/out-office/new"
-            className="inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 sm:min-h-0 rounded-xl shadow-xs text-xs sm:text-sm font-bold text-white bg-brand hover:bg-brand-dark transition-all"
+            className="inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 mouse:min-h-0 rounded-xl shadow-xs text-xs sm:text-sm font-bold text-white bg-brand hover:bg-brand-dark transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Tạo đơn ra ngoài</span>
@@ -237,7 +250,7 @@ export default async function OutOfficeListPage(
           {canSubmit && (
             <Link
               href={buildTabUrl("mine")}
-              className={`inline-flex min-h-11 items-center px-4 py-2 text-xs sm:min-h-0 sm:text-sm font-bold rounded-lg transition-all ${
+              className={`inline-flex min-h-11 items-center px-4 py-2 text-xs mouse:min-h-0 sm:text-sm font-bold rounded-lg transition-all ${
                 activeTab === "mine"
                   ? "bg-white text-brand shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -248,7 +261,7 @@ export default async function OutOfficeListPage(
           )}
           <Link
             href={buildTabUrl("scope")}
-            className={`inline-flex min-h-11 items-center px-4 py-2 text-xs sm:min-h-0 sm:text-sm font-bold rounded-lg transition-all ${
+            className={`inline-flex min-h-11 items-center px-4 py-2 text-xs mouse:min-h-0 sm:text-sm font-bold rounded-lg transition-all ${
               activeTab === "scope"
                 ? "bg-white text-brand shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -265,6 +278,9 @@ export default async function OutOfficeListPage(
 
       {/* Scope Filter Bar */}
       {activeTab === "scope" && (
+        <MobileCollapse
+          label={activeFilterCount > 0 ? `Bộ lọc danh sách (${activeFilterCount} đang áp dụng)` : "Bộ lọc danh sách"}
+        >
         <ScopeFilterForm
           basePath="/out-office"
           status={currentFilter}
@@ -276,14 +292,17 @@ export default async function OutOfficeListPage(
           teams={filterOptions.teams}
           users={scopedUsers}
         />
+        </MobileCollapse>
       )}
 
       {/* Chưa lọc ngày thì mặc định xuất cả năm nay. */}
+      <MobileCollapse label="Xuất danh sách ra Excel / CSV">
       <ExportForm
         params={Object.fromEntries(exportParams)}
         fromDate={dateFilter.fromDate || `${dateFilter.year}-01-01`}
         toDate={dateFilter.toDate || `${dateFilter.year}-12-31`}
       />
+      </MobileCollapse>
 
       {/* Filter Status Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -293,7 +312,7 @@ export default async function OutOfficeListPage(
             <Link
               key={f.value}
               href={buildFilterUrl(f.value)}
-              className={`inline-flex min-h-11 items-center px-3.5 py-1.5 text-xs sm:min-h-0 font-bold rounded-xl whitespace-nowrap transition-all ${
+              className={`inline-flex min-h-11 items-center px-3.5 py-1.5 text-xs mouse:min-h-0 font-bold rounded-xl whitespace-nowrap transition-all ${
                 isActive
                   ? "bg-brand text-white shadow-xs"
                   : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"
@@ -307,13 +326,13 @@ export default async function OutOfficeListPage(
 
       {/* Main Request Table Card */}
       <div id="all-requests" className="scroll-mt-20">
-      {/* Điện thoại (< 768px): danh sách thẻ thay cho bảng */}
+      {/* Màn hình hẹp: danh sách thẻ thay cho bảng */}
       {requests.length > 0 && (
-        <ul className="space-y-3 md:hidden">
+        <ul className={`grid grid-cols-1 gap-3 ${cardListClass}`}>
           {requests.map((r) => (
             <li
               key={r.id}
-              className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
+              className="flex min-w-0 flex-col rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
@@ -328,9 +347,8 @@ export default async function OutOfficeListPage(
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-slate-900">
                     <Calendar className="w-3.5 h-3.5 shrink-0 text-brand" />
                     <span>{formatIsoDateVN(r.request_date)}</span>
-                    <span className="text-slate-400">·</span>
-                    <Clock className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                    <span className="font-medium text-slate-800">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-slate-800">
+                      <Clock className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                       {r.start_time} - {r.end_time}
                     </span>
                   </p>
@@ -350,7 +368,7 @@ export default async function OutOfficeListPage(
                 )}
                 {r.reason || "—"}
               </p>
-              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+              <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-3">
                 {canQuickApprove(r) && (
                 <>
                   <QuickApproveButton
@@ -398,16 +416,13 @@ export default async function OutOfficeListPage(
           }
         />
       ) : (
-        <div className="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className={`hidden ${tableClass} bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-sm">
               <thead className="bg-slate-50/90 text-slate-700 font-bold uppercase text-[11px] tracking-wider">
                 <tr>
                   {activeTab === "scope" && (
                     <th className="px-3 py-3.5">Nhân viên</th>
-                  )}
-                  {activeTab === "scope" && (
-                    <th className="px-3 py-3.5">Phòng ban</th>
                   )}
                   <th className="px-3 py-3.5">Ngày ra ngoài</th>
                   <th className="px-3 py-3.5">Khung giờ</th>
@@ -432,11 +447,9 @@ export default async function OutOfficeListPage(
                           name={r.employee_name}
                           enabled
                         />
-                      </td>
-                    )}
-                    {activeTab === "scope" && (
-                      <td className="px-3 py-4 text-slate-600 whitespace-nowrap font-medium">
-                        {r.department_name || "—"}
+                        <p className="mt-1 text-xs font-medium text-slate-500">
+                          {r.department_name || "—"}
+                        </p>
                       </td>
                     )}
                     <td className="px-3 py-4 font-semibold text-slate-900 whitespace-nowrap">
@@ -491,7 +504,7 @@ export default async function OutOfficeListPage(
                       )}
                       <Link
                         href={`/out-office/${r.id}`}
-                        className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
+                        className="inline-flex min-h-11 mouse:min-h-0 items-center px-3 py-1.5 rounded-lg text-xs font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
                       >
                         Chi tiết
                         <ArrowRight className="w-3.5 h-3.5 ml-1" />
@@ -514,7 +527,7 @@ export default async function OutOfficeListPage(
           {pageNumber > 1 && (
             <Link
               href={pageHref(pageNumber - 1)}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs"
+              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 mouse:h-8 sm:px-3 sm:text-xs"
             >
               Trước
             </Link>
@@ -522,7 +535,7 @@ export default async function OutOfficeListPage(
           {hasNextPage && (
             <Link
               href={pageHref(pageNumber + 1)}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs"
+              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 mouse:h-8 sm:px-3 sm:text-xs"
             >
               Tiếp
             </Link>

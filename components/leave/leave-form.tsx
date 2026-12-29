@@ -397,7 +397,7 @@ export default function LeaveForm({
         <div className="flex flex-col-reverse gap-3 pt-4 border-t border-slate-100 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href="/leave"
-            className="inline-flex min-h-11 items-center justify-center text-sm font-bold text-slate-600 hover:text-slate-900 sm:min-h-0 sm:justify-start"
+            className="inline-flex min-h-11 items-center justify-center text-sm font-bold text-slate-600 hover:text-slate-900 mouse:min-h-0 sm:justify-start"
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> Quay lại danh sách
           </Link>

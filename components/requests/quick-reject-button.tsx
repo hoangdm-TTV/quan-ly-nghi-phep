@@ -86,7 +86,7 @@ export default function QuickRejectButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center rounded-lg border border-rose-300 bg-white px-3 sm:min-h-0 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+        className="inline-flex min-h-11 items-center rounded-lg border border-rose-300 bg-white px-3 mouse:min-h-0 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
       >
         <XCircle className="mr-1 h-3.5 w-3.5" />
         Từ chối

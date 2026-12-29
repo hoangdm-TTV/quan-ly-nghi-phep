@@ -7,7 +7,7 @@ import { useLiveSearch } from "@/components/shared/use-live-search";
 import Button from "@/components/ui/button";
 
 const fieldClass =
-  "mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 sm:min-h-10";
+  "mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 mouse:min-h-10";
 
 /** Chọn sheet và tìm trong sheet: ngừng gõ hoặc đổi sheet là lọc ngay. */
 export default function SheetTabFilters({

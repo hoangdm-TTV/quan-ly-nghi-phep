@@ -179,7 +179,7 @@ export default function Modal({
               type="button"
               onClick={onClose}
               aria-label="Đóng"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 sm:h-9 sm:w-9"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 mouse:h-9 mouse:w-9"
             >
               <X className="h-4 w-4" />
             </button>

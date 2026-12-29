@@ -37,7 +37,7 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** **Ra ngoài → Xác nhận bắt đầu ra**, xử lý đơn của người khác như Bảo vệ.
 
 **H:** Admin xác nhận đã về ở đâu?
-**Đ:** **Ra ngoài → Xác nhận đã về**; xử lý mọi đơn ra ngoài Bảo vệ đã xác nhận ra. Có thể nhập **Giờ về thực tế** khi xác nhận muộn (lệch giờ bấm quá 5 phút phải ghi lý do).
+**Đ:** **Ra ngoài → Xác nhận đã về** (hoặc tab **Xác nhận về** ở đầu mỗi trang duyệt); xử lý mọi đơn ra ngoài Bảo vệ đã xác nhận ra. Xác nhận muộn thì bấm **Về vào giờ khác hoặc thêm ghi chú** dưới nút xác nhận, nhập **Giờ về thực tế** (lệch giờ bấm quá 5 phút phải ghi lý do).
 
 **H:** Admin có tự xác nhận ra/về cho đơn của mình không?
 **Đ:** Không.

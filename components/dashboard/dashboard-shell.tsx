@@ -39,6 +39,9 @@ export default function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const toggleAssistant = useCallback(() => setAssistantOpen((open) => !open), []);
+  const closeAssistant = useCallback(() => setAssistantOpen(false), []);
   const router = useRouter();
   const pathname = usePathname();
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
@@ -116,24 +119,39 @@ export default function DashboardShell({
 
   return (
     <div className="min-h-screen bg-[#f6f7f5] flex antialiased">
+      {/* Dùng bàn phím: phím Tab đầu tiên bỏ qua cả menu trái. */}
+      <a
+        href="#noi-dung"
+        className="fixed left-3 top-3 z-[60] -translate-y-20 rounded-lg bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-lg focus:translate-y-0"
+      >
+        Tới nội dung chính
+      </a>
       {/* Sidebar navigation */}
       <AppSidebar
         user={user}
         approvalCounts={counts}
         isOpen={sidebarOpen}
         onClose={closeSidebar}
+        assistantOpen={assistantOpen}
+        onToggleAssistant={toggleAssistant}
       />
 
       {/* Main layout container (chừa chỗ cho menu trái w-72) */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-72">
         <AppHeader user={user} onOpenSidebar={openSidebar} />
 
-        <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 pt-6 pb-36 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
+        <main id="noi-dung" tabIndex={-1} className="flex-1 outline-none max-w-[1600px] w-full mx-auto px-4 pt-6 pb-[calc(9rem+var(--safe-bottom))] sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
           {children}
         </main>
       </div>
       <MobileBottomNav user={user} approvalCounts={counts} />
-      <AssistantWidget userId={user.id} suggestions={assistantSuggestions} />
+      <AssistantWidget
+        userId={user.id}
+        suggestions={assistantSuggestions}
+        open={assistantOpen}
+        onToggle={toggleAssistant}
+        onClose={closeAssistant}
+      />
     </div>
   );
 }

@@ -13,9 +13,9 @@ type Props = {
 };
 
 const inputClass =
-  "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 sm:min-h-9 sm:text-xs";
+  "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 mouse:min-h-9 sm:text-xs";
 const buttonClass =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold sm:min-h-9";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold mouse:min-h-9";
 
 /** Xuất danh sách đơn ra CSV/Excel. API bắt buộc có khoảng ngày nên luôn hiện sẵn hai ô ngày. */
 export default function ExportForm({ params, fromDate, toDate }: Props) {
@@ -38,11 +38,11 @@ export default function ExportForm({ params, fromDate, toDate }: Props) {
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:justify-end">
-        <label className="min-w-0 text-xs font-semibold text-slate-600 sm:w-36">
+        <label className="min-w-0 text-xs font-semibold text-slate-600 sm:w-44 mouse:w-36">
           Xuất từ ngày
           <DateInput name="from" defaultValue={fromDate} required className={inputClass} wrapperClassName="mt-1" />
         </label>
-        <label className="min-w-0 text-xs font-semibold text-slate-600 sm:w-36">
+        <label className="min-w-0 text-xs font-semibold text-slate-600 sm:w-44 mouse:w-36">
           Đến ngày
           <DateInput name="to" defaultValue={toDate} required className={inputClass} wrapperClassName="mt-1" />
         </label>

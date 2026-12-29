@@ -22,10 +22,10 @@ Mục tiêu: đẹp, chuyên nghiệp, dùng tốt trên điện thoại (375px)
 - Cụm không được ngắt (khoảng ngày, giờ, "x ngày"): bọc `whitespace-nowrap`, để icon cùng cụm.
 
 ## Quy tắc bắt buộc (bài học đã gặp)
-1. **Ô nhập trên mobile bị ép 16px** (`app/globals.css`, chống iOS zoom). Không dùng `h-10` + `py-*` cho `input/select` → chữ bị cắt. Dùng `min-h-10 py-2`.
-2. **Nút "Trợ lý AI" nổi góc phải dưới**: vùng `main` đã có `pb-24 lg:pb-8`. Nội dung cuối trang/pagination không được đặt `fixed bottom` đè lên.
+1. **Ô nhập trên mobile bị ép 16px** (`app/globals.css`, chống iOS zoom). Không dùng `h-10` + `py-*` cho `input/select` → chữ bị cắt. Dùng `min-h-11 mouse:min-h-10 py-2`.
+2. **Nút "Trợ lý AI" nổi góc phải dưới** (chỉ dưới `lg`; từ `lg` nằm ở chân menu trái): vùng `main` đã có `pb-24 lg:pb-8`. Nội dung cuối trang/pagination không được đặt `fixed bottom` đè lên.
 3. **Bảng trên mobile**: dưới `md` hiển thị danh sách thẻ (`<ul className="divide-y md:hidden">`), bảng bọc `hidden overflow-x-auto md:block`. Thẻ: tên đậm + dòng phụ `text-xs text-slate-500` + badge/số liệu bên phải `shrink-0`.
-4. **Vùng chạm** ≥ 44px trên mobile (`h-11 w-11` cho nút icon, có thể `sm:h-9 sm:w-9`), có `aria-label` cho nút chỉ có icon.
+4. **Vùng chạm** ≥ 44px trên mọi máy cảm ứng, kể cả máy tính bảng (`h-11 w-11`, `min-h-11`). Muốn gọn hơn cho chuột thì dùng `mouse:` (`mouse:h-9`, `mouse:min-h-0`; khai báo ở `tailwind.config.ts`), KHÔNG dùng `sm:` để thu nhỏ nút, có `aria-label` cho nút chỉ có icon.
 5. Modal/menu thả: `w-[min(18rem,calc(100vw-1.5rem))]`, `max-h-[85vh] overflow-y-auto`.
 6. Không đặt độ rộng cố định lớn (`w-[36rem]`, `min-w-[640px]`) ngoài vùng `overflow-x-auto`.
 7. Trang in `app/(print)/` có layout riêng — không áp quy tắc responsive ở đây.

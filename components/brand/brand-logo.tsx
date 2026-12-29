@@ -66,7 +66,7 @@ export default function BrandLogo({
 
   if (href) {
     return (
-      <Link href={href} className="group min-w-0 hover:opacity-90 transition-opacity">
+      <Link href={href} className="group inline-flex min-h-11 min-w-11 items-center hover:opacity-90 transition-opacity">
         {content}
       </Link>
     );

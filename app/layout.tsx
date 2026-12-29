@@ -55,6 +55,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Thanh điều hướng dưới tự chừa vạch Home (--safe-bottom trong globals.css).
+  viewportFit: "cover",
   themeColor: "#005a3c",
 };
 

@@ -184,7 +184,7 @@ export default async function ReportsPage(
             key={item.value}
             href={hrefWith({ tab: item.value })}
             aria-current={tab === item.value ? "page" : undefined}
-            className={`rounded-xl px-2 py-2.5 text-center text-xs font-bold leading-tight sm:px-3 sm:text-sm ${
+            className={`rounded-xl px-2 py-3 mouse:py-2.5 text-center text-xs font-bold leading-tight sm:px-3 sm:text-sm ${
               tab === item.value
                 ? "bg-white text-emerald-800 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"

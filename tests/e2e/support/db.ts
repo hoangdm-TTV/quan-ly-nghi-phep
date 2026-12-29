@@ -37,7 +37,10 @@ export type E2eFixtures = {
   password: string;
   departmentId: string;
   teamId: string;
-  users: Record<"admin" | "manager" | "lead" | "staff", E2eUser>;
+  users: Record<
+    "admin" | "director" | "accountant" | "security" | "manager" | "lead" | "staff",
+    E2eUser
+  >;
   /** Các ngày Thứ 2–Thứ 7 đủ thời hạn báo trước, không trùng ngày lễ. */
   workDates: string[];
   /** Một ngày Chủ nhật ở tương lai: thêm ngày lễ vào đây không ảnh hưởng cách tính ngày nghỉ. */
@@ -152,6 +155,9 @@ export async function createFixtures(): Promise<E2eFixtures> {
     };
 
     const admin = await insertUser("admin", "E2E Quản Trị", "ADMIN", null, null);
+    const director = await insertUser("director", "E2E Giám Đốc", "DIRECTOR", null, admin.id);
+    const accountant = await insertUser("accountant", "E2E Kế Toán", "ACCOUNTANT", null, director.id);
+    const security = await insertUser("security", "E2E Bảo Vệ", "SECURITY", null, director.id);
     const manager = await insertUser("manager", "E2E Trưởng Phòng", "MANAGER", null, admin.id);
     const lead = await insertUser("lead", "E2E Trưởng Nhóm", "TEAM_LEAD", teamId, manager.id);
     const staff = await insertUser("staff", "E2E Nhân Viên", "STAFF", teamId, manager.id);
@@ -162,7 +168,7 @@ export async function createFixtures(): Promise<E2eFixtures> {
       password,
       departmentId,
       teamId,
-      users: { admin, manager, lead, staff },
+      users: { admin, director, accountant, security, manager, lead, staff },
       ...(await pickDates()),
     };
     fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });

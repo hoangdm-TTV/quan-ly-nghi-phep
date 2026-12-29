@@ -55,6 +55,9 @@ export default function MobileBottomNav({
   const hasAnyApproval =
     canApproveLeave || canApproveOut || canConfirmDep || canConfirmRet;
 
+  // Bảo vệ, Kế toán chỉ xác nhận ra/về, không duyệt.
+  const approvalLabel = canApproveLeave || canApproveOut ? "Duyệt đơn" : "Xác nhận";
+
   const totalApprovals =
     approvalCounts.leave +
     approvalCounts.outOffice +
@@ -87,7 +90,7 @@ export default function MobileBottomNav({
       )}
 
       {quickOpen && canSubmit && (
-        <div className="fixed bottom-20 left-1/2 z-50 w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-xl lg:hidden">
+        <div className="fixed bottom-[calc(5rem+var(--safe-bottom))] left-1/2 z-50 w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-xl lg:hidden">
           <p className="px-2.5 pb-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Tạo đơn nhanh
           </p>
@@ -121,7 +124,7 @@ export default function MobileBottomNav({
       <nav
         aria-label="Điều hướng nhanh"
         // z-30: nằm dưới lớp phủ menu trái (z-40); popup tạo đơn mở thì nổi lên trên lớp phủ của popup.
-        className={`fixed inset-x-0 bottom-0 ${quickOpen ? "z-40" : "z-30"} border-t border-slate-200/80 bg-white/95 backdrop-blur-md lg:hidden`}
+        className={`fixed inset-x-0 bottom-0 ${quickOpen ? "z-40" : "z-30"} border-t border-slate-200/80 bg-white/95 pb-[var(--safe-bottom)] backdrop-blur-md lg:hidden`}
       >
         <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
           <MenuLink
@@ -203,7 +206,7 @@ export default function MobileBottomNav({
                   </span>
                 )}
               </div>
-              <span className="truncate">Duyệt đơn</span>
+              <span className="truncate">{approvalLabel}</span>
             </MenuLink>
           ) : (
             <MenuLink

@@ -71,7 +71,7 @@ export default async function AiMonitorPage(props: { searchParams?: Promise<Sear
                 key={key}
                 href={`/admin/ai-monitor?period=${key}`}
                 aria-current={key === period ? "page" : undefined}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${key === period ? "bg-white text-emerald-800 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}
+                className={`inline-flex min-h-11 mouse:min-h-0 items-center rounded-lg px-3 py-1.5 text-sm font-medium ${key === period ? "bg-white text-emerald-800 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}
               >
                 {PERIOD_LABELS[key]}
               </Link>

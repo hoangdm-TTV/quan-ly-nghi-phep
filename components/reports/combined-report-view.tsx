@@ -59,7 +59,7 @@ function GroupTable({
                   {hrefFor && row.id ? (
                     <Link
                       href={hrefFor(row.id)}
-                      className="font-semibold text-emerald-800 hover:underline"
+                      className="relative font-semibold text-emerald-800 after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline mouse:after:hidden"
                     >
                       {row.name}
                     </Link>

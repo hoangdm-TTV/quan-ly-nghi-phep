@@ -81,7 +81,7 @@ export default async function UsagePage(props: { searchParams?: Promise<{ days?:
               key={period}
               href={`/admin/usage?days=${period}`}
               aria-current={period === days ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium sm:min-h-9 ${period === days ? "bg-white text-emerald-800 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}
+              className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium mouse:min-h-9 ${period === days ? "bg-white text-emerald-800 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}
             >
               {period} ngày
             </Link>

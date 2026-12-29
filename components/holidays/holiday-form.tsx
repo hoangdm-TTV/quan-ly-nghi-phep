@@ -79,7 +79,7 @@ export default function HolidayForm({
             onClick={handleClose}
             disabled={submitting}
             aria-label="Đóng"
-            className="inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
+            className="inline-flex h-11 w-11 items-center justify-center text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 mouse:h-9 mouse:w-9"
           >
             <X className="w-4 h-4" />
           </button>

@@ -1,8 +1,6 @@
 import { isUuid } from "@/lib/validation/uuid";
 import QueueEmployeeFilter from "@/components/requests/queue-employee-filter";
-import EmployeeRequestsLink, {
-  uniqueEmployees,
-} from "@/components/requests/employee-requests-link";
+import { uniqueEmployees } from "@/components/requests/employee-requests-link";
 import { canViewRequestScope } from "@/lib/auth/roles";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canConfirmOutOfficeReturns } from "@/lib/auth/roles";
@@ -11,15 +9,13 @@ import {
   getPendingOutOfficeReturnConfirmations,
 } from "@/lib/out-office/queries";
 import EmptyState from "@/components/shared/empty-state";
-import StatusBadge from "@/components/shared/status-badge";
-import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
+import ConfirmationCard from "@/components/requests/confirmation-card";
+import QueueTabs from "@/components/requests/queue-tabs";
 import ReturnConfirmationActions from "@/components/out-office/return-confirmation-actions";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 import SimplePagination from "@/components/shared/simple-pagination";
 import { ConfirmationQueueHeader } from "@/components/requests/queue-page-header";
-import { formatIsoDateVN } from "@/lib/date-time";
 
 export const metadata = {
   title: "Xác nhận nhân viên đã về | Tri Thức Việt",
@@ -56,10 +52,11 @@ export default async function OutOfficeReturnConfirmationsPage(
   const pendingRequests = requests.slice(0, pageSize);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
+      <QueueTabs user={user} current="returns" />
       <ConfirmationQueueHeader
         title="Giấy ra ngoài chờ xác nhận"
-        description="Xác nhận khi nhân viên đã quay lại làm việc. Có thể thêm ghi chú tùy chọn."
+        description="Xác nhận khi nhân viên đã quay lại làm việc. Giờ về lấy theo lúc bấm; về vào giờ khác thì mở phần bên dưới nút để nhập."
         badge={<>{total} đơn chờ xác nhận</>}
       />
 
@@ -74,76 +71,11 @@ export default async function OutOfficeReturnConfirmationsPage(
       {pendingRequests.length === 0 ? (
         <EmptyState icon={Clock} tone="brand" title="Không có giấy ra ngoài chờ xác nhận" />
       ) : (
-        <section className="space-y-4">
+        <section className="space-y-3 sm:space-y-4">
           {pendingRequests.map((request) => (
-            <article
-              key={request.id}
-              className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-bold text-slate-900">
-                    <EmployeeRequestsLink
-                      kind="out-office"
-                      employeeId={request.employee_id}
-                      name={request.employee_name}
-                      enabled={canOpenEmployee}
-                    />
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {request.department_name || "Chưa phân bổ"}
-                    {request.team_name ? ` · ${request.team_name}` : ""}
-                  </p>
-                </div>
-                <StatusBadge {...outOfficeStatusDisplay(request.status, request.request_kind)} />
-              </div>
-
-              <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-3">
-                <p>
-                  <span className="block font-semibold text-slate-500">
-                    Ngày ra ngoài
-                  </span>
-                  <span className="font-bold text-slate-900">
-                    {formatIsoDateVN(request.request_date)}
-                  </span>
-                </p>
-                <p>
-                  <span className="block font-semibold text-slate-500">
-                    Khung giờ
-                  </span>
-                  <span className="font-bold text-slate-900">
-                    {request.start_time}–{request.end_time}
-                  </span>
-                </p>
-                <p>
-                  <span className="block font-semibold text-slate-500">
-                    Mục đích
-                  </span>
-                  <span className="font-bold text-slate-900">
-                    {request.reason_type === "WORK" ? "Việc công" : "Việc riêng"}
-                  </span>
-                </p>
-              </div>
-              {request.reason && (
-                <p className="text-sm text-slate-700">
-                  <span className="font-semibold">Lý do: </span>
-                  {request.reason}
-                </p>
-              )}
-
-              <div className="flex flex-col-reverse justify-between gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-end">
-                <Link
-                  href={`/out-office/${request.id}`}
-                  className="inline-flex min-h-11 items-center text-xs font-semibold text-emerald-800 hover:underline sm:min-h-0"
-                >
-                  Xem chi tiết đơn
-                  <ArrowRight className="ml-1 h-3.5 w-3.5" />
-                </Link>
-                <div className="w-full sm:max-w-md">
-                  <ReturnConfirmationActions requestId={request.id} />
-                </div>
-              </div>
-            </article>
+            <ConfirmationCard key={request.id} request={request} canOpenEmployee={canOpenEmployee}>
+              <ReturnConfirmationActions requestId={request.id} />
+            </ConfirmationCard>
           ))}
         </section>
       )}

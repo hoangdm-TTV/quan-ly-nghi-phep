@@ -30,6 +30,7 @@ import {
   FileSpreadsheet,
   FileText,
   ChevronDown,
+  MessageCircle,
   CalendarCheck,
   Table2,
   FolderOpen,
@@ -53,6 +54,8 @@ interface AppSidebarProps {
   };
   isOpen: boolean;
   onClose: () => void;
+  assistantOpen: boolean;
+  onToggleAssistant: () => void;
 }
 
 interface NavLeaf {
@@ -146,6 +149,8 @@ export default function AppSidebar({
   approvalCounts,
   isOpen,
   onClose,
+  assistantOpen,
+  onToggleAssistant,
 }: AppSidebarProps) {
   const currentPathname = usePathname();
   const currentParams = useSearchParams();
@@ -348,6 +353,16 @@ export default function AppSidebar({
       (item) => item.show && (item.kind === "leaf" || item.children.length > 0),
     );
 
+  // Nhiều mục cùng khớp (vd. /approvals/leave và /approvals/leave/exceptions): chỉ tô sáng mục khớp dài nhất.
+  const activeHref = visibleItems
+    .flatMap((item) =>
+      item.kind === "leaf"
+        ? [{ href: item.href, exact: item.exact }]
+        : item.children.map((child) => ({ href: child.href, exact: false })),
+    )
+    .filter(({ href, exact }) => isPathActive(pathname, href, exact, searchParams))
+    .reduce((best, { href }) => (href.length > best.length ? href : best), "");
+
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     for (const item of visibleItems) {
@@ -363,9 +378,7 @@ export default function AppSidebar({
     .filter(
       (item) =>
         item.kind === "group" &&
-        item.children.some((child) =>
-          isPathActive(pathname, child.href, false, searchParams),
-        ),
+        item.children.some((child) => child.href === activeHref),
     )
     .map((item) => (item.kind === "group" ? item.id : ""))
     .join(",");
@@ -419,7 +432,7 @@ export default function AppSidebar({
       <aside
         ref={asideRef}
         inert={!isOpen && !isDesktop}
-        className={`fixed top-0 bottom-0 left-0 z-50 w-72 border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col duration-200 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-[calc(18rem+env(safe-area-inset-left,0px))] pl-[env(safe-area-inset-left,0px)] border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col duration-200 ease-in-out lg:translate-x-0 ${
           isOpen
             ? "translate-x-0 transition-transform"
             : "-translate-x-full transition-[transform,visibility] max-lg:invisible"
@@ -438,7 +451,7 @@ export default function AppSidebar({
             type="button"
             onClick={onClose}
             aria-label="Đóng menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
@@ -452,12 +465,7 @@ export default function AppSidebar({
 
           {visibleItems.map((item) => {
             if (item.kind === "leaf") {
-              const isActive = isPathActive(
-                pathname,
-                item.href,
-                item.exact,
-                searchParams,
-              );
+              const isActive = item.href === activeHref;
               const Icon = item.icon;
               return (
                 <MenuLink
@@ -465,7 +473,7 @@ export default function AppSidebar({
                   href={item.href}
                   navigate={navigate}
                   onClick={onClose}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
+                  className={`flex min-h-11 mouse:min-h-0 items-center gap-3 px-3.5 py-2.5 mouse:py-2 rounded-xl text-sm font-semibold ${
                     isActive
                       ? "bg-brand text-white shadow-xs"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
@@ -480,9 +488,7 @@ export default function AppSidebar({
             }
 
             const visibleChildren = item.children;
-            const groupActive = visibleChildren.some((child) =>
-              isPathActive(pathname, child.href, false, searchParams),
-            );
+            const groupActive = visibleChildren.some((child) => child.href === activeHref);
             const isOpenGroup = openGroups[item.id] ?? groupActive;
             const GroupIcon = item.icon;
 
@@ -491,7 +497,7 @@ export default function AppSidebar({
                 <button
                   type="button"
                   onClick={() => toggleGroup(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
+                  className={`w-full flex min-h-11 mouse:min-h-0 items-center gap-3 px-3.5 py-2.5 mouse:py-2 rounded-xl text-sm font-semibold ${
                     groupActive
                       ? "bg-emerald-50/70 text-brand"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
@@ -512,12 +518,7 @@ export default function AppSidebar({
                 {isOpenGroup && (
                   <div className="ml-4 pl-2 border-l-2 border-emerald-200/60 space-y-1 my-1">
                     {visibleChildren.map((child) => {
-                      const isActive = isPathActive(
-                        pathname,
-                        child.href,
-                        false,
-                        searchParams,
-                      );
+                      const isActive = child.href === activeHref;
                       const ChildIcon = child.icon;
                       return (
                         <MenuLink
@@ -525,7 +526,7 @@ export default function AppSidebar({
                           href={child.href}
                           navigate={navigate}
                           onClick={onClose}
-                          className={`flex items-center gap-2 px-2 py-2 rounded-lg text-sm font-medium ${
+                          className={`flex min-h-11 mouse:min-h-0 items-center gap-2 px-2 py-2 mouse:py-1.5 rounded-lg text-sm font-medium ${
                             isActive
                               ? "bg-emerald-100/70 text-brand font-bold border-l-3 border-brand"
                               : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -554,7 +555,18 @@ export default function AppSidebar({
         </nav>
 
         {/* Sidebar Footer: luôn cho biết đang đăng nhập tài khoản nào (kể cả Kế toán không có trang hồ sơ) */}
-        <div className="shrink-0 border-t border-slate-200 bg-slate-50/70 p-3">
+        <div className="shrink-0 border-t border-slate-200 bg-slate-50/70 p-3 pb-[calc(0.75rem+var(--safe-bottom))]">
+          {/* Máy tính: trợ lý mở từ đây, không để nút nổi che cột thao tác của bảng. */}
+          <button
+            type="button"
+            onClick={onToggleAssistant}
+            aria-label={assistantOpen ? "Đóng trợ lý AI" : "Mở trợ lý AI"}
+            aria-expanded={assistantOpen}
+            className="mb-2 hidden min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark mouse:min-h-10 lg:flex"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden />
+            Trợ lý AI
+          </button>
           {canViewProfile ? (
             <MenuLink
               href="/profile"

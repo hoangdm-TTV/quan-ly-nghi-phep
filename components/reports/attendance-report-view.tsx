@@ -73,7 +73,7 @@ export function AttendancePeriodTable({
                 <td className={tdClass}>
                   <Link
                     href={reportOutOfficeHref(p.fromDate, p.toDate)}
-                    className="font-semibold text-emerald-800 hover:underline"
+                    className="relative font-semibold text-emerald-800 after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline mouse:after:hidden"
                   >
                     {labelOf(p)}
                   </Link>
@@ -186,7 +186,7 @@ export default function AttendanceReportView({
                       {department.departmentId ? (
                         <Link
                           href={departmentHref(department.departmentId)}
-                          className="font-semibold text-emerald-800 hover:underline"
+                          className="relative font-semibold text-emerald-800 after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline mouse:after:hidden"
                         >
                           {department.departmentName}
                         </Link>
@@ -268,7 +268,7 @@ export default function AttendanceReportView({
                     <td className={tdClass}>
                       <Link
                         href={reportOutOfficeHref(fromDate, toDate, { employeeId: person.employeeId })}
-                        className="font-semibold text-emerald-800 hover:underline"
+                        className="relative font-semibold text-emerald-800 after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline mouse:after:hidden"
                       >
                         {person.employeeName}
                       </Link>

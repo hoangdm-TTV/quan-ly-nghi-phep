@@ -41,7 +41,7 @@ export default function LogoutButton() {
         size="sm"
         icon={LogOut}
         pendingLabel="Đang đăng xuất..."
-        className="whitespace-nowrap font-medium hover:text-red-600 sm:min-h-10"
+        className="whitespace-nowrap font-medium hover:text-red-600 mouse:min-h-10"
       >
         Đăng xuất
       </PendingSubmitButton>

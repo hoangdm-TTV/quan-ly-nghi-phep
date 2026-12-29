@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   content: [
@@ -28,6 +29,12 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // mouse: = màn hình từ 640px VÀ dùng chuột/bàn di. Dùng để thu nhỏ nút, ô nhập (mouse:min-h-0):
+    // máy tính bảng tuy rộng nhưng bấm bằng ngón tay nên vẫn giữ cỡ ≥ 44px.
+    plugin(({ addVariant }) => {
+      addVariant("mouse", "@media (min-width: 640px) and (hover: hover) and (pointer: fine)");
+    }),
+  ],
 };
 export default config;

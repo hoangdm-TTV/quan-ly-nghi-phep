@@ -48,7 +48,7 @@ Lưu ý:
 
 ### A2. Làm quen giao diện
 
-Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạn chỉ thấy những mục vai trò mình được dùng.
+Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạn chỉ thấy những mục vai trò mình được dùng. **Trợ lý AI** mở bằng nút ở cuối menu này trên máy tính, hoặc nút tròn góc dưới bên phải trên điện thoại (nút tự ẩn khi cuộn xuống, cuộn lên là hiện lại). Trên điện thoại, bộ lọc và phần xuất Excel của danh sách đơn nằm trong nút **Bộ lọc danh sách** và **Xuất danh sách ra Excel / CSV**.
 
 | Mục | Dùng để |
 | --- | --- |
@@ -257,10 +257,10 @@ Lưu ý: bạn nhận đơn của những người được gán bạn làm **qu
 Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
 
 - **Xem toàn bộ đơn công ty:** vào **Nghỉ phép → Toàn bộ đơn công ty** hoặc **Ra ngoài → Toàn bộ đơn công ty** để đối soát ngày nghỉ, giờ ra ngoài.
-- Vào **Ra ngoài → Xác nhận đã về** để xem và xác nhận các đơn ra ngoài đã duyệt của toàn công ty (không gồm đơn về sớm). Có thể nhập **Giờ về thực tế** và ghi chú.
+- Vào **Ra ngoài → Xác nhận đã về** để xem và xác nhận các đơn ra ngoài đã duyệt của toàn công ty (không gồm đơn về sớm). Bấm **Xác nhận đã quay lại** là lấy giờ hiện tại; cần giờ khác hoặc ghi chú thì bấm **Về vào giờ khác hoặc thêm ghi chú**.
 - Sau khi Bảo vệ/Admin xác nhận giờ ra, Kế toán (hoặc Admin) nhận thông báo chờ xác nhận lúc nhân viên quay lại; đơn chờ quá 24 giờ được nhắc lại theo lịch hệ thống.
 - Với đơn đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với thời điểm xác nhận (hoặc giờ nộp giấy của hồ sơ cũ).
-- Khi xác nhận muộn, nhập **Giờ về thực tế**; nếu lệch giờ bấm quá 5 phút phải ghi lý do. Ô **tăng ca** trên Tổng quan cho tổng phút tăng ca sau 18:00 và số đơn ảnh cần xem lại giờ.
+- Khi xác nhận muộn, bấm **Về vào giờ khác hoặc thêm ghi chú** rồi nhập **Giờ về thực tế**; nếu lệch giờ bấm quá 5 phút phải ghi lý do. Ô **tăng ca** trên Tổng quan cho tổng phút tăng ca sau 18:00 và số đơn ảnh cần xem lại giờ.
 - Không thể tự xác nhận đơn ra ngoài của chính mình. Nếu công ty chỉ có một Kế toán đang hoạt động, người đã duyệt đơn đó xác nhận thay.
 - Danh bạ nhân sự hiển thị toàn công ty.
 - **Huỷ đơn đã hoàn tất:** khi đơn không còn đúng thực tế (ví dụ đã xin nghỉ nhưng vẫn đi làm), mở chi tiết đơn nghỉ phép **Hoàn tất**/**Chờ nộp giấy đã ký**, hoặc đơn ra ngoài/đi muộn/về sớm **Hoàn tất**. Ở phần **Huỷ đơn đã hoàn tất**, bấm **Huỷ đơn**, nhập lý do (ít nhất 5 ký tự) rồi **Xác nhận huỷ đơn**.

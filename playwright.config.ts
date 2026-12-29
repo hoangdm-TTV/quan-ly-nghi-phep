@@ -54,6 +54,7 @@ export default defineConfig({
         hasTouch: true,
       },
     },
+    // roles-devices.spec.ts tự đổi cỡ máy cho cả 7 vai trò nên chỉ chạy trong "desktop".
     // Máy người dùng thật hay dùng (28/12/2026): iPhone màn hình lớn, rồi Android 360px.
     // WebKit là nhân của Safari; cần `npx playwright install webkit`.
     {

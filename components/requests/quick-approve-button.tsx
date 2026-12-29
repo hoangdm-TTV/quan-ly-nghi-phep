@@ -54,7 +54,7 @@ export default function QuickApproveButton({
       <button
         type="button"
         onClick={openDialog}
-        className="inline-flex min-h-11 items-center rounded-lg border border-emerald-600 bg-emerald-600 px-3 sm:min-h-0 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+        className="inline-flex min-h-11 items-center rounded-lg border border-emerald-600 bg-emerald-600 px-3 mouse:min-h-0 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
       >
         <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
         Duyệt

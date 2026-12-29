@@ -59,7 +59,7 @@ export default function PendingOutOfficeEditor({
             name="requestDate"
             defaultValue={request.request_date}
             wrapperClassName="mt-1"
-            className="block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0 font-normal"
+            className="block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0 font-normal"
           />
         </label>
         {request.request_kind === "OUTING" ? (
@@ -70,7 +70,7 @@ export default function PendingOutOfficeEditor({
               defaultValue={
                 request.reason_type === "PERSONAL" ? "PERSONAL" : "WORK"
               }
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
             >
               <option value="WORK">Việc công</option>
               <option value="PERSONAL">Việc riêng</option>
@@ -84,7 +84,7 @@ export default function PendingOutOfficeEditor({
             type="time"
             name="startTime"
             defaultValue={request.start_time}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
           />
         </label>
         <label className="text-xs font-semibold text-slate-700">
@@ -95,7 +95,7 @@ export default function PendingOutOfficeEditor({
             name="endTime"
             defaultValue={request.end_time}
             disabled={request.request_kind === "EARLY_DEPARTURE"}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
           />
           {request.request_kind === "EARLY_DEPARTURE" && <input type="hidden" name="endTime" value="18:00" />}
         </label>
@@ -107,7 +107,7 @@ export default function PendingOutOfficeEditor({
             maxLength={1000}
             name="reason"
             defaultValue={request.reason || ""}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
           />
         </label>
         {editState.error && (

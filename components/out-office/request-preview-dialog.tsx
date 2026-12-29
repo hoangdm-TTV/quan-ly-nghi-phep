@@ -39,7 +39,7 @@ export default function OutOfficeRequestPreview({
           setTab("form");
           setOpen(true);
         }}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:py-1.5"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 mouse:min-h-0 sm:py-1.5"
       >
         <Eye className="h-3.5 w-3.5" />
         Xem

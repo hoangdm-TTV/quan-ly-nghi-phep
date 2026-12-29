@@ -116,7 +116,7 @@ export default function NotificationBell() {
         onClick={() => setOpen((value) => !value)}
         aria-label="Thông báo"
         aria-expanded={open}
-        className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 sm:h-10 sm:w-10"
+        className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 mouse:h-10 mouse:w-10"
       >
         <Bell className="h-4 w-4" />
         {unread > 0 && (
@@ -141,7 +141,7 @@ export default function NotificationBell() {
                 type="button"
                 onClick={markAllRead}
                 disabled={loading}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand hover:underline sm:min-h-0 sm:py-1.5"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand hover:underline mouse:min-h-0 sm:py-1.5"
               >
                 {loading ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -172,7 +172,7 @@ export default function NotificationBell() {
                     setStatus("idle");
                     void loadNotifications();
                   }}
-                  className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9"
+                  className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 font-semibold text-slate-700 hover:bg-slate-50 mouse:min-h-9"
                 >
                   Thử lại
                 </button>

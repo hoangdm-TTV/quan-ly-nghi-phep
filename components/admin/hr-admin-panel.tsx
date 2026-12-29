@@ -54,7 +54,7 @@ export default function HrAdminPanel({
 }) {
   const sectionLink = (value: string) => `/admin/hr?section=${value}`;
   const navClass = (value: string) =>
-    `inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold sm:min-h-0 ${section === value ? "bg-brand text-white" : "border border-slate-200 bg-white text-slate-700"}`;
+    `inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold mouse:min-h-0 ${section === value ? "bg-brand text-white" : "border border-slate-200 bg-white text-slate-700"}`;
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-2" aria-label="Các phần quản trị">
@@ -75,7 +75,7 @@ export default function HrAdminPanel({
       {section === "employees" && (
         <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
           <details>
-            <summary className="cursor-pointer text-base font-bold text-slate-900">
+            <summary className="cursor-pointer py-2.5 text-base font-bold mouse:py-0 text-slate-900">
               + Thêm nhân viên và tạo tài khoản
             </summary>
             <p className="mb-4 mt-2 text-xs text-slate-500">
@@ -100,6 +100,7 @@ export default function HrAdminPanel({
                 ({total})
               </span>
             </h2>
+            <div className="mt-4">
             <EmployeeDirectoryFilters
               q={filters.q}
               departmentId={filters.departmentId}
@@ -114,6 +115,7 @@ export default function HrAdminPanel({
               basePath="/admin/hr"
               hiddenFields={{ section: "employees" }}
             />
+            </div>
           </div>
           <div className="divide-y divide-slate-100">
             {users.map((employee) => (

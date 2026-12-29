@@ -48,7 +48,7 @@ export default function EmployeeForm({
     ...(employee?.roles.includes("DIRECTOR") ? ["DIRECTOR" as const] : []),
   ];
   const field =
-    "mt-1 block min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
+    "mt-1 block min-h-11 mouse:min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
   return (
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {employee && <input type="hidden" name="id" value={employee.id} />}

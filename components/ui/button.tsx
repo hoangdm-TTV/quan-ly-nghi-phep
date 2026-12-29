@@ -21,9 +21,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 // Trên điện thoại mọi cỡ đều cao ≥ 44px cho dễ chạm.
 const SIZES: Record<ButtonSize, string> = {
-  sm: "min-h-11 rounded-lg px-3 py-2 text-xs sm:min-h-0",
-  md: "min-h-11 rounded-xl px-4 py-2 text-sm sm:min-h-10",
-  lg: "min-h-[52px] rounded-2xl px-4 py-3.5 text-base sm:min-h-0 sm:rounded-xl sm:py-3 sm:text-sm",
+  sm: "min-h-11 rounded-lg px-3 py-2 text-xs mouse:min-h-0",
+  md: "min-h-11 rounded-xl px-4 py-2 text-sm mouse:min-h-10",
+  lg: "min-h-[52px] rounded-2xl px-4 py-3.5 text-base mouse:min-h-0 sm:rounded-xl sm:py-3 sm:text-sm",
 };
 
 const ICON_SIZES: Record<ButtonSize, string> = {

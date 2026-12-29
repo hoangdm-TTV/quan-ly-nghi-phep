@@ -109,7 +109,7 @@ export default async function OutOfficeDetailPage(
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/out-office"
-          className="inline-flex min-h-11 items-center text-xs font-medium text-slate-600 hover:text-slate-900 sm:min-h-0"
+          className="inline-flex min-h-11 items-center text-xs font-medium text-slate-600 hover:text-slate-900 mouse:min-h-0"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
           Quay lại danh sách
@@ -138,7 +138,7 @@ export default async function OutOfficeDetailPage(
             )}
             <Link
               href={`/out-office/${request.id}/form`}
-              className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-brand underline hover:text-brand-dark sm:min-h-0"
+              className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-brand underline hover:text-brand-dark mouse:min-h-0"
             >
               <FileText className="mr-1.5 h-3.5 w-3.5" />
               Xem giấy ra ngoài theo mẫu (có chữ ký)

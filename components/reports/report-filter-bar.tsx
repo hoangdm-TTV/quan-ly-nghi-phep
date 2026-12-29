@@ -7,7 +7,7 @@ import DateInput from "@/components/shared/date-input";
 import type { ReportGrouping, ReportTab } from "@/lib/reports/types";
 
 const controlClassName =
-  "min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand";
+  "min-h-11 mouse:min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand";
 const labelClassName = "mb-1.5 block text-xs font-bold text-slate-700";
 
 const groupingOptions: { value: ReportGrouping; label: string }[] = [
@@ -55,7 +55,7 @@ export default function ReportFilterBar(props: Props) {
             key={preset.label}
             href={preset.href}
             scroll={false}
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold sm:text-sm ${
+            className={`inline-flex min-h-11 mouse:min-h-0 items-center rounded-full border px-3 py-1.5 text-xs font-semibold sm:text-sm ${
               preset.active
                 ? "border-emerald-700 bg-emerald-700 text-white"
                 : "border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -80,7 +80,7 @@ export default function ReportFilterBar(props: Props) {
                   onChange={submit}
                   className="peer sr-only"
                 />
-                <span className="block rounded-lg px-2 py-1.5 text-center text-sm font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-800 peer-checked:shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600">
+                <span className="flex min-h-10 mouse:min-h-0 items-center justify-center rounded-lg px-2 py-1.5 text-center text-sm font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-800 peer-checked:shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600">
                   {option.label}
                 </span>
               </label>

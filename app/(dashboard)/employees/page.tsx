@@ -133,11 +133,11 @@ export default async function EmployeesPage(
   const scopeLabel = getUserDataScopeLabel(user);
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6">
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#064e3b] via-[#047857] to-teal-700 px-5 py-6 text-white shadow-sm sm:px-8 sm:py-8">
+    <main className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
+      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#064e3b] via-[#047857] to-teal-700 px-5 py-4 text-white shadow-sm sm:px-8 sm:py-6">
         <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-50">
+            <div className="mb-3 hidden items-center gap-2 rounded-full border border-white/20 sm:inline-flex bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-50">
               <UsersRound className="h-3.5 w-3.5" />
               Nhân sự · Danh bạ
             </div>
@@ -163,7 +163,7 @@ export default async function EmployeesPage(
       </header>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-        <div className="mb-3 flex items-center gap-2">
+        <div className="mb-3 hidden items-center gap-2 sm:flex">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-800">
             <Building2 className="h-4 w-4" />
           </div>
@@ -294,7 +294,7 @@ export default async function EmployeesPage(
                           <h3 className="min-w-0 break-words font-bold text-slate-900">{employee.full_name}</h3>
                           <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyle}`}>{status}</span>
                         </div>
-                        <a href={`mailto:${employee.email}`} className="mt-1 flex min-w-0 items-center gap-1 text-xs text-slate-500">
+                        <a href={`mailto:${employee.email}`} className="flex min-h-11 min-w-0 items-center gap-1 text-xs text-slate-500 sm:min-h-9">
                           <Mail className="h-3 w-3 shrink-0" /><span className="truncate">{employee.email}</span>
                         </a>
                         <p className="mt-1 text-[11px] text-slate-400">{employee.employee_code || "Chưa có mã nhân viên"}</p>

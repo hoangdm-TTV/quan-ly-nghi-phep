@@ -199,7 +199,7 @@ export default function PushNotificationSetup({
                 ? "Thông báo đẩy đã bật. Bấm để bật tiếng chuông cho phiên này."
                 : "Bật thông báo đẩy và tiếng chuông"
         }
-        className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+        className={`inline-flex h-11 mouse:h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors ${
           denied
             ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
             : enabled

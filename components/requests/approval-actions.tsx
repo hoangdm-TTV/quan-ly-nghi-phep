@@ -75,7 +75,13 @@ export default function RequestApprovalActions({
   const toneClass = APPROVE_TONES[approveTone];
 
   return (
-    <div className="space-y-3">
+    <div
+      className="space-y-3"
+      onKeyDown={(event) => {
+        // Đang gõ dấu tiếng Việt: Escape chỉ huỷ chữ đang gõ.
+        if (event.key === "Escape" && !event.nativeEvent.isComposing) setMode("idle");
+      }}
+    >
       <ErrorBox message={approveState.error} />
       <ErrorBox message={rejectState.error} />
 
@@ -85,14 +91,14 @@ export default function RequestApprovalActions({
             <>
               <button
                 onClick={() => setMode("approve")}
-                className="inline-flex min-h-11 flex-1 items-center justify-center px-4 py-2.5 text-xs font-semibold rounded-lg sm:min-h-0 sm:flex-none sm:py-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+                className="inline-flex min-h-11 flex-1 items-center justify-center px-4 py-2.5 text-xs font-semibold rounded-lg mouse:min-h-0 sm:flex-none sm:py-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
                 {labels.approveButton}
               </button>
               <button
                 onClick={() => setMode("reject")}
-                className="inline-flex min-h-11 flex-1 items-center justify-center px-4 py-2.5 text-xs font-semibold rounded-lg sm:min-h-0 sm:flex-none sm:py-1.5 text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors"
+                className="inline-flex min-h-11 flex-1 items-center justify-center px-4 py-2.5 text-xs font-semibold rounded-lg mouse:min-h-0 sm:flex-none sm:py-1.5 text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors"
               >
                 <XCircle className="w-3.5 h-3.5 mr-1.5" />
                 Từ chối
@@ -125,6 +131,7 @@ export default function RequestApprovalActions({
               size="sm"
               icon={CheckCircle2}
               pendingLabel={labels.approvePending}
+              autoFocus
             >
               {labels.approveSubmit}
             </PendingSubmitButton>
@@ -149,6 +156,7 @@ export default function RequestApprovalActions({
             <textarea
               name="rejectionReason"
               required
+              autoFocus
               rows={2}
               placeholder={labels.rejectPlaceholder}
               className="block w-full px-2.5 py-1.5 border border-rose-300 rounded-md text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-rose-500"

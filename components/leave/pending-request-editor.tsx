@@ -101,7 +101,7 @@ export default function PendingLeaveEditor({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="min-h-11 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white sm:min-h-0"
+          className="min-h-11 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white mouse:min-h-0"
         >
           Cập nhật đơn
         </button>
@@ -116,7 +116,7 @@ export default function PendingLeaveEditor({
               name="startDate"
               defaultValue={request.start_date}
               wrapperClassName="mt-1"
-              className="block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0 font-normal"
+              className="block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0 font-normal"
             />
           </label>
           <label className="text-xs font-semibold text-slate-700">
@@ -126,7 +126,7 @@ export default function PendingLeaveEditor({
               name="endDate"
               defaultValue={request.end_date}
               wrapperClassName="mt-1"
-              className="block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0 font-normal"
+              className="block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0 font-normal"
             />
           </label>
           <label className="text-xs font-semibold text-slate-700">
@@ -134,7 +134,7 @@ export default function PendingLeaveEditor({
             <select
               name="startDayPart"
               defaultValue={request.start_day_part}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
             >
               <option value="MORNING">Buổi sáng</option>
               <option value="AFTERNOON">Buổi chiều</option>
@@ -145,7 +145,7 @@ export default function PendingLeaveEditor({
             <select
               name="endDayPart"
               defaultValue={request.end_day_part}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
             >
               <option value="MORNING">Buổi sáng</option>
               <option value="AFTERNOON">Buổi chiều</option>
@@ -161,7 +161,7 @@ export default function PendingLeaveEditor({
               maxLength={20}
               inputMode="tel"
               defaultValue={request.contact_phone || ""}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
             />
           </label>
           <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
@@ -172,7 +172,7 @@ export default function PendingLeaveEditor({
               maxLength={1000}
               name="reason"
               defaultValue={request.reason || ""}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 sm:min-h-0"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
             />
           </label>
           {editState.error && (

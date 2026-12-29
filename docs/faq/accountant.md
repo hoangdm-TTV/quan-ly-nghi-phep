@@ -117,7 +117,7 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 **Đ:** Quản lý hoặc Giám đốc đã duyệt đơn đó xác nhận thay; Admin cũng xác nhận được.
 
 **H:** Nhân viên quên báo đã về?
-**Đ:** Nhắc nhân viên tải ảnh Timemark ngay khi về (đơn tự hoàn tất). Nếu Kế toán xác nhận thay, nhập **Giờ về thực tế** và ghi lý do (bắt buộc khi lệch giờ bấm quá 5 phút).
+**Đ:** Nhắc nhân viên tải ảnh Timemark ngay khi về (đơn tự hoàn tất). Nếu Kế toán xác nhận thay, bấm **Về vào giờ khác hoặc thêm ghi chú** dưới nút xác nhận, nhập **Giờ về thực tế** và ghi lý do (bắt buộc khi lệch giờ bấm quá 5 phút).
 
 **H:** Xác nhận nhầm đã về thì sửa thế nào?
 **Đ:** Không có nút hoàn tác. Nếu đơn không còn đúng thực tế, dùng **Huỷ đơn đã hoàn tất** kèm lý do, hoặc báo Admin.
@@ -125,7 +125,7 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 ## Kế toán – Giờ về, về muộn và tăng ca
 
 **H:** Xác nhận về muộn (ví dụ sáng hôm sau) thì giờ về có bị sai không?
-**Đ:** Khi xác nhận, nhập **Giờ về thực tế**. Bỏ trống thì lấy giờ bấm. Nếu giờ nhập lệch giờ bấm quá 5 phút thì bắt buộc ghi lý do; lý do và giờ đã nhập được lưu vào lịch sử đơn. Giờ về không được sớm hơn giờ Bảo vệ xác nhận ra hoặc muộn hơn hiện tại.
+**Đ:** Trong hàng đợi, bấm **Về vào giờ khác hoặc thêm ghi chú** dưới nút xác nhận, nhập **Giờ về thực tế**. Không nhập thì lấy giờ bấm. Nếu giờ nhập lệch giờ bấm quá 5 phút thì bắt buộc ghi lý do; lý do và giờ đã nhập được lưu vào lịch sử đơn. Giờ về không được sớm hơn giờ Bảo vệ xác nhận ra hoặc muộn hơn hiện tại.
 
 **H:** Sau 18:00 tôi vẫn xác nhận về được không?
 **Đ:** Được, như bình thường.

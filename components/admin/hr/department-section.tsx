@@ -21,7 +21,7 @@ export function DepartmentForm() {
         minLength={2}
         maxLength={255}
         placeholder="Tên phòng ban"
-        className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        className="min-h-11 mouse:min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
       />
       <PendingSubmitButton
         pendingLabel="Đang thêm..."
@@ -41,7 +41,7 @@ export function DepartmentRow({ department }: { department: HrDepartment }) {
   const [deleteState, deleteAction] = useActionState(deleteDepartmentAction, {});
   return (
     <details className="border-b border-slate-100 last:border-0">
-      <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-slate-700 sm:min-h-0">
+      <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-slate-700 mouse:min-h-0">
         {department.name}
       </summary>
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -50,7 +50,7 @@ export function DepartmentRow({ department }: { department: HrDepartment }) {
           <input
             name="name"
             defaultValue={department.name}
-            className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-11 mouse:min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
           <PendingSubmitButton variant="secondary" className="rounded-lg">
             Đổi tên

@@ -42,7 +42,7 @@ export default function EmployeeRequestsLink({
     <Link
       href={employeeRequestsHref(kind, employeeId)}
       title={`Xem tất cả đơn của ${name}`}
-      className={`${className} rounded-sm underline-offset-2 hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600`}
+      className={`${className} relative rounded-sm after:absolute after:-inset-x-1 after:-inset-y-3 mouse:after:hidden underline-offset-2 hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600`}
     >
       {name}
     </Link>

@@ -93,7 +93,7 @@ export default function NoticeExceptionManager({
               aria-autocomplete="list"
               disabled={employees.length === 0}
               placeholder="Gõ tên hoặc mã nhân viên..."
-              className="mt-1 block min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"
+              className="mt-1 block min-h-11 mouse:min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"
             />
             {selectedEmployeeId ? (
               <p className="mt-1 text-xs font-medium text-emerald-700">

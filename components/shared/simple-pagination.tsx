@@ -13,7 +13,7 @@ type Props = {
 };
 
 const BUTTON_CLASS =
-  "inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 sm:h-8 sm:px-3 sm:text-xs";
+  "inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 mouse:h-8 sm:px-3 sm:text-xs";
 
 /** Phân trang Trước/Tiếp dựa trên hasNext (không cần tổng số bản ghi). */
 export default function SimplePagination({

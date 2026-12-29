@@ -83,9 +83,9 @@ export default async function HrAdminPage(
             min="2000"
             max="2200"
             defaultValue={year}
-            className="min-h-10 w-28 rounded-lg border border-slate-300 px-3 py-2"
+            className="min-h-11 mouse:min-h-10 w-28 rounded-lg border border-slate-300 px-3 py-2"
           />
-          <button className="min-h-11 rounded-lg bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-dark sm:min-h-10">
+          <button className="min-h-11 rounded-lg bg-brand px-3 py-2 text-sm font-bold text-white hover:bg-brand-dark mouse:min-h-10">
             Xem năm
           </button>
         </Form>

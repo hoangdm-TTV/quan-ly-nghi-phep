@@ -360,7 +360,7 @@ export default function AdvancedReportSection({
                     <div className="mb-1 flex items-center justify-between gap-2 text-sm">
                       <Link
                         href={departmentHref}
-                        className="truncate text-slate-600 hover:text-emerald-800 hover:underline"
+                        className="truncate py-3 text-slate-600 mouse:py-0 hover:text-emerald-800 hover:underline"
                       >
                         {department.departmentName}
                       </Link>
@@ -368,7 +368,7 @@ export default function AdvancedReportSection({
                         <Link
                           href={leaveHref}
                           aria-label={`Xem đơn nghỉ phép của ${department.departmentName}`}
-                          className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(leaveEmployees, "text-emerald-800")}`}
+                          className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline mouse:min-h-8 mouse:min-w-8 ${numberTone(leaveEmployees, "text-emerald-800")}`}
                         >
                           {leaveEmployees}
                         </Link>
@@ -376,7 +376,7 @@ export default function AdvancedReportSection({
                         <Link
                           href={outOfficeHref}
                           aria-label={`Xem đơn ra ngoài của ${department.departmentName}`}
-                          className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(outOfficeEmployees, "text-blue-700")}`}
+                          className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline mouse:min-h-8 mouse:min-w-8 ${numberTone(outOfficeEmployees, "text-blue-700")}`}
                         >
                           {outOfficeEmployees}
                         </Link>
@@ -424,7 +424,7 @@ export default function AdvancedReportSection({
                     <Link
                       href={leaveDetailsHref()}
                       aria-label="Xem tất cả đơn nghỉ phép trong kỳ"
-                      className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(totalLeaveEmployees, "text-emerald-800")}`}
+                      className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline mouse:min-h-8 mouse:min-w-8 ${numberTone(totalLeaveEmployees, "text-emerald-800")}`}
                     >
                       {formatNumber(totalLeaveEmployees)}
                     </Link>
@@ -432,7 +432,7 @@ export default function AdvancedReportSection({
                     <Link
                       href={outOfficeDetailsHref(outOfficeDetailStatus)}
                       aria-label="Xem tất cả đơn ra ngoài trong kỳ"
-                      className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline sm:min-h-8 sm:min-w-8 ${numberTone(totalOutOfficeEmployees, "text-blue-700")}`}
+                      className={`inline-flex min-h-11 min-w-11 items-center justify-center hover:underline mouse:min-h-8 mouse:min-w-8 ${numberTone(totalOutOfficeEmployees, "text-blue-700")}`}
                     >
                       {formatNumber(totalOutOfficeEmployees)}
                     </Link>
@@ -485,7 +485,7 @@ export default function AdvancedReportSection({
             </div>
             <Link
               href={longLeaveDetailsHref()}
-              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-emerald-800 hover:underline"
+              className="inline-flex min-h-11 mouse:min-h-0 shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-emerald-800 hover:underline"
             >
               Xem danh sách <CalendarDays className="h-4 w-4 text-amber-600" />
             </Link>
@@ -626,7 +626,7 @@ export default function AdvancedReportSection({
                   fromDate: reportFrom,
                   toDate: reportTo,
                 })}
-                className="w-full rounded-lg border border-emerald-200 px-4 py-2 text-center text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 sm:w-auto"
+                className="w-full rounded-lg border border-emerald-200 px-4 py-3 mouse:py-2 text-center text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 sm:w-auto"
               >
                 Xem tất cả ({formatNumber(report.topLeaveEmployeeTotal)})
               </Link>
@@ -830,7 +830,7 @@ export default function AdvancedReportSection({
               </p>
               <Link
                 href={outOfficeDetailsHref(completedOutOfficeDetailStatus, true)}
-                className="w-full rounded-lg border border-rose-200 px-4 py-2 text-center text-sm font-semibold text-rose-700 transition hover:bg-rose-50 sm:w-auto"
+                className="w-full rounded-lg border border-rose-200 px-4 py-3 mouse:py-2 text-center text-sm font-semibold text-rose-700 transition hover:bg-rose-50 sm:w-auto"
               >
                 Xem tất cả ({formatNumber(report.lateOutOfficeReturns)})
               </Link>

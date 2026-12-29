@@ -16,7 +16,7 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
           <div className="flex items-center gap-3 text-sm sm:text-base font-semibold">
             <Link
               href="/leave?tab=mine"
-              className="inline-flex min-h-11 items-center text-brand hover:underline sm:min-h-0"
+              className="inline-flex min-h-11 items-center text-brand hover:underline mouse:min-h-0"
             >
               Xem đơn nghỉ phép →
             </Link>

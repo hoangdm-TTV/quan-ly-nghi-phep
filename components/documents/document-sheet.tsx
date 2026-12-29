@@ -49,7 +49,7 @@ export function DocumentSheet({
       <div className="mx-auto mb-3 flex max-w-[210mm] flex-wrap items-center justify-between gap-2 print:hidden">
         <Link
           href={backHref}
-          className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:text-slate-900 sm:min-h-0"
+          className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:text-slate-900 mouse:min-h-0"
         >
           <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
           Quay lại chi tiết đơn

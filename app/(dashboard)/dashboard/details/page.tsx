@@ -16,6 +16,7 @@ import { isUuid } from "@/lib/validation/uuid";
 import TimeDeviationBadge, { OvertimeBadges } from "@/components/out-office/time-deviation-badge";
 import { formatMinutesVN } from "@/lib/out-office/time-deviation";
 import { getFilterOptionsInScope, getUsersInScope } from "@/lib/db/queries/users";
+import MobileCollapse from "@/components/shared/mobile-collapse";
 import DetailsFilterForm from "@/components/dashboard/details-filter-form";
 import OutOfficeRequestPreview from "@/components/out-office/request-preview-dialog";
 
@@ -109,7 +110,7 @@ export default async function DashboardDetailsPage(
     return (
       <main className="mx-auto max-w-6xl space-y-5">
         <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-          <Link href="/" className="text-xs font-semibold text-emerald-800 hover:underline">← Quay lại tổng quan</Link>
+          <Link href="/" className="inline-flex min-h-11 mouse:min-h-0 items-center text-xs font-semibold text-emerald-800 hover:underline">← Quay lại tổng quan</Link>
           <h1 className="mt-2 text-2xl font-black text-slate-900">Chi tiết thời gian duyệt</h1>
           <p className="mt-1 text-sm text-slate-600">Lịch sử thao tác được tính trong phạm vi {getUserDataScopeLabel(user)}{dateDescription}.</p>
         </header>
@@ -231,6 +232,7 @@ export default async function DashboardDetailsPage(
           getFilterOptionsInScope(user),
         ]);
   const filterForm = requestId ? null : (
+    <MobileCollapse label="Bộ lọc">
     <DetailsFilterForm
       hiddenParams={baseParams}
       fromDate={fromDate}
@@ -243,6 +245,7 @@ export default async function DashboardDetailsPage(
       departments={filterOptions.departments}
       users={filterUsers}
     />
+    </MobileCollapse>
   );
 
   if (type === "leave") {
@@ -264,7 +267,7 @@ export default async function DashboardDetailsPage(
     return (
       <main className="mx-auto max-w-6xl space-y-5">
         <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-          <Link href="/" className="text-xs font-semibold text-emerald-800 hover:underline">← Quay lại tổng quan</Link>
+          <Link href="/" className="inline-flex min-h-11 mouse:min-h-0 items-center text-xs font-semibold text-emerald-800 hover:underline">← Quay lại tổng quan</Link>
           <h1 className="mt-2 text-2xl font-black text-slate-900">{title}</h1>
           <p className="mt-1 text-sm text-slate-600">Phạm vi: {scope === "mine" ? "Đơn cá nhân của tôi" : getUserDataScopeLabel(user)}{dateDescription}</p>
         </header>
@@ -349,7 +352,7 @@ export default async function DashboardDetailsPage(
   return (
     <main className="mx-auto max-w-6xl space-y-5">
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-        <Link href="/" className="text-xs font-semibold text-emerald-800 hover:underline">← Quay lại tổng quan</Link>
+        <Link href="/" className="inline-flex min-h-11 mouse:min-h-0 items-center text-xs font-semibold text-emerald-800 hover:underline">← Quay lại tổng quan</Link>
         <h1 className="mt-2 text-2xl font-black text-slate-900">{requestId ? title : overtimeOnly ? "Đơn ra ngoài có tăng ca (sau 18:00)" : actualTracking ? "Theo dõi thực tế đơn ra ngoài" : lateReturn ? "Chi tiết lượt ra ngoài về muộn" : lateEarlyOnly ? "Đơn đi muộn / về sớm" : title}</h1>
         <p className="mt-1 text-sm text-slate-600">Phạm vi: {scope === "mine" ? "Đơn cá nhân của tôi" : getUserDataScopeLabel(user)}{dateDescription}</p>
         {actualTracking && <p className="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900">Thực tế (Kế toán chốt) = giờ Kế toán xác nhận về − giờ Bảo vệ xác nhận ra. Lệch lịch ra/về so với giờ đăng ký trên đơn, chỉ dùng để nhắc nhở.</p>}

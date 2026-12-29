@@ -210,8 +210,8 @@ export default function AiSettingsForm({ settings, recommended, sources, default
     }
   }
 
-  const input = "h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
-  const iconButton = "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40";
+  const input = "h-11 mouse:h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
+  const iconButton = "inline-flex h-11 mouse:h-10 w-11 mouse:w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40";
   return (
     <details id="cai-dat-ai" open={defaultOpen || undefined} className="group scroll-mt-20 rounded-2xl border border-slate-200 bg-white shadow-xs">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5">
@@ -238,7 +238,7 @@ export default function AiSettingsForm({ settings, recommended, sources, default
             <p className="min-w-0 break-words">
               Thứ tự đang dùng khác thứ tự đề xuất (đã đo tốc độ): <b>{recommended.models.map((item) => item.model).join(" → ")}</b>, chờ chữ đầu {recommended.perModelTimeoutMs / 1000} giây, gửi lặp {recommended.hedgeDelayMs ? `sau ${recommended.hedgeDelayMs / 1000} giây` : "tắt"}.
             </p>
-            <button type="button" onClick={applyRecommended} disabled={busy || formMatchesRecommended} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+            <button type="button" onClick={applyRecommended} disabled={busy || formMatchesRecommended} className="inline-flex h-11 mouse:h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
               <Sparkles className="h-4 w-4" />Dùng thứ tự đề xuất
             </button>
           </div>
@@ -263,7 +263,7 @@ export default function AiSettingsForm({ settings, recommended, sources, default
                     <input value={row.rpd} onChange={(event) => update(row.key, { rpd: event.target.value })} inputMode="numeric" placeholder="Lượt/ngày" aria-label="Hạn mức lượt mỗi ngày" className={input} />
                   </div>
                   <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => void testModel(row)} disabled={busy || row.test?.status === "running"} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">
+                    <button type="button" onClick={() => void testModel(row)} disabled={busy || row.test?.status === "running"} className="inline-flex h-11 mouse:h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">
                       {row.test?.status === "running" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}Thử
                     </button>
                     <button type="button" onClick={() => move(index, -1)} disabled={busy || index === 0} aria-label="Lên trên" className={iconButton}><ArrowUp className="h-4 w-4" /></button>
@@ -286,7 +286,7 @@ export default function AiSettingsForm({ settings, recommended, sources, default
           })}
         </ol>
 
-        <button type="button" onClick={() => setRows((current) => [...current, { key: nextKey++, model: "", enabled: true, rpm: "", rpd: "" }])} disabled={busy || rows.length >= MAX_MODELS} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+        <button type="button" onClick={() => setRows((current) => [...current, { key: nextKey++, model: "", enabled: true, rpm: "", rpd: "" }])} disabled={busy || rows.length >= MAX_MODELS} className="inline-flex h-11 mouse:h-10 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
           <Plus className="h-4 w-4" />Thêm model
         </button>
 
@@ -359,10 +359,10 @@ export default function AiSettingsForm({ settings, recommended, sources, default
         {message && <p role={message.tone === "error" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-sm ${message.tone === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"}`}>{message.text}</p>}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={() => setConfirmingReset(true)} disabled={busy || settings.source === "env"} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+          <button type="button" onClick={() => setConfirmingReset(true)} disabled={busy || settings.source === "env"} className="inline-flex h-11 mouse:h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
             <RotateCcw className="h-4 w-4" />Khôi phục mặc định (.env)
           </button>
-          <button type="button" onClick={() => void save()} disabled={busy} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">
+          <button type="button" onClick={() => void save()} disabled={busy} className="inline-flex h-11 mouse:h-10 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Lưu cài đặt
           </button>
         </div>

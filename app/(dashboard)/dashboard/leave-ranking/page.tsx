@@ -85,7 +85,7 @@ export default async function LeaveRankingPage(
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <Link
           href={backHref}
-          className="inline-flex min-h-11 items-center text-xs font-semibold text-emerald-800 hover:underline sm:min-h-0"
+          className="inline-flex min-h-11 items-center text-xs font-semibold text-emerald-800 hover:underline mouse:min-h-0"
         >
           ← Quay lại tổng quan
         </Link>

@@ -61,7 +61,7 @@ export default function SignatureField({
           <button
             type="button"
             onClick={() => setRedraw(true)}
-            className="inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline sm:min-h-0"
+            className="inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline mouse:min-h-0"
           >
             <PenLine className="mr-1.5 h-3.5 w-3.5" />
             Ký chữ ký khác
@@ -83,7 +83,7 @@ export default function SignatureField({
                 setRedraw(false);
                 setDrawn(null);
               }}
-              className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:text-slate-900 sm:min-h-0"
+              className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:text-slate-900 mouse:min-h-0"
             >
               Dùng lại chữ ký mẫu
             </button>
