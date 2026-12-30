@@ -59,3 +59,5 @@
 - 2026-12-29 AI-15: Rà trợ lý AI theo nhật ký thật; lấy sẵn tài liệu + số liệu theo kỳ để trả lời trong 1 vòng (trung bình 3,75s → 1,74s), hiểu viết tắt/câu nối tiếp, chặn tài liệu kỹ thuật nội bộ, sửa 5 lỗi tra sai số liệu và 2 lỗi chờ model.
 - 2026-12-29 AI-16: Nút Trợ lý AI nổi kèm chữ trên máy tính bảng/máy tính, bỏ nút ở menu trái, khung chat to hơn.
 - 2026-12-29 AI-17: Đổi tên thành Trợ lý, nút kéo được và nhớ chỗ, khung chat co giãn theo từng cỡ màn hình.
+- 2026-12-30 UI-05: Ô chọn nhân viên (`employee-combobox.tsx`) không còn tự đóng danh sách khi dùng chuột kéo thanh cuộn; cuộn hết danh sách không kéo theo cả trang.
+- 2026-12-30 FIX-MOBILE: Lỗi "Đã có lỗi khi hiển thị trang" trên điện thoại. Bản Docker mở qua devtunnel bị chặn mọi Server Action vì tunnel đổi Origin thành `localhost:3000`: thêm `SERVER_ACTION_ALLOWED_ORIGINS=localhost:3000` vào `.env` máy này (không đưa lên VPS). Mất mạng lúc đăng nhập báo ngay trong form; trang lỗi báo riêng khi không tới được máy chủ; app còn giữ bản cũ sau deploy thì tự tải lại (`error-fallback.tsx`, `login-form.tsx`).

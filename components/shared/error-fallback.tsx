@@ -12,13 +12,25 @@ type ErrorFallbackProps = {
 
 const CHUNK_RELOAD_KEY = "chunk-error-reloaded-at";
 
-/** Lỗi tải file JS/CSS — thường do vừa deploy bản mới mà tab còn giữ bản cũ. */
+/** Tab còn giữ bản cũ sau khi deploy: thiếu file JS/CSS, hoặc máy chủ không còn Server Action đó. */
 export function isChunkLoadError(error: Error) {
   return (
     error.name === "ChunkLoadError" ||
-    /Loading (CSS )?chunk [\w-]+ failed|Failed to fetch dynamically imported module|Importing a module script failed/i.test(
+    /Loading (CSS )?chunk [\w-]+ failed|Failed to fetch dynamically imported module|Importing a module script failed|Server Action .+ was not found on the server/i.test(
       error.message,
     )
+  );
+}
+
+/**
+ * Bấm gửi nhưng không tới được máy chủ: mất mạng ("Load failed" là của Safari), hoặc
+ * proxy/tunnel trả trang lỗi của nó thay cho app.
+ */
+export function isConnectionError(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  return (
+    (error.name === "TypeError" && /^(Load failed|Failed to fetch|NetworkError\b)/i.test(error.message)) ||
+    /An unexpected response was received from the server/i.test(error.message)
   );
 }
 
@@ -46,6 +58,7 @@ export default function ErrorFallback({ error, reset, showHomeLink = true }: Err
   }, [error]);
 
   const chunkError = isChunkLoadError(error);
+  const connectionError = !chunkError && isConnectionError(error);
 
   return (
     <div role="alert" className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center px-4 py-10 text-center">
@@ -53,12 +66,18 @@ export default function ErrorFallback({ error, reset, showHomeLink = true }: Err
         <AlertTriangle className="h-6 w-6" aria-hidden />
       </span>
       <h2 className="mt-4 text-lg font-bold text-slate-900">
-        {chunkError ? "Ứng dụng vừa được cập nhật" : "Đã có lỗi khi hiển thị trang"}
+        {chunkError
+          ? "Ứng dụng vừa được cập nhật"
+          : connectionError
+            ? "Không kết nối được máy chủ"
+            : "Đã có lỗi khi hiển thị trang"}
       </h2>
       <p className="mt-2 text-sm text-slate-600">
         {chunkError
           ? "Vui lòng tải lại trang để dùng phiên bản mới nhất."
-          : "Dữ liệu của bạn không bị mất. Hãy thử lại; nếu vẫn lỗi, tải lại trang hoặc báo bộ phận IT."}
+          : connectionError
+            ? "Thao tác vừa rồi có thể chưa được lưu. Hãy kiểm tra mạng, bấm Thử lại và xem lại trước khi gửi lần nữa."
+            : "Dữ liệu của bạn không bị mất. Hãy thử lại; nếu vẫn lỗi, tải lại trang hoặc báo bộ phận IT."}
       </p>
       {error.digest ? <p className="mt-2 text-xs text-slate-400">Mã lỗi: {error.digest}</p> : null}
       <div className="mt-6 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">

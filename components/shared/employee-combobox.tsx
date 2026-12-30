@@ -119,7 +119,9 @@ export default function EmployeeCombobox({
           ref={listRef}
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"
+          // Bấm/kéo thanh cuộn không được làm ô nhập mất focus (mất focus là danh sách đóng).
+          onMouseDown={(event) => event.preventDefault()}
+          className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-lg"
         >
           {value && !query && (
             <button

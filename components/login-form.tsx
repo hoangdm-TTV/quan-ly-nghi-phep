@@ -6,11 +6,22 @@ import { Mail, Lock, ArrowRight, AlertCircle } from "lucide-react";
 import PasswordInput from "@/components/ui/password-input";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
 import { keepFormValues } from "@/components/shared/form-error-alert";
+import { isConnectionError } from "@/components/shared/error-fallback";
 import { clearAllChatHistory } from "@/components/assistant/chat-storage";
+
+/** Mất mạng lúc bấm đăng nhập: báo ngay trong form thay vì thay cả trang bằng màn hình lỗi. */
+async function submitLogin(previous: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    return await loginAction(previous, formData);
+  } catch (error) {
+    if (!isConnectionError(error)) throw error;
+    return { error: "Không kết nối được máy chủ. Hãy kiểm tra mạng rồi bấm đăng nhập lại." };
+  }
+}
 
 export default function LoginForm({ next }: { next: string }) {
   const initialState: ActionState = {};
-  const [state, formAction] = useActionState(loginAction, initialState);
+  const [state, formAction] = useActionState(submitLogin, initialState);
 
   // Mọi kiểu đăng xuất (bấm nút, hết phiên, bị đặt lại mật khẩu) đều về trang này:
   // xoá lịch sử chat AI còn sót trong tab (có thể chứa số liệu đồng nghiệp).

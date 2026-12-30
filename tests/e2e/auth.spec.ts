@@ -17,6 +17,40 @@ test.describe("Đăng nhập / đăng xuất / phân quyền", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
+  test("mất mạng lúc bấm đăng nhập: báo trong form, giữ tên đăng nhập, bấm lại là vào được", async ({ page }) => {
+    const { staff } = fixtures().users;
+    await page.route("**/login", (route) =>
+      route.request().method() === "POST" ? route.abort("connectionfailed") : route.continue(),
+    );
+    await login(page, staff, "mat-khau-sai-123");
+    await expect(page.getByText("Không kết nối được máy chủ")).toBeVisible();
+    await expect(page.locator("#identifier")).not.toHaveValue("");
+
+    await page.unroute("**/login");
+    await page.getByRole("button", { name: "Đăng nhập hệ thống" }).click();
+    await expect(page.getByText("Tên đăng nhập hoặc mật khẩu không chính xác")).toBeVisible();
+  });
+
+  test("app còn giữ bản cũ sau khi deploy: tự tải lại trang", async ({ page }) => {
+    await page.route("**/login", (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({
+            status: 404,
+            contentType: "text/plain",
+            headers: { "x-nextjs-action-not-found": "1" },
+            body: "Server action not found.",
+          })
+        : route.continue(),
+    );
+    await page.goto("/login");
+    await page.locator("#identifier").fill("ai-do");
+    await page.locator("#password").fill("mat-khau-sai-123");
+    const reloaded = page.waitForEvent("load");
+    await page.getByRole("button", { name: "Đăng nhập hệ thống" }).click();
+    await reloaded;
+    await expect(page.getByRole("button", { name: "Đăng nhập hệ thống" })).toBeVisible();
+  });
+
   test("đăng nhập đúng vào trang tổng quan, đăng xuất xoá phiên", async ({ page }) => {
     const { staff } = fixtures().users;
     await loginAs(page, staff);
