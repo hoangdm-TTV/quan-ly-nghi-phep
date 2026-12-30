@@ -24,7 +24,7 @@ const isHelperRow = (row: SheetTabRow) => !row.notes && !/\p{L}/u.test(row.cells
 const linesOf = ({ rows }: MonthPerson) =>
   rows.length > 1 ? `dòng ${rows[0].n}–${rows[rows.length - 1].n}` : `dòng ${rows[0].n}`;
 
-function Person({ person, view }: { person: MonthPerson; view: MonthView }) {
+function Person({ person, view, showLines }: { person: MonthPerson; view: MonthView; showLines: boolean }) {
   const { shiftColumn, columns } = view;
   return (
     <tbody>
@@ -48,7 +48,7 @@ function Person({ person, view }: { person: MonthPerson; view: MonthView }) {
                   </details>
                 )}
                 <span className="block text-[11px] text-slate-500">
-                  {person.stt && `STT ${person.stt} · `}{linesOf(person)}
+                  {[person.stt && `STT ${person.stt}`, showLines && linesOf(person)].filter(Boolean).join(" · ")}
                 </span>
                 {person.rows.flatMap((item) =>
                   Object.entries(item.notes ?? {})
@@ -82,8 +82,17 @@ function Person({ person, view }: { person: MonthPerson; view: MonthView }) {
   );
 }
 
-/** Bảng công một tháng từ Google Sheet: mỗi người một khối, ghim tên và tiêu đề khi cuộn. */
-export default function SheetMonthTable({ view }: { view: MonthView }) {
+/** Bảng công một tháng: mỗi người một khối, ghim tên và tiêu đề khi cuộn. */
+export default function SheetMonthTable({
+  view,
+  label = "Nội dung sheet",
+  showLines = true,
+}: {
+  view: MonthView;
+  label?: string;
+  /** Hiện số dòng trong file Google Sheet; bảng do ứng dụng tính thì không có. */
+  showLines?: boolean;
+}) {
   const head = `sticky top-0 bg-slate-100 py-2 ${LINE}`;
   return (
     <>
@@ -93,7 +102,7 @@ export default function SheetMonthTable({ view }: { view: MonthView }) {
           {Object.entries(row.notes ?? {}).map(([column, text]) => <CellNote key={column} text={text} />)}
         </div>
       ))}
-      <div className="isolate max-h-[75vh] overflow-auto" tabIndex={0} role="region" aria-label="Nội dung sheet">
+      <div className="isolate max-h-[75vh] overflow-auto" tabIndex={0} role="region" aria-label={label}>
         {/* border-separate: viền của ô ghim không bị mất khi cuộn. */}
         <table className="border-separate border-spacing-0 text-xs">
           <thead className="font-bold text-slate-700">
@@ -112,7 +121,7 @@ export default function SheetMonthTable({ view }: { view: MonthView }) {
               ))}
             </tr>
           </thead>
-          {view.people.map((person) => <Person key={person.rows[0].n} person={person} view={view} />)}
+          {view.people.map((person) => <Person key={person.rows[0].n} person={person} view={view} showLines={showLines} />)}
         </table>
       </div>
     </>

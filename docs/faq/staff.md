@@ -637,3 +637,12 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 
 **H:** Tôi xem số công, giờ chấm công của mình ở đâu?
 **Đ:** Ứng dụng chưa mở phần này cho nhân viên. Cần biết số công thì hỏi Kế toán.
+
+**H:** Chấm công theo giờ (theo tiếng) trên ứng dụng thế nào?
+**Đ:** Chỉ người được Admin đưa vào danh sách (Bảo vệ, Lễ tân, phòng quản lý) mới có mục **Chấm công theo giờ** trong menu và ở trang chủ. Mỗi giờ chấm một lần, trong 15 phút đầu của giờ. Có hai cách: bấm **Chụp ảnh chấm công** để chụp ngay trong ứng dụng, giờ, tên đường, phường, tỉnh và vị trí tự in lên ảnh; hoặc bấm **Gửi ảnh Timemark** để gửi ảnh có sẵn, ứng dụng tự đọc giờ trên ảnh.
+
+**H:** Không mở được camera hoặc không lấy được vị trí khi chấm công theo giờ thì sao?
+**Đ:** Cho phép trình duyệt dùng **Máy ảnh** và **Vị trí**, rồi mở ứng dụng bằng Safari hoặc Chrome, không mở trong Zalo hay Facebook. Không có vị trí vẫn chấm được nhưng ảnh bị ghi là không có GPS. Sai số trên 50 m thì ảnh ghi vị trí chưa chính xác và không có tên đường: hãy dùng điện thoại, bật **Vị trí chính xác** và ra chỗ thoáng, ứng dụng tự đo lại; máy tính thường không đo được chính xác. Vẫn không được thì chụp bằng Timemark rồi bấm **Gửi ảnh Timemark**.
+
+**H:** Vì sao ảnh Timemark không được nhận khi chấm công theo giờ?
+**Đ:** Do không đọc được giờ trên ảnh, ảnh chụp quá 12 giờ trước, hoặc ảnh đã dùng để chấm rồi. Hãy gửi ảnh gốc, rõ phần giờ.

@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "@/lib/db/pool";
 import { withTransaction } from "@/lib/db/transaction";
+import { hourlyDeductions, hourlyGroupsInSheet, isHourlyTab } from "./hourly-sheet";
 import type { SheetTab, SheetTabRow } from "./read-tabs";
 import { lockTimesheets } from "./store";
 
@@ -36,3 +37,21 @@ export async function getSheetTabRows(name: string): Promise<SheetTabRow[]> {
   const result = await query<{ rows: SheetTabRow[] }>("SELECT rows FROM sheet_tabs WHERE name = $1", [name]);
   return result.rows[0]?.rows ?? [];
 }
+
+async function getHourlyTabs(): Promise<SheetTab[]> {
+  const names = (await getSheetTabs()).map((tab) => tab.name).filter(isHourlyTab);
+  if (!names.length) return [];
+  const result = await query<SheetTab>(
+    "SELECT name, hidden, rows FROM sheet_tabs WHERE name = ANY($1::text[]) ORDER BY position",
+    [names],
+  );
+  return result.rows;
+}
+
+/** Số giờ Kế toán ghi trừ trong các sheet chấm theo tiếng. `people` phải là cả công ty. Nơi gọi phải kiểm tra quyền. */
+export const getSheetDeductions = async (people: Array<{ id: string; employee_name: string }>, month: string) =>
+  hourlyDeductions(await getHourlyTabs(), people, month);
+
+/** Nhóm của từng người trong các sheet chấm theo tiếng. `people` phải là cả công ty. Nơi gọi phải kiểm tra quyền. */
+export const getSheetHourlyGroups = async (people: Array<{ id: string; employee_name: string }>, month: string) =>
+  hourlyGroupsInSheet(await getHourlyTabs(), people, month);

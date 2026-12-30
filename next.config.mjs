@@ -34,7 +34,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(self), microphone=(), geolocation=(), payment=()",
+    value: "camera=(self), microphone=(), geolocation=(self), payment=()",
   },
   ...(isDev
     ? []

@@ -204,7 +204,19 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** Chỉ Admin. Các vai trò khác không thấy mục này trong menu và mở link cũng không vào được.
 
 **H:** Bảng công công ty khác Dữ liệu chấm công thế nào?
-**Đ:** **Bảng công công ty** là số công đã tổng hợp (ngày công, giờ ca, tăng ca). **Dữ liệu chấm công** là giờ vào/ra từng ngày. File Google ghi số công đè lên giờ vào/ra, nên mỗi lần đồng bộ ứng dụng giữ riêng giờ vào/ra; tháng nào có cả hai thì bấm vào tên trong Bảng công công ty để đối chiếu. Trước khi Kế toán đổi sang số công, nên bấm **Đồng bộ ngay** để giữ giờ của những ngày cuối. Tháng cũ đã mất giờ vào/ra thì tải tay file phiên bản cũ còn giờ, ứng dụng tự giữ lại.
+**Đ:** **Bảng công công ty** là số công (ngày công, giờ ca, tăng ca): lấy số Kế toán đã tổng hợp, tháng nào chưa có thì ứng dụng tính từ giờ chấm và ghi rõ **Tính từ giờ chấm**. **Dữ liệu chấm công** là giờ vào/ra từng ngày. File Google ghi số công đè lên giờ vào/ra, nên mỗi lần đồng bộ ứng dụng giữ riêng giờ vào/ra; tháng nào có cả hai thì bấm vào tên trong Bảng công công ty để đối chiếu. Trước khi Kế toán đổi sang số công, nên bấm **Đồng bộ ngay** để giữ giờ của những ngày cuối. Tháng cũ đã mất giờ vào/ra thì tải tay file phiên bản cũ còn giờ, ứng dụng tự giữ lại.
+
+**H:** Xem bảng công từng ngày theo dạng bảng của Kế toán ở đâu?
+**Đ:** **Bảng công công ty**, chọn tháng rồi bấm **Từng ngày** (hoặc **Dữ liệu chấm công → Bảng công tạm tính** nếu chỉ muốn số tính từ giờ chấm). Mỗi người có các dòng Ca ngày, Tăng ca ngày, Ca đêm, Tăng ca đêm, Tiền ăn và các cột tổng như Google Sheet. Ô "?" là ngày cần xem, chưa cộng công. Dòng Tiền ăn để trống vì ứng dụng chưa có dữ liệu tiền ăn.
+
+**H:** Công tạm tính từ giờ chấm được tính thế nào?
+**Đ:** Xem ở **Dữ liệu chấm công**, bấm vào tên để xem từng ngày. Đây là số ứng dụng tự tính để đối chiếu, số công chính thức vẫn theo Kế toán.
+- **Nhân viên:** sáng 07:30–11:40 và chiều 13:15–18:00, có mặt trọn buổi được 4 giờ. Tăng ca sau 18:00, tính từng nửa giờ, tối đa 1 giờ mỗi ngày.
+- **Lái xe:** chấm vào chậm nhất 06:00 thì được tính buổi sáng; nghỉ sáng thì chấm vào chậm nhất 17:00 để được tính buổi chiều. Mỗi buổi đủ 4 giờ, có làm buổi chiều thì thêm 3 giờ tăng ca.
+- **Bảo vệ, tạp vụ:** 07:30–17:00 là 8 giờ nhưng phải chấm vào chậm nhất 06:30, mỗi 30 phút trễ trừ 0,5 giờ công, không trừ tăng ca. Làm từ sáng tới 19:00 là 3 giờ tăng ca. Tăng ca tính từng giờ, tối đa 3 giờ mỗi ngày.
+- **Chấm công theo giờ (Bảo vệ, Lễ tân, phòng quản lý):** thiếu một giờ chấm thì trừ 1 giờ công, không trừ tăng ca. Phần đi muộn, về sớm, ra ngoài đã bị trừ thì không trừ thêm lần nữa. Trước ngày người đó bắt đầu chấm trên ứng dụng thì lấy cột **Số tiếng bị trừ** ở Google Sheet, ghép theo họ tên. Bấm vào tên ở **Dữ liệu chấm công** để xem ngày nào bị trừ.
+
+Chủ nhật không thuộc lịch làm việc: giờ làm hôm đó là tăng ca riêng của Chủ nhật, cộng ở cột **CN, lễ**, tối đa 8 giờ, không có thêm tăng ca buổi tối. Nhân viên, bảo vệ, tạp vụ đi muộn, về sớm thì cứ mỗi nửa giờ thiếu, kể cả phần lẻ, trừ nửa giờ công: nhân viên về lúc 17:30 còn 7,5 giờ, về lúc 17:00 còn 7 giờ. Có đơn ra ngoài **việc công** đã duyệt thì khung giờ trong đơn không bị trừ công, kể cả khi thiếu giờ chấm vì đi thẳng từ nhà hoặc không quay về; đi muộn, về sớm dù có đơn vẫn trừ. Ra ngoài **việc riêng**, kể cả giữa giờ rồi quay lại, thì trừ theo giờ ra và giờ về đã xác nhận (chưa có thì theo đơn). **Ngày cần xem** là ngày thiếu giờ vào hoặc giờ ra mà không có đơn việc công, làm ca qua đêm hoặc giờ chấm không đủ điều kiện tính buổi nào: ứng dụng không đoán, chưa cộng vào công.
 
 **H:** Xem ai được tiền chuyên cần ở đâu?
 **Đ:** **Bảng công công ty**, chọn tháng rồi lọc **Chuyên cần → Có**. Cả tháng nghỉ không quá 8 giờ thì được 500.000 đ. Cột **Giờ nghỉ** là số giờ còn thiếu so với 8 giờ của mỗi ngày Thứ 2 đến Thứ 7: tính cả nghỉ có phép, không phép, đi muộn, về sớm, ngày trống và nghỉ hẳn; không tính ngày lễ, tăng ca không bù giờ nghỉ.
@@ -212,11 +224,23 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **H:** Bảng công đồng bộ từ Google Sheet thế nào?
 **Đ:** Mỗi ngày vào giờ đã đặt, ứng dụng tự đọc cả file. Mọi sheet tên theo tháng (ví dụ "Tháng 11.2026") thành bảng công; tháng đã chốt thì giữ nguyên. Cần ngay thì vào **Bảng công → Quản lý bảng công**, bấm **Đồng bộ ngay**. Lỗi thì ứng dụng giữ bản gần nhất và báo cho Admin.
 
+**H:** Bật chấm công theo giờ trên ứng dụng cho nhân viên thế nào?
+**Đ:** **Bảng công → Chấm theo giờ → Danh sách áp dụng**. Chọn ngày bắt đầu rồi bấm **Thêm những người trong Google Sheet**, hoặc thêm từng người. Mỗi người có giờ chấm theo mẫu của nhóm, sửa được từng giờ và bật/tắt tự trừ. Phòng quản lý mặc định không tự trừ: bạn xem rồi nhập số giờ trừ.
+
+**H:** Đổi ngày áp dụng chấm công theo giờ thế nào?
+**Đ:** **Bảng công → Chấm theo giờ → Danh sách áp dụng**, ở khung **Đổi ngày áp dụng** chọn ngày rồi bấm **Đổi ngày cho … người**. Chọn hôm nay thì nhân viên chụp được ngay. Khung này chỉ đổi cho người chưa bắt đầu chấm. Đổi riêng một người, kể cả người đang chấm, thì bấm **Sửa** ở tên người đó, chọn **Ngày bắt đầu chấm** rồi bấm **Đổi ngày bắt đầu**. Chọn được ngày đã qua hoặc sắp tới; ngày đã qua mà không có ảnh thì tính là thiếu, ai bật tự trừ sẽ bị trừ công. Trước ngày bắt đầu, nhân viên không thấy mục chấm công theo giờ.
+
+**H:** Xem ảnh chấm theo giờ và sửa số giờ bị trừ ở đâu?
+**Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày. Bấm vào ô giờ để xem ảnh, nguồn giờ và vị trí. Bấm **Sửa số giờ trừ**, nhập số giờ và lý do rồi bấm **Lưu**; số này thay cho số ứng dụng tính.
+
 **H:** Xem sheet chấm công theo tiếng, Bảo vệ, Lễ tân, Dự án, PQL ở đâu?
 **Đ:** **Bảng công → Dữ liệu Google Sheet**: chọn sheet, tìm theo tên hoặc ngày. Đây là bản sao mọi sheet trong file, kể cả sheet ẩn và ghi chú trong ô.
 
 **H:** Chốt công cuối tháng thế nào?
 **Đ:** Ở **Quản lý bảng công**, bấm **Đồng bộ ngay**, xem các điểm cần kiểm tra rồi bấm **Chốt công**. Từ đó sửa trên Google Sheet không làm đổi tháng này nữa. Cần sửa thì tải file bằng tay đúng tháng đó rồi chốt lại.
+
+**H:** Chức vụ trong ứng dụng khác Bộ phận ở bảng công thì xem ở đâu?
+**Đ:** **Quản lý bảng công**, mục **Chức vụ khác Bộ phận**: danh sách gom theo từng cặp khác nhau. Ứng dụng không tự sửa. Bảng công đúng thì mở nhóm, bỏ chọn người không muốn đổi rồi bấm **Đổi … người thành …** để sửa cả nhóm một lượt (vai trò và quyền giữ nguyên); bấm vào tên để sửa riêng một người. Ứng dụng đúng thì sửa Bộ phận trên Google Sheet rồi đồng bộ lại. Khi đồng bộ có người mới bị lệch, Admin nhận thông báo.
 
 **H:** Vì sao có người "Chưa gắn tài khoản" trong bảng công?
 **Đ:** Thiếu mã, trùng mã, mã chưa có tài khoản hoặc tên khác với hồ sơ. Sửa mã rồi đồng bộ lại.

@@ -22,6 +22,8 @@ const FULL_REFRESH_MS = 5 * 60_000;
 interface DashboardShellProps {
   user: SafeUser;
   approvalCounts: ApprovalCounts;
+  /** Người phải chấm công theo giờ và đã tới ngày áp dụng. */
+  hasHourlyCheck: boolean;
   children: React.ReactNode;
 }
 
@@ -37,6 +39,7 @@ function sameCounts(a: ApprovalCounts, b: ApprovalCounts): boolean {
 export default function DashboardShell({
   user,
   approvalCounts,
+  hasHourlyCheck,
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -132,6 +135,7 @@ export default function DashboardShell({
       <AppSidebar
         user={user}
         approvalCounts={counts}
+        hasHourlyCheck={hasHourlyCheck}
         isOpen={sidebarOpen}
         onClose={closeSidebar}
       />

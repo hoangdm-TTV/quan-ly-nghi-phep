@@ -1,0 +1,296 @@
+/** Chấm công theo giờ trên ứng dụng: gửi ảnh, quyền xem ảnh, danh sách áp dụng, số giờ trừ. */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as getPhoto } from "@/app/api/hourly-checks/[id]/photo/route";
+import { getVietnamCurrentDate } from "@/lib/dashboard/date-filter";
+import { addDays } from "@/lib/date-time";
+import { pool } from "@/lib/db/pool";
+import {
+  importHourlyMembersAction, moveHourlyMemberAction, removeHourlyMemberAction, rescheduleHourlyMembersAction, saveHourlyAdjustmentAction,
+  saveHourlyMemberAction, submitHourlyCheckAction,
+} from "@/lib/hourly-checks/actions";
+import { getHourlyDeductions } from "@/lib/hourly-checks/deductions";
+import { getHourlyDay, getOwnHourlyMember } from "@/lib/hourly-checks/queries";
+import { readWatermarkTakenAt } from "@/lib/out-office/watermark-time";
+import { getCompanyAttendance } from "@/lib/timesheet/attendance";
+import { PNG_BYTES, actAs, createWorld, form, ids, type UserKey } from "./support/world";
+
+vi.mock("@/lib/out-office/watermark-time", () => ({ readWatermarkTakenAt: vi.fn() }));
+
+const HOUR = 60 * 60_000;
+const today = () => getVietnamCurrentDate();
+let photoNumber = 0;
+/** Mỗi lần một ảnh khác nhau, vì một ảnh chỉ dùng được một lần. */
+const png = () => new File([new Uint8Array(PNG_BYTES), `${(photoNumber += 1)}`], "anh.png", { type: "image/png" });
+const submit = (key: UserKey, fields: Record<string, string | Blob>) => {
+  actAs(key);
+  return submitHourlyCheckAction(form({ photo: png(), ...fields }));
+};
+const checks = async (key: UserKey) =>
+  (await pool.query("SELECT * FROM hourly_checks WHERE user_id = $1 ORDER BY taken_at", [ids[key]])).rows;
+const addMember = (key: UserKey, startsOn: string, hours: number[], autoDeduct = true) =>
+  pool.query(
+    "INSERT INTO hourly_check_members (user_id, starts_on, required_hours, auto_deduct) VALUES ($1, $2, $3, $4)",
+    [ids[key], startsOn, hours, autoDeduct],
+  );
+const members = async (key: UserKey) =>
+  (await pool.query(
+    `SELECT starts_on::text, ends_on::text, required_hours, auto_deduct FROM hourly_check_members
+      WHERE user_id = $1 ORDER BY starts_on`, [ids[key]],
+  )).rows;
+
+beforeAll(createWorld);
+afterAll(() => pool.end());
+beforeEach(async () => {
+  await pool.query("TRUNCATE hourly_checks, hourly_check_members, hourly_check_adjustments, attendance_rows, sheet_tabs");
+  vi.mocked(readWatermarkTakenAt).mockReset().mockResolvedValue(null);
+});
+
+describe("gửi ảnh", () => {
+  it("chụp trong ứng dụng: lấy giờ lúc bấm chụp và GPS, không gọi AI", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    const capturedAt = new Date(Date.now() - 60_000);
+    const result = await submit("staffA", {
+      source: "CAMERA", capturedAt: capturedAt.toISOString(), latitude: "21.0285", longitude: "105.8542", accuracy: "12.5",
+    });
+    expect(result.success).toContain("Đã chấm khung giờ");
+    const [check] = await checks("staffA");
+    expect(check).toMatchObject({ time_source: "CAMERA", latitude: 21.0285, longitude: 105.8542, accuracy_m: 12.5, taken_at: capturedAt });
+    const local = await pool.query("SELECT EXTRACT(HOUR FROM $1::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::int AS hour", [capturedAt]);
+    expect(check.hour).toBe(local.rows[0].hour);
+    expect(readWatermarkTakenAt).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["quá cũ", () => new Date(Date.now() - HOUR).toISOString()],
+    ["ở tương lai", () => new Date(Date.now() + HOUR).toISOString()],
+    ["sai dạng", () => "abc"],
+  ])("giờ chụp do điện thoại gửi %s thì lấy giờ máy chủ; thiếu GPS vẫn nhận", async (_name, capturedAt) => {
+    await addMember("staffA", "2026-01-01", [8]);
+    const before = Date.now();
+    expect((await submit("staffA", { source: "CAMERA", capturedAt: capturedAt(), latitude: "999" })).success).toBeTruthy();
+    const [check] = await checks("staffA");
+    expect(check.taken_at.getTime()).toBeGreaterThanOrEqual(before);
+    expect(check.latitude).toBeNull();
+  });
+
+  it("ảnh Timemark: giờ theo ảnh, giữ lần sớm nhất của mỗi giờ, một ảnh chỉ dùng một lần", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    // Đầu giờ trước: còn chỗ để thử lần sớm hơn và muộn hơn trong cùng một giờ.
+    const start = Math.floor(Date.now() / HOUR) * HOUR - HOUR;
+    const upload = (minute: number, photo: File = png()) => {
+      vi.mocked(readWatermarkTakenAt).mockResolvedValue(new Date(start + minute * 60_000));
+      return submit("staffA", { source: "UPLOAD", photo });
+    };
+    expect((await upload(20)).success).toContain("chấm muộn");
+    const early = png();
+    expect((await upload(5, early)).success).not.toContain("muộn");
+    expect((await upload(9)).error).toContain("đã được chấm");
+    expect((await upload(5, early)).error).toBe("Ảnh này đã dùng để chấm công rồi.");
+    const rows = await checks("staffA");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ time_source: "WATERMARK", taken_at: new Date(start + 5 * 60_000) });
+  });
+
+  it("chỉ lưu bản thu nhỏ của ảnh Timemark", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    vi.mocked(readWatermarkTakenAt).mockResolvedValue(new Date());
+    const thumbnail = png();
+    await submit("staffA", { source: "UPLOAD", thumbnail });
+    expect((await checks("staffA"))[0].photo_data).toEqual(Buffer.from(await thumbnail.arrayBuffer()));
+  });
+
+  it("từ chối: không đọc được giờ, ảnh cũ, giờ tương lai, tệp sai, người không thuộc danh sách", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    const errorAt = async (takenAt: Date | null) => {
+      vi.mocked(readWatermarkTakenAt).mockResolvedValue(takenAt);
+      return (await submit("staffA", { source: "UPLOAD" })).error;
+    };
+    expect(await errorAt(null)).toContain("Không đọc được giờ");
+    expect(await errorAt(new Date(Date.now() - 13 * HOUR))).toContain("quá 12 giờ");
+    expect(await errorAt(new Date(Date.now() + HOUR))).toContain("muộn hơn giờ hiện tại");
+    expect((await submit("staffA", { source: "CAMERA", photo: new File(["abc"], "a.png") })).error).toContain("JPEG hoặc PNG");
+    expect((await submit("staffB", { source: "CAMERA" })).error).toContain("không thuộc danh sách");
+    await addMember("staffB", addDays(today(), 1), [8]);
+    expect((await submit("staffB", { source: "CAMERA" })).error).toContain("không thuộc danh sách");
+    expect((await pool.query("SELECT 1 FROM hourly_checks")).rows).toEqual([]);
+  });
+
+  it("ảnh chỉ người chấm và Admin xem được", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    await submit("staffA", { source: "CAMERA" });
+    const [{ id }] = await checks("staffA");
+    const status = async (key: UserKey | null) => {
+      actAs(key);
+      return (await getPhoto(new Request("http://test"), { params: Promise.resolve({ id }) })).status;
+    };
+    expect([await status("staffA"), await status("admin")]).toEqual([200, 200]);
+    expect([await status("peerA"), await status("managerA"), await status("accountant"), await status("director")]).toEqual([404, 404, 404, 404]);
+    expect(await status(null)).toBe(401);
+  });
+});
+
+describe("danh sách áp dụng", () => {
+  const save = (fields: Record<string, string>, hours: number[] = [8, 9]) => {
+    const data = form({ userId: ids.staffA, startsOn: today(), autoDeduct: "on", ...fields });
+    hours.forEach((hour) => data.append("hours", String(hour)));
+    return saveHourlyMemberAction(null, data);
+  };
+
+  it("chỉ Admin sửa được", async () => {
+    for (const key of ["staffA", "managerA", "accountant", "director"] as const) {
+      actAs(key);
+      const results = await Promise.all([
+        save({}), removeHourlyMemberAction(null, form({ userId: ids.staffA })), importHourlyMembersAction(null, form({ startsOn: today() })),
+        saveHourlyAdjustmentAction(null, form({ userId: ids.staffA, date: today(), hours: "1" })),
+        rescheduleHourlyMembersAction(null, form({ startsOn: today() })),
+        moveHourlyMemberAction(null, form({ userId: ids.staffA, startsOn: today() })),
+      ]);
+      for (const result of results) expect(result.error).toContain("không có quyền");
+    }
+    expect(await members("staffA")).toEqual([]);
+  });
+
+  it("đổi giờ chấm giữ nguyên các ngày đã qua; bỏ khỏi danh sách thì đóng từ hôm nay", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    actAs("admin");
+    const tomorrow = addDays(today(), 1);
+    expect((await save({ startsOn: tomorrow }, [10, 9, 9])).success).toBeTruthy();
+    expect(await members("staffA")).toEqual([
+      { starts_on: "2026-01-01", ends_on: today(), required_hours: [8], auto_deduct: true },
+      { starts_on: tomorrow, ends_on: null, required_hours: [9, 10], auto_deduct: true },
+    ]);
+    expect((await removeHourlyMemberAction(null, form({ userId: ids.staffA }))).success).toBeTruthy();
+    expect(await members("staffA")).toEqual([
+      { starts_on: "2026-01-01", ends_on: addDays(today(), -1), required_hours: [8], auto_deduct: true },
+    ]);
+    expect(await getOwnHourlyMember(ids.staffA)).toBeNull();
+  });
+
+  it("đổi ngày áp dụng một lượt cho người chưa bắt đầu, không đụng người đang chấm", async () => {
+    const tomorrow = addDays(today(), 1);
+    const later = addDays(today(), 10);
+    await addMember("staffA", tomorrow, [8]);
+    await addMember("staffB", tomorrow, [9], false);
+    await addMember("peerA", "2026-01-01", [8]);
+    actAs("admin");
+    await save({ userId: ids.peerA, startsOn: tomorrow }, [10]);
+    const peer = await members("peerA");
+    const move = (startsOn: string) => rescheduleHourlyMembersAction(null, form({ startsOn }));
+    expect((await move(later)).success).toContain("2 người");
+    expect(await members("staffB")).toEqual([{ starts_on: later, ends_on: null, required_hours: [9], auto_deduct: false }]);
+    expect((await move(today())).success).toContain("2 người");
+    expect(await members("staffA")).toEqual([{ starts_on: today(), ends_on: null, required_hours: [8], auto_deduct: true }]);
+    expect(await members("peerA")).toEqual(peer);
+    expect((await move(later)).error).toContain("đã bắt đầu");
+  });
+
+  it("dời ngày của một người chưa bắt đầu thì bỏ hẳn ngày cũ", async () => {
+    await addMember("staffA", addDays(today(), 1), [8]);
+    actAs("admin");
+    const later = addDays(today(), 10);
+    expect((await save({ startsOn: later })).success).toBeTruthy();
+    expect(await members("staffA")).toEqual([{ starts_on: later, ends_on: null, required_hours: [8, 9], auto_deduct: true }]);
+  });
+
+  it("đổi ngày bắt đầu của một người sang ngày đã qua hoặc sắp tới, kể cả khi đang chấm", async () => {
+    await addMember("staffA", "2026-06-01", [8]);
+    actAs("admin");
+    const move = (startsOn: string) => moveHourlyMemberAction(null, form({ userId: ids.staffA, startsOn }));
+    const row = (starts_on: string, ends_on: string | null, hours: number[]) => ({ starts_on, ends_on, required_hours: hours, auto_deduct: true });
+    const later = addDays(today(), 10);
+    expect((await move(later)).success).toBeTruthy();
+    expect(await members("staffA")).toEqual([row(later, null, [8])]);
+    expect((await move("2026-03-01")).success).toBeTruthy();
+    expect(await members("staffA")).toEqual([row("2026-03-01", null, [8])]);
+    // Đã đổi giờ chấm từ 01/06: dời ngày đổi thì đoạn cũ co giãn theo, không hở và không chồng ngày.
+    expect((await save({ startsOn: "2026-06-01" }, [9])).success).toBeTruthy();
+    expect((await move("2026-07-01")).success).toBeTruthy();
+    expect(await members("staffA")).toEqual([row("2026-03-01", "2026-06-30", [8]), row("2026-07-01", null, [9])]);
+    expect((await move("2026-04-01")).success).toBeTruthy();
+    expect(await members("staffA")).toEqual([row("2026-03-01", "2026-03-31", [8]), row("2026-04-01", null, [9])]);
+    expect((await move("2026-02-01")).success).toBeTruthy();
+    expect(await members("staffA")).toEqual([row("2026-02-01", null, [9])]);
+    expect((await moveHourlyMemberAction(null, form({ userId: ids.staffB, startsOn: today() }))).error).toContain("không còn trong danh sách");
+  });
+
+  it("từ chối ngày sai, không chọn giờ, không chọn người", async () => {
+    actAs("admin");
+    expect((await save({ startsOn: "2026-02-30" })).error).toContain("ngày bắt đầu");
+    expect((await save({}, [])).error).toContain("ít nhất một giờ");
+    expect((await save({ userId: "" })).error).toContain("chọn nhân viên");
+    expect(await members("staffA")).toEqual([]);
+  });
+
+  it("lấy từ Google Sheet: theo mẫu của nhóm, giữ người đã có, báo người chưa có tài khoản", async () => {
+    await addMember("peerA", "2026-01-01", [20]);
+    const people: Array<[string, UserKey | null, string]> = [
+      ["An Bảo Vệ", "staffA", "Bảo vệ VP"], ["Bình Quản Lý", "staffB", "Quản lý"], ["Chi Lễ Tân", "peerA", "Lễ Tân"], ["Dũng Chưa Có", null, "Lễ Tân"],
+    ];
+    const blank = JSON.stringify(Array.from({ length: 30 }, () => ["", "", "", ""]));
+    for (const [index, [name, key]] of people.entries()) {
+      await pool.query(
+        "INSERT INTO attendance_rows (month, row_order, user_id, employee_name, section, days) VALUES ('2026-11-01', $1, $2, $3, '', $4)",
+        [index, key && ids[key], name, blank],
+      );
+    }
+    const lines = [["STT", "Họ tên", "02/11/2026", "Số tiếng bị trừ"], ...people.map(([name, , section]) => ["1", name, section, "0"])];
+    await pool.query("INSERT INTO sheet_tabs (position, name, hidden, rows) VALUES (0, 'Check theo tiếng', FALSE, $1)", [
+      JSON.stringify(lines.map((cells, index) => ({ n: index + 1, cells }))),
+    ]);
+    actAs("admin");
+    const result = await importHourlyMembersAction(null, form({ startsOn: today() }));
+    expect(result.success).toContain("Đã thêm 2 người");
+    expect(result.success).toContain("Dũng Chưa Có");
+    expect(await members("staffA")).toMatchObject([{ auto_deduct: true, required_hours: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17] }]);
+    expect(await members("staffB")).toMatchObject([{ auto_deduct: false }]);
+    expect(await members("peerA")).toMatchObject([{ required_hours: [20] }]);
+  });
+});
+
+describe("số giờ trừ", () => {
+  it("trước ngày áp dụng theo sheet, từ ngày áp dụng theo ứng dụng, Admin sửa thì theo Admin", async () => {
+    const worked = ["07:00", "18:30", "", ""];
+    const days = Array.from({ length: 30 }, (_, index) => (index < 6 ? worked : ["", "", "", ""]));
+    days[5] = ["07:00", "", "", ""];
+    for (const [index, key] of (["staffA", "staffB"] as const).entries()) {
+      await pool.query(
+        "INSERT INTO attendance_rows (month, row_order, user_id, employee_name, section, days) VALUES ('2026-11-01', $1, $2, $3, 'Lễ tân', $4)",
+        [index, ids[key], key, JSON.stringify(days)],
+      );
+    }
+    const lines = ["02/11/2026", "03/11/2026"].flatMap((date) => [["STT", "Họ tên", date, "Số tiếng bị trừ"], ["1", "staffA", "Lễ Tân", "5"]]);
+    await pool.query("INSERT INTO sheet_tabs (position, name, hidden, rows) VALUES (0, 'Lễ tân', FALSE, $1)", [
+      JSON.stringify(lines.map((cells, index) => ({ n: index + 1, cells }))),
+    ]);
+    await addMember("staffA", "2026-11-03", [8, 9, 10]);
+    await addMember("staffB", "2026-11-03", [8, 9, 10], false);
+    // Ngày 3: chấm 8h đúng giờ, 9h muộn, thiếu 10h. Ngày 4: không chấm lần nào.
+    for (const [time, hash] of [["08:05", "a"], ["09:16", "b"]]) {
+      await pool.query(
+        `INSERT INTO hourly_checks (user_id, work_date, hour, taken_at, time_source, photo_data, photo_type, photo_hash)
+         VALUES ($1, '2026-11-03', $2, $3, 'CAMERA', $4, 'image/png', $5)`,
+        [ids.staffA, Number(time.slice(0, 2)), `2026-11-03T${time}:00+07:00`, PNG_BYTES, hash],
+      );
+    }
+    actAs("admin");
+    const adjust = (key: UserKey, date: string, hours: string) =>
+      saveHourlyAdjustmentAction(null, form({ userId: ids[key], date, hours, note: "Máy hỏng" }));
+    expect((await adjust("staffA", "2026-11-05", "0.5")).success).toBeTruthy();
+    expect((await adjust("staffB", "2026-11-04", "1")).success).toBeTruthy();
+    expect((await adjust("staffA", "2026-11-02", "1")).error).toContain("không phải chấm");
+    expect((await adjust("staffA", "2026-11-05", "0.3")).error).toContain("nửa giờ");
+
+    const company = await getCompanyAttendance("2026-11");
+    const read = async () => {
+      const all = await getHourlyDeductions(company, "2026-11", undefined);
+      return company.map((row) => [2, 3, 4, 5, 6].map((day) => all.get(row.id)?.get(day)?.hours));
+    };
+    expect(await read()).toEqual([[5, 2, 3, 0.5, 0], [undefined, 0, 1, 0, 0]]);
+    await adjust("staffA", "2026-11-05", "");
+    expect((await read())[0]).toEqual([5, 2, 3, 3, 0]);
+
+    const day = await getHourlyDay("2026-11-03");
+    expect(day.map((row) => [row.full_name, row.missed, row.auto_deduct])).toEqual([["staffA", [9, 10], true], ["staffB", [8, 9, 10], false]]);
+    expect((await getHourlyDay("2026-11-06"))[0]).toMatchObject({ shift: null, missed: [] });
+  });
+});

@@ -90,6 +90,15 @@ test("Admin tải lên, chốt công; nhân viên và Kế toán không vào đ�
   await page.getByRole("link", { name: "Xóa lọc" }).click();
   await expect(page).not.toHaveURL(/diligence=/);
   await expect(diligence).toHaveValue("");
+  // Kiểu xem từng ngày, số tổng lấy của Kế toán; lọc vẫn giữ kiểu xem.
+  await page.getByRole("link", { name: "Từng ngày" }).click();
+  const daily = page.getByRole("region", { name: "Bảng công từng ngày" });
+  await expect(daily.locator("tbody")).toHaveCount(2);
+  await expect(daily.getByRole("cell", { name: "23.5", exact: true })).toBeAttached();
+  await checkLayout(page, "company-daily");
+  await page.locator('select[name="diligence"]').selectOption("no");
+  await expect(page).toHaveURL(/view=cong/);
+  await page.goto("/timesheet/company");
   await page.getByRole("link", { name: /Người Chưa Có Tài Khoản/ }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/timesheet\/row\//);
   const otherRowUrl = page.url();
@@ -121,7 +130,20 @@ test("Admin đặt link, giờ đồng bộ; tháng chưa có số công nằm r
   await db().query("UPDATE timesheets SET status = 'PROVISIONAL', source = 'SYNC', uploaded_by = NULL, issues = '[]'");
   await page.reload();
   await page.locator("summary").filter({ hasText: "Cài đặt đồng bộ" }).click();
+  // Chức vụ khác Bộ phận: bấm tên thì mở đúng người ở Quản trị nhân sự.
+  await page.locator("summary").filter({ hasText: "Bảng công: Dịch vụ" }).click();
+  await expect(page.locator("#chuc-vu").getByRole("link", { name: staff.fullName })).toHaveAttribute("href", /\/admin\/hr\?section=employees&q=E2E01/);
   await checkLayout(page, "sync-admin");
+  // Đổi cả nhóm: bỏ chọn hết thì không có nút, đổi xong nhóm biến mất và vẫn còn thông báo.
+  const gapCard = page.locator("#chuc-vu");
+  const pick = gapCard.getByRole("checkbox", { name: `Chọn ${staff.fullName}` });
+  await pick.uncheck();
+  await expect(gapCard.getByRole("button", { name: /^Đổi/ })).toHaveCount(0);
+  await pick.check();
+  await gapCard.getByRole("button", { name: "Đổi 1 người thành “Dịch vụ”" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Đổi Chức vụ" }).click();
+  await expect(gapCard.getByText("Đã đổi Chức vụ của 1 người thành “Dịch vụ”.")).toBeVisible();
+  await expect(gapCard.locator("summary").filter({ hasText: "Bảng công: Dịch vụ" })).toHaveCount(0);
   // Không bấm: máy chủ thử sẽ gọi Google thật. Kết quả đồng bộ do test tích hợp kiểm tra.
   await expect(page.getByRole("button", { name: "Đồng bộ ngay" })).toBeEnabled();
 
@@ -143,11 +165,16 @@ test("Admin đặt link, giờ đồng bộ; tháng chưa có số công nằm r
   await db().query("UPDATE timesheet_rows SET totals = NULL");
   await db().query("UPDATE timesheets SET has_totals = FALSE");
   await page.goto("/timesheet/company");
-  await expect(page.getByText("Chưa có tháng nào đã tổng hợp số công")).toBeVisible();
-  await page.goto("/timesheet/company?month=2026-11");
-  await expect(page).toHaveURL(/\/timesheet\/attendance\?month=2026-11/);
+  // Kế toán chưa tổng hợp: bảng công tính từ giờ chấm, bấm tên thì mở chi tiết chấm công.
+  await expect(page.getByText("Tính từ giờ chấm", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tháng 11/2026" })).toHaveAttribute("aria-current", "page");
+  await checkLayout(page, "company-computed");
+  await page.getByRole("link", { name: staff.fullName }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/timesheet\/attendance\//);
+  await page.goto("/timesheet/attendance?month=2026-11");
   await expect(page.getByRole("heading", { name: "Dữ liệu chấm công" })).toBeVisible();
   await expect(page.getByRole("cell", { name: /07:18/ })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Công tạm tính" })).toBeVisible();
   await checkLayout(page, "company-attendance");
   // Cuộn ngang: cột tên đứng yên, còn đường kẻ ngăn với các ngày.
   const table = page.getByRole("region", { name: "Dữ liệu chấm công" });
@@ -167,8 +194,19 @@ test("Admin đặt link, giờ đồng bộ; tháng chưa có số công nằm r
   await page.setViewportSize(DESKTOP);
   await page.getByRole("link", { name: staff.fullName }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/timesheet\/attendance\//);
+  await expect(page.getByRole("heading", { name: "Công tạm tính từ giờ chấm" })).toBeVisible();
   await checkLayout(page, "attendance-row");
   await page.getByRole("link", { name: "Quay lại" }).click();
+  // Cùng dữ liệu, xem theo dạng bảng công; lọc và đổi kiểu xem không làm mất nhau.
+  await page.getByRole("link", { name: "Bảng công tạm tính" }).click();
+  const worked = page.getByRole("region", { name: "Bảng công từng ngày" });
+  await expect(worked.getByRole("rowheader", { name: staff.fullName })).toBeVisible();
+  await expect(worked.getByRole("columnheader", { name: /Ngày công/ })).toBeAttached();
+  await checkLayout(page, "worked-sheet");
+  await page.getByRole("textbox", { name: "Tìm nhân viên" }).fill(staff.fullName);
+  await expect(page).toHaveURL(/view=cong.*q=|q=.*view=cong/);
+  await expect(worked.locator("tbody")).toHaveCount(1);
+  await page.goto("/timesheet/attendance?month=2026-11");
 
   // Bộ lọc và phân trang giống trang Danh bạ nhân sự.
   const cells = (text: string) => page.getByRole("cell", { name: new RegExp(text) });
@@ -255,4 +293,32 @@ test("Admin xem bản sao mọi sheet", async ({ page }) => {
   await expect(page.getByText("Hiển thị 1–1 trong 1 kết quả")).toBeVisible();
   await page.locator('select[name="tab"]').selectOption({ label: "Bảo vệ (đang ẩn)" });
   await expect(page.getByText("Không tìm thấy dòng nào phù hợp.")).toBeVisible();
+});
+
+test("Bảo vệ thiếu lần chấm theo tiếng: trừ giờ công, giữ tăng ca", async ({ page }) => {
+  const { admin } = fixtures().users;
+  await db().query("DELETE FROM attendance_rows");
+  await db().query("DELETE FROM sheet_tabs");
+  const worked = ["05:16", "19:30", "", ""];
+  const days = Array.from({ length: 30 }, (_, index) => ([1, 2].includes(index) ? worked : ["", "", "", ""]));
+  const row = await db().query(
+    `INSERT INTO attendance_rows (month, row_order, employee_name, section, days)
+     VALUES ('2026-11-01', 0, 'Nguyễn Thái Nam', 'Bảo Vệ VP', $1::jsonb) RETURNING id`,
+    [JSON.stringify(days)],
+  );
+  const lines = [["STT", "Họ tên", "02/11/2026", "Số tiếng bị trừ"], ["1", "Nguyễn Thái Nam", "Bảo vệ VP", "2"]];
+  await db().query("INSERT INTO sheet_tabs (position, name, hidden, rows) VALUES (0, 'Bảo vệ', FALSE, $1::jsonb)", [
+    JSON.stringify(lines.map((cells, index) => ({ n: index + 1, cells }))),
+  ]);
+  await loginAs(page, admin);
+  await page.goto(`/timesheet/attendance/${row.rows[0].id}`);
+  await expect(page.getByText("Đã trừ 2 giờ công vì thiếu lần chấm theo giờ: ngày 2 (2 giờ).")).toBeVisible();
+  const tile = (label: string) => page.locator("dl > div").filter({ has: page.getByText(label, { exact: true }) });
+  await expect(tile("Ca ngày")).toContainText("14 giờ");
+  await expect(tile("Tăng ca ngày")).toContainText("6 giờ");
+  await checkLayout(page, "attendance-hourly");
+  // Bảng cả công ty cũng trừ như trang từng người.
+  await page.goto("/timesheet/attendance?month=2026-11&view=cong");
+  const daily = page.getByRole("region", { name: "Bảng công từng ngày" });
+  await expect(daily.getByRole("cell", { name: "14", exact: true }).first()).toBeAttached();
 });

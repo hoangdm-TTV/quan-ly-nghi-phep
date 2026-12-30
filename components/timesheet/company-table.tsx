@@ -17,7 +17,6 @@ const COLUMNS: Array<{ key: keyof TimesheetTotals; label: string }> = [
   { key: "holidayNight", label: "Lễ đêm" },
 ];
 
-const rowHref = (row: CompanyRow) => `/timesheet/row/${row.id}`;
 const numberOrDash = (value: number | undefined) => (value ? formatNumber(value, 2) : "–");
 
 /** Tiền chuyên cần của một người; "–" là không được. */
@@ -26,7 +25,18 @@ const bonusOf = ({ hoursOff }: CompanyRow) =>
 
 export const NoAccount = () => <StatusBadge label="Chưa gắn tài khoản" tone="warning" />;
 
-export default function CompanyTimesheetTable({ rows }: { rows: CompanyRow[] }) {
+const CheckDays = ({ days }: { days?: number[] }) =>
+  days?.length ? <span className="block text-xs font-medium text-amber-800">Cần xem ngày {days.join(", ")}</span> : null;
+
+export default function CompanyTimesheetTable({
+  rows,
+  detailPath,
+}: {
+  rows: CompanyRow[];
+  /** Trang chi tiết của một dòng, vd. "/timesheet/row". */
+  detailPath: string;
+}) {
+  const rowHref = (row: CompanyRow) => `${detailPath}/${row.id}`;
   return (
     <>
       <ul className="divide-y divide-slate-100 md:hidden">
@@ -41,6 +51,7 @@ export default function CompanyTimesheetTable({ rows }: { rows: CompanyRow[] }) 
                 <span className="block text-xs text-slate-500">
                   Nghỉ {formatNumber(row.hoursOff ?? 0, 2)} giờ · Chuyên cần {bonusOf(row)}
                 </span>
+                <CheckDays days={row.checkDays} />
                 {!row.user_id && <span className="mt-1 block"><NoAccount /></span>}
               </span>
               <span className="shrink-0 text-right">
@@ -73,6 +84,7 @@ export default function CompanyTimesheetTable({ rows }: { rows: CompanyRow[] }) 
                   <p className="whitespace-nowrap text-xs text-slate-500">
                     {[row.employee_code, row.section].filter(Boolean).join(" · ")}
                   </p>
+                  <CheckDays days={row.checkDays} />
                   {!row.user_id && <NoAccount />}
                 </td>
                 {COLUMNS.map(({ key }) => (

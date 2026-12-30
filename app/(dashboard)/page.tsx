@@ -22,6 +22,7 @@ import { getCachedDashboardReports } from "@/lib/dashboard/cached-reports";
 import PersonalSummary from "@/components/dashboard/home/personal-summary";
 import ApprovalNotice from "@/components/dashboard/home/approval-notice";
 import OngoingOutings from "@/components/dashboard/home/ongoing-outings";
+import HourlyCheckCard from "@/components/hourly-checks/home-card";
 import PersonalActivity from "@/components/dashboard/home/personal-activity";
 import MobileCollapse from "@/components/shared/mobile-collapse";
 import PushReminder from "@/components/notifications/push-reminder";
@@ -191,6 +192,8 @@ export default async function DashboardPage(
         {/* Subtle decorative background glow */}
         <div className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
       </div>
+
+      <HourlyCheckCard userId={user.id} />
 
       <OngoingOutings outings={ongoingOutings} />
 

@@ -5,11 +5,13 @@ import { getAttendanceMonths, getAttendanceRow, getCompanyAttendance } from "@/l
 import { getSafeUserById } from "@/lib/db/queries/users";
 import { parseSheetFileId } from "@/lib/timesheet/google-sheet";
 import {
-  publishTimesheetAction, saveTimesheetSyncAction, syncTimesheetNowAction, uploadTimesheetAction,
+  applySectionToPositionAction, publishTimesheetAction, saveTimesheetSyncAction, syncTimesheetNowAction, uploadTimesheetAction,
 } from "@/lib/timesheet/actions";
 import { getMyTimesheet, getTimesheetSummaries } from "@/lib/timesheet/queries";
 import { getTimesheetSync, runScheduledTimesheetSync, saveTimesheetSync } from "@/lib/timesheet/sync";
-import { getSheetTabRows, getSheetTabs } from "@/lib/timesheet/tabs";
+import { getPositionGaps } from "@/lib/timesheet/position-gaps";
+import { getOutings } from "@/lib/timesheet/outings";
+import { getSheetDeductions, getSheetTabRows, getSheetTabs } from "@/lib/timesheet/tabs";
 import { timesheetFile, type SheetPerson } from "../unit/timesheet-workbook";
 import { USER_KEYS, actAs, createWorld, form, ids, type UserKey } from "./support/world";
 
@@ -197,6 +199,44 @@ describe("đồng bộ", () => {
     expect(viewers).toEqual(await usersWith("ADMIN"));
   });
 
+  it("đơn ra ngoài đã duyệt: việc công theo đơn hoặc tới lúc về muộn, việc riêng theo giờ đã xác nhận", async () => {
+    const [user, other] = USER_KEYS;
+    const add = (key: UserKey, date: string, status: string, kind = "OUTING", reason = "WORK", returnAt: string | null = null) =>
+      pool.query(
+        `INSERT INTO out_office_requests
+           (employee_id, request_date, start_time, end_time, estimated_hours, reason, request_kind, reason_type, status, actual_return_at)
+         VALUES ($1, $2, '13:30', '16:00', 2.5, 'Gặp khách', $3, $4, $5, $6)`,
+        [ids[key], date, kind, reason, status, returnAt],
+      );
+    await pool.query("DELETE FROM out_office_requests");
+    await add(user, "2026-11-02", "APPROVED");
+    await add(user, "2026-11-03", "COMPLETED", "OUTING", "WORK", "2026-11-03T17:15:00+07:00");
+    // Về sớm hơn đơn, hoặc xác nhận về vào hôm sau: vẫn theo giờ trong đơn.
+    await add(user, "2026-11-04", "COMPLETED", "OUTING", "WORK", "2026-11-04T15:00:00+07:00");
+    await add(user, "2026-11-05", "COMPLETED", "OUTING", "WORK", "2026-11-06T08:00:00+07:00");
+    for (const status of ["PENDING", "REJECTED", "CANCELLED"]) await add(user, "2026-11-10", status);
+    await add(user, "2026-11-11", "COMPLETED", "OUTING", "PERSONAL");
+    await add(user, "2026-11-14", "COMPLETED", "OUTING", "PERSONAL", "2026-11-14T15:20:00+07:00");
+    await pool.query("UPDATE out_office_requests SET actual_departure_at = '2026-11-14T13:40:00+07:00' WHERE request_date = '2026-11-14'");
+    await add(user, "2026-11-12", "RECORDED", "LATE_ARRIVAL", "NOT_APPLICABLE");
+    await add(user, "2026-11-13", "COMPLETED", "EARLY_DEPARTURE", "NOT_APPLICABLE", "2026-11-13T17:15:00+07:00");
+    await add(user, "2026-12-01", "APPROVED");
+    await add(other, "2026-11-02", "APPROVED");
+
+    const all = await getOutings("2026-11");
+    expect([...all.keys()].sort()).toEqual([ids[user], ids[other]].sort());
+    expect([...all.get(ids[user])!].sort(([a], [b]) => a - b)).toEqual([
+      [2, { work: [[810, 960]], personal: [] }],
+      [3, { work: [[810, 1035]], personal: [] }],
+      [4, { work: [[810, 960]], personal: [] }],
+      [5, { work: [[810, 960]], personal: [] }],
+      [11, { work: [], personal: [[810, 960]] }],
+      [14, { work: [], personal: [[820, 920]] }],
+    ]);
+    expect([...(await getOutings("2026-11", ids[other])).keys()]).toEqual([ids[other]]);
+    await pool.query("DELETE FROM out_office_requests");
+  });
+
   it("tháng đã toàn số công thì không tạo dữ liệu chấm công; tải tay file cũ còn giờ thì lấy lại được", async () => {
     await makeDue();
     await runScheduledTimesheetSync();
@@ -225,6 +265,22 @@ describe("đồng bộ", () => {
     expect(await hours()).toBe("8");
   });
 
+  it("đọc số tiếng bị trừ từ các sheet chấm theo tiếng đã đồng bộ, ghép theo tên", async () => {
+    const people = [{ id: "a", employee_name: "Nguyễn Thái Nam" }, { id: "b", employee_name: "Mai Thị Hoàn" }];
+    expect(await getSheetDeductions(people, "2026-11")).toEqual(new Map());
+    const add = (position: number, name: string, person: string, deducted: string) =>
+      pool.query("INSERT INTO sheet_tabs (position, name, hidden, rows) VALUES ($1, $2, FALSE, $3::jsonb)", [
+        position, name,
+        JSON.stringify([["STT", "Họ tên", "02/11/2026", "Số tiếng bị trừ"], ["1", person, "", deducted]]
+          .map((cells, index) => ({ n: index + 1, cells }))),
+      ]);
+    await add(0, "Check theo tiếng", "Nguyễn Thái Nam", "0");
+    await add(1, "Bảo vệ", "Nguyễn Thái Nam", "2");
+    await add(2, "Dự án", "Mai Thị Hoàn", "3");
+    expect(await getSheetDeductions(people, "2026-11")).toEqual(new Map([["a", new Map([[2, { hours: 2, source: "SHEET" }]])]]));
+    expect(await getSheetDeductions(people, "2026-12")).toEqual(new Map());
+  });
+
   it("đồng bộ cả tháng cũ có trong file; tháng cũ sai không thành lỗi; chưa tới tháng thì bỏ qua", async () => {
     clock.today = "2026-12-02";
     await makeDue();
@@ -248,6 +304,86 @@ describe("đồng bộ", () => {
     await setSync("last_run_date = NULL");
     await runScheduledTimesheetSync();
     expect(await getTimesheetSummaries()).toEqual([]);
+  });
+
+  it("Chức vụ khác Bộ phận: chỉ báo chỗ lệch mới cho Admin, không tự sửa bên nào", async () => {
+    const [first, second] = USER_KEYS;
+    const [admin] = await usersWith("ADMIN");
+    const positions = async () => (await pool.query("SELECT id, position FROM users ORDER BY id")).rows;
+    const saved = await positions();
+    const notices = async () => (await pool.query(
+      "SELECT user_id, body FROM notifications WHERE title LIKE '%Chức vụ khác Bộ phận' ORDER BY created_at",
+    )).rows;
+    const syncWith = async (changes: Partial<Record<UserKey, string>>) => {
+      google.file = timesheetFile(people(8).map((person) => ({ ...person, section: changes[person.name as UserKey] })));
+      await makeDue();
+      expect(await runScheduledTimesheetSync()).toMatchObject({ status: "OK" });
+    };
+    try {
+      await pool.query("UPDATE users SET position = 'Dịch vụ'");
+      await syncWith({ [first]: "DỊCH  VỤ" });
+      expect(await getPositionGaps()).toEqual([]);
+      expect(await notices()).toEqual([]);
+
+      await syncWith({ [second]: "Quản lý" });
+      expect(await getPositionGaps()).toMatchObject([
+        { user_id: ids[second], position: "Dịch vụ", section: "Quản lý", month: "2026-11" },
+      ]);
+      expect(await notices()).toEqual([{ user_id: ids[admin], body: expect.stringContaining("bảng công: Quản lý") }]);
+      expect((await positions()).every((row) => row.position === "Dịch vụ")).toBe(true);
+
+      // Hôm sau vẫn lệch như cũ thì không nhắc lại.
+      await syncWith({ [second]: "Quản lý" });
+      expect(await notices()).toHaveLength(1);
+
+      await pool.query("UPDATE users SET position = 'quản lý' WHERE id = $1", [ids[second]]);
+      expect(await getPositionGaps()).toEqual([]);
+    } finally {
+      for (const row of saved) await pool.query("UPDATE users SET position = $1 WHERE id = $2", [row.position, row.id]);
+    }
+  });
+
+  it("đổi Chức vụ theo Bộ phận: chỉ Admin, chỉ người được chọn và còn lệch như lúc xem, có nhật ký", async () => {
+    const [first, second, third] = USER_KEYS;
+    const [admin] = await usersWith("ADMIN");
+    const saved = (await pool.query("SELECT id, position FROM users")).rows;
+    const positionOf = async (key: UserKey) =>
+      (await pool.query("SELECT position FROM users WHERE id = $1", [ids[key]])).rows[0].position;
+    const request = (section: string, ...keys: UserKey[]) => {
+      const data = form({ position: "Nhân viên", section });
+      for (const key of keys) data.append("userId", ids[key]);
+      return data;
+    };
+    try {
+      await pool.query("UPDATE users SET position = 'Nhân viên'");
+      google.file = timesheetFile(people(8).map((person) => ({ ...person, section: "Quản lý" })));
+      await makeDue();
+      await runScheduledTimesheetSync();
+
+      for (const key of USER_KEYS.filter((item) => item !== admin)) {
+        actAs(key);
+        expect((await applySectionToPositionAction(null, request("Quản lý", first))).error).toContain("không có quyền");
+      }
+      actAs(admin);
+      expect((await applySectionToPositionAction(null, request("Quản lý"))).error).toContain("ít nhất một người");
+      expect((await applySectionToPositionAction(null, request("Tên khác", first))).error).toContain("vừa thay đổi");
+      expect(await positionOf(first)).toBe("Nhân viên");
+
+      // Người thứ hai vừa được sửa riêng: giữ nguyên, không ghi đè.
+      await pool.query("UPDATE users SET position = 'Trưởng phòng' WHERE id = $1", [ids[second]]);
+      const result = await applySectionToPositionAction(null, request("Quản lý", first, second));
+      expect(result.success).toContain("1 người thành “Quản lý”. Bỏ qua 1 người");
+      expect([await positionOf(first), await positionOf(second), await positionOf(third)])
+        .toEqual(["Quản lý", "Trưởng phòng", "Nhân viên"]);
+      const audit = await pool.query(
+        "SELECT actor_id, before_data, after_data FROM audit_logs WHERE entity_id = $1 AND action = 'UPDATE_EMPLOYEE'", [ids[first]],
+      );
+      expect(audit.rows).toEqual([
+        { actor_id: ids[admin], before_data: { position: "Nhân viên" }, after_data: { position: "Quản lý" } },
+      ]);
+    } finally {
+      for (const row of saved) await pool.query("UPDATE users SET position = $1 WHERE id = $2", [row.position, row.id]);
+    }
   });
 
   it("file bị tắt chia sẻ hoặc bị xoá: báo lý do, giữ bản cũ, không thử lại", async () => {

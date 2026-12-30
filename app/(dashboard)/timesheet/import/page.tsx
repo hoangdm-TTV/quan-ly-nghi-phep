@@ -4,6 +4,7 @@ import EmptyState from "@/components/shared/empty-state";
 import StatusBadge from "@/components/shared/status-badge";
 import IssueList from "@/components/timesheet/issue-list";
 import { companyMonthPath } from "@/components/timesheet/company-month-view";
+import PositionGapCard from "@/components/timesheet/position-gap-card";
 import TimesheetPageHeader from "@/components/timesheet/page-header";
 import SyncCard from "@/components/timesheet/sync-card";
 import { DeleteTimesheetButton, PublishTimesheetButton } from "@/components/timesheet/timesheet-actions";
@@ -14,6 +15,7 @@ import { canAccessTimesheets } from "@/lib/auth/roles";
 import { getVietnamCurrentDate } from "@/lib/dashboard/date-filter";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { monthLabel } from "@/lib/timesheet/month";
+import { getPositionGaps } from "@/lib/timesheet/position-gaps";
 import { getTimesheetSummaries, type TimesheetSummary } from "@/lib/timesheet/queries";
 import { getTimesheetSync } from "@/lib/timesheet/sync";
 
@@ -85,7 +87,9 @@ export default async function TimesheetImportPage() {
   const user = await requireAuth();
   if (!canAccessTimesheets(user)) redirect("/");
 
-  const [summaries, sync] = await Promise.all([getTimesheetSummaries(), getTimesheetSync()]);
+  const [summaries, sync, positionGaps] = await Promise.all([
+    getTimesheetSummaries(), getTimesheetSync(), getPositionGaps(),
+  ]);
   const open = summaries.filter((item) => item.status !== "PUBLISHED");
   const published = summaries.filter((item) => item.status === "PUBLISHED");
   const visibleMonths = new Set(summaries.filter((item) => item.status !== "DRAFT").map((item) => item.month));
@@ -97,6 +101,7 @@ export default async function TimesheetImportPage() {
         description="Bảng công đồng bộ hằng ngày hiện dạng Tạm tính, tới khi bạn chốt công."
       />
       <SyncCard sync={sync} />
+      <PositionGapCard gaps={positionGaps} />
       {open.map((sheet) => (
         <OpenSheetCard
           key={sheet.id}

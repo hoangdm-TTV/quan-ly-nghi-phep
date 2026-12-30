@@ -308,7 +308,9 @@ Không đưa `VAPID_PRIVATE_KEY` vào client hoặc Git. Web Push đã được 
 1. Trên Google Sheet, **Chia sẻ → Quyền truy cập chung** phải là **Bất kỳ ai có đường liên kết** (Người xem) và cho phép người xem tải xuống. App đọc qua link này, không cần khoá hay tài khoản Google.
 2. Admin vào `/timesheet/import` → **Cài đặt đồng bộ**: dán link, đặt giờ, bật. Bấm **Đồng bộ ngay** để thử.
 
-Mỗi lần đồng bộ, app lưu bản sao **mọi sheet, kể cả sheet ẩn** (`sheet_tabs`, xem ở `/timesheet/sheets`, chỉ Admin) và đọc mọi sheet tên theo tháng tới tháng hiện tại thành bảng công Tạm tính. Giờ chấm công vào/ra được gộp riêng vào `attendance_rows` để không mất khi file ghi số công đè lên (`lib/timesheet/merge-attendance.ts`). Toàn bộ phần Bảng công chỉ Admin vào được (`canAccessTimesheets`).
+Mỗi lần đồng bộ, app lưu bản sao **mọi sheet, kể cả sheet ẩn** (`sheet_tabs`, xem ở `/timesheet/sheets`, chỉ Admin) và đọc mọi sheet tên theo tháng tới tháng hiện tại thành bảng công Tạm tính. Giờ chấm công vào/ra được gộp riêng vào `attendance_rows` để không mất khi file ghi số công đè lên (`lib/timesheet/merge-attendance.ts`). Công, tăng ca tạm tính từ giờ chấm theo từng nhóm (nhân viên, lái xe, bảo vệ/tạp vụ) nằm ở `lib/timesheet/work-rules.ts`, chỉ để đối chiếu, không ghi vào bảng công. Toàn bộ phần Bảng công chỉ Admin vào được (`canAccessTimesheets`).
+
+Chấm công theo giờ (`/hourly-check`, Admin quản lý ở `/timesheet/hourly`) cần migration `029_hourly_checks.sql`. Camera và GPS chỉ chạy trên HTTPS; đọc giờ trên ảnh Timemark dùng Gemini. Tên đường in trên ảnh tra ở Nominatim (OpenStreetMap): máy chủ gửi tọa độ đã làm tròn ra ngoài, không kèm tên người; đổi máy chủ bằng `NOMINATIM_URL`. Luật ở `docs/LUAT-CHAM-CONG.md` mục 5.
 
 Ai có link cũng xem và tải được **mọi sheet** trong file, kể cả sheet ẩn, nên file chỉ nên có bảng công, không để CCCD, số tài khoản hay lương. Chủ file tắt chia sẻ thì đồng bộ báo lỗi, app giữ bản gần nhất.
 

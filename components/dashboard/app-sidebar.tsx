@@ -28,6 +28,7 @@ import {
   CheckCircle2,
   UserCheck,
   Upload,
+  Camera,
   FileSpreadsheet,
   FileText,
   ChevronDown,
@@ -52,6 +53,7 @@ interface AppSidebarProps {
     outOfficeReturns: number;
     outOfficeDepartures: number;
   };
+  hasHourlyCheck: boolean;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -145,6 +147,7 @@ function useIsDesktop() {
 export default function AppSidebar({
   user,
   approvalCounts,
+  hasHourlyCheck,
   isOpen,
   onClose,
 }: AppSidebarProps) {
@@ -180,6 +183,14 @@ export default function AppSidebar({
       href: "/",
       icon: LayoutDashboard,
       show: true,
+      exact: true,
+    },
+    {
+      kind: "leaf",
+      name: "Chấm công theo giờ",
+      href: "/hourly-check",
+      icon: Camera,
+      show: hasHourlyCheck,
       exact: true,
     },
     {
@@ -286,6 +297,7 @@ export default function AppSidebar({
         { name: "Công của tôi", href: "/timesheet/mine", icon: FileText, show: true },
         { name: "Bảng công công ty", href: "/timesheet/company", icon: FolderOpen, show: true },
         { name: "Dữ liệu chấm công", href: "/timesheet/attendance", icon: Clock, show: true },
+        { name: "Chấm theo giờ", href: "/timesheet/hourly", icon: Camera, show: true },
         { name: "Dữ liệu Google Sheet", href: "/timesheet/sheets", icon: FileSpreadsheet, show: true },
         { name: "Quản lý bảng công", href: "/timesheet/import", icon: Upload, show: true },
       ],

@@ -60,12 +60,16 @@ export interface CompanyRowFilter {
 }
 
 /** Dòng công kèm số giờ nghỉ trong tháng; null khi tháng chưa có số công. */
-export type CompanyRow = CompanyTimesheetRow & { hoursOff: number | null };
+export type CompanyRow = CompanyTimesheetRow & {
+  hoursOff: number | null;
+  /** Các ngày chưa tính được, chỉ có ở tháng tính từ giờ chấm. */
+  checkDays?: number[];
+};
 
-export function filterCompanyRows(
-  rows: CompanyRow[],
+export function filterCompanyRows<T extends CompanyRow>(
+  rows: T[],
   { q, departmentId, teamId, section, unlinkedOnly, diligence }: CompanyRowFilter,
-): CompanyRow[] {
+): T[] {
   const kept = rows.filter(
     (row) =>
       matchesId(row.department_id, departmentId) &&

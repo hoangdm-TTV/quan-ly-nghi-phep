@@ -28,6 +28,7 @@ export default function CompanyTimesheetFilters({
   pageSize,
   month,
   isDraft,
+  view,
 }: {
   basePath: string;
   q: string;
@@ -43,6 +44,8 @@ export default function CompanyTimesheetFilters({
   pageSize: number;
   month: string;
   isDraft: boolean;
+  /** Kiểu xem đang chọn, giữ lại khi lọc. */
+  view?: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const teamRef = useRef<HTMLSelectElement>(null);
@@ -53,7 +56,7 @@ export default function CompanyTimesheetFilters({
   const [isOpen, setIsOpen] = useState(activeCount > 0);
   const collapsed = isOpen ? "" : "max-sm:hidden";
   const submit = () => formRef.current?.requestSubmit();
-  const resetQuery = new URLSearchParams({ month, ...(isDraft ? { draft: "1" } : {}), pageSize: String(pageSize) });
+  const resetQuery = new URLSearchParams({ month, ...(isDraft ? { draft: "1" } : {}), ...(view ? { view } : {}), pageSize: String(pageSize) });
 
   return (
     <Form
@@ -66,6 +69,7 @@ export default function CompanyTimesheetFilters({
     >
       <input type="hidden" name="month" value={month} />
       {isDraft && <input type="hidden" name="draft" value="1" />}
+      {view && <input type="hidden" name="view" value={view} />}
       <input type="hidden" name="pageSize" value={pageSize} />
       <div className="flex items-end gap-2 sm:col-span-2">
         <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">

@@ -4,7 +4,7 @@ import type { TimesheetDetail } from "@/lib/timesheet/queries";
 import type { DayCells, TimesheetTotals } from "@/lib/timesheet/types";
 import TimesheetCalendar from "./timesheet-calendar";
 
-const HOUR_TILES: Array<{ key: keyof TimesheetTotals; label: string }> = [
+export const HOUR_TILES: Array<{ key: keyof TimesheetTotals; label: string }> = [
   { key: "dayHours", label: "Ca ngày" },
   { key: "dayOvertime", label: "Tăng ca ngày" },
   { key: "nightHours", label: "Ca đêm" },
@@ -15,7 +15,7 @@ const HOUR_TILES: Array<{ key: keyof TimesheetTotals; label: string }> = [
   { key: "holidayNight", label: "Lễ đêm" },
 ];
 
-function Tile({ label, value, unit, strong = false }: { label: string; value: number; unit: string; strong?: boolean }) {
+export function Tile({ label, value, unit, strong = false }: { label: string; value: number; unit: string; strong?: boolean }) {
   return (
     <div className={`min-w-0 rounded-xl border p-3 ${strong ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-slate-50/60"}`}>
       <dt className="text-xs text-slate-500">{label}</dt>

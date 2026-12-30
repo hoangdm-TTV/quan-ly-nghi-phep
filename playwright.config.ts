@@ -83,6 +83,8 @@ export default defineConfig({
       VAPID_PRIVATE_KEY: "",
       // Lấy IP từ X-Real-IP của E2E, không theo cấu hình proxy trong .env.
       TRUSTED_PROXY_HOPS: "0",
+      // Không gọi dịch vụ tra địa chỉ thật; test tự trả lời thay.
+      NOMINATIM_URL: "http://127.0.0.1:9",
     },
   },
 });

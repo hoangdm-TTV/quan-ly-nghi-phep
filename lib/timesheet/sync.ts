@@ -5,6 +5,7 @@ import { createInAppNotifications } from "@/lib/notifications/in-app";
 import { downloadSheetWorkbook, GoogleSheetError } from "./google-sheet";
 import { monthLabel, previousMonth } from "./month";
 import { MissingSheetError, monthOfSheetName, TimesheetFileError } from "./parse-workbook";
+import { getPositionGaps, newPositionGaps, type PositionGap } from "./position-gaps";
 import { readSheetTabs, type SheetTab } from "./read-tabs";
 import { saveTimesheetFile } from "./store";
 import { saveSheetTabs } from "./tabs";
@@ -103,7 +104,9 @@ async function syncFile(fileId: string): Promise<SyncResult> {
 export async function runTimesheetSync(fileId: string): Promise<SyncResult> {
   let result: SyncResult;
   try {
+    const gapsBefore = await getPositionGaps();
     result = await syncFile(fileId);
+    await notifyNewPositionGaps(gapsBefore);
   } catch (error) {
     if (error instanceof GoogleSheetError) {
       result = { status: error.retryable ? "RETRY" : "ERROR", message: error.message };
@@ -119,7 +122,7 @@ export async function runTimesheetSync(fileId: string): Promise<SyncResult> {
   return result;
 }
 
-async function notifyFailure(message: string): Promise<void> {
+async function notifyAdmins(title: string, body: string, url: string): Promise<void> {
   const recipients = await query<{ id: string }>(
     `SELECT id FROM users
       WHERE 'ADMIN' = ANY(roles)
@@ -127,10 +130,31 @@ async function notifyFailure(message: string): Promise<void> {
   );
   await createInAppNotifications(recipients.rows.map((row) => row.id), {
     type: "TIMESHEET_SYNC",
-    title: "Không đồng bộ được bảng công",
-    body: `${message} Ứng dụng giữ bản gần nhất.`,
-    url: "/timesheet/import",
+    title,
+    body,
+    url,
   });
+}
+
+const notifyFailure = (message: string) =>
+  notifyAdmins("Không đồng bộ được bảng công", `${message} Ứng dụng giữ bản gần nhất.`, "/timesheet/import");
+
+/** Chỉ báo chỗ lệch mới, không nhắc lại mỗi ngày. Báo lỗi thì bỏ qua: bảng công đã lưu xong. */
+async function notifyNewPositionGaps(before: PositionGap[]): Promise<void> {
+  try {
+    const added = newPositionGaps(before, await getPositionGaps());
+    if (!added.length) return;
+    const names = added.slice(0, 3).map((gap) =>
+      `${gap.full_name} (ứng dụng: ${gap.position || "chưa có"}, bảng công: ${gap.section})`);
+    const more = added.length > 3 ? ` và ${added.length - 3} người khác` : "";
+    await notifyAdmins(
+      `${added.length} người có Chức vụ khác Bộ phận`,
+      `${names.join("; ")}${more}.`,
+      "/timesheet/import#chuc-vu",
+    );
+  } catch (error) {
+    console.error("[Timesheet Position Gap Error]", error instanceof Error ? error.message : error);
+  }
 }
 
 /**

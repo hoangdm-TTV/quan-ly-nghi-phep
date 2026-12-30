@@ -8,48 +8,12 @@ import { notify, settleNotifications } from "@/lib/notifications/notify";
 import { isUuid } from "@/lib/validation/uuid";
 import type { OutOfficeActionState } from "../action-state";
 import { recordOutOfficeApprovalHistory } from "../request-store";
-import {
-  detectReturnPhotoType,
-  getReturnPhotoWarning,
-  MAX_RETURN_PHOTO_SIZE,
-  minutesBetweenDates,
-  readPhotoTakenAt,
-  type PhotoTimeSource,
-  type ReturnPhotoType,
-} from "../return-photo";
+import { readPhotoFile, resolveTakenAt, type TimedPhoto } from "../photo-time";
+import { getReturnPhotoWarning, minutesBetweenDates } from "../return-photo";
 import { revalidateReturnedOutOffice } from "../revalidate";
-import { readWatermarkTakenAt } from "../watermark-time";
 import type { OutOfficeStatus } from "../workflow";
 
 const NOT_WAITING_ERROR = "Đơn này không còn chờ xác nhận đã quay lại.";
-
-type ReturnPhoto = {
-  bytes: Buffer;
-  type: ReturnPhotoType;
-  takenAt: Date | null;
-  timeSource: PhotoTimeSource | null;
-};
-
-/** Kiểm tra tệp gửi lên: dung lượng và loại ảnh theo byte đầu tệp. */
-async function readPhotoFile(
-  value: FormDataEntryValue | null,
-): Promise<{ error: string } | Pick<ReturnPhoto, "bytes" | "type">> {
-  if (!value || typeof value === "string") {
-    return { error: "Vui lòng chọn ảnh Timemark." };
-  }
-  if (value.size <= 0 || value.size > MAX_RETURN_PHOTO_SIZE) {
-    return { error: "Ảnh phải có dung lượng từ 1 byte đến 5MB." };
-  }
-  let bytes: Buffer;
-  try {
-    bytes = Buffer.from(await value.arrayBuffer());
-  } catch {
-    return { error: "Không đọc được ảnh. Vui lòng thử lại." };
-  }
-  const type = detectReturnPhotoType(bytes);
-  if (!type) return { error: "Chỉ nhận ảnh JPEG hoặc PNG." };
-  return { bytes, type };
-}
 
 /**
  * Kiểm tra nhanh trước khi đọc giờ in trên ảnh (gọi Gemini vài giây) để không tốn lượt
@@ -69,20 +33,6 @@ async function isWaitingForReturn(requestId: string, userId: string): Promise<bo
     request.request_kind === "OUTING" &&
     request.status === "APPROVED"
   );
-}
-
-/** Giờ chụp: EXIF trước; ảnh mất EXIF thì đọc giờ Timemark in trên ảnh. */
-async function resolveTakenAt(
-  bytes: Buffer,
-  type: ReturnPhotoType,
-): Promise<Pick<ReturnPhoto, "takenAt" | "timeSource">> {
-  const exifTime = await readPhotoTakenAt(bytes);
-  if (exifTime) return { takenAt: exifTime, timeSource: "EXIF" };
-  const watermarkTime = await readWatermarkTakenAt(bytes, type, new Date()).catch((error) => {
-    console.error("[Return Photo Watermark Error]", error);
-    return null;
-  });
-  return { takenAt: watermarkTime, timeSource: watermarkTime ? "WATERMARK" : null };
 }
 
 /** Khoá đơn, kiểm tra lại và trả về giờ Bảo vệ xác nhận ra. */
@@ -124,7 +74,7 @@ async function completeWithPhoto(
   client: PoolClient,
   requestId: string,
   userId: string,
-  photo: ReturnPhoto,
+  photo: TimedPhoto,
 ): Promise<{ error: string } | { warning: string | null }> {
   const locked = await lockForReturnPhoto(client, requestId, userId);
   if ("error" in locked) return locked;

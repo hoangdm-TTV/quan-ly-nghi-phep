@@ -75,6 +75,7 @@ export async function getCompanyAttendance(month: string): Promise<CompanyTimesh
 
 export interface AttendanceDetail {
   id: string;
+  user_id: string | null;
   employee_code: string | null;
   employee_name: string;
   section: string;
@@ -84,7 +85,7 @@ export interface AttendanceDetail {
 }
 
 const DETAIL_SELECT = `
-  SELECT id, employee_code, employee_name, section, days, TO_CHAR(month, 'YYYY-MM') AS month, updated_at
+  SELECT id, user_id, employee_code, employee_name, section, days, TO_CHAR(month, 'YYYY-MM') AS month, updated_at
     FROM attendance_rows`;
 
 /** Giờ chấm công của một người. Trả về null nếu người xem không có quyền. */

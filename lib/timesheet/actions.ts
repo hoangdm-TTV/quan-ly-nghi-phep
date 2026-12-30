@@ -9,6 +9,7 @@ import { isUuid } from "@/lib/validation/uuid";
 import { parseSheetFileId } from "./google-sheet";
 import { monthLabel, validMonth } from "./month";
 import { TimesheetFileError } from "./parse-workbook";
+import { getPositionGaps } from "./position-gaps";
 import { writeTimesheetAudit } from "./queries";
 import { lockTimesheets, saveTimesheetFile } from "./store";
 import { getTimesheetSync, runTimesheetSync, saveTimesheetSync } from "./sync";
@@ -121,6 +122,52 @@ export async function deleteTimesheetAction(
     return { success: `Đã xoá bảng công ${monthLabel(deleted.month)}.` };
   } catch (error) {
     return logAndExplain("Delete", error);
+  }
+}
+
+/**
+ * Admin đổi Chức vụ của những người đã chọn theo Bộ phận ở bảng công. Chỉ đổi người vẫn còn lệch
+ * đúng như lúc xem: ai vừa được sửa, hoặc bảng công vừa đồng bộ sang tên khác, thì bỏ qua.
+ */
+export async function applySectionToPositionAction(
+  _prevState: TimesheetActionState | null,
+  formData: FormData,
+): Promise<TimesheetActionState> {
+  const user = await requireAuth();
+  if (!canAccessTimesheets(user)) return { error: NO_PERMISSION };
+  const userIds = Array.from(new Set(formData.getAll("userId")));
+  if (userIds.length === 0 || !userIds.every(isUuid)) return { error: "Hãy chọn ít nhất một người." };
+  const lower = (value: unknown) => String(value ?? "").toLocaleLowerCase("vi");
+  const position = lower(formData.get("position"));
+  const section = lower(formData.get("section"));
+
+  try {
+    const changed = await withTransaction(async (client) => {
+      await query("SELECT id FROM users WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE", [userIds], client);
+      const gaps = (await getPositionGaps(client)).filter(
+        (gap) => userIds.includes(gap.user_id) && lower(gap.position) === position && lower(gap.section) === section,
+      );
+      if (gaps.length === 0) return null;
+      const ids = gaps.map((gap) => gap.user_id);
+      const newPosition = gaps[0].section;
+      await query(
+        `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data, after_data)
+         SELECT $1, 'UPDATE_EMPLOYEE', 'USER', id, jsonb_build_object('position', position), jsonb_build_object('position', $3::text)
+           FROM users WHERE id = ANY($2::uuid[])`,
+        [user.id, ids, newPosition],
+        client,
+      );
+      await query("UPDATE users SET position = $2, updated_at = NOW() WHERE id = ANY($1::uuid[])", [ids, newPosition], client);
+      return { count: ids.length, newPosition };
+    });
+    revalidatePath("/timesheet/import");
+    if (!changed) return { error: "Danh sách vừa thay đổi, chưa đổi ai. Hãy xem lại rồi thử lại." };
+    const left = userIds.length - changed.count;
+    return {
+      success: `Đã đổi Chức vụ của ${changed.count} người thành “${changed.newPosition}”.${left > 0 ? ` Bỏ qua ${left} người vừa thay đổi.` : ""}`,
+    };
+  } catch (error) {
+    return logAndExplain("Apply Section", error);
   }
 }
 

@@ -88,7 +88,7 @@ const TOTAL_LABELS: Record<Exclude<keyof TimesheetTotals, "workDays">, string> =
 type HourTotals = Record<keyof typeof TOTAL_LABELS, number>;
 
 /** Cộng lại giờ từng ngày theo công thức của Kế toán (Chủ nhật và ngày lễ tách riêng). */
-export function sumHours(row: ParsedRow, month: string, holidays: Set<number>): HourTotals {
+export function sumHours(row: Pick<ParsedRow, "days">, month: string, holidays: Set<number>): HourTotals {
   const sum: HourTotals = {
     dayHours: 0, dayOvertime: 0, nightHours: 0, nightOvertime: 0,
     sundayDay: 0, sundayNight: 0, holidayDay: 0, holidayNight: 0,

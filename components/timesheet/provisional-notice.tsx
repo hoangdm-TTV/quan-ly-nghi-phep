@@ -23,3 +23,15 @@ export default function ProvisionalNotice({
     </div>
   );
 }
+
+/** Báo số công do ứng dụng tính từ giờ chấm, Kế toán chưa tổng hợp tháng này. */
+export function ComputedNotice({ updatedAt, lastDay }: { updatedAt: Date; lastDay: number }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+      <StatusBadge label="Tính từ giờ chấm" tone="warning" />
+      <p className="min-w-0">
+        Tính tới hết ngày {lastDay}, giờ chấm cập nhật lúc {formatDateTimeVN(updatedAt)}. Kế toán tổng hợp xong thì số của Kế toán sẽ thay vào đây.
+      </p>
+    </div>
+  );
+}

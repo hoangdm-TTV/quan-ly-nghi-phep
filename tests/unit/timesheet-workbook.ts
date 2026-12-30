@@ -3,6 +3,8 @@ import * as XLSX from "xlsx";
 export type SheetPerson = {
   code?: string;
   name: string;
+  /** Bộ phận, mặc định "Dịch vụ". */
+  section?: string;
   /** ngày → [ca ngày, tăng ca ngày, ca đêm, tăng ca đêm] */
   days?: Record<number, Array<string | number | null>>;
   /** Ngày công, Ca ngày, TCN, CĐ, TCĐ, CNN, CNĐ, Lễ ngày, Lễ đêm */
@@ -29,7 +31,7 @@ export function timesheetFile(
     SHIFTS.forEach((shift, line) => {
       const cells = days.map((day) => person.days?.[day]?.[line] ?? null);
       rows.push([
-        line ? null : 1, line ? null : person.code ?? null, line ? null : person.name, "Dịch vụ", shift,
+        line ? null : 1, line ? null : person.code ?? null, line ? null : person.name, person.section ?? "Dịch vụ", shift,
         ...cells, null, ...(line ? [] : [...(person.totals ?? Array(9).fill("-")), 8]),
       ]);
     });

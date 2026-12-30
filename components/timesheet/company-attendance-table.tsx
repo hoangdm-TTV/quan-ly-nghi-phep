@@ -4,8 +4,11 @@ import { hasAttendance, isClockTime, paidLeaveOf, unpaidLeaveOf } from "@/lib/ti
 import { weekdayOf } from "@/lib/timesheet/month";
 import type { CompanyTimesheetRow } from "@/lib/timesheet/queries";
 import type { DayCells } from "@/lib/timesheet/types";
+import type { MonthHours } from "@/lib/timesheet/work-rules";
 import { NoAccount } from "./company-table";
 import { SHIFT_NAMES, shortLabel, valueClass } from "./day-label";
+
+type AttendanceTableRow = CompanyTimesheetRow & { worked: MonthHours };
 
 const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
@@ -18,16 +21,24 @@ const COUNTS: Array<{ label: string; valueOf: (cells: DayCells) => number }> = [
 const countDays = (row: CompanyTimesheetRow, valueOf: (cells: DayCells) => number) =>
   row.days.reduce((sum, cells) => sum + valueOf(cells), 0);
 
+/** Số tạm tính từ giờ chấm. Giờ Chủ nhật, ngày lễ (đã gồm tăng ca) tách riêng như bảng công. */
+const WORKED: Array<{ label: string; valueOf: (worked: MonthHours) => number; warn?: boolean }> = [
+  { label: "Công tạm tính", valueOf: ({ totals }) => totals.workDays },
+  { label: "Tăng ca (giờ)", valueOf: ({ totals }) => totals.dayOvertime },
+  { label: "CN, lễ (giờ)", valueOf: ({ totals }) => totals.sundayDay + totals.holidayDay },
+  { label: "Ngày cần xem", valueOf: ({ checkDays }) => checkDays.length, warn: true },
+];
+
 const describe = (row: CompanyTimesheetRow) => [row.employee_code, row.section].filter(Boolean).join(" · ");
 
-/** Dữ liệu chấm công của công ty: giờ vào/ra và ký hiệu nghỉ từng ngày, tới ngày `lastDay`. */
+/** Dữ liệu chấm công của công ty: giờ vào/ra, công tạm tính và ký hiệu nghỉ từng ngày, tới ngày `lastDay`. */
 export default function CompanyAttendanceTable({
   rows,
   month,
   lastDay,
   detailPath,
 }: {
-  rows: CompanyTimesheetRow[];
+  rows: AttendanceTableRow[];
   month: string;
   lastDay: number;
   /** Trang chi tiết của một dòng, vd. "/timesheet/attendance". */
@@ -51,11 +62,15 @@ export default function CompanyAttendanceTable({
                       .join(" · ")}
                   </span>
                 )}
+                {row.worked.checkDays.length > 0 && (
+                  <span className="block text-xs font-medium text-amber-800">{row.worked.checkDays.length} ngày cần xem</span>
+                )}
                 {!row.user_id && <span className="mt-1 block"><NoAccount /></span>}
               </span>
               <span className="shrink-0 text-right">
-                <span className="block text-base font-bold text-slate-900">{countDays(row, COUNTS[0].valueOf)}</span>
-                <span className="block text-[11px] text-slate-500">ngày có chấm công</span>
+                <span className="block text-base font-bold text-slate-900">{formatNumber(row.worked.totals.workDays, 2)}</span>
+                <span className="block text-[11px] text-slate-500">công tạm tính</span>
+                <span className="block text-[11px] text-slate-500">tăng ca {formatNumber(row.worked.totals.dayOvertime, 2)} giờ</span>
               </span>
             </Link>
           </li>
@@ -66,7 +81,7 @@ export default function CompanyAttendanceTable({
           <thead className="text-xs font-bold text-slate-600">
             <tr>
               <th scope="col" className="sticky left-0 top-0 z-30 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-slate-200 bg-slate-50 px-4 py-3 text-left">Nhân viên</th>
-              {COUNTS.map(({ label }) => (
+              {[...WORKED, ...COUNTS].map(({ label }) => (
                 <th key={label} scope="col" className="sticky top-0 z-20 bg-slate-50 px-2 py-3 text-right">{label}</th>
               ))}
               {dayNumbers.map((day) => {
@@ -90,10 +105,22 @@ export default function CompanyAttendanceTable({
                   <p className="whitespace-nowrap text-xs text-slate-500">{describe(row)}</p>
                   {!row.user_id && <NoAccount />}
                 </td>
-                {COUNTS.map(({ label, valueOf }, index) => {
+                {WORKED.map(({ label, valueOf, warn }, index) => {
+                  const value = valueOf(row.worked);
+                  return (
+                    <td
+                      key={label}
+                      title={warn && value ? `Ngày ${row.worked.checkDays.join(", ")}` : undefined}
+                      className={`px-2 py-2.5 text-right tabular-nums ${index === 0 ? "font-bold text-slate-900" : warn && value ? "font-bold text-amber-800" : "text-slate-700"}`}
+                    >
+                      {value ? formatNumber(value, 2) : "–"}
+                    </td>
+                  );
+                })}
+                {COUNTS.map(({ label, valueOf }) => {
                   const value = countDays(row, valueOf);
                   return (
-                    <td key={label} className={`px-2 py-2.5 text-right tabular-nums ${index === 0 ? "font-bold text-slate-900" : "text-slate-700"}`}>
+                    <td key={label} className="px-2 py-2.5 text-right tabular-nums text-slate-700">
                       {value ? formatNumber(value, 2) : "–"}
                     </td>
                   );
