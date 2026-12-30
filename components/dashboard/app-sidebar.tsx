@@ -1,109 +1,25 @@
 "use client";
-import { canManageLeaveNoticeExceptions } from "@/lib/auth/roles";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { SafeUser } from "@/lib/types/user";
-import {
-  canAccessRequestModules,
-  canApproveWorkflowRequests,
-  canApproveOutOfficeRequests,
-  canConfirmOutOfficeReturns,
-  canConfirmOutOfficeDepartures,
-  canSubmitPersonalRequests,
-  canViewRequestScope,
-  canManageHolidays,
-  canAccessTimesheets,
-} from "@/lib/auth/roles";
-import { canManageHr } from "@/lib/auth/admin-account";
-import { hasRole } from "@/lib/auth/roles";
-import {
-  LayoutDashboard,
-  BarChart3,
-  Activity,
-  CalendarDays,
-  Clock,
-  CheckSquare,
-  CheckCheck,
-  CheckCircle2,
-  UserCheck,
-  Upload,
-  Camera,
-  FileSpreadsheet,
-  FileText,
-  ChevronDown,
-  CalendarCheck,
-  Table2,
-  FolderOpen,
-  UsersRound,
-  ShieldCheck,
-  Bot,
-  X,
-} from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
+import type { ApprovalCounts } from "@/lib/dashboard/approval-counts";
+import type { SafeUser } from "@/lib/types/user";
 import MenuLink, { useMenuNavigation } from "@/components/shared/menu-link";
 import BrandLogo from "@/components/brand/brand-logo";
 import UserAvatar from "@/components/profile/user-avatar";
 import { useEscapeKey } from "@/components/shared/use-dismiss";
+import { buildMenu, findActiveGroup, findActiveHref, isGroup, opensAllGroups, type MenuLeaf } from "./menu-items";
 
 interface AppSidebarProps {
   user: SafeUser;
-  approvalCounts: {
-    leave: number;
-    outOffice: number;
-    outOfficeReturns: number;
-    outOfficeDepartures: number;
-  };
+  approvalCounts: ApprovalCounts;
   hasHourlyCheck: boolean;
   isOpen: boolean;
   onClose: () => void;
 }
 
-interface NavLeaf {
-  kind: "leaf";
-  name: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-  show: boolean;
-  exact?: boolean;
-}
-
-interface NavChild {
-  name: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-  show: boolean;
-  badge?: number;
-}
-
-interface NavGroup {
-  kind: "group";
-  id: string;
-  name: string;
-  icon: typeof LayoutDashboard;
-  show: boolean;
-  children: NavChild[];
-}
-
-type NavItem = NavLeaf | NavGroup;
-
-function isPathActive(
-  pathname: string,
-  href: string,
-  exact = false,
-  currentParams?: URLSearchParams,
-) {
-  const [routePath, query] = href.split("?");
-  const routeMatches = exact
-    ? pathname === routePath
-    : pathname === routePath || pathname.startsWith(`${routePath}/`);
-  if (!routeMatches) return false;
-  if (!query) return true;
-  return Array.from(new URLSearchParams(query).entries()).every(
-    ([key, value]) => currentParams?.get(key) === value,
-  );
-}
-
-function SidebarIdentity({ user }: { user: SafeUser }) {
+function SidebarIdentity({ user, linksToProfile }: { user: SafeUser; linksToProfile: boolean }) {
   return (
     <>
       <UserAvatar
@@ -122,9 +38,60 @@ function SidebarIdentity({ user }: { user: SafeUser }) {
           {user.position || "Chưa cập nhật chức vụ"}
           {user.department_name ? ` • ${user.department_name}` : ""}
         </p>
+        {linksToProfile && <p className="text-xs font-semibold text-brand">Hồ sơ tài khoản</p>}
       </div>
     </>
   );
+}
+
+function MenuRow({ item, nested = false, active, navigate, onClose }: {
+  item: MenuLeaf;
+  nested?: boolean;
+  active: boolean;
+  navigate: (href: string) => void;
+  onClose: () => void;
+}) {
+  const Icon = item.icon;
+  const tone = nested
+    ? active
+      ? "bg-emerald-100/70 text-brand font-bold border-l-3 border-brand"
+      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+    : active
+      ? "bg-brand text-white shadow-xs"
+      : "text-slate-700 hover:bg-slate-100 hover:text-slate-900";
+  const iconTone = nested ? (active ? "text-brand" : "text-slate-400") : active ? "text-white" : "text-slate-500";
+  return (
+    <MenuLink
+      href={item.href}
+      navigate={navigate}
+      onClick={onClose}
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-11 mouse:min-h-0 items-center text-sm ${nested ? "gap-2 rounded-lg px-2 py-2 mouse:py-1.5 font-medium" : "gap-3 rounded-xl px-3.5 py-2.5 mouse:py-2 font-semibold"} ${tone}`}
+    >
+      <Icon className={`${nested ? "w-4 h-4" : "w-5 h-5"} shrink-0 ${iconTone}`} aria-hidden />
+      <span className="flex-1">{item.name}</span>
+      {item.badge ? (
+        <span
+          className="min-w-5 rounded-full bg-amber-500 px-1.5 py-0.5 text-center text-[10px] font-black leading-none text-white shadow-sm"
+          aria-label={`${item.badge} đơn cần xử lý`}
+        >
+          {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      ) : null}
+    </MenuLink>
+  );
+}
+
+/** Chừa lề (px) để mục vừa cuộn tới không dính mép. */
+const REVEAL_MARGIN = 8;
+
+/** Cuộn riêng phần menu vừa đủ để thấy `row`; không dùng scrollIntoView vì có thể cuộn cả trang. */
+function revealIn(nav: HTMLElement | null, row: Element | null | undefined) {
+  if (!nav || !row) return;
+  const frame = nav.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  if (box.top < frame.top) nav.scrollTop -= frame.top - box.top + REVEAL_MARGIN;
+  else if (box.bottom > frame.bottom) nav.scrollTop += Math.min(box.bottom - frame.bottom + REVEAL_MARGIN, box.top - frame.top);
 }
 
 /** Khớp breakpoint `lg`: từ đây sidebar luôn hiện, dưới đó là menu trượt. */
@@ -161,253 +128,25 @@ export default function AppSidebar({
     () => (targetPath === undefined ? currentParams : new URLSearchParams(targetQuery)),
     [targetPath, targetQuery, currentParams],
   );
-  const canSubmit = canSubmitPersonalRequests(user);
-  const canApprove = canApproveWorkflowRequests(user);
-  const canApproveOutOffice = canApproveOutOfficeRequests(user);
-  const canConfirmOutOffice = canConfirmOutOfficeReturns(user);
-  const canConfirmDeparture = canConfirmOutOfficeDepartures(user);
   // Kế toán thuần không có trang hồ sơ (giống chip hồ sơ trên header).
   const canViewProfile = user.role !== "ACCOUNTANT" || user.roles.length > 1;
-  const canTrackScope = canViewRequestScope(user);
-  const canUseRequests = canAccessRequestModules(user);
-  const canManageHolidaysForRole = canManageHolidays(user);
-  // Khớp canViewAdvancedReport (lib/dashboard/queries.ts, file server không import được ở client).
-  const canViewReports = (
-    ["ADMIN", "TEAM_LEAD", "MANAGER", "DIRECTOR", "ACCOUNTANT"] as const
-  ).some((role) => hasRole(user, role));
 
-  const navigation: NavItem[] = [
-    {
-      kind: "leaf",
-      name: "Tổng quan",
-      href: "/",
-      icon: LayoutDashboard,
-      show: true,
-      exact: true,
-    },
-    {
-      kind: "leaf",
-      name: "Chấm công theo giờ",
-      href: "/hourly-check",
-      icon: Camera,
-      show: hasHourlyCheck,
-      exact: true,
-    },
-    {
-      kind: "leaf",
-      name: "Báo cáo",
-      href: "/reports",
-      icon: BarChart3,
-      show: canViewReports,
-      exact: false,
-    },
-    {
-      kind: "group",
-      id: "leave",
-      name: "Nghỉ phép",
-      icon: CalendarDays,
-      show: canUseRequests,
-      children: [
-        {
-          name: "Đơn của tôi",
-          href: canTrackScope ? "/leave?tab=mine" : "/leave",
-          icon: FileText,
-          show: canSubmit,
-        },
-        {
-          name:
-            hasRole(user, "MANAGER")
-              ? "Đơn phòng ban"
-              : hasRole(user, "TEAM_LEAD")
-                ? "Đơn trong team"
-                : "Toàn bộ đơn công ty",
-          href: "/leave?tab=scope",
-          icon: FolderOpen,
-          show: canTrackScope,
-        },
-        {
-          name: "Duyệt đơn nghỉ phép",
-          href: "/approvals/leave",
-          icon: CheckSquare,
-          show: canApprove,
-          badge: approvalCounts.leave,
-        },
-        {
-          name: "Ngoại lệ báo trước",
-          href: "/approvals/leave/exceptions",
-          icon: ShieldCheck,
-          show: canManageLeaveNoticeExceptions(user),
-        },
-      ],
-    },
-    {
-      kind: "group",
-      id: "out-office",
-      name: "Ra ngoài",
-      icon: Clock,
-      show: canUseRequests,
-      children: [
-        {
-          name: "Đơn của tôi",
-          href: canTrackScope ? "/out-office?tab=mine" : "/out-office",
-          icon: FileText,
-          show: canSubmit,
-        },
-        {
-          name:
-            hasRole(user, "MANAGER")
-              ? "Đơn phòng ban"
-              : hasRole(user, "TEAM_LEAD")
-                ? "Đơn trong team"
-                : "Toàn bộ đơn công ty",
-          href: "/out-office?tab=scope",
-          icon: FolderOpen,
-          show: canTrackScope,
-        },
-        {
-          name: "Duyệt đơn ra ngoài",
-          href: "/approvals/out-office",
-          icon: CheckCheck,
-          show: canApproveOutOffice,
-          badge: approvalCounts.outOffice,
-        },
-        {
-          name: "Xác nhận bắt đầu ra",
-          href: "/approvals/out-office/departures",
-          icon: CheckCircle2,
-          show: canConfirmDeparture,
-          badge: approvalCounts.outOfficeDepartures,
-        },
-        {
-          name: "Xác nhận đã về",
-          href: "/approvals/out-office/returns",
-          icon: CheckCircle2,
-          show: canConfirmOutOffice,
-          badge: approvalCounts.outOfficeReturns,
-        },
-      ],
-    },
-    {
-      kind: "group",
-      id: "timesheet",
-      name: "Bảng công",
-      icon: Table2,
-      show: canAccessTimesheets(user),
-      children: [
-        { name: "Công của tôi", href: "/timesheet/mine", icon: FileText, show: true },
-        { name: "Bảng công công ty", href: "/timesheet/company", icon: FolderOpen, show: true },
-        { name: "Dữ liệu chấm công", href: "/timesheet/attendance", icon: Clock, show: true },
-        { name: "Chấm theo giờ", href: "/timesheet/hourly", icon: Camera, show: true },
-        { name: "Dữ liệu Google Sheet", href: "/timesheet/sheets", icon: FileSpreadsheet, show: true },
-        { name: "Quản lý bảng công", href: "/timesheet/import", icon: Upload, show: true },
-      ],
-    },
-    {
-      kind: "leaf",
-      name: "Quản lý ngày lễ",
-      href: "/holidays",
-      icon: CalendarCheck,
-      show: canManageHolidaysForRole,
-      exact: true,
-    },
-    {
-      kind: "leaf",
-      name: "Danh bạ nhân sự",
-      href: "/employees",
-      icon: UsersRound,
-      show: true,
-      exact: true,
-    },
-    {
-      kind: "leaf",
-      name: "Quản trị nhân sự",
-      href: "/admin/hr",
-      icon: UsersRound,
-      show: canManageHr(user),
-      exact: false,
-    },
-    {
-      kind: "leaf",
-      name: "Đánh giá hành vi",
-      href: "/admin/behavior",
-      icon: Activity,
-      show: canManageHr(user),
-      exact: false,
-    },
-    {
-      kind: "leaf",
-      name: "Giám sát trợ lý AI",
-      href: "/admin/ai-monitor",
-      icon: Bot,
-      show: canManageHr(user),
-      exact: false,
-    },
-    {
-      kind: "leaf",
-      name: "Số liệu sử dụng",
-      href: "/admin/usage",
-      icon: BarChart3,
-      show: canManageHr(user),
-      exact: false,
-    },
-    {
-      kind: "leaf",
-      name: "Hồ sơ tài khoản",
-      href: "/profile",
-      icon: UserCheck,
-      show: user.role !== "ACCOUNTANT" || user.roles.length > 1,
-      exact: true,
-    },
-  ];
-
-  const visibleItems = navigation
-    .map((item) => {
-      if (item.kind === "leaf") return item;
-      return { ...item, children: item.children.filter((child) => child.show) };
-    })
-    .filter(
-      (item) => item.show && (item.kind === "leaf" || item.children.length > 0),
-    );
-
-  // Nhiều mục cùng khớp (vd. /approvals/leave và /approvals/leave/exceptions): chỉ tô sáng mục khớp dài nhất.
-  const activeHref = visibleItems
-    .flatMap((item) =>
-      item.kind === "leaf"
-        ? [{ href: item.href, exact: item.exact }]
-        : item.children.map((child) => ({ href: child.href, exact: false })),
-    )
-    .filter(({ href, exact }) => isPathActive(pathname, href, exact, searchParams))
-    .reduce((best, { href }) => (href.length > best.length ? href : best), "");
-
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    for (const item of visibleItems) {
-      if (item.kind === "group") {
-        initial[item.id] = true;
-      }
-    }
-    return initial;
-  });
-
-  // Gộp thành chuỗi để effect không chạy lại mỗi lần render (navigation tạo mới liên tục).
-  const activeGroupIds = visibleItems
-    .filter(
-      (item) =>
-        item.kind === "group" &&
-        item.children.some((child) => child.href === activeHref),
-    )
-    .map((item) => (item.kind === "group" ? item.id : ""))
-    .join(",");
+  const sections = buildMenu(user, approvalCounts, hasHourlyCheck);
+  const activeHref = findActiveHref(sections, pathname, searchParams);
+  const activeGroup = findActiveGroup(sections, pathname);
+  const openByDefault = opensAllGroups(sections);
+  /** Nhóm người dùng đã tự bấm mở/đóng; nhóm khác theo mặc định. */
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   // Theo dõi cả pathname/searchParams: mỗi lần chuyển trang đều mở lại nhóm đang đứng.
   useEffect(() => {
-    if (!activeGroupIds) return;
-    setOpenGroups((prev) => {
-      const next = { ...prev };
-      for (const id of activeGroupIds.split(",")) next[id] = true;
-      return next;
-    });
-  }, [activeGroupIds, pathname, searchParams]);
+    if (activeGroup) setOpenGroups((prev) => ({ ...prev, [activeGroup]: true }));
+  }, [activeGroup, pathname, searchParams]);
+
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    revealIn(navRef.current, navRef.current?.querySelector('[aria-current="page"]'));
+  }, [activeHref]);
 
   const isDesktop = useIsDesktop();
   const drawerOpen = isOpen && !isDesktop;
@@ -429,10 +168,6 @@ export default function AppSidebar({
       }
     };
   }, [drawerOpen]);
-
-  const toggleGroup = (id: string) => {
-    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   return (
     <>
@@ -474,100 +209,55 @@ export default function AppSidebar({
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 px-2 py-4 space-y-1.5 overflow-y-auto [scrollbar-width:thin]">
-          <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Hệ thống quản lý
-          </p>
-
-          {visibleItems.map((item) => {
-            if (item.kind === "leaf") {
-              const isActive = item.href === activeHref;
-              const Icon = item.icon;
-              return (
-                <MenuLink
-                  key={item.name}
-                  href={item.href}
-                  navigate={navigate}
-                  onClick={onClose}
-                  className={`flex min-h-11 mouse:min-h-0 items-center gap-3 px-3.5 py-2.5 mouse:py-2 rounded-xl text-sm font-semibold ${
-                    isActive
-                      ? "bg-brand text-white shadow-xs"
-                      : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
-                >
-                  <Icon
-                    className={`w-5 h-5 shrink-0 ${isActive ? "text-white" : "text-slate-500"}`}
-                  />
-                  <span>{item.name}</span>
-                </MenuLink>
-              );
-            }
-
-            const visibleChildren = item.children;
-            const groupActive = visibleChildren.some((child) => child.href === activeHref);
-            const isOpenGroup = openGroups[item.id] ?? groupActive;
-            const GroupIcon = item.icon;
-
-            return (
-              <div key={item.id} className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(item.id)}
-                  className={`w-full flex min-h-11 mouse:min-h-0 items-center gap-3 px-3.5 py-2.5 mouse:py-2 rounded-xl text-sm font-semibold ${
-                    groupActive
-                      ? "bg-emerald-50/70 text-brand"
-                      : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
-                  aria-expanded={isOpenGroup}
-                >
-                  <GroupIcon
-                    className={`w-5 h-5 shrink-0 ${groupActive ? "text-brand" : "text-slate-500"}`}
-                  />
-                  <span className="flex-1 text-left">{item.name}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                      isOpenGroup ? "rotate-0" : "-rotate-90"
-                    }`}
-                  />
-                </button>
-
-                {isOpenGroup && (
-                  <div className="ml-4 pl-2 border-l-2 border-emerald-200/60 space-y-1 my-1">
-                    {visibleChildren.map((child) => {
-                      const isActive = child.href === activeHref;
-                      const ChildIcon = child.icon;
-                      return (
-                        <MenuLink
-                          key={child.href}
-                          href={child.href}
-                          navigate={navigate}
-                          onClick={onClose}
-                          className={`flex min-h-11 mouse:min-h-0 items-center gap-2 px-2 py-2 mouse:py-1.5 rounded-lg text-sm font-medium ${
-                            isActive
-                              ? "bg-emerald-100/70 text-brand font-bold border-l-3 border-brand"
-                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                          }`}
-                        >
-                          <ChildIcon
-                            className={`w-4 h-4 shrink-0 ${isActive ? "text-brand" : "text-slate-400"}`}
-                          />
-                          <span className="flex-1">{child.name}</span>
-                          {child.badge !== undefined && child.badge > 0 && (
-                            <span
-                              className="min-w-5 rounded-full bg-amber-500 px-1.5 py-0.5 text-center text-[10px] font-black leading-none text-white shadow-sm"
-                              aria-label={`${child.badge} đơn cần xử lý`}
-                            >
-                              {child.badge > 99 ? "99+" : child.badge}
-                            </span>
-                          )}
-                        </MenuLink>
-                      );
-                    })}
+        <nav ref={navRef} aria-label="Menu chính" className="flex-1 px-2 py-3 overflow-y-auto [scrollbar-width:thin]">
+          {sections.map((section) => (
+            <div key={section.title} className="space-y-0.5">
+              {section.title && (
+                <p className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">{section.title}</p>
+              )}
+              {section.items.map((item) => {
+                if (!isGroup(item)) {
+                  return <MenuRow key={item.href} item={item} active={item.href === activeHref} navigate={navigate} onClose={onClose} />;
+                }
+                const groupActive = item.id === activeGroup;
+                const isOpenGroup = openGroups[item.id] ?? (openByDefault || groupActive);
+                const GroupIcon = item.icon;
+                return (
+                  <div key={item.id}>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        const box = event.currentTarget.parentElement;
+                        setOpenGroups((prev) => ({ ...prev, [item.id]: !isOpenGroup }));
+                        // Chờ các mục con hiện ra rồi mới đo.
+                        if (!isOpenGroup) requestAnimationFrame(() => revealIn(navRef.current, box));
+                      }}
+                      className={`w-full flex min-h-11 mouse:min-h-0 items-center gap-3 px-3.5 py-2.5 mouse:py-2 rounded-xl text-sm font-semibold ${
+                        groupActive
+                          ? "bg-emerald-50/70 text-brand"
+                          : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                      }`}
+                      aria-expanded={isOpenGroup}
+                    >
+                      <GroupIcon className={`w-5 h-5 shrink-0 ${groupActive ? "text-brand" : "text-slate-500"}`} aria-hidden />
+                      <span className="flex-1 text-left">{item.name}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isOpenGroup ? "rotate-0" : "-rotate-90"}`}
+                        aria-hidden
+                      />
+                    </button>
+                    {isOpenGroup && (
+                      <div className="ml-4 my-1 space-y-0.5 border-l-2 border-emerald-200/60 pl-2">
+                        {item.children.map((child) => (
+                          <MenuRow key={child.href} item={child} nested active={child.href === activeHref} navigate={navigate} onClose={onClose} />
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Sidebar Footer: luôn cho biết đang đăng nhập tài khoản nào (kể cả Kế toán không có trang hồ sơ) */}
@@ -577,14 +267,14 @@ export default function AppSidebar({
               href="/profile"
               navigate={navigate}
               onClick={onClose}
-              title="Xem hồ sơ tài khoản"
-              className="flex items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-white"
+              aria-current={pathname === "/profile" ? "page" : undefined}
+              className={`flex items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-white ${pathname === "/profile" ? "bg-white ring-1 ring-emerald-200" : ""}`}
             >
-              <SidebarIdentity user={user} />
+              <SidebarIdentity user={user} linksToProfile />
             </MenuLink>
           ) : (
             <div className="flex items-center gap-2.5 p-1.5">
-              <SidebarIdentity user={user} />
+              <SidebarIdentity user={user} linksToProfile={false} />
             </div>
           )}
         </div>

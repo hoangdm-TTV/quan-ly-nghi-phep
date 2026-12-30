@@ -37,9 +37,10 @@ test("máy tính: rê chuột tải sẵn trang, bấm thì mở mà không ph�
   await loginAs(page, fixtures().users.admin);
   await page.waitForLoadState("networkidle");
   const times: string[] = [];
-  for (const path of ["/employees", "/holidays", "/reports", "/timesheet/company", "/leave/new", "/profile"]) {
+  // Menu Admin dài nên các nhóm này đang thu gọn.
+  for (const group of ["Bảng công", "Quản trị"]) await page.locator("aside nav").getByRole("button", { name: group }).click();
+  for (const path of ["/employees", "/holidays", "/reports", "/timesheet/company", "/admin/hr"]) {
     const link = page.locator(`aside nav a[href="${path}"]`);
-    if ((await link.count()) === 0) continue;
     const isPage = (url: string) => new URL(url).pathname === path && url.includes("_rsc=");
     const loaded = page.waitForResponse((response) => isPage(response.url()));
     const hoverAt = Date.now();
@@ -59,7 +60,7 @@ test("máy tính: rê chuột tải sẵn trang, bấm thì mở mà không ph�
     expect(requests, path).toBe(0);
     times.push(`${path}: tải trước ${loadMs}ms, bấm ${clickMs}ms`);
   }
-  expect(times.length).toBeGreaterThan(3);
+  expect(times.length).toBe(5);
   console.log(times.join("\n"));
 });
 

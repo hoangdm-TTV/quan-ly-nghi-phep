@@ -39,7 +39,7 @@ export default async function HourlyDayView({ date, page }: { date: string; page
                 {[row.position, row.shift && `Vào ${clockOf(row.shift[0])}, ra ${clockOf(row.shift[1])}`].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <HourSlots requiredHours={row.required_hours} checks={row.checks.map(toSlotCheck)} missed={row.missed} />
+            <HourSlots requiredHours={row.required_hours} checks={row.checks.map(toSlotCheck)} missed={row.missed} canDelete />
             <p className={`text-sm ${row.missed.length && !row.adjustment ? "text-rose-800" : "text-slate-700"}`}>{deductionText(row)}</p>
             <details>
               <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand mouse:min-h-8">Sửa số giờ trừ</summary>

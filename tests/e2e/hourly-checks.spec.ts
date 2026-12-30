@@ -95,6 +95,10 @@ test("Admin thêm người, nhân viên chụp ảnh có giờ và GPS, Admin xe
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: /Xem ảnh khung giờ/ })).toHaveCount(1);
   await expectNoOverflow(page, "hourly-staff");
+  // Nhân viên xem được ảnh của mình nhưng không xóa được.
+  await page.getByRole("button", { name: /Xem ảnh khung giờ/ }).click();
+  await expect(page.getByAltText("Ảnh chấm công")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Xóa lần chấm" })).toHaveCount(0);
   await page.goto("/timesheet/hourly");
   await expect(page).toHaveURL(/:\d+\/$/);
   await logout(page);
@@ -114,6 +118,22 @@ test("Admin thêm người, nhân viên chụp ảnh có giờ và GPS, Admin xe
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page.getByText("Admin đã sửa: trừ 1,5 giờ. Lý do: Bỏ vị trí.")).toBeVisible();
   await expectNoOverflow(page, "hourly-day");
+
+  // Xóa lần chấm: Huỷ thì còn nguyên, đồng ý thì khung ảnh đóng và ô giờ trống lại.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: /Xem ảnh khung giờ/ }).click();
+  await photo.getByRole("button", { name: "Xóa lần chấm" }).click();
+  const confirm = page.getByRole("dialog", { name: /^Xóa lần chấm lúc/ });
+  await expect(confirm).toBeVisible();
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "hourly-delete.png") });
+  await confirm.getByRole("button", { name: "Huỷ" }).click();
+  await expect(photo.getByAltText("Ảnh chấm công")).toBeVisible();
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "hourly-delete-button.png") });
+  await photo.getByRole("button", { name: "Xóa lần chấm" }).click();
+  await confirm.getByRole("button", { name: "Xóa lần chấm" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Xem ảnh khung giờ/ })).toHaveCount(0);
+  expect((await db().query("SELECT 1 FROM hourly_checks")).rows).toHaveLength(0);
 });
 
 test("không cho máy ảnh, vị trí: báo rõ; người ngoài danh sách không thấy lối vào", async ({ browser }) => {

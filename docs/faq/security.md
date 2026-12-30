@@ -23,7 +23,7 @@ Câu hỏi thường gặp riêng của Bảo vệ (vai trò SECURITY). Bảo v�
 **Đ:** Không. Ngày lễ do Admin quản lý.
 
 **H:** Menu của Bảo vệ có gì?
-**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi); Ra ngoài (Đơn của tôi, Xác nhận bắt đầu ra); Danh bạ nhân sự; Hồ sơ tài khoản.
+**Đ:** Tổng quan; phần **Cần xử lý** (Xác nhận bắt đầu ra); phần **Đơn từ**: Nghỉ phép, Ra ngoài; phần **Công ty**: Danh bạ nhân sự. **Hồ sơ tài khoản** ở chân menu, cạnh tên bạn.
 
 **H:** Tổng quan của Bảo vệ có gì?
 **Đ:** Danh sách và số đơn đang chờ xác nhận ra, cùng số liệu cá nhân của bạn.
@@ -31,7 +31,7 @@ Câu hỏi thường gặp riêng của Bảo vệ (vai trò SECURITY). Bảo v�
 ## Bảo vệ – Xác nhận giờ ra
 
 **H:** Xác nhận nhân viên ra ngoài ở đâu?
-**Đ:** **Ra ngoài → Xác nhận bắt đầu ra**.
+**Đ:** **Cần xử lý → Xác nhận bắt đầu ra**.
 
 **H:** Các bước xác nhận giờ ra?
 **Đ:** Khi nhân viên xuất trình đơn đã duyệt, đối chiếu đúng người, đúng đơn; bấm xác nhận tại thời điểm thực tế họ rời đi. Hệ thống tự lưu giờ và tài khoản Bảo vệ.
@@ -93,7 +93,7 @@ Câu hỏi thường gặp riêng của Bảo vệ (vai trò SECURITY). Bảo v�
 ## Bảo vệ – Đơn của chính Bảo vệ
 
 **H:** Bảo vệ xin nghỉ phép thế nào?
-**Đ:** Bấm nút tạo đơn nghỉ phép trên thanh đầu trang hoặc **Nghỉ phép → Đơn của tôi**; quy định giống nhân viên (báo trước 3 ngày, ký điện tử, xác nhận gửi).
+**Đ:** Bấm nút tạo đơn nghỉ phép trên thanh đầu trang hoặc **Nghỉ phép**; quy định giống nhân viên (báo trước 3 ngày, ký điện tử, xác nhận gửi).
 
 **H:** Đơn của Bảo vệ ai duyệt?
 **Đ:** Quản lý trực tiếp được gán; đơn trên 1 ngày hoặc vượt 1 ngày/tháng cần thêm Giám đốc.

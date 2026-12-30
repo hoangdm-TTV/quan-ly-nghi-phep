@@ -172,7 +172,7 @@ test("chuyển hàng đợi: chỉ hiện hàng đợi được xử lý, menu c
   await tabs.getByRole("link", { name: /Xác nhận về/ }).click();
   await expect(page).toHaveURL(/\/approvals\/out-office\/returns$/);
   await expect(tabs.getByRole("link", { name: /Xác nhận về/ })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("aside nav a.text-brand")).toHaveText([/Xác nhận đã về/]);
+  await expect(page.locator('aside nav a[aria-current="page"]')).toHaveText([/Xác nhận đã về/]);
 
   // Trưởng nhóm không duyệt nghỉ phép: không có lối sang trang không vào được.
   await page.context().clearCookies();

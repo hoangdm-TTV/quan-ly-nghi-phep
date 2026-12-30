@@ -21,6 +21,10 @@ describe("vị trí chấm công", () => {
   it("viết địa chỉ từ đường tới tỉnh, bỏ số nhà, thiếu cấp nào bỏ cấp đó", () => {
     expect(formatAddress({ house_number: "79", road: "Phố Đinh Tiên Hoàng", suburb: "Phường Hoàn Kiếm", city: "Hà Nội", country: "Việt Nam" }))
       .toBe("Phố Đinh Tiên Hoàng, Phường Hoàn Kiếm, Hà Nội");
+    // Dữ liệu thật ở Nam Sơn: `city` là tên vùng, tỉnh chỉ có ở mã ISO.
+    expect(formatAddress({ road: "Ngõ 422 Đường Đàm Văn Tiết", quarter: "Tự Thôn", suburb: "Phường Nam Sơn", city: "Kinh Bắc", "ISO3166-2-lvl4": "VN-56" }))
+      .toBe("Ngõ 422 Đường Đàm Văn Tiết, Tự Thôn, Phường Nam Sơn, Bắc Ninh");
+    expect(formatAddress({ quarter: "Khu A", city: "Tỉnh B", "ISO3166-2-lvl4": "VN-00" })).toBe("Khu A, Tỉnh B");
     expect(formatAddress({ village: "Xã A", state: "Tỉnh Bắc Ninh" })).toBe("Xã A, Tỉnh Bắc Ninh");
     expect(formatAddress({ country: "Việt Nam" })).toBeNull();
     expect(formatAddress(undefined)).toBeNull();

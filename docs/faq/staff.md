@@ -46,7 +46,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Vai trò hiển thị ngay cạnh tên của bạn ở góc trên bên phải màn hình.
 
 **H:** Menu của nhân viên có những mục gì?
-**Đ:** Tổng quan, Nghỉ phép (Đơn của tôi), Ra ngoài (Đơn của tôi), Danh bạ nhân sự và Hồ sơ tài khoản.
+**Đ:** Tổng quan, Nghỉ phép, Ra ngoài, Danh bạ nhân sự. **Hồ sơ tài khoản** ở chân menu, cạnh tên bạn.
 
 **H:** Sao menu của tôi ít mục hơn đồng nghiệp?
 **Đ:** Mỗi người chỉ thấy các mục mà vai trò mình được dùng. Ví dụ mục duyệt đơn chỉ hiện với Quản lý, Giám đốc, Admin.
@@ -67,7 +67,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Không. Nhân viên chỉ xem được đơn của chính mình.
 
 **H:** Nút tạo đơn nằm ở đâu?
-**Đ:** Trên thanh đầu trang có nút tạo đơn nghỉ phép và tạo đơn ra ngoài. Bạn cũng có thể vào **Nghỉ phép → Đơn của tôi** hoặc **Ra ngoài → Đơn của tôi**.
+**Đ:** Trên thanh đầu trang có nút tạo đơn nghỉ phép và tạo đơn ra ngoài. Bạn cũng có thể vào **Nghỉ phép** hoặc **Ra ngoài**.
 
 **H:** Trên điện thoại không thấy menu bên trái?
 **Đ:** Trên màn hình nhỏ menu được thu vào nút menu ở đầu trang; bấm vào để mở.
@@ -174,7 +174,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Bấm nút tạo đơn nghỉ phép trên thanh đầu trang; chọn Từ ngày, Đến ngày, buổi bắt đầu và buổi kết thúc; nhập số điện thoại liên hệ, lý do (ít nhất 5 ký tự), ghi chú bàn giao nếu cần; ký vào ô chữ ký; bấm **Ký và gửi đơn nghỉ phép**, xem lại bảng kiểm tra rồi xác nhận gửi.
 
 **H:** Xin nghỉ phép ở đâu?
-**Đ:** Bấm nút tạo đơn nghỉ phép trên thanh đầu trang, hoặc vào **Nghỉ phép → Đơn của tôi** rồi tạo đơn mới.
+**Đ:** Bấm nút tạo đơn nghỉ phép trên thanh đầu trang, hoặc vào **Nghỉ phép** rồi tạo đơn mới.
 
 **H:** Đơn nghỉ phép phải gửi trước mấy ngày?
 **Đ:** Ngày bắt đầu nghỉ phải cách ngày gửi đơn ít nhất 3 ngày dương lịch, tính theo ngày tại Việt Nam. Ví dụ hôm nay ngày 5 thì ngày bắt đầu sớm nhất là ngày 8.
@@ -375,7 +375,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Nhãn của đơn đã hoàn tất mà bạn gửi cập nhật để duyệt lại. Đơn quay về Chờ duyệt và đi lại luồng duyệt từ đầu.
 
 **H:** Đơn của tôi đang ở trạng thái nào?
-**Đ:** Vào **Nghỉ phép → Đơn của tôi** để xem trạng thái từng đơn. Trợ lý cũng tra được các đơn gần đây của bạn trong năm.
+**Đ:** Vào **Nghỉ phép** để xem trạng thái từng đơn. Trợ lý cũng tra được các đơn gần đây của bạn trong năm.
 
 **H:** Xem lý do đơn bị từ chối ở đâu?
 **Đ:** Mở chi tiết đơn; lý do từ chối hiển thị trong đơn và trong lịch sử ở cuối trang.
@@ -386,10 +386,10 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 ## Nhân viên – Xem, sửa, huỷ đơn nghỉ phép
 
 **H:** Xem đơn nghỉ phép của tôi ở đâu?
-**Đ:** Vào **Nghỉ phép → Đơn của tôi**, bấm vào một dòng để mở chi tiết.
+**Đ:** Vào **Nghỉ phép**, bấm vào một dòng để mở chi tiết.
 
 **H:** Xuất danh sách đơn của tôi ra Excel được không?
-**Đ:** Được. Trong **Nghỉ phép → Đơn của tôi** (hoặc **Ra ngoài → Đơn của tôi**), chọn **Xuất từ ngày** / **Đến ngày** (tối đa 366 ngày, mặc định cả năm nay) rồi bấm **Xuất CSV** hoặc **Xuất Excel (.xlsx)**. Nhân viên chỉ xuất được đơn của chính mình.
+**Đ:** Được. Trong **Nghỉ phép** (hoặc **Ra ngoài**), chọn **Xuất từ ngày** / **Đến ngày** (tối đa 366 ngày, mặc định cả năm nay) rồi bấm **Xuất CSV** hoặc **Xuất Excel (.xlsx)**. Nhân viên chỉ xuất được đơn của chính mình.
 
 **H:** Lọc đơn của tôi theo trạng thái hoặc khoảng ngày?
 **Đ:** Trong danh sách **Đơn của tôi** có bộ lọc trạng thái; khoảng ngày của tệp xuất chọn ở hai ô **Xuất từ ngày** / **Đến ngày** cạnh nút xuất.
@@ -531,7 +531,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Quản lý trực tiếp hoặc Trưởng nhóm phụ trách team của bạn; Giám đốc có thể duyệt đè. Chỉ ra ngoài sau khi đơn đã được duyệt.
 
 **H:** Quy trình đơn ra ngoài gồm những bước nào?
-**Đ:** 1) Quản lý/Giám đốc duyệt. 2) Khi rời công ty, xuất trình đơn cho Bảo vệ để xác nhận giờ ra thực tế. 3) Khi quay lại, mở đơn trong **Ra ngoài → Đơn của tôi**, bấm **Chọn ảnh Timemark** và tải ảnh vừa chụp; đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) xác nhận đã về.
+**Đ:** 1) Quản lý/Giám đốc duyệt. 2) Khi rời công ty, xuất trình đơn cho Bảo vệ để xác nhận giờ ra thực tế. 3) Khi quay lại, mở đơn trong **Ra ngoài**, bấm **Chọn ảnh Timemark** và tải ảnh vừa chụp; đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) xác nhận đã về.
 
 **H:** Tải ảnh Timemark xác nhận đã về thế nào?
 **Đ:** Khi về đến công ty, chụp ảnh bằng app Timemark, mở đơn ra ngoài đã được Bảo vệ xác nhận ra, bấm **Chọn ảnh Timemark** (JPEG/PNG, tối đa 5MB) rồi gửi. Đơn tự hoàn tất và Kế toán nhận thông báo. Giờ về lấy theo giờ chụp ảnh, nên hãy tải ngay sau khi chụp.
@@ -582,7 +582,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Đơn ra ngoài/về sớm còn **Chờ duyệt** thì sửa hoặc huỷ được trong trang chi tiết đơn; huỷ lúc này đơn bị xoá vĩnh viễn. Đơn về sớm **đã duyệt** (Bảo vệ chưa xác nhận rời công ty) chỉ hủy (cần lý do, đơn chuyển Đã hủy) hoặc đổi thành đơn ra ngoài được. Các trường hợp khác chưa hoàn tất (đơn ra ngoài đã duyệt, khai báo đi muộn) nhờ **Trưởng nhóm** hủy. Đơn đã **Hoàn tất** thì không tự hủy được, báo Kế toán hủy.
 
 **H:** Xem đơn ra ngoài của tôi ở đâu?
-**Đ:** Vào **Ra ngoài → Đơn của tôi**.
+**Đ:** Vào **Ra ngoài**.
 
 **H:** Đơn ra ngoài có xem theo mẫu giấy và in được không?
 **Đ:** Có. Mở chi tiết đơn, bấm link xem đơn theo mẫu rồi bấm nút in.
@@ -639,7 +639,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Ứng dụng chưa mở phần này cho nhân viên. Cần biết số công thì hỏi Kế toán.
 
 **H:** Chấm công theo giờ (theo tiếng) trên ứng dụng thế nào?
-**Đ:** Chỉ người được Admin đưa vào danh sách (Bảo vệ, Lễ tân, phòng quản lý) mới có mục **Chấm công theo giờ** trong menu và ở trang chủ. Mỗi giờ chấm một lần, trong 15 phút đầu của giờ. Có hai cách: bấm **Chụp ảnh chấm công** để chụp ngay trong ứng dụng, giờ, tên đường, phường, tỉnh và vị trí tự in lên ảnh; hoặc bấm **Gửi ảnh Timemark** để gửi ảnh có sẵn, ứng dụng tự đọc giờ trên ảnh.
+**Đ:** Chỉ người được Admin đưa vào danh sách (Bảo vệ, Lễ tân, phòng quản lý) mới có mục **Chấm công theo giờ** trong menu và ở trang chủ. Mỗi giờ chấm một lần, trong 15 phút đầu của giờ. Có hai cách: bấm **Chụp ảnh chấm công** để chụp ngay trong ứng dụng, giờ, tên đường, thôn hoặc khu phố, phường, tỉnh và vị trí tự in lên ảnh (không có số nhà); hoặc bấm **Gửi ảnh Timemark** để gửi ảnh có sẵn, ứng dụng tự đọc giờ trên ảnh.
 
 **H:** Không mở được camera hoặc không lấy được vị trí khi chấm công theo giờ thì sao?
 **Đ:** Cho phép trình duyệt dùng **Máy ảnh** và **Vị trí**, rồi mở ứng dụng bằng Safari hoặc Chrome, không mở trong Zalo hay Facebook. Không có vị trí vẫn chấm được nhưng ảnh bị ghi là không có GPS. Sai số trên 50 m thì ảnh ghi vị trí chưa chính xác và không có tên đường: hãy dùng điện thoại, bật **Vị trí chính xác** và ra chỗ thoáng, ứng dụng tự đo lại; máy tính thường không đo được chính xác. Vẫn không được thì chụp bằng Timemark rồi bấm **Gửi ảnh Timemark**.

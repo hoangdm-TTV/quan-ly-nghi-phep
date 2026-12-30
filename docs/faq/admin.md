@@ -8,7 +8,7 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** Xem toàn công ty; duyệt/từ chối mọi đơn đang chờ (trừ đơn của mình); xác nhận giờ ra và đã về; quản trị nhân sự, phòng ban, team, hạn mức nghỉ phép; quản lý ngày lễ; tạo đơn cá nhân.
 
 **H:** Menu của Admin có gì?
-**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty, Duyệt đơn nghỉ phép); Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty, Duyệt đơn ra ngoài, Xác nhận bắt đầu ra, Xác nhận đã về); Quản lý ngày lễ; Danh bạ nhân sự; Quản trị nhân sự; Hồ sơ tài khoản.
+**Đ:** Tổng quan; phần **Cần xử lý** (Duyệt đơn nghỉ phép, Duyệt đơn ra ngoài, Xác nhận bắt đầu ra, Xác nhận đã về); phần **Đơn từ**: Nghỉ phép, Ra ngoài; phần **Công ty**: Báo cáo, Danh bạ nhân sự, nhóm **Bảng công**, nhóm **Quản trị** (Quản trị nhân sự, Quản lý ngày lễ, Đánh giá hành vi, Số liệu sử dụng, Giám sát trợ lý AI). Bấm tên nhóm để mở các mục bên trong. **Hồ sơ tài khoản** ở chân menu, cạnh tên bạn.
 
 **H:** Admin có mở ngoại lệ báo trước không?
 **Đ:** Không. Chỉ Giám đốc mở ngoại lệ báo trước.
@@ -22,7 +22,7 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 ## Admin – Duyệt và xác nhận đơn
 
 **H:** Admin duyệt đơn nghỉ phép thế nào?
-**Đ:** **Nghỉ phép → Duyệt đơn nghỉ phép**, mở đơn và phê duyệt hoặc từ chối. Admin duyệt trực tiếp, bỏ qua cấp duyệt thông thường; đơn có chữ ký điện tử chuyển **Đã hoàn tất**.
+**Đ:** **Cần xử lý → Duyệt đơn nghỉ phép**, mở đơn và phê duyệt hoặc từ chối. Admin duyệt trực tiếp, bỏ qua cấp duyệt thông thường; đơn có chữ ký điện tử chuyển **Đã hoàn tất**.
 
 **H:** Admin duyệt được đơn ở trạng thái nào?
 **Đ:** Đơn **Chờ duyệt** và **Chờ Giám đốc duyệt**.
@@ -31,13 +31,13 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** Không. Đơn của Admin do quản lý trực tiếp được gán duyệt theo quy trình.
 
 **H:** Admin duyệt đơn ra ngoài ở đâu?
-**Đ:** **Ra ngoài → Duyệt đơn ra ngoài**; Admin duyệt/từ chối mọi đơn đang chờ trừ đơn của mình.
+**Đ:** **Cần xử lý → Duyệt đơn ra ngoài**; Admin duyệt/từ chối mọi đơn đang chờ trừ đơn của mình.
 
 **H:** Admin xác nhận giờ ra ở đâu?
-**Đ:** **Ra ngoài → Xác nhận bắt đầu ra**, xử lý đơn của người khác như Bảo vệ.
+**Đ:** **Cần xử lý → Xác nhận bắt đầu ra**, xử lý đơn của người khác như Bảo vệ.
 
 **H:** Admin xác nhận đã về ở đâu?
-**Đ:** **Ra ngoài → Xác nhận đã về** (hoặc tab **Xác nhận về** ở đầu mỗi trang duyệt); xử lý mọi đơn ra ngoài Bảo vệ đã xác nhận ra. Xác nhận muộn thì bấm **Về vào giờ khác hoặc thêm ghi chú** dưới nút xác nhận, nhập **Giờ về thực tế** (lệch giờ bấm quá 5 phút phải ghi lý do).
+**Đ:** **Cần xử lý → Xác nhận đã về** (hoặc tab **Xác nhận về** ở đầu mỗi trang duyệt); xử lý mọi đơn ra ngoài Bảo vệ đã xác nhận ra. Xác nhận muộn thì bấm **Về vào giờ khác hoặc thêm ghi chú** dưới nút xác nhận, nhập **Giờ về thực tế** (lệch giờ bấm quá 5 phút phải ghi lý do).
 
 **H:** Admin có tự xác nhận ra/về cho đơn của mình không?
 **Đ:** Không.
@@ -45,7 +45,7 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 ## Admin – Quản trị nhân viên
 
 **H:** Quản trị nhân sự ở đâu?
-**Đ:** Mục **Quản trị nhân sự** trong menu, gồm ba phần: **Nhân viên**, **Phòng ban & team**, **Hạn mức nghỉ phép**.
+**Đ:** **Quản trị → Quản trị nhân sự** trong menu, gồm ba phần: **Nhân viên**, **Phòng ban & team**, **Hạn mức nghỉ phép**.
 
 **H:** Tạo tài khoản nhân viên mới thế nào?
 **Đ:** Trong **Quản trị nhân sự → Nhân viên**, tạo hồ sơ: họ tên, email, tên đăng nhập, mã nhân viên, vai trò, chức vụ, phòng ban, team, quản lý trực tiếp, trạng thái và mật khẩu khởi tạo (ít nhất 6 ký tự).
@@ -232,6 +232,9 @@ Chủ nhật không thuộc lịch làm việc: giờ làm hôm đó là tăng c
 
 **H:** Xem ảnh chấm theo giờ và sửa số giờ bị trừ ở đâu?
 **Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày. Bấm vào ô giờ để xem ảnh, nguồn giờ và vị trí. Bấm **Sửa số giờ trừ**, nhập số giờ và lý do rồi bấm **Lưu**; số này thay cho số ứng dụng tính.
+
+**H:** Xóa một lần chấm công theo giờ (ảnh thử, chấm nhầm) thế nào?
+**Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày, bấm vào ô giờ rồi bấm **Xóa lần chấm** dưới ảnh và xác nhận. Ảnh bị xóa hẳn, không khôi phục được; khung giờ đó trở lại chưa chấm nên số giờ trừ có thể thay đổi. Chỉ Admin xóa được.
 
 **H:** Xem sheet chấm công theo tiếng, Bảo vệ, Lễ tân, Dự án, PQL ở đâu?
 **Đ:** **Bảng công → Dữ liệu Google Sheet**: chọn sheet, tìm theo tên hoặc ngày. Đây là bản sao mọi sheet trong file, kể cả sheet ẩn và ghi chú trong ô.

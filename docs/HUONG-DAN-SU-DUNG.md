@@ -53,10 +53,11 @@ Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạ
 | Mục | Dùng để |
 | --- | --- |
 | **Tổng quan** | Xem số liệu trong phạm vi bạn được xem. Người có quyền xem báo cáo có thể chọn kiểu xem ngày, tuần, tháng, năm hoặc khoảng tùy chọn, đồng thời lọc riêng trạng thái nghỉ phép và ra ngoài; các báo cáo tự cập nhật khi thay đổi lựa chọn. Bấm vào số liệu để mở danh sách chi tiết tương ứng. |
-| **Nghỉ phép** | Đơn nghỉ phép của bạn; đơn của người khác và mục duyệt đơn nếu vai trò của bạn có quyền. Giám đốc có thêm mục **Ngoại lệ báo trước** để mở quyền nộp đơn đột xuất. |
-| **Ra ngoài** | Đơn ra ngoài, khai báo đi muộn và đơn về sớm; Bảo vệ xác nhận thời điểm rời công ty, Kế toán xác nhận đã về đối với đơn ra ngoài. |
+| **Cần xử lý** | Các đơn đang chờ bạn, kèm số lượng: duyệt đơn nghỉ phép, duyệt đơn ra ngoài; Bảo vệ xác nhận bắt đầu ra, Kế toán xác nhận đã về. Chỉ hiện khi vai trò của bạn có việc duyệt hoặc xác nhận. |
+| **Nghỉ phép** | Đơn nghỉ phép của bạn, và đơn của người khác nếu vai trò của bạn được xem. Giám đốc có thêm mục **Ngoại lệ báo trước** để mở quyền nộp đơn đột xuất. |
+| **Ra ngoài** | Đơn ra ngoài, khai báo đi muộn và đơn về sớm của bạn, và của người khác nếu vai trò của bạn được xem. |
 | **Danh bạ nhân sự** | Tra cứu đồng nghiệp trong phạm vi bạn được xem; có ô tìm kiếm và bộ lọc phòng ban, team. |
-| **Hồ sơ tài khoản** | Đổi mật khẩu, đổi ảnh đại diện. |
+| **Hồ sơ tài khoản** (chân menu, cạnh tên bạn) | Đổi mật khẩu, đổi ảnh đại diện. |
 
 ### A3. Thông báo
 
@@ -144,7 +145,7 @@ Tổng nghỉ tháng tính theo ngày làm việc trong từng tháng, gồm cá
 
 ### B3. Theo dõi, sửa, huỷ đơn và nộp giấy cho hồ sơ cũ
 
-- **Xem đơn:** vào **Nghỉ phép → Đơn của tôi**, bấm vào một dòng để mở chi tiết. Cuối trang chi tiết có lịch sử: ai tạo, sửa, duyệt, từ chối và lúc nào.
+- **Xem đơn:** vào **Nghỉ phép**, bấm vào một dòng để mở chi tiết. Cuối trang chi tiết có lịch sử: ai tạo, sửa, duyệt, từ chối và lúc nào.
 - **Sửa đơn:** chỉ khi đơn còn **Chờ duyệt**. Trong trang chi tiết, ở phần **Chỉnh sửa hoặc hủy đơn**, sửa ngày, buổi nghỉ, số điện thoại hoặc lý do rồi bấm **Lưu thay đổi**.
 - Nếu sửa **ngày bắt đầu nghỉ** sang ngày còn dưới 3 ngày báo trước, bạn cũng cần được Giám đốc mở ngoại lệ cho ngày mới. Sửa các thông tin khác hoặc giữ nguyên ngày bắt đầu không cần xin ngoại lệ mới.
 - **Huỷ đơn:** chỉ khi đơn còn **Chờ duyệt**. Bấm **Hủy đơn nghỉ phép** trong cùng phần đó rồi xác nhận. Đơn đã huỷ bị **xoá vĩnh viễn**, không còn trong danh sách và không khôi phục được; cần thì tạo đơn mới. Số ngày phép đã giữ chỗ được trả lại.
@@ -173,8 +174,8 @@ Với cả ba loại, nhập nội dung lý do và ký vào ô **Chữ ký ngư�
 **Quy trình đơn ra ngoài:**
 
 1. Quản lý trực tiếp duyệt đơn; Giám đốc có thể duyệt đè. Chỉ ra ngoài sau khi đơn đã được duyệt.
-2. Khi thực tế chuẩn bị rời công ty, xuất trình đơn đã duyệt cho Bảo vệ. Bảo vệ (hoặc Admin) vào **Ra ngoài → Xác nhận bắt đầu ra**; hệ thống lưu thời điểm thực tế và tài khoản xác nhận.
-3. Khi quay lại làm việc, nhân viên mở đơn và tải **ảnh Timemark** vừa chụp (bấm **Chọn ảnh Timemark**); đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) vào **Ra ngoài → Xác nhận đã về** để hoàn tất; không cần nộp giấy. Nếu người xin là Kế toán duy nhất đang hoạt động, Quản lý/Giám đốc đã duyệt đơn có thể xác nhận thay.
+2. Khi thực tế chuẩn bị rời công ty, xuất trình đơn đã duyệt cho Bảo vệ. Bảo vệ (hoặc Admin) vào **Cần xử lý → Xác nhận bắt đầu ra**; hệ thống lưu thời điểm thực tế và tài khoản xác nhận.
+3. Khi quay lại làm việc, nhân viên mở đơn và tải **ảnh Timemark** vừa chụp (bấm **Chọn ảnh Timemark**); đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) vào **Cần xử lý → Xác nhận đã về** để hoàn tất; không cần nộp giấy. Nếu người xin là Kế toán duy nhất đang hoạt động, Quản lý/Giám đốc đã duyệt đơn có thể xác nhận thay.
 
 Khi đơn đã duyệt mà chưa xong, trang **Tổng quan** nhắc bước tiếp theo (đưa Bảo vệ xem đơn, tải ảnh Timemark khi quay lại); bấm vào để mở đúng đơn.
 
@@ -199,7 +200,7 @@ Khi đơn đã duyệt mà chưa xong, trang **Tổng quan** nhắc bước ti�
 | Hoàn tất | Đơn ra ngoài đã được xác nhận về, hoặc đơn về sớm đã được Bảo vệ/Admin xác nhận rời công ty | Không cần làm gì |
 | Đã từ chối | Người duyệt không đồng ý | Mở đơn để xem lý do |
 
-Vào **Ra ngoài → Đơn của tôi** để xem các khai báo/đơn. Người nộp tự sửa hoặc huỷ được đơn ra ngoài/về sớm còn **Chờ duyệt** (huỷ lúc này là xoá vĩnh viễn), và hủy/đổi đơn về sớm đã duyệt khi Bảo vệ chưa xác nhận. Các trường hợp khác chưa hoàn tất (đơn ra ngoài đã duyệt, khai báo đi muộn) nhờ Trưởng nhóm hủy; đơn Hoàn tất do Kế toán hủy.
+Vào **Ra ngoài** để xem các khai báo/đơn. Người nộp tự sửa hoặc huỷ được đơn ra ngoài/về sớm còn **Chờ duyệt** (huỷ lúc này là xoá vĩnh viễn), và hủy/đổi đơn về sớm đã duyệt khi Bảo vệ chưa xác nhận. Các trường hợp khác chưa hoàn tất (đơn ra ngoài đã duyệt, khai báo đi muộn) nhờ Trưởng nhóm hủy; đơn Hoàn tất do Kế toán hủy.
 
 ### B5. Thông báo bạn sẽ nhận về đơn của mình
 
@@ -224,7 +225,7 @@ Không có chức năng riêng. Bạn dùng toàn bộ Phần A và Phần B.
 Dùng Phần A và Phần B, cộng thêm:
 
 - **Xem đơn trong team:** vào **Nghỉ phép → Đơn trong team** hoặc **Ra ngoài → Đơn trong team** để theo dõi ai nghỉ, ai ra ngoài. Có bộ lọc để thu hẹp danh sách.
-- **Duyệt đơn ra ngoài/về sớm:** vào **Ra ngoài → Duyệt đơn ra ngoài** để duyệt hoặc từ chối đơn của thành viên các team bạn phụ trách (có thể nhiều team), hoặc người được gán bạn làm quản lý trực tiếp. Quyền này không áp dụng cho đơn nghỉ phép.
+- **Duyệt đơn ra ngoài/về sớm:** vào **Cần xử lý → Duyệt đơn ra ngoài** để duyệt hoặc từ chối đơn của thành viên các team bạn phụ trách (có thể nhiều team), hoặc người được gán bạn làm quản lý trực tiếp. Quyền này không áp dụng cho đơn nghỉ phép.
 - Nếu không thấy đơn của thành viên, có thể tài khoản của bạn chưa được gán **Team phụ trách**; liên hệ Admin.
 
 ### C3. Quản lý
@@ -236,7 +237,7 @@ Dùng Phần A và Phần B, cộng thêm:
 **Duyệt đơn nghỉ phép:**
 
 1. Khi có đơn mới, bạn nhận thông báo; số đơn đang chờ hiện cạnh mục **Duyệt đơn nghỉ phép** trong menu.
-2. Vào **Nghỉ phép → Duyệt đơn nghỉ phép**, mở đơn cần xử lý.
+2. Vào **Cần xử lý → Duyệt đơn nghỉ phép**, mở đơn cần xử lý.
 3. Bấm **Phê duyệt** (có thể ghi chú) rồi **Đồng ý phê duyệt**; hoặc bấm **Từ chối**, nhập lý do (ít nhất 5 ký tự) rồi **Xác nhận từ chối**.
 
 Kết quả sau khi bạn duyệt:
@@ -246,7 +247,7 @@ Kết quả sau khi bạn duyệt:
 
 **Duyệt đơn ra ngoài:**
 
-1. Vào **Ra ngoài → Duyệt đơn ra ngoài**, mở đơn ra ngoài hoặc đơn về sớm đang chờ.
+1. Vào **Cần xử lý → Duyệt đơn ra ngoài**, mở đơn ra ngoài hoặc đơn về sớm đang chờ.
 2. Bấm **Duyệt cho đi** rồi **Duyệt cho ra ngoài**; hoặc **Từ chối**, nhập lý do rồi **Xác nhận từ chối**.
 3. Sau khi duyệt đơn ra ngoài/về sớm, Bảo vệ nhận thông báo. Với đơn ra ngoài, sau khi xác nhận giờ ra, Kế toán (hoặc người duyệt thay theo ngoại lệ bên dưới) nhận thông báo chờ xác nhận lúc nhân viên quay lại. Đơn về sớm tự hoàn tất ngay sau khi Bảo vệ xác nhận thời điểm rời công ty.
 
@@ -257,7 +258,7 @@ Lưu ý: bạn nhận đơn của những người được gán bạn làm **qu
 Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
 
 - **Xem toàn bộ đơn công ty:** vào **Nghỉ phép → Toàn bộ đơn công ty** hoặc **Ra ngoài → Toàn bộ đơn công ty** để đối soát ngày nghỉ, giờ ra ngoài.
-- Vào **Ra ngoài → Xác nhận đã về** để xem và xác nhận các đơn ra ngoài đã duyệt của toàn công ty (không gồm đơn về sớm). Bấm **Xác nhận đã quay lại** là lấy giờ hiện tại; cần giờ khác hoặc ghi chú thì bấm **Về vào giờ khác hoặc thêm ghi chú**.
+- Vào **Cần xử lý → Xác nhận đã về** để xem và xác nhận các đơn ra ngoài đã duyệt của toàn công ty (không gồm đơn về sớm). Bấm **Xác nhận đã quay lại** là lấy giờ hiện tại; cần giờ khác hoặc ghi chú thì bấm **Về vào giờ khác hoặc thêm ghi chú**.
 - Sau khi Bảo vệ/Admin xác nhận giờ ra, Kế toán (hoặc Admin) nhận thông báo chờ xác nhận lúc nhân viên quay lại; đơn chờ quá 24 giờ được nhắc lại theo lịch hệ thống.
 - Với đơn đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với thời điểm xác nhận (hoặc giờ nộp giấy của hồ sơ cũ).
 - Khi xác nhận muộn, bấm **Về vào giờ khác hoặc thêm ghi chú** rồi nhập **Giờ về thực tế**; nếu lệch giờ bấm quá 5 phút phải ghi lý do. Ô **tăng ca** trên Tổng quan cho tổng phút tăng ca sau 18:00 và số đơn ảnh cần xem lại giờ.
@@ -281,14 +282,14 @@ Dùng Phần A và Phần B, cộng thêm:
 
 Để nhận được trên điện thoại, hãy bật thông báo đẩy theo mục A3.
 
-**Duyệt đơn nghỉ phép:** vào **Nghỉ phép → Duyệt đơn nghỉ phép**. Thao tác giống Quản lý (mục C3). Với đơn cần Giám đốc, Giám đốc có hai cách:
+**Duyệt đơn nghỉ phép:** vào **Cần xử lý → Duyệt đơn nghỉ phép**. Thao tác giống Quản lý (mục C3). Với đơn cần Giám đốc, Giám đốc có hai cách:
 
 - Chờ Quản lý duyệt trước, rồi duyệt lần cuối khi đơn ở trạng thái **Chờ Giám đốc duyệt**.
 - Duyệt thẳng khi đơn còn **Chờ duyệt**; đơn sẽ bỏ qua bước Quản lý.
 
 **Duyệt đè Quản lý với mọi đơn nghỉ phép:** Giám đốc duyệt hoặc từ chối thẳng được **mọi** đơn nghỉ phép đang **Chờ duyệt** của nhân viên, kể cả đơn 1 ngày hoặc nửa ngày vốn chỉ cần Quản lý. Duyệt xong là đơn hoàn tất, Quản lý không cần duyệt nữa. Các đơn không cần Giám đốc **không** hiện trong hàng chờ duyệt của Giám đốc: mở từ **Nghỉ phép → Toàn bộ đơn công ty** (lọc **Chờ duyệt**) hoặc từ thông báo "để biết", rồi bấm duyệt ở trang chi tiết.
 
-**Duyệt đơn ra ngoài:** tại **Ra ngoài → Duyệt đơn ra ngoài**, Giám đốc có thể xem và duyệt hoặc từ chối mọi đơn đang chờ của nhân viên, kể cả đơn được gán cho Quản lý trực tiếp. Giám đốc không thể tự duyệt đơn của mình; đơn của Giám đốc khác do quản lý trực tiếp của người đó hoặc Admin duyệt.
+**Duyệt đơn ra ngoài:** tại **Cần xử lý → Duyệt đơn ra ngoài**, Giám đốc có thể xem và duyệt hoặc từ chối mọi đơn đang chờ của nhân viên, kể cả đơn được gán cho Quản lý trực tiếp. Giám đốc không thể tự duyệt đơn của mình; đơn của Giám đốc khác do quản lý trực tiếp của người đó hoặc Admin duyệt.
 
 **Đơn của chính Giám đốc:** Giám đốc vẫn tạo đơn như Phần B. Đơn do người được gán làm quản lý trực tiếp của Giám đốc duyệt một lần; Giám đốc không tự duyệt đơn của mình.
 
@@ -306,7 +307,7 @@ Dùng Phần A và Phần B, cộng thêm:
 
 - **Xem toàn công ty:** xem danh bạ, báo cáo, đơn nghỉ phép và đơn ra ngoài trong toàn công ty.
 - **Duyệt hoặc từ chối mọi đơn đang chờ:** vào hàng đợi duyệt tương ứng. Admin có thể duyệt trực tiếp, bỏ qua cấp duyệt thông thường.
-- **Xác nhận giờ ra và đã về:** vào **Ra ngoài → Xác nhận bắt đầu ra** hoặc **Ra ngoài → Xác nhận đã về** để xử lý đơn của người khác; khi xác nhận đã về có thể nhập giờ về thực tế và ghi chú (lệch giờ bấm quá 5 phút phải ghi lý do). Không thể tự duyệt hoặc tự xác nhận đơn của chính mình.
+- **Xác nhận giờ ra và đã về:** vào **Cần xử lý → Xác nhận bắt đầu ra** hoặc **Cần xử lý → Xác nhận đã về** để xử lý đơn của người khác; khi xác nhận đã về có thể nhập giờ về thực tế và ghi chú (lệch giờ bấm quá 5 phút phải ghi lý do). Không thể tự duyệt hoặc tự xác nhận đơn của chính mình.
 - **Quản trị nhân sự và ngày lễ:** dùng các mục quản trị để cập nhật nhân sự, phòng ban, team, hạn mức nghỉ và ngày lễ. Việc cấp vai trò Admin vẫn giới hạn theo chính sách tài khoản hệ thống.
 - Đơn cá nhân của Admin vẫn cần được gán **quản lý trực tiếp**; đơn đó do người khác duyệt theo quy trình, Admin không tự duyệt.
 
@@ -353,7 +354,7 @@ Những điều cần nhớ khi quản trị nhân sự:
 
 Dùng Phần A và Phần B (Bảo vệ được tạo đơn nghỉ phép, đơn ra ngoài/về sớm và khai báo đi muộn như nhân viên), cộng thêm:
 
-- Khi được thông báo đơn đã duyệt, vào **Ra ngoài → Xác nhận bắt đầu ra**.
+- Khi được thông báo đơn đã duyệt, vào **Cần xử lý → Xác nhận bắt đầu ra**.
 - Đối chiếu đơn nhân viên xuất trình với người đang ra khỏi công ty, sau đó bấm xác nhận tại thời điểm thực tế rời đi. Hệ thống tự lưu giờ và tài khoản Bảo vệ; không xác nhận trước hoặc thay cho người khác.
 - Đơn ra ngoài/về sớm đã được Quản lý/Giám đốc duyệt mới xuất hiện. Sau khi xác nhận đơn ra ngoài, đơn chuyển sang hàng đợi **Xác nhận đã về** của Kế toán; đơn về sớm tự hoàn tất và không chuyển qua Kế toán. Admin cũng có thể xử lý các bước xác nhận này.
 - Bảo vệ không tự xác nhận giờ ra cho đơn của chính mình.

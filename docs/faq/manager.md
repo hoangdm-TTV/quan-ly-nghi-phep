@@ -38,12 +38,12 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **Đ:** Không. Ngày lễ, hạn mức nghỉ phép và hồ sơ nhân sự do Admin quản lý.
 
 **H:** Menu của Quản lý có những mục gì?
-**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Đơn phòng ban, Duyệt đơn nghỉ phép); Ra ngoài (Đơn của tôi, Đơn phòng ban, Duyệt đơn ra ngoài); Danh bạ nhân sự; Hồ sơ tài khoản.
+**Đ:** Tổng quan; phần **Cần xử lý** (Duyệt đơn nghỉ phép, Duyệt đơn ra ngoài); phần **Đơn từ**: Nghỉ phép, Ra ngoài (mỗi mục có Đơn của tôi, Đơn phòng ban); phần **Công ty**: Báo cáo, Danh bạ nhân sự. **Hồ sơ tài khoản** ở chân menu, cạnh tên bạn.
 
 ## Quản lý – Duyệt đơn nghỉ phép
 
 **H:** Duyệt đơn nghỉ phép ở đâu?
-**Đ:** Vào **Nghỉ phép → Duyệt đơn nghỉ phép**, mở đơn cần xử lý.
+**Đ:** Vào **Cần xử lý → Duyệt đơn nghỉ phép**, mở đơn cần xử lý.
 
 **H:** Các bước duyệt đơn nghỉ phép?
 **Đ:** Mở đơn → bấm **Phê duyệt** (có thể ghi chú) → **Đồng ý phê duyệt**.
@@ -94,7 +94,7 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **Đ:** Đơn chỉ đến bạn khi nhân viên được gán bạn làm quản lý trực tiếp. Với đơn cần Giám đốc, có thể Giám đốc đã duyệt thẳng. Kiểm tra **Đơn phòng ban**; nếu vẫn thiếu, liên hệ Admin.
 
 **H:** Duyệt đơn trên điện thoại được không?
-**Đ:** Được. Bấm vào thông báo để mở đúng đơn rồi duyệt; hoặc vào **Nghỉ phép → Duyệt đơn nghỉ phép**.
+**Đ:** Được. Bấm vào thông báo để mở đúng đơn rồi duyệt; hoặc vào **Cần xử lý → Duyệt đơn nghỉ phép**.
 
 **H:** Duyệt nhầm thì có huỷ duyệt được không?
 **Đ:** Không có nút huỷ duyệt. Nếu đơn đã hoàn tất mà không còn đúng thực tế, báo Kế toán huỷ đơn; nếu đơn đang Chờ Giám đốc duyệt, báo Giám đốc từ chối.
@@ -123,7 +123,7 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 ## Quản lý – Duyệt đơn ra ngoài và về sớm
 
 **H:** Duyệt đơn ra ngoài ở đâu?
-**Đ:** Vào **Ra ngoài → Duyệt đơn ra ngoài**, mở đơn ra ngoài hoặc đơn về sớm đang chờ.
+**Đ:** Vào **Cần xử lý → Duyệt đơn ra ngoài**, mở đơn ra ngoài hoặc đơn về sớm đang chờ.
 
 **H:** Các bước duyệt đơn ra ngoài?
 **Đ:** Bấm **Duyệt cho đi** rồi **Duyệt cho ra ngoài**; hoặc **Từ chối**, nhập lý do rồi **Xác nhận từ chối**.
@@ -159,7 +159,7 @@ Câu hỏi thường gặp riêng của Quản lý (Trưởng phòng, vai trò M
 **Đ:** Kế toán (hoặc Admin) xác nhận. Đơn chờ xác nhận quá 24 giờ được hệ thống nhắc lại.
 
 **H:** Khi nào Quản lý phải xác nhận "đã về" thay Kế toán?
-**Đ:** Khi người xin ra ngoài chính là Kế toán duy nhất đang hoạt động; Quản lý đã duyệt đơn đó vào **Ra ngoài → Xác nhận đã về** để hoàn tất (xác nhận muộn thì bấm **Về vào giờ khác hoặc thêm ghi chú** để nhập **Giờ về thực tế**, kèm lý do). Kế toán cũng có thể tự tải ảnh Timemark để hoàn tất.
+**Đ:** Khi người xin ra ngoài chính là Kế toán duy nhất đang hoạt động; Quản lý đã duyệt đơn đó vào **Cần xử lý → Xác nhận đã về** để hoàn tất (xác nhận muộn thì bấm **Về vào giờ khác hoặc thêm ghi chú** để nhập **Giờ về thực tế**, kèm lý do). Kế toán cũng có thể tự tải ảnh Timemark để hoàn tất.
 
 ## Quản lý – Xem đơn phòng ban
 

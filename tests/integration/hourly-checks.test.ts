@@ -5,7 +5,7 @@ import { getVietnamCurrentDate } from "@/lib/dashboard/date-filter";
 import { addDays } from "@/lib/date-time";
 import { pool } from "@/lib/db/pool";
 import {
-  importHourlyMembersAction, moveHourlyMemberAction, removeHourlyMemberAction, rescheduleHourlyMembersAction, saveHourlyAdjustmentAction,
+  deleteHourlyCheckAction, importHourlyMembersAction, moveHourlyMemberAction, removeHourlyMemberAction, rescheduleHourlyMembersAction, saveHourlyAdjustmentAction,
   saveHourlyMemberAction, submitHourlyCheckAction,
 } from "@/lib/hourly-checks/actions";
 import { getHourlyDeductions } from "@/lib/hourly-checks/deductions";
@@ -126,6 +126,36 @@ describe("gửi ảnh", () => {
     expect([await status("staffA"), await status("admin")]).toEqual([200, 200]);
     expect([await status("peerA"), await status("managerA"), await status("accountant"), await status("director")]).toEqual([404, 404, 404, 404]);
     expect(await status(null)).toBe(401);
+  });
+
+  it("chỉ Admin xóa được lần chấm; có nhật ký không kèm ảnh, vị trí; xóa rồi thì chấm lại được", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    await addMember("staffB", "2026-01-01", [8]);
+    const camera = { source: "CAMERA", latitude: "21.0285", longitude: "105.8542" };
+    await submit("staffA", camera);
+    await submit("staffB", camera);
+    const [{ id, hour }] = await checks("staffA");
+    const remove = (key: UserKey, target: string) => {
+      actAs(key);
+      return deleteHourlyCheckAction(null, form({ id: target }));
+    };
+    for (const key of ["staffA", "managerA", "accountant", "director"] as const) {
+      expect((await remove(key, id)).error).toContain("không có quyền");
+    }
+    expect((await remove("admin", "abc")).error).toBe("Lần chấm không hợp lệ.");
+    expect(await checks("staffA")).toHaveLength(1);
+
+    expect((await remove("admin", id)).success).toBe("Đã xóa lần chấm.");
+    expect(await checks("staffA")).toHaveLength(0);
+    expect(await checks("staffB")).toHaveLength(1);
+    expect((await remove("admin", id)).error).toContain("đã được xóa trước đó");
+
+    const logs = (await pool.query("SELECT * FROM audit_logs WHERE action = 'DELETE_HOURLY_CHECK' AND entity_id::text = $1", [id])).rows;
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ actor_id: ids.admin, before_data: { user_id: ids.staffA, hour } });
+    expect(Object.keys(logs[0].before_data)).not.toEqual(expect.arrayContaining(["photo_data"]));
+    expect(logs[0].before_data).not.toHaveProperty("latitude");
+    expect((await submit("staffA", camera)).success).toBeTruthy();
   });
 });
 

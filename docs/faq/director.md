@@ -11,7 +11,7 @@ Câu hỏi thường gặp riêng của Giám đốc (vai trò DIRECTOR). Giám 
 **Đ:** Toàn công ty.
 
 **H:** Menu của Giám đốc có gì?
-**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty, Duyệt đơn nghỉ phép, Ngoại lệ báo trước); Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty, Duyệt đơn ra ngoài); Danh bạ nhân sự; Hồ sơ tài khoản.
+**Đ:** Tổng quan; phần **Cần xử lý** (Duyệt đơn nghỉ phép, Duyệt đơn ra ngoài); phần **Đơn từ**: Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty, Ngoại lệ báo trước), Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty); phần **Công ty**: Báo cáo, Danh bạ nhân sự. **Hồ sơ tài khoản** ở chân menu, cạnh tên bạn.
 
 **H:** Giám đốc có xác nhận giờ ra/giờ về không?
 **Đ:** Giờ ra do Bảo vệ/Admin xác nhận. Giờ về do Kế toán/Admin; Giám đốc chỉ xác nhận thay khi người xin là Kế toán duy nhất đang hoạt động và Giám đốc đã duyệt đơn đó.
@@ -45,7 +45,7 @@ Câu hỏi thường gặp riêng của Giám đốc (vai trò DIRECTOR). Giám 
 ## Giám đốc – Duyệt đơn nghỉ phép
 
 **H:** Giám đốc duyệt đơn nghỉ phép ở đâu?
-**Đ:** **Nghỉ phép → Duyệt đơn nghỉ phép**, mở đơn rồi bấm **Phê duyệt** → **Đồng ý phê duyệt**, hoặc **Từ chối** kèm lý do (ít nhất 5 ký tự) → **Xác nhận từ chối**.
+**Đ:** **Cần xử lý → Duyệt đơn nghỉ phép**, mở đơn rồi bấm **Phê duyệt** → **Đồng ý phê duyệt**, hoặc **Từ chối** kèm lý do (ít nhất 5 ký tự) → **Xác nhận từ chối**.
 
 **H:** Đơn nào cần Giám đốc duyệt?
 **Đ:** Đơn trên 1 ngày, đơn làm tổng nghỉ trong tháng của nhân viên vượt 1 ngày, và đơn của những người được gán Giám đốc làm quản lý trực tiếp.
@@ -80,7 +80,7 @@ Câu hỏi thường gặp riêng của Giám đốc (vai trò DIRECTOR). Giám 
 ## Giám đốc – Duyệt đơn ra ngoài
 
 **H:** Giám đốc duyệt đơn ra ngoài ở đâu?
-**Đ:** **Ra ngoài → Duyệt đơn ra ngoài**. Giám đốc xem và duyệt/từ chối mọi đơn ra ngoài, về sớm đang chờ của nhân viên, kể cả đơn gán cho Quản lý. Đơn của Giám đốc khác thì không, trừ khi bạn được gán làm quản lý trực tiếp của người đó.
+**Đ:** **Cần xử lý → Duyệt đơn ra ngoài**. Giám đốc xem và duyệt/từ chối mọi đơn ra ngoài, về sớm đang chờ của nhân viên, kể cả đơn gán cho Quản lý. Đơn của Giám đốc khác thì không, trừ khi bạn được gán làm quản lý trực tiếp của người đó.
 
 **H:** Giám đốc duyệt đơn ra ngoài xong thì sao?
 **Đ:** Bảo vệ nhận thông báo để xác nhận giờ ra; với đơn ra ngoài, sau đó Kế toán xác nhận đã về. Đơn về sớm tự hoàn tất khi Bảo vệ xác nhận.

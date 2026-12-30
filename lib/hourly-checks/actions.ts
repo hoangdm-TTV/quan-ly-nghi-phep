@@ -250,6 +250,32 @@ export async function importHourlyMembersAction(_prev: HourlyActionState | null,
   }
 }
 
+/** Admin xóa một lần chấm (ảnh thử, chấm nhầm). Nhật ký giữ lại ai, ngày giờ nào, không giữ ảnh và vị trí. */
+export async function deleteHourlyCheckAction(_prev: HourlyActionState | null, formData: FormData): Promise<HourlyActionState> {
+  const user = await requireAuth();
+  if (!canAccessTimesheets(user)) return { error: NO_PERMISSION };
+  const id = formData.get("id");
+  if (!isUuid(id)) return { error: "Lần chấm không hợp lệ." };
+  try {
+    // Một câu lệnh: xóa và ghi nhật ký cùng thành công hoặc cùng không.
+    const result = await query(
+      `WITH deleted AS (
+         DELETE FROM hourly_checks WHERE id = $2 RETURNING id, user_id, work_date, hour, taken_at, time_source
+       )
+       INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data)
+       SELECT $1, 'DELETE_HOURLY_CHECK', 'HOURLY_CHECK', id, to_jsonb(deleted) FROM deleted`,
+      [user.id, id],
+    );
+    revalidateAdmin();
+    revalidatePath("/hourly-check");
+    revalidatePath("/");
+    return result.rowCount ? { success: "Đã xóa lần chấm." } : { error: "Lần chấm này đã được xóa trước đó." };
+  } catch (cause) {
+    logError("Delete Check", cause);
+    return { error: TRY_LATER };
+  }
+}
+
 const adjustmentSchema = z.object({
   userId: z.string().refine(isUuid),
   date: isoDate,

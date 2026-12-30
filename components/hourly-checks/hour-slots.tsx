@@ -5,6 +5,7 @@ import { ExternalLink } from "lucide-react";
 import Modal from "@/components/shared/modal";
 import { accuracyLabel, isPrecise } from "@/lib/hourly-checks/place";
 import { clockLabel, hourLabel, slotStatus, type SlotStatus } from "@/lib/hourly-checks/rules";
+import DeleteCheckForm from "./delete-check-form";
 import { coordinateLabel } from "./photo-canvas";
 
 export interface SlotCheck {
@@ -34,8 +35,13 @@ const SOURCES: Record<SlotCheck["source"], string> = {
 const LONG_DELAY_MINUTES = 30;
 const CELL = "flex min-h-14 flex-col items-center justify-center rounded-xl border px-1 py-1 text-center";
 
-/** Các khung giờ trong ngày; giờ đã chấm bấm vào xem được ảnh và vị trí. `missed`: các giờ bị tính là thiếu. */
-export default function HourSlots({ requiredHours, checks, missed = [] }: { requiredHours: number[]; checks: SlotCheck[]; missed?: number[] }) {
+/** Các khung giờ trong ngày; giờ đã chấm bấm vào xem được ảnh và vị trí. `missed`: các giờ bị tính là thiếu. `canDelete`: chỉ cho Admin. */
+export default function HourSlots({ requiredHours, checks, missed = [], canDelete = false }: {
+  requiredHours: number[];
+  checks: SlotCheck[];
+  missed?: number[];
+  canDelete?: boolean;
+}) {
   const [selected, setSelected] = useState<SlotCheck | null>(null);
   const byHour = new Map(checks.map((check) => [check.hour, check]));
   const hours = [...new Set([...requiredHours, ...byHour.keys()])].sort((a, b) => a - b);
@@ -98,6 +104,9 @@ export default function HourSlots({ requiredHours, checks, missed = [] }: { requ
               <div className="text-amber-800">Ảnh được gửi lên sau lúc chụp {selected.delayMinutes} phút.</div>
             )}
           </dl>
+          {canDelete && (
+            <DeleteCheckForm id={selected.id} clock={clockLabel(selected.hour, selected.minute)} onDeleted={() => setSelected(null)} />
+          )}
         </Modal>
       )}
     </>

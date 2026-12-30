@@ -26,7 +26,7 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 **Đ:** Không. Ngày lễ, hạn mức và hồ sơ nhân sự do Admin quản lý.
 
 **H:** Menu của Kế toán có những mục gì?
-**Đ:** Tổng quan; Nghỉ phép (Đơn của tôi, Toàn bộ đơn công ty); Ra ngoài (Đơn của tôi, Toàn bộ đơn công ty, Xác nhận đã về); Danh bạ nhân sự. Tài khoản chỉ có vai trò Kế toán không có Hồ sơ tài khoản.
+**Đ:** Tổng quan; phần **Cần xử lý** (Xác nhận đã về); phần **Đơn từ**: Nghỉ phép, Ra ngoài (mỗi mục có Đơn của tôi, Toàn bộ đơn công ty); phần **Công ty**: Báo cáo, Danh bạ nhân sự. Tài khoản chỉ có vai trò Kế toán không có Hồ sơ tài khoản.
 
 **H:** Sao Kế toán không có mục Hồ sơ tài khoản?
 **Đ:** Theo thiết kế, tài khoản chỉ có vai trò Kế toán không có trang Hồ sơ tài khoản (được gán thêm vai trò khác thì có). Cần đổi mật khẩu, liên hệ Admin.
@@ -78,7 +78,7 @@ Câu hỏi thường gặp riêng của Kế toán (vai trò ACCOUNTANT). Kế t
 ## Kế toán – Xác nhận nhân viên đã về
 
 **H:** Xác nhận nhân viên đã về ở đâu?
-**Đ:** Vào **Ra ngoài → Xác nhận đã về**, chọn đơn và xác nhận; có thể thêm ghi chú.
+**Đ:** Vào **Cần xử lý → Xác nhận đã về**, chọn đơn và xác nhận; có thể thêm ghi chú.
 
 **H:** Đơn nào cần Kế toán xác nhận đã về?
 **Đ:** Chỉ đơn **ra ngoài** đã được duyệt và Bảo vệ/Admin đã xác nhận giờ ra. Đơn về sớm và khai báo đi muộn không qua Kế toán.
