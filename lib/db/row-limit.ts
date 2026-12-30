@@ -5,7 +5,7 @@ export type RowLimit = { limit: number; offset: number } | { maxRows: number };
 export function pushRowLimit(params: unknown[], rowLimit?: RowLimit): string {
   if (!rowLimit) return "";
   if ("maxRows" in rowLimit) return `LIMIT $${params.push(rowLimit.maxRows)}`;
-  const limit = params.push(Math.min(100, rowLimit.limit) + 1);
+  const limit = params.push(Math.min(100, rowLimit.limit));
   const offset = params.push(Math.max(0, rowLimit.offset));
   return `LIMIT $${limit} OFFSET $${offset}`;
 }

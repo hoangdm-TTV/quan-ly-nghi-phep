@@ -8,6 +8,7 @@ import { addDays } from "@/lib/date-time";
 import { pool } from "@/lib/db/pool";
 import { getVietnamDateOnly } from "@/lib/leave/notice-period";
 import * as outOffice from "@/lib/out-office/actions";
+import { NO_WORKING_HOURS_ERROR } from "@/lib/out-office/request-rules";
 import { readWatermarkTakenAt } from "@/lib/out-office/watermark-time";
 import {
   LEAVE_DATE, PNG_BYTES, actAs, createWorld, form, ids, newOutOffice, snapshot, statusOf, type UserKey,
@@ -155,6 +156,7 @@ describe("tạo đơn", () => {
     ["ngày sai", { requestDate: "2026-02-30" }, "Ngày không hợp lệ (dd/mm/yyyy)"],
     ["giờ sai dạng", { startTime: "9h" }, "Giờ bắt đầu không hợp lệ (HH:MM)"],
     ["lý do ngắn", { reason: "abc" }, "Lý do xin ra ngoài phải có ít nhất 5 ký tự"],
+    ["ngoài giờ làm (00:09 thay vì 12:09)", { startTime: "00:09", endTime: "01:09" }, NO_WORKING_HOURS_ERROR],
     ["giờ ngược", { startTime: "11:00" }, "Khoảng thời gian không hợp lệ."],
     ["giờ không có thật", { endTime: "25:00" }, "Khoảng thời gian không hợp lệ."],
     ["đi muộn sai giờ bắt đầu", { ...lateArrival, startTime: "08:00" }, "Khung giờ cố định không hợp lệ; vui lòng tải lại biểu mẫu."],
@@ -247,6 +249,7 @@ describe("sửa đơn đang chờ", () => {
 
   it("kiểm tra theo loại đơn đang lưu", async () => {
     const outing = await newOutOffice("staffA");
+    expect(await update("staffA", outing, { startTime: "01:00", endTime: "02:00" })).toEqual({ error: NO_WORKING_HOURS_ERROR });
     expect(await update("staffA", outing, { startTime: "11:00" })).toEqual({ error: "Khoảng giờ không hợp lệ." });
     expect(await update("staffA", outing, { reasonType: "PERSONAL", startTime: "07:30", endTime: "15:00" }))
       .toEqual({ error: OVER_LIMIT });

@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth/permissions";
 import { getHrAdminData, getLeaveEntitlements } from "@/lib/admin/queries";
 import HrAdminPanel from "@/components/admin/hr-admin-panel";
 import { canManageHr } from "@/lib/auth/admin-account";
+import { parsePageRequest } from "@/lib/pagination";
 import { parseEmployeeFilters } from "@/lib/employees/filters";
 
 export const metadata = { title: "Quản trị nhân sự | Tri Thức Việt" };
@@ -40,20 +41,14 @@ export default async function HrAdminPage(
     requestedYear <= 2200
       ? requestedYear
       : currentYear;
-  const pageNumber = Number(searchParams?.page);
-  const requestedPageSize = Number(searchParams?.pageSize);
-  const pageSize = [10, 20, 50].includes(requestedPageSize)
-    ? requestedPageSize
-    : 20;
   const filters = parseEmployeeFilters(searchParams ?? {});
   const [
-    { users, departments, teams, managers, positions, total, hasNext, page },
+    { users, departments, teams, managers, positions, total, hasNext, page, pageSize },
     entitlements,
   ] = await Promise.all([
     getHrAdminData({
       ...filters,
-      page: Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1,
-      pageSize,
+      page: parsePageRequest(searchParams ?? {}),
     }),
     getLeaveEntitlements(year),
   ]);

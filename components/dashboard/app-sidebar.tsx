@@ -20,6 +20,7 @@ import { hasRole } from "@/lib/auth/roles";
 import {
   LayoutDashboard,
   BarChart3,
+  Activity,
   CalendarDays,
   Clock,
   CheckSquare,
@@ -310,6 +311,14 @@ export default function AppSidebar({
       name: "Quản trị nhân sự",
       href: "/admin/hr",
       icon: UsersRound,
+      show: canManageHr(user),
+      exact: false,
+    },
+    {
+      kind: "leaf",
+      name: "Đánh giá hành vi",
+      href: "/admin/behavior",
+      icon: Activity,
       show: canManageHr(user),
       exact: false,
     },

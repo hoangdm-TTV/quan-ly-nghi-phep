@@ -20,6 +20,8 @@ type Props = {
   unit?: string;
   /** `stacked`: cột chồng, ghi tổng; `grouped`: các cột đứng cạnh nhau, ghi số từng loại. */
   layout?: "stacked" | "grouped";
+  /** Nhiều kỳ hơn số này thì cuộn ngang thay vì ép cột hẹp lại. */
+  scrollAfter?: number;
 };
 
 const BAR_AREA = 78; // % chiều cao dành cho cột, phần còn lại cho con số
@@ -31,6 +33,7 @@ export default function PeriodBarChart({
   hrefFor,
   unit = "",
   layout = "stacked",
+  scrollAfter,
 }: Props) {
   const grouped = layout === "grouped" && series.length > 1;
   const totals = periods.map((_, index) =>
@@ -40,7 +43,7 @@ export default function PeriodBarChart({
     1,
     ...(grouped ? series.flatMap((item) => item.values) : totals),
   );
-  const scrollable = periods.length > (grouped ? 10 : 12);
+  const scrollable = periods.length > (scrollAfter ?? (grouped ? 10 : 12));
 
   if (totals.every((value) => value === 0)) {
     return <EmptyState variant="inline" title="Chưa có dữ liệu trong kỳ." />;

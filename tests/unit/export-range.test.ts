@@ -22,7 +22,7 @@ describe("pushRowLimit", () => {
   it("đánh số tham số tiếp theo các tham số đã có", () => {
     const paged: unknown[] = ["a"];
     expect(pushRowLimit(paged, { limit: 500, offset: -1 })).toBe("LIMIT $2 OFFSET $3");
-    expect(paged).toEqual(["a", 101, 0]);
+    expect(paged).toEqual(["a", 100, 0]);
     const capped: unknown[] = ["a"];
     expect(pushRowLimit(capped, { maxRows: 20_001 })).toBe("LIMIT $2");
     expect(capped).toEqual(["a", 20_001]);

@@ -24,7 +24,8 @@ import {
   CheckSquare,
   ArrowRight,
 } from "lucide-react";
-import SimplePagination from "@/components/shared/simple-pagination";
+import PaginationControls from "@/components/shared/pagination-controls";
+import { paginate, parsePageRequest, type PageParams } from "@/lib/pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
 import QueueTabs from "@/components/requests/queue-tabs";
 import EmptyState from "@/components/shared/empty-state";
@@ -38,7 +39,7 @@ export const metadata = {
 
 export default async function ApprovalsLeavePage(
   props: {
-    searchParams?: Promise<{ page?: string; employeeId?: string }>;
+    searchParams?: Promise<PageParams & { employeeId?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -48,26 +49,19 @@ export default async function ApprovalsLeavePage(
     redirect(canSubmitPersonalRequests(user) ? "/leave" : "/");
   }
 
-  const pageSize = 25;
-  const pageNumber = Math.max(
-    1,
-    Math.min(100000, Number(searchParams?.page) || 1),
-  );
   const employeeId = isUuid(searchParams?.employeeId)
     ? searchParams.employeeId
     : undefined;
   const canOpenEmployee = canViewRequestScope(user);
-  const [fetchedRequests, summary, queueAll] = await Promise.all([
-    getPendingLeaveRequestsForApprover(
-      user,
-      { limit: pageSize, offset: (pageNumber - 1) * pageSize },
-      employeeId,
-    ),
+  const [summary, queueAll] = await Promise.all([
     getPendingLeaveApprovalSummary(user),
     getPendingLeaveRequestsForApprover(user),
   ]);
-  const hasNextPage = fetchedRequests.length > pageSize;
-  const pendingRequests = fetchedRequests.slice(0, pageSize);
+  // Bộ lọc nhân viên cần cả hàng đợi nên lọc và cắt trang ngay từ đó, khỏi truy vấn lần nữa.
+  const { items: pendingRequests, controls } = paginate(
+    employeeId ? queueAll.filter((request) => request.employee_id === employeeId) : queueAll,
+    parsePageRequest(searchParams ?? {}),
+  );
   const monthlyHistory = await getMonthlyLeaveHistoryForRequests(
     pendingRequests.filter((req) => req.requires_director_approval),
   );
@@ -108,6 +102,7 @@ export default async function ApprovalsLeavePage(
         <QueueEmployeeFilter
           action="/approvals/leave"
           employeeId={employeeId}
+          pageSize={searchParams?.pageSize}
           users={uniqueEmployees(queueAll)}
         />
       )}
@@ -256,12 +251,9 @@ export default async function ApprovalsLeavePage(
           ))}
         </div>
       )}
-      <SimplePagination
-        page={pageNumber}
-        hasNext={hasNextPage}
-        hrefFor={(p) => `/approvals/leave?${new URLSearchParams({ page: String(p), ...(employeeId ? { employeeId } : {}) }).toString()}`}
-        summary={<>Trang {pageNumber} · {needsActionCount} đơn thuộc hàng đợi</>}
-      />
+      {controls.total > 0 && (
+        <PaginationControls standalone basePath="/approvals/leave" params={{ employeeId }} {...controls} />
+      )}
     </div>
   );
 }

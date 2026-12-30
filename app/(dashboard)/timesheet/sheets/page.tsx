@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { FileSpreadsheet } from "lucide-react";
 import EmptyState from "@/components/shared/empty-state";
+import { paginate, parsePageRequest } from "@/lib/pagination";
 import PaginationControls from "@/components/shared/pagination-controls";
 import TimesheetPageHeader from "@/components/timesheet/page-header";
 import SheetMonthTable from "@/components/timesheet/sheet-month-table";
@@ -15,8 +16,6 @@ import { getSheetTabRows, getSheetTabs } from "@/lib/timesheet/tabs";
 
 export const metadata = { title: "Dữ liệu Google Sheet" };
 
-const PAGE_SIZES = [10, 20, 50];
-const DEFAULT_PAGE_SIZE = 20;
 
 export default async function SheetTabsPage(props: {
   searchParams?: Promise<{ tab?: string; q?: string; page?: string; pageSize?: string }>;
@@ -31,12 +30,7 @@ export default async function SheetTabsPage(props: {
   const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 100) : "";
   const blocks = tab ? tabBlocks(await getSheetTabRows(tab.name), q) : [];
 
-  const requestedPageSize = Number(searchParams.pageSize);
-  const pageSize = PAGE_SIZES.includes(requestedPageSize) ? requestedPageSize : DEFAULT_PAGE_SIZE;
-  const lastPage = Math.max(1, Math.ceil(blocks.length / pageSize));
-  const requestedPage = Number(searchParams.page);
-  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, lastPage) : 1;
-  const pageBlocks = blocks.slice((page - 1) * pageSize, page * pageSize);
+  const { items: pageBlocks, controls } = paginate(blocks, parsePageRequest(searchParams));
   const month = tab ? monthView(pageBlocks) : null;
 
   return (
@@ -54,7 +48,7 @@ export default async function SheetTabsPage(props: {
       ) : (
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
           <div className="border-b border-slate-200 p-3 sm:p-4">
-            <SheetTabFilters tab={tab.name} tabs={tabs} q={q} pageSize={pageSize} />
+            <SheetTabFilters tab={tab.name} tabs={tabs} q={q} pageSize={controls.pageSize} />
           </div>
           {blocks.length === 0 ? (
             <EmptyState variant="inline" title={q ? "Không tìm thấy dòng nào phù hợp." : "Sheet này đang trống."} />
@@ -66,10 +60,7 @@ export default async function SheetTabsPage(props: {
           <PaginationControls
             basePath="/timesheet/sheets"
             params={{ tab: tab.name, q }}
-            page={page}
-            pageSize={pageSize}
-            total={blocks.length}
-            hasNext={page < lastPage}
+            {...controls}
           />
         </section>
       )}

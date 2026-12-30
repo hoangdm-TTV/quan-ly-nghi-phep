@@ -52,6 +52,38 @@ export interface ApprovalHistoryRecord {
   created_at: Date;
 }
 
+/** Điều kiện của danh sách đơn cá nhân, dùng chung cho đọc và đếm. */
+function visibleLeaveWhere(
+  user: SafeUser,
+  statusFilter?: string,
+  dateRange?: { fromDate?: string; toDate?: string },
+) {
+  const params: unknown[] = [user.id];
+  const conditions = ["lr.employee_id = $1"];
+  if (statusFilter && statusFilter !== "ALL") {
+    conditions.push(`lr.status = $${params.push(statusFilter)}`);
+  }
+  // Lọc ngày ngay trong SQL (xuất Excel) thay vì tải hết rồi lọc trong JS.
+  if (dateRange?.fromDate) {
+    conditions.push(`lr.start_date >= $${params.push(dateRange.fromDate)}::date`);
+  }
+  if (dateRange?.toDate) {
+    conditions.push(`lr.start_date <= $${params.push(dateRange.toDate)}::date`);
+  }
+  return { whereSql: conditions.join(" AND "), params };
+}
+
+/** Tổng số đơn cá nhân khớp bộ lọc của `getVisibleLeaveRequests` (để phân trang). */
+export async function countVisibleLeaveRequests(user: SafeUser, statusFilter?: string): Promise<number> {
+  if (!canSubmitPersonalRequests(user)) return 0;
+  const { whereSql, params } = visibleLeaveWhere(user, statusFilter);
+  const result = await query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total FROM leave_requests lr WHERE ${whereSql}`,
+    params,
+  );
+  return result.rows[0].total;
+}
+
 /**
  * Danh sách đơn nghỉ phép của chính người dùng đang đăng nhập.
  */
@@ -62,7 +94,8 @@ export async function getVisibleLeaveRequests(
   dateRange?: { fromDate?: string; toDate?: string },
 ): Promise<LeaveRequestDetail[]> {
   if (!canSubmitPersonalRequests(user)) return [];
-  let sql = `
+  const { whereSql, params } = visibleLeaveWhere(user, statusFilter, dateRange);
+  const sql = `
     SELECT 
       lr.id,
       lr.employee_id,
@@ -97,26 +130,10 @@ export async function getVisibleLeaveRequests(
     LEFT JOIN departments d ON u.department_id = d.id
     LEFT JOIN teams t ON u.team_id = t.id
     LEFT JOIN users app ON lr.approver_id = app.id
-    WHERE lr.employee_id = $1
+    WHERE ${whereSql}
+    ORDER BY lr.created_at DESC, lr.id
+    ${pushRowLimit(params, rowLimit)}
   `;
-
-  const params: unknown[] = [user.id];
-
-  if (statusFilter && statusFilter !== "ALL") {
-    params.push(statusFilter);
-    sql += ` AND lr.status = $` + params.length;
-  }
-  // Lọc ngày ngay trong SQL (xuất Excel) thay vì tải hết rồi lọc trong JS.
-  if (dateRange?.fromDate) {
-    params.push(dateRange.fromDate);
-    sql += ` AND lr.start_date >= $${params.length}::date`;
-  }
-  if (dateRange?.toDate) {
-    params.push(dateRange.toDate);
-    sql += ` AND lr.start_date <= $${params.length}::date`;
-  }
-
-  sql += ` ORDER BY lr.created_at DESC ${pushRowLimit(params, rowLimit)}`;
 
   const res = await query<LeaveRequestDetail>(sql, params);
   return res.rows;
@@ -352,15 +369,8 @@ export interface ScopedLeaveFilter {
   toDate?: string;
 }
 
-/**
- * Lấy đơn nghỉ phép theo phạm vi quyền của người dùng (cá nhân / phòng / team / toàn công ty).
- * Hỗ trợ lọc theo trạng thái, nhân viên cụ thể, và khoảng ngày nghỉ.
- */
-export async function getScopedLeaveRequests(
-  user: SafeUser,
-  filter: ScopedLeaveFilter = {},
-  rowLimit?: RowLimit,
-): Promise<LeaveRequestDetail[]> {
+/** Điều kiện của danh sách đơn theo phạm vi quyền, dùng chung cho đọc và đếm. */
+function scopedLeaveWhere(user: SafeUser, filter: ScopedLeaveFilter) {
   const scope = buildReportDataScope(user, "u");
   const params: unknown[] = [...scope.params];
   const conditions: string[] = [scope.whereSql];
@@ -407,7 +417,34 @@ export async function getScopedLeaveRequests(
     params.push(filter.toDate);
     conditions.push(`lr.start_date <= $${params.length}`);
   }
+  return { whereSql: conditions.join(" AND "), params };
+}
 
+/** Tổng số đơn khớp bộ lọc của `getScopedLeaveRequests` (để phân trang). */
+export async function countScopedLeaveRequests(
+  user: SafeUser,
+  filter: ScopedLeaveFilter = {},
+): Promise<number> {
+  const { whereSql, params } = scopedLeaveWhere(user, filter);
+  const result = await query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total
+       FROM leave_requests lr JOIN users u ON u.id = lr.employee_id
+      WHERE ${whereSql}`,
+    params,
+  );
+  return result.rows[0].total;
+}
+
+/**
+ * Lấy đơn nghỉ phép theo phạm vi quyền của người dùng (cá nhân / phòng / team / toàn công ty).
+ * Hỗ trợ lọc theo trạng thái, nhân viên cụ thể, và khoảng ngày nghỉ.
+ */
+export async function getScopedLeaveRequests(
+  user: SafeUser,
+  filter: ScopedLeaveFilter = {},
+  rowLimit?: RowLimit,
+): Promise<LeaveRequestDetail[]> {
+  const { whereSql, params } = scopedLeaveWhere(user, filter);
   const sql = `
     SELECT 
       lr.id,
@@ -443,8 +480,8 @@ export async function getScopedLeaveRequests(
     LEFT JOIN departments d ON u.department_id = d.id
     LEFT JOIN teams t ON u.team_id = t.id
     LEFT JOIN users app ON lr.approver_id = app.id
-    WHERE ${conditions.join(" AND ")}
-    ORDER BY lr.start_date DESC, lr.created_at DESC
+    WHERE ${whereSql}
+    ORDER BY lr.start_date DESC, lr.created_at DESC, lr.id
     ${pushRowLimit(params, rowLimit)}
   `;
 

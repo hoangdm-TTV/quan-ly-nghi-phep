@@ -30,7 +30,7 @@ Danh sách trang chính: `/`, `/dashboard/details`, `/leave`, `/leave/new`, `/ou
 
 ## 3. Hiệu năng – điểm cần để ý
 - `components/dashboard/dashboard-shell.tsx` gọi `router.refresh()` mỗi 10 giây khi tab hiển thị → mọi server component trong layout chạy lại query. Giữ query của layout/page nhẹ; tránh thêm query nặng vào layout.
-- SQL: luôn có `LIMIT`/phân trang (trang dùng 25 bản ghi), lọc theo phạm vi dữ liệu ở SQL chứ không lọc trong JS; tránh N+1 (gom bằng JOIN/`ANY($1)`).
+- SQL: luôn có `LIMIT`/phân trang (dùng `lib/pagination.ts`, mặc định 20 dòng), lọc theo phạm vi dữ liệu ở SQL chứ không lọc trong JS; tránh N+1 (gom bằng JOIN/`ANY($1)`).
 - Ảnh dùng `next/image`; component nặng chỉ dùng ở client (ký tên, trợ lý AI) cân nhắc `next/dynamic`.
 - Đo nhanh: thời gian phản hồi trang trong log `next dev`, hoặc `npm run build` để xem kích thước bundle từng route (First Load JS).
 

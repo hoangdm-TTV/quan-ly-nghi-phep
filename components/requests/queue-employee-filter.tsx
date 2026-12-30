@@ -14,10 +14,13 @@ const controlClassName =
 function QueueEmployeeFilter({
   action,
   employeeId = "",
+  pageSize,
   users,
 }: {
   action: string;
   employeeId?: string;
+  /** Số dòng mỗi trang đang chọn, giữ nguyên khi lọc. */
+  pageSize?: string;
   users: Array<{ id: string; full_name: string }>;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -35,6 +38,7 @@ function QueueEmployeeFilter({
       prefetch={false}
       className="flex flex-col gap-2 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:flex-row sm:items-end sm:gap-3"
     >
+      {pageSize && <input type="hidden" name="pageSize" value={pageSize} />}
       <div className="min-w-0 flex-1 sm:max-w-sm">
         <label
           htmlFor={`${action}-employee`}
@@ -55,7 +59,7 @@ function QueueEmployeeFilter({
       </div>
       {employeeId && (
         <Link
-          href={action}
+          href={pageSize ? `${action}?pageSize=${encodeURIComponent(pageSize)}` : action}
           scroll={false}
           prefetch={false}
           className="flex h-11 items-center mouse:h-10 justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:text-sm"

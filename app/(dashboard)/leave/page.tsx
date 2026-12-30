@@ -1,6 +1,8 @@
 import EmployeeRequestsLink from "@/components/requests/employee-requests-link";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
+  countScopedLeaveRequests,
+  countVisibleLeaveRequests,
   getVisibleLeaveRequests,
   getScopedLeaveRequests,
   ScopedLeaveFilter,
@@ -44,7 +46,8 @@ import {
   ArrowRight,
   Calendar,
 } from "lucide-react";
-import SimplePagination from "@/components/shared/simple-pagination";
+import PaginationControls from "@/components/shared/pagination-controls";
+import { pageOf, parsePageRequest, type PageParams } from "@/lib/pagination";
 import { formatIsoDateRangeVN } from "@/lib/date-time";
 import { hasRole } from "@/lib/auth/roles";
 
@@ -54,7 +57,7 @@ export const metadata = {
 
 export default async function LeaveListPage(
   props: {
-    searchParams: Promise<{
+    searchParams: Promise<PageParams & {
       status?: string;
       tab?: string;
       employeeId?: string;
@@ -67,7 +70,6 @@ export default async function LeaveListPage(
       weekDate?: string;
       month?: string;
       year?: string;
-      page?: string;
     }>;
   }
 ) {
@@ -88,12 +90,7 @@ export default async function LeaveListPage(
       searchParams?.view ||
       (searchParams?.from || searchParams?.to ? "range" : undefined),
   });
-  const pageSize = 25;
-  const pageNumber = Math.max(
-    1,
-    Math.min(100000, Number(searchParams?.page) || 1),
-  );
-  const pagination = { limit: pageSize, offset: (pageNumber - 1) * pageSize };
+  const pageRequest = parsePageRequest(searchParams);
   const scopeLabel = getUserDataScopeLabel(user);
   const hasScope = canTrackScope;
   const activeTab = hasScope
@@ -104,7 +101,8 @@ export default async function LeaveListPage(
 
   const filters = leaveReportStatusOptions;
 
-  let requests;
+  let requests: LeaveRequestDetail[];
+  let pagination: ReturnType<typeof pageOf>;
   let scopedUsers: Awaited<ReturnType<typeof getUsersInScope>> = [];
   let filterOptions: Awaited<ReturnType<typeof getFilterOptionsInScope>> = {
     departments: [],
@@ -120,17 +118,18 @@ export default async function LeaveListPage(
       fromDate: dateFilter.fromDate || undefined,
       toDate: dateFilter.toDate || undefined,
     };
-    [requests, scopedUsers, filterOptions] = await Promise.all([
-      getScopedLeaveRequests(user, filter, pagination),
+    let total: number;
+    [total, scopedUsers, filterOptions] = await Promise.all([
+      countScopedLeaveRequests(user, filter),
       getUsersInScope(user, searchParams?.departmentId, searchParams?.teamId),
       getFilterOptionsInScope(user, searchParams?.departmentId),
     ]);
+    pagination = pageOf(pageRequest, total);
+    requests = await getScopedLeaveRequests(user, filter, pagination.rowLimit);
   } else {
-    requests = await getVisibleLeaveRequests(user, currentFilter, pagination);
+    pagination = pageOf(pageRequest, await countVisibleLeaveRequests(user, currentFilter));
+    requests = await getVisibleLeaveRequests(user, currentFilter, pagination.rowLimit);
   }
-
-  const hasNextPage = requests.length > pageSize;
-  requests = requests.slice(0, pageSize);
 
   // Hiện nút "Duyệt" khi người xem được duyệt đơn này theo đúng quy tắc của
   // trang chi tiết; server vẫn kiểm tra lại khi bấm duyệt.
@@ -158,30 +157,27 @@ export default async function LeaveListPage(
     return qs ? `/leave?${qs}` : "/leave";
   };
 
+  /** Bộ lọc đang chọn dưới dạng tham số URL, dùng cho nút trạng thái và phân trang. */
+  const filterParams = (status: string): Record<string, string | undefined> => ({
+    tab: hasScope ? activeTab : undefined,
+    status: status === "ALL" ? undefined : status,
+    employeeId: searchParams.employeeId,
+    departmentId: searchParams.departmentId,
+    teamId: searchParams.teamId,
+    view: dateFilter.view,
+    dayDate: dateFilter.view === "day" ? dateFilter.dayDate : undefined,
+    weekDate: dateFilter.view === "week" ? dateFilter.weekDate : undefined,
+    month: dateFilter.view === "month" ? dateFilter.month : undefined,
+    year: dateFilter.view === "year" ? dateFilter.year : undefined,
+    from: dateFilter.view === "range" ? dateFilter.fromDate : undefined,
+    to: dateFilter.view === "range" ? dateFilter.toDate : undefined,
+  });
   const buildFilterUrl = (status: string) => {
     const params = new URLSearchParams();
-    if (hasScope) params.set("tab", activeTab);
-    if (status !== "ALL") params.set("status", status);
-    if (searchParams?.employeeId)
-      params.set("employeeId", searchParams.employeeId);
-    if (searchParams?.departmentId)
-      params.set("departmentId", searchParams.departmentId);
-    if (searchParams?.teamId) params.set("teamId", searchParams.teamId);
-    params.set("view", dateFilter.view);
-    if (dateFilter.view === "day") params.set("dayDate", dateFilter.dayDate);
-    if (dateFilter.view === "week")
-      params.set("weekDate", dateFilter.weekDate);
-    if (dateFilter.view === "month") params.set("month", dateFilter.month);
-    if (dateFilter.view === "year") params.set("year", dateFilter.year);
-    if (dateFilter.view === "range") {
-      if (dateFilter.fromDate) params.set("from", dateFilter.fromDate);
-      if (dateFilter.toDate) params.set("to", dateFilter.toDate);
-    }
-    const qs = params.toString();
-    return qs ? `/leave?${qs}` : "/leave";
+    for (const [key, value] of Object.entries({ ...filterParams(status), pageSize: searchParams.pageSize }))
+      if (value) params.set(key, value);
+    return `/leave?${params.toString()}`;
   };
-  const pageHref = (page: number) =>
-    `${buildFilterUrl(currentFilter)}${buildFilterUrl(currentFilter).includes("?") ? "&" : "?"}page=${page}`;
   const exportParams = new URLSearchParams({ type: "leave" });
   if (currentFilter !== "ALL") exportParams.set("status", currentFilter);
   if (activeTab === "scope")
@@ -214,7 +210,7 @@ export default async function LeaveListPage(
               Quản lý Đơn nghỉ phép
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-brand border border-emerald-200">
-              {requests.length} đơn
+              {pagination.controls.total.toLocaleString("vi-VN")} đơn
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -282,6 +278,7 @@ export default async function LeaveListPage(
           departmentId={searchParams?.departmentId}
           teamId={searchParams?.teamId}
           employeeId={searchParams?.employeeId}
+          pageSize={searchParams.pageSize}
           dateFilter={dateFilter}
           departments={filterOptions.departments}
           teams={filterOptions.teams}
@@ -515,12 +512,15 @@ export default async function LeaveListPage(
         </div>
       )}
       </div>
-      <SimplePagination
-        page={pageNumber}
-        hasNext={hasNextPage}
-        hrefFor={pageHref}
-        summary={<>Trang {pageNumber} · tối đa {pageSize} đơn mỗi trang</>}
-      />
+      {requests.length > 0 && (
+        <PaginationControls
+          standalone
+          basePath="/leave"
+          params={filterParams(currentFilter)}
+          hash="all-requests"
+          {...pagination.controls}
+        />
+      )}
     </div>
   );
 }

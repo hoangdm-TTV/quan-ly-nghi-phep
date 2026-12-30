@@ -17,6 +17,7 @@ import {
   exceedsHourLimit,
   HOUR_LIMIT_ERROR,
   isFixedTimeFrameValid,
+  NO_WORKING_HOURS_ERROR,
   resolveReasonType,
 } from "../request-rules";
 import { createOutOfficeSchema, type CreateOutOfficeInput } from "../request-schemas";
@@ -59,6 +60,7 @@ function parseNewRequest(formData: FormData): { error: string } | NewOutOffice {
   } catch {
     return { error: "Khoảng thời gian không hợp lệ." };
   }
+  if (estimatedHours === 0) return { error: NO_WORKING_HOURS_ERROR };
   if (exceedsHourLimit(requestKind, reasonType, estimatedHours)) {
     return { error: HOUR_LIMIT_ERROR };
   }

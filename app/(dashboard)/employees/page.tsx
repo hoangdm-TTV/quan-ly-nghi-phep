@@ -10,6 +10,7 @@ import { getEmployeeDirectory } from "@/lib/employees/queries";
 import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
 import { canManageHr } from "@/lib/auth/admin-account";
 import EmployeeDirectoryFilters from "@/components/employees/employee-directory-filters";
+import { parsePageRequest } from "@/lib/pagination";
 import PaginationControls from "@/components/shared/pagination-controls";
 import { parseEmployeeFilters } from "@/lib/employees/filters";
 import EmptyState from "@/components/shared/empty-state";
@@ -86,13 +87,7 @@ export default async function EmployeesPage(
 ) {
   const searchParams = await props.searchParams;
   const user = await requireAuth();
-  const requestedPage = Number(searchParams?.page);
-  const pageNumber =
-    Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const requestedPageSize = Number(searchParams?.pageSize);
-  const pageSize = [10, 20, 50].includes(requestedPageSize)
-    ? requestedPageSize
-    : 20;
+  const pageRequest = parsePageRequest(searchParams ?? {});
   const requestedEntitlementYear = Number(searchParams?.missingEntitlementYear);
   const missingEntitlementYear =
     Number.isInteger(requestedEntitlementYear) &&
@@ -109,6 +104,7 @@ export default async function EmployeesPage(
     employees,
     total,
     page,
+    pageSize,
     hasNext,
     departments,
     teams,
@@ -116,8 +112,7 @@ export default async function EmployeesPage(
   } = await getEmployeeDirectory(user, {
     ...filters,
     missingEntitlementYear,
-    page: pageNumber,
-    pageSize,
+    page: pageRequest,
   });
 
   const departmentId =

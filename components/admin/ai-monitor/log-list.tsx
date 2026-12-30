@@ -1,8 +1,7 @@
 import Form from "next/form";
-import Link from "next/link";
+import type { ComponentProps } from "react";
 import {
   FILTER_LABELS,
-  LOG_PAGE_SIZE,
   type LogFilter,
   type LogRow,
   type MonitorPeriod,
@@ -10,11 +9,11 @@ import {
 import { ROLE_LABELS } from "@/lib/auth/role-labels";
 import { errorLabel, formatSeconds, speedTone } from "./format";
 import EmptyState from "@/components/shared/empty-state";
+import PaginationControls from "@/components/shared/pagination-controls";
 
 type Props = {
   rows: LogRow[];
-  total: number;
-  page: number;
+  controls: Pick<ComponentProps<typeof PaginationControls>, "page" | "pageSize" | "total" | "hasNext">;
   period: MonitorPeriod;
   filter: LogFilter;
   model: string;
@@ -22,23 +21,14 @@ type Props = {
   models: string[];
 };
 
-function buildHref(base: { period: MonitorPeriod; filter: LogFilter; model: string; search: string }, page: number) {
-  const params = new URLSearchParams({ period: base.period, filter: base.filter });
-  if (base.model) params.set("model", base.model);
-  if (base.search) params.set("q", base.search);
-  if (page > 1) params.set("page", String(page));
-  return `/admin/ai-monitor?${params.toString()}#nhat-ky`;
-}
-
-export default function LogList({ rows, total, page, period, filter, model, search, models }: Props) {
-  const pages = Math.max(1, Math.ceil(total / LOG_PAGE_SIZE));
-  const base = { period, filter, model, search };
+export default function LogList({ rows, controls, period, filter, model, search, models }: Props) {
   return (
     <section id="nhat-ky" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-      <h2 className="text-base font-bold text-slate-900">Nhật ký câu hỏi <span className="text-sm font-normal text-slate-500">({total})</span></h2>
+      <h2 className="text-base font-bold text-slate-900">Nhật ký câu hỏi <span className="text-sm font-normal text-slate-500">({controls.total.toLocaleString("vi-VN")})</span></h2>
 
       <Form key={`${filter}:${model}:${search}`} action="/admin/ai-monitor#nhat-ky" prefetch={false} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_12rem_1fr_auto]">
         <input type="hidden" name="period" value={period} />
+        <input type="hidden" name="pageSize" value={controls.pageSize} />
         <select name="filter" defaultValue={filter} aria-label="Lọc" className="h-11 mouse:h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm">
           {(Object.keys(FILTER_LABELS) as LogFilter[]).map((key) => <option key={key} value={key}>{FILTER_LABELS[key]}</option>)}
         </select>
@@ -117,12 +107,10 @@ export default function LogList({ rows, total, page, period, filter, model, sear
         </ul>
       )}
 
-      {pages > 1 && (
-        <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between text-sm">
-          {page > 1 ? <Link href={buildHref(base, page - 1)} className="inline-flex min-h-11 mouse:min-h-0 items-center rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">← Trước</Link> : <span />}
-          <span className="text-slate-500">Trang {page}/{pages}</span>
-          {page < pages ? <Link href={buildHref(base, page + 1)} className="inline-flex min-h-11 mouse:min-h-0 items-center rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Sau →</Link> : <span />}
-        </nav>
+      {controls.total > 0 && (
+        <div className="mt-4">
+          <PaginationControls standalone basePath="/admin/ai-monitor" params={{ period, filter, model, q: search }} hash="nhat-ky" {...controls} />
+        </div>
       )}
     </section>
   );

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Table2 } from "lucide-react";
 import EmptyState from "@/components/shared/empty-state";
+import { paginate, parsePageRequest } from "@/lib/pagination";
 import PaginationControls from "@/components/shared/pagination-controls";
 import CompanyAttendanceTable from "@/components/timesheet/company-attendance-table";
 import CompanyTimesheetFilters from "@/components/timesheet/company-filters";
@@ -18,8 +19,6 @@ import { DILIGENCE_BONUS, MAX_HOURS_OFF, monthlyHoursOff, type DiligenceFilter }
 import { monthLabel, validMonth } from "@/lib/timesheet/month";
 import { getCompanyTimesheet, getVisibleTimesheets } from "@/lib/timesheet/queries";
 
-const PAGE_SIZES = [10, 20, 50];
-const DEFAULT_PAGE_SIZE = 20;
 
 /** "company": số công đã tổng hợp. "attendance": giờ chấm công vào/ra. */
 export type CompanyMonthKind = "company" | "attendance";
@@ -98,12 +97,7 @@ export default async function CompanyMonthView({
     { q, departmentId, teamId, section, unlinkedOnly, diligence },
   );
 
-  const requestedPageSize = Number(searchParams.pageSize);
-  const pageSize = PAGE_SIZES.includes(requestedPageSize) ? requestedPageSize : DEFAULT_PAGE_SIZE;
-  const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
-  const requestedPage = Number(searchParams.page);
-  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, lastPage) : 1;
-  const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
+  const { items: pageRows, controls } = paginate(rows, parsePageRequest(searchParams));
 
   // Giờ vào/ra chỉ hiện tới ngày cuối cùng đã có dữ liệu.
   const lastDay = Math.max(0, ...all.map((row) => row.days.findLastIndex((cells) => cells.some(Boolean)) + 1));
@@ -123,7 +117,7 @@ export default async function CompanyMonthView({
   };
   /** Đổi tháng vẫn giữ bộ lọc đang chọn. */
   const monthHref = (value: string) => {
-    const params = new URLSearchParams({ month: value, pageSize: String(pageSize) });
+    const params = new URLSearchParams({ month: value, pageSize: String(controls.pageSize) });
     if (q) params.set("q", q);
     if (departmentId) params.set("departmentId", departmentId);
     if (teamId) params.set("teamId", teamId);
@@ -168,7 +162,7 @@ export default async function CompanyMonthView({
               departments={departments}
               teams={teams}
               sections={sections}
-              pageSize={pageSize}
+              pageSize={controls.pageSize}
               month={month ?? ""}
               isDraft={isDraft}
             />
@@ -183,10 +177,7 @@ export default async function CompanyMonthView({
           <PaginationControls
             basePath={basePath}
             params={filterParams}
-            page={page}
-            pageSize={pageSize}
-            total={rows.length}
-            hasNext={page < lastPage}
+            {...controls}
           />
         </section>
       )}

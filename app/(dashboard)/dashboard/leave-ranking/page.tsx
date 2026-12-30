@@ -18,18 +18,16 @@ import {
 } from "@/lib/dashboard/detail-links";
 import { formatIsoDateVN, formatNumber } from "@/lib/date-time";
 import { validDate } from "@/lib/validation/date";
-import SimplePagination from "@/components/shared/simple-pagination";
+import PaginationControls from "@/components/shared/pagination-controls";
+import { pageOf, parsePageRequest, type PageParams } from "@/lib/pagination";
 import EmptyState from "@/components/shared/empty-state";
-
-const PAGE_SIZE = 25;
 
 export default async function LeaveRankingPage(
   props: {
-    searchParams?: Promise<{
+    searchParams?: Promise<PageParams & {
       from?: string;
       to?: string;
       leaveStatus?: string;
-      page?: string;
     }>;
   }
 ) {
@@ -43,17 +41,20 @@ export default async function LeaveRankingPage(
     isDashboardLeaveStatus(searchParams?.leaveStatus)
       ? searchParams.leaveStatus
       : "ALL";
-  const page = Math.max(1, Math.min(100000, Number(searchParams?.page) || 1));
+  const pageRequest = parsePageRequest(searchParams ?? {});
+  const rankOffset = (pageRequest.page - 1) * pageRequest.pageSize;
 
   const { items, total } = await getLeaveRanking(user, {
     fromDate,
     toDate,
     statusFilters: { leaveStatus, outOfficeStatus: "ALL" },
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE,
+    limit: pageRequest.pageSize,
+    offset: rankOffset,
   });
-  const rankOffset = (page - 1) * PAGE_SIZE;
-  const hasNext = rankOffset + items.length < total;
+  // Tổng đi kèm từng dòng nên trang vượt quá sẽ không có tổng: đưa về trang đầu.
+  if (items.length === 0 && pageRequest.page > 1) {
+    redirect(buildLeaveRankingHref({ leaveStatus, fromDate, toDate }));
+  }
 
   const backParams = new URLSearchParams();
   if (fromDate || toDate) {
@@ -176,20 +177,14 @@ export default async function LeaveRankingPage(
             </table>
           </>
         )}
+        {total > 0 && (
+          <PaginationControls
+            basePath="/dashboard/leave-ranking"
+            params={{ from: fromDate, to: toDate, leaveStatus: leaveStatus === "ALL" ? undefined : leaveStatus }}
+            {...pageOf(pageRequest, total).controls}
+          />
+        )}
       </section>
-
-      <SimplePagination
-        page={page}
-        hasNext={hasNext}
-        hrefFor={(p) =>
-          buildLeaveRankingHref({ leaveStatus, fromDate, toDate, page: p })
-        }
-        summary={
-          <>
-            Trang {page} · {total} người
-          </>
-        }
-      />
     </main>
   );
 }

@@ -35,12 +35,15 @@ export function PeriodViewField({
   id,
   view,
   onViewChange,
+  views,
   controlClassName,
   renderField,
 }: FieldLayoutProps & {
   id?: string;
   view: DashboardDateView;
   onViewChange: (view: DashboardDateView) => void;
+  /** Chỉ cho chọn các kiểu xem này; bỏ trống là tất cả. */
+  views?: readonly DashboardDateView[];
 }) {
   return (
     <>
@@ -59,7 +62,7 @@ export function PeriodViewField({
             }}
             className={controlClassName}
           >
-            {dashboardDateViewOptions.map((option) => (
+            {dashboardDateViewOptions.filter(({ value }) => !views || views.includes(value)).map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

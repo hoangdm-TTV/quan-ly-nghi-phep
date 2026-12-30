@@ -1,5 +1,6 @@
 import { query } from "@/lib/db/pool";
 import { enabledModels, getAiSettings } from "@/lib/assistant/ai-settings";
+import { pageOf, type PageRequest } from "@/lib/pagination";
 import type { ToolCallLog } from "@/lib/assistant/tools";
 
 export type ModelLimit = { rpm: number | null; rpd: number | null };
@@ -19,7 +20,6 @@ export const FILTER_LABELS: Record<LogFilter, string> = {
 
 /** Số ngày giữ nhật ký; cũ hơn sẽ bị xoá khi Admin mở trang. */
 export const LOG_RETENTION_DAYS = 90;
-export const LOG_PAGE_SIZE = 30;
 
 /** Mốc đầu kỳ theo giờ Việt Nam (SQL, không nhận tham số người dùng). */
 const PERIOD_START_SQL: Record<MonitorPeriod, string> = {
@@ -251,8 +251,8 @@ export async function getLogs(params: {
   filter: LogFilter;
   model?: string;
   search?: string;
-  page: number;
-}): Promise<{ rows: LogRow[]; total: number }> {
+  page: PageRequest;
+}) {
   const values: unknown[] = [];
   const conditions = [`l.created_at >= ${PERIOD_START_SQL[params.period]}`, FILTER_SQL[params.filter]];
   if (params.model) {
@@ -268,7 +268,8 @@ export async function getLogs(params: {
     `SELECT COUNT(*)::int AS total FROM ai_chat_logs l LEFT JOIN users u ON u.id = l.user_id WHERE ${where}`,
     values,
   );
-  values.push(LOG_PAGE_SIZE, (params.page - 1) * LOG_PAGE_SIZE);
+  const { controls, rowLimit } = pageOf(params.page, countResult.rows[0].total);
+  values.push(rowLimit.limit, rowLimit.offset);
   const { rows } = await query<LogRow>(
     `SELECT l.id,
             TO_CHAR(l.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI:SS DD/MM/YYYY') AS created_at,
@@ -279,9 +280,9 @@ export async function getLogs(params: {
        FROM ai_chat_logs l
        LEFT JOIN users u ON u.id = l.user_id
       WHERE ${where}
-      ORDER BY l.created_at DESC
+      ORDER BY l.created_at DESC, l.id
       LIMIT $${values.length - 1} OFFSET $${values.length}`,
     values,
   );
-  return { rows, total: countResult.rows[0]?.total ?? 0 };
+  return { rows, controls };
 }

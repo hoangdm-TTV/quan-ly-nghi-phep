@@ -11,6 +11,7 @@ import { calculateEstimatedHours } from "../calculator";
 import {
   exceedsHourLimit,
   HOUR_LIMIT_ERROR,
+  NO_WORKING_HOURS_ERROR,
   resolveReasonType,
   SHIFT_END,
 } from "../request-rules";
@@ -113,6 +114,7 @@ export async function updatePendingOutOfficeRequestAction(
   } catch {
     return { error: "Khoảng giờ không hợp lệ." };
   }
+  if (hours === 0) return { error: NO_WORKING_HOURS_ERROR };
 
   try {
     const failure = await withTransaction(

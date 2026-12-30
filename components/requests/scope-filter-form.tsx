@@ -34,6 +34,8 @@ type Props = {
   departmentId?: string;
   teamId?: string;
   employeeId?: string;
+  /** Số dòng mỗi trang đang chọn, giữ nguyên khi lọc. */
+  pageSize?: string;
   dateFilter: DashboardDateFilterSelection;
   departments: Option[];
   teams: Array<Option & { department_id: string | null }>;
@@ -46,6 +48,7 @@ function ScopeFilterForm({
   departmentId = "",
   teamId = "",
   employeeId = "",
+  pageSize,
   dateFilter,
   departments,
   teams,
@@ -69,6 +72,7 @@ function ScopeFilterForm({
   const clearFilters = () => {
     const params = new URLSearchParams({ tab: "scope" });
     if (status && status !== "ALL") params.set("status", status);
+    if (pageSize) params.set("pageSize", pageSize);
     router.push(`${basePath}?${params.toString()}`, { scroll: false });
   };
 
@@ -102,6 +106,7 @@ function ScopeFilterForm({
         className="grid grid-cols-1 gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-7"
       >
         <input type="hidden" name="tab" value="scope" />
+        {pageSize && <input type="hidden" name="pageSize" value={pageSize} />}
         {status && status !== "ALL" && (
           <input type="hidden" name="status" value={status} />
         )}

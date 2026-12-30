@@ -7,6 +7,7 @@ import type { ApprovalCounts } from "@/lib/dashboard/approval-counts";
 import AppSidebar from "./app-sidebar";
 import AppHeader from "./app-header";
 import MobileBottomNav from "./mobile-bottom-nav";
+import { useActivityPing } from "@/components/activity/use-activity-ping";
 import AssistantWidget from "@/components/assistant/assistant-widget";
 import { getAssistantSuggestions } from "@/lib/assistant/suggestions";
 
@@ -44,6 +45,7 @@ export default function DashboardShell({
   const closeAssistant = useCallback(() => setAssistantOpen(false), []);
   const router = useRouter();
   const pathname = usePathname();
+  useActivityPing(user.id, pathname);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
   const openSidebar = useCallback(() => setSidebarOpen(true), []);
   const assistantSuggestions = useMemo(

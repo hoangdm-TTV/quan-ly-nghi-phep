@@ -157,9 +157,9 @@ test("nhân sự: tìm khi gõ, lọc, phân trang, Back", async ({ page }) => {
     await expect(next).toHaveAttribute("aria-disabled", "false");
     await next.click();
     await expect.poll(() => param(page, "page")).toBe("2");
-    await expect(page.locator('[aria-current="page"]').filter({ hasText: /^2$/ })).toBeVisible();
+    await expect(page.locator('[aria-current="page"]').filter({ hasText: /^2$/, visible: true })).toBeVisible();
     await page.goBack();
-    await expect(page.locator('[aria-current="page"]').filter({ hasText: /^1$/ })).toBeVisible();
+    await expect(page.locator('[aria-current="page"]').filter({ hasText: /^1$/, visible: true })).toBeVisible();
     await page.goBack();
     await expect(pageSize).toHaveValue("20");
     await expectSameDocument(page);

@@ -27,6 +27,7 @@ Mục tiêu: đẹp, chuyên nghiệp, dùng tốt trên điện thoại (375px)
 3. **Bảng trên mobile**: dưới `md` hiển thị danh sách thẻ (`<ul className="divide-y md:hidden">`), bảng bọc `hidden overflow-x-auto md:block`. Thẻ: tên đậm + dòng phụ `text-xs text-slate-500` + badge/số liệu bên phải `shrink-0`.
 4. **Vùng chạm** ≥ 44px trên mọi máy cảm ứng, kể cả máy tính bảng (`h-11 w-11`, `min-h-11`). Muốn gọn hơn cho chuột thì dùng `mouse:` (`mouse:h-9`, `mouse:min-h-0`; khai báo ở `tailwind.config.ts`), KHÔNG dùng `sm:` để thu nhỏ nút, có `aria-label` cho nút chỉ có icon.
 5. Modal/menu thả: `w-[min(18rem,calc(100vw-1.5rem))]`, `max-h-[85vh] overflow-y-auto`.
+   - **Phân trang** (mọi danh sách, kể cả trang mới): dùng `components/shared/pagination-controls.tsx` (số trang + chọn 10/20/50 dòng), đặt ở cuối thẻ danh sách. Đọc URL và cắt trang bằng `lib/pagination.ts` (`parsePageRequest`; danh sách đã đọc sẵn dùng `paginate`, đọc từ DB thì đếm trước rồi `pageOf`). Danh sách là thẻ rời thì thêm `standalone`. Không tự viết nút Trước/Tiếp, không chỉ hiện "N dòng mới nhất".
 6. Không đặt độ rộng cố định lớn (`w-[36rem]`, `min-w-[640px]`) ngoài vùng `overflow-x-auto`.
 7. Trang in `app/(print)/` có layout riêng — không áp quy tắc responsive ở đây.
 

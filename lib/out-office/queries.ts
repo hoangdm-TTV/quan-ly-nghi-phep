@@ -93,6 +93,38 @@ export interface OutOfficeApprovalRecord {
   created_at: Date;
 }
 
+/** Điều kiện của danh sách đơn cá nhân, dùng chung cho đọc và đếm. */
+function visibleOutOfficeWhere(
+  user: SafeUser,
+  statusFilter?: string,
+  dateRange?: { fromDate?: string; toDate?: string },
+) {
+  const params: unknown[] = [user.id];
+  const conditions = ["oo.employee_id = $1"];
+  if (statusFilter && statusFilter !== "ALL") {
+    conditions.push(`oo.status = $${params.push(statusFilter)}`);
+  }
+  // Lọc ngày ngay trong SQL (xuất Excel) thay vì tải hết rồi lọc trong JS.
+  if (dateRange?.fromDate) {
+    conditions.push(`oo.request_date >= $${params.push(dateRange.fromDate)}::date`);
+  }
+  if (dateRange?.toDate) {
+    conditions.push(`oo.request_date <= $${params.push(dateRange.toDate)}::date`);
+  }
+  return { whereSql: conditions.join(" AND "), params };
+}
+
+/** Tổng số đơn cá nhân khớp bộ lọc của `getVisibleOutOfficeRequests` (để phân trang). */
+export async function countVisibleOutOfficeRequests(user: SafeUser, statusFilter?: string): Promise<number> {
+  if (!canSubmitPersonalRequests(user)) return 0;
+  const { whereSql, params } = visibleOutOfficeWhere(user, statusFilter);
+  const result = await query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total FROM out_office_requests oo WHERE ${whereSql}`,
+    params,
+  );
+  return result.rows[0].total;
+}
+
 /**
  * Danh sách đơn ra ngoài của chính người dùng đang đăng nhập.
  */
@@ -103,7 +135,8 @@ export async function getVisibleOutOfficeRequests(
   dateRange?: { fromDate?: string; toDate?: string },
 ): Promise<OutOfficeDetail[]> {
   if (!canSubmitPersonalRequests(user)) return [];
-  let sql = `
+  const { whereSql, params } = visibleOutOfficeWhere(user, statusFilter, dateRange);
+  const sql = `
     SELECT 
       oo.id,
       oo.employee_id,
@@ -134,26 +167,10 @@ export async function getVisibleOutOfficeRequests(
     LEFT JOIN departments d ON u.department_id = d.id
     LEFT JOIN teams t ON u.team_id = t.id
     LEFT JOIN users app ON oo.approver_id = app.id
-    WHERE oo.employee_id = $1
+    WHERE ${whereSql}
+    ORDER BY oo.created_at DESC, oo.id
+    ${pushRowLimit(params, rowLimit)}
   `;
-
-  const params: unknown[] = [user.id];
-
-  if (statusFilter && statusFilter !== "ALL") {
-    params.push(statusFilter);
-    sql += ` AND oo.status = $` + params.length;
-  }
-  // Lọc ngày ngay trong SQL (xuất Excel) thay vì tải hết rồi lọc trong JS.
-  if (dateRange?.fromDate) {
-    params.push(dateRange.fromDate);
-    sql += ` AND oo.request_date >= $${params.length}::date`;
-  }
-  if (dateRange?.toDate) {
-    params.push(dateRange.toDate);
-    sql += ` AND oo.request_date <= $${params.length}::date`;
-  }
-
-  sql += ` ORDER BY oo.created_at DESC ${pushRowLimit(params, rowLimit)}`;
 
   const res = await query<OutOfficeDetail>(sql, params);
   return res.rows;
@@ -344,13 +361,9 @@ export async function getPendingOutOfficeApprovalCount(
 export async function getPendingOutOfficeDepartureConfirmations(
   user: SafeUser,
   pagination?: { limit: number; offset: number },
-  employeeId?: string,
 ): Promise<OutOfficeDetail[]> {
   if (!canConfirmOutOfficeDepartures(user)) return [];
   const params: unknown[] = [user.id];
-  const employeeCondition = employeeId
-    ? `AND oo.employee_id = $${params.push(employeeId)}::uuid`
-    : "";
   const limitClause = pagination
     ? `LIMIT $${params.push(Math.min(100, pagination.limit) + 1)} OFFSET $${params.push(Math.max(0, pagination.offset))}`
     : "";
@@ -367,7 +380,6 @@ export async function getPendingOutOfficeDepartureConfirmations(
        LEFT JOIN users app ON app.id = oo.approver_id
       WHERE oo.status = 'APPROVED' AND oo.request_kind IN ('OUTING', 'EARLY_DEPARTURE')
         AND oo.actual_departure_at IS NULL AND oo.employee_id <> $1
-        ${employeeCondition}
       ORDER BY oo.request_date ASC, oo.start_time ASC
       ${limitClause}`,
     params,
@@ -388,13 +400,9 @@ export const getPendingOutOfficeDepartureConfirmationCount = cache(async functio
 export async function getPendingOutOfficeReturnConfirmations(
   user: SafeUser,
   pagination?: { limit: number; offset: number },
-  employeeId?: string,
 ): Promise<OutOfficeDetail[]> {
   if (!canConfirmOutOfficeReturns(user)) return [];
   const params: unknown[] = [user.id];
-  const employeeCondition = employeeId
-    ? `AND oo.employee_id = $${params.push(employeeId)}::uuid`
-    : "";
   const limitClause = pagination
     ? `LIMIT $${params.push(Math.min(100, pagination.limit) + 1)} OFFSET $${params.push(Math.max(0, pagination.offset))}`
     : "";
@@ -431,7 +439,6 @@ export async function getPendingOutOfficeReturnConfirmations(
       AND oo.request_kind = 'OUTING'
       AND oo.actual_departure_at IS NOT NULL
       AND oo.employee_id <> $1
-      ${employeeCondition}
     ORDER BY oo.request_date ASC, oo.start_time ASC
     ${limitClause}
   `;
@@ -501,15 +508,8 @@ export interface ScopedOutOfficeFilter {
   sort?: "latest" | "delay";
 }
 
-/**
- * Lấy đơn ra ngoài theo phạm vi quyền của người dùng (cá nhân / phòng / team / toàn công ty).
- * Hỗ trợ lọc theo trạng thái, nhân viên cụ thể, và khoảng ngày ra ngoài.
- */
-export async function getScopedOutOfficeRequests(
-  user: SafeUser,
-  filter: ScopedOutOfficeFilter = {},
-  rowLimit?: RowLimit,
-): Promise<OutOfficeDetail[]> {
+/** Điều kiện của danh sách đơn theo phạm vi quyền, dùng chung cho đọc và đếm. */
+function scopedOutOfficeWhere(user: SafeUser, filter: ScopedOutOfficeFilter) {
   const scope = buildReportDataScope(user, "u");
   const params: unknown[] = [...scope.params];
   const conditions: string[] = [scope.whereSql];
@@ -565,7 +565,34 @@ export async function getScopedOutOfficeRequests(
     params.push(filter.toDate);
     conditions.push(`oo.request_date <= $${params.length}`);
   }
+  return { whereSql: conditions.join(" AND "), params };
+}
 
+/** Tổng số đơn khớp bộ lọc của `getScopedOutOfficeRequests` (để phân trang). */
+export async function countScopedOutOfficeRequests(
+  user: SafeUser,
+  filter: ScopedOutOfficeFilter = {},
+): Promise<number> {
+  const { whereSql, params } = scopedOutOfficeWhere(user, filter);
+  const result = await query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total
+       FROM out_office_requests oo JOIN users u ON u.id = oo.employee_id
+      WHERE ${whereSql}`,
+    params,
+  );
+  return result.rows[0].total;
+}
+
+/**
+ * Lấy đơn ra ngoài theo phạm vi quyền của người dùng (cá nhân / phòng / team / toàn công ty).
+ * Hỗ trợ lọc theo trạng thái, nhân viên cụ thể, và khoảng ngày ra ngoài.
+ */
+export async function getScopedOutOfficeRequests(
+  user: SafeUser,
+  filter: ScopedOutOfficeFilter = {},
+  rowLimit?: RowLimit,
+): Promise<OutOfficeDetail[]> {
+  const { whereSql, params } = scopedOutOfficeWhere(user, filter);
   const sql = `
     SELECT 
       oo.id,
@@ -601,11 +628,11 @@ export async function getScopedOutOfficeRequests(
     LEFT JOIN departments d ON u.department_id = d.id
     LEFT JOIN teams t ON u.team_id = t.id
     LEFT JOIN users app ON oo.approver_id = app.id
-    WHERE ${conditions.join(" AND ")}
+    WHERE ${whereSql}
     ORDER BY ${
       filter.sort === "delay"
-        ? `${RETURN_DELTA_SQL} DESC NULLS LAST, oo.request_date DESC, oo.created_at DESC`
-        : "oo.request_date DESC, oo.created_at DESC"
+        ? `${RETURN_DELTA_SQL} DESC NULLS LAST, oo.request_date DESC, oo.created_at DESC, oo.id`
+        : "oo.request_date DESC, oo.created_at DESC, oo.id"
     }
     ${pushRowLimit(params, rowLimit)}
   `;

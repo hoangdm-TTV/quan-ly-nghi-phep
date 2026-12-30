@@ -8,6 +8,10 @@ export const SHIFT_END = "18:00";
 export const HOUR_LIMIT_ERROR =
   "Đơn việc riêng, đi muộn hoặc về sớm không được vượt quá 4 giờ làm việc. Giờ nghỉ trưa và ngoài ca không tính.";
 
+/** Khung giờ không có phút làm việc nào, thường do nhập nhầm giờ chiều thành giờ sáng. */
+export const NO_WORKING_HOURS_ERROR =
+  "Khung giờ này nằm ngoài giờ làm (07:30–11:40, 13:15–18:00). Hãy kiểm tra lại, ví dụ 1 giờ chiều là 13:00.";
+
 /** Chỉ đơn ra ngoài có mục đích; trả undefined nếu đơn ra ngoài chưa chọn. */
 export function resolveReasonType(
   requestKind: OutOfficeRequestKind,

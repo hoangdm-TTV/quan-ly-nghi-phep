@@ -19,7 +19,8 @@ import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
 import Link from "next/link";
 import { Clock, ArrowRight, Briefcase, UserCheck } from "lucide-react";
-import SimplePagination from "@/components/shared/simple-pagination";
+import PaginationControls from "@/components/shared/pagination-controls";
+import { paginate, parsePageRequest, type PageParams } from "@/lib/pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
 import QueueTabs from "@/components/requests/queue-tabs";
 import EmptyState from "@/components/shared/empty-state";
@@ -32,7 +33,7 @@ export const metadata = {
 
 export default async function ApprovalsOutOfficePage(
   props: {
-    searchParams?: Promise<{ page?: string; employeeId?: string }>;
+    searchParams?: Promise<PageParams & { employeeId?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -42,26 +43,19 @@ export default async function ApprovalsOutOfficePage(
     redirect(canSubmitPersonalRequests(user) ? "/out-office" : "/");
   }
 
-  const pageSize = 25;
-  const pageNumber = Math.max(
-    1,
-    Math.min(100000, Number(searchParams?.page) || 1),
-  );
   const employeeId = isUuid(searchParams?.employeeId)
     ? searchParams.employeeId
     : undefined;
   const canOpenEmployee = canViewRequestScope(user);
-  const [fetchedRequests, summary, queueAll] = await Promise.all([
-    getPendingOutOfficeRequestsForApprover(
-      user,
-      { limit: pageSize, offset: (pageNumber - 1) * pageSize },
-      employeeId,
-    ),
+  const [summary, queueAll] = await Promise.all([
     getPendingOutOfficeApprovalSummary(user),
     getPendingOutOfficeRequestsForApprover(user),
   ]);
-  const hasNextPage = fetchedRequests.length > pageSize;
-  const pendingRequests = fetchedRequests.slice(0, pageSize);
+  // Bộ lọc nhân viên cần cả hàng đợi nên lọc và cắt trang ngay từ đó, khỏi truy vấn lần nữa.
+  const { items: pendingRequests, controls } = paginate(
+    employeeId ? queueAll.filter((request) => request.employee_id === employeeId) : queueAll,
+    parsePageRequest(searchParams ?? {}),
+  );
   const needsActionCount = summary.total;
 
   return (
@@ -83,6 +77,7 @@ export default async function ApprovalsOutOfficePage(
         <QueueEmployeeFilter
           action="/approvals/out-office"
           employeeId={employeeId}
+          pageSize={searchParams?.pageSize}
           users={uniqueEmployees(queueAll)}
         />
       )}
@@ -201,12 +196,9 @@ export default async function ApprovalsOutOfficePage(
           ))}
         </div>
       )}
-      <SimplePagination
-        page={pageNumber}
-        hasNext={hasNextPage}
-        hrefFor={(p) => `/approvals/out-office?${new URLSearchParams({ page: String(p), ...(employeeId ? { employeeId } : {}) }).toString()}`}
-        summary={<>Trang {pageNumber} · {summary.total} đơn chờ duyệt</>}
-      />
+      {controls.total > 0 && (
+        <PaginationControls standalone basePath="/approvals/out-office" params={{ employeeId }} {...controls} />
+      )}
     </div>
   );
 }

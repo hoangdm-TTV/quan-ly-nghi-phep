@@ -1,6 +1,7 @@
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { query } from "@/lib/db/pool";
 import type { SafeUser } from "@/lib/types/user";
+import { pageOf, type PageRequest } from "@/lib/pagination";
 import {
   buildEmployeeFilterConditions,
   DISTINCT_POSITIONS_SQL,
@@ -34,15 +35,9 @@ export async function getEmployeeDirectory(
   user: SafeUser,
   filters: EmployeeFilterInput & {
     missingEntitlementYear?: number;
-    page?: number;
-    pageSize?: number;
-  } = {},
+    page: PageRequest;
+  },
 ) {
-  const pageSize = [10, 20, 50].includes(Math.trunc(filters.pageSize ?? 20))
-    ? Math.trunc(filters.pageSize ?? 20)
-    : 20;
-  const rawPage = Math.trunc(Number(filters.page ?? 1));
-  const page = Number.isFinite(rawPage) ? Math.max(1, Math.min(100_000, rawPage)) : 1;
   const scope = buildReportDataScope(user, "u");
   const values: unknown[] = [...scope.params];
   const conditions = [
@@ -63,11 +58,12 @@ export async function getEmployeeDirectory(
   const where = `WHERE ${conditions.join(" AND ")}`;
   const optionValues = [...scope.params];
   const optionWhere = `WHERE ${scope.whereSql}`;
-  const [countResult, usersResult, departmentsResult, teamsResult, positionsResult] = await Promise.all([
-    query<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM users u ${where}`,
-      values,
-    ),
+  const countResult = await query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total FROM users u ${where}`,
+    values,
+  );
+  const { controls, rowLimit } = pageOf(filters.page, countResult.rows[0].total);
+  const [usersResult, departmentsResult, teamsResult, positionsResult] = await Promise.all([
     query<EmployeeDirectoryRow>(
       `SELECT u.id, u.employee_code, u.full_name, u.email, u.role, u.position,
               d.name AS department_name, t.name AS team_name, m.full_name AS manager_name,
@@ -78,9 +74,9 @@ export async function getEmployeeDirectory(
          LEFT JOIN users m ON m.id = u.manager_id
          ${where}
         ORDER BY CASE u.employment_status WHEN 'ACTIVE' THEN 0 WHEN 'SUSPENDED' THEN 1 ELSE 2 END,
-                 u.full_name ASC
+                 u.full_name ASC, u.id
         LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      [...values, pageSize + 1, (page - 1) * pageSize],
+      [...values, rowLimit.limit, rowLimit.offset],
     ),
     query<EmployeeDirectoryDepartment>(
       `SELECT DISTINCT d.id, d.name FROM users u JOIN departments d ON d.id = u.department_id ${optionWhere} ORDER BY d.name`,
@@ -94,11 +90,8 @@ export async function getEmployeeDirectory(
   ]);
 
   return {
-    employees: usersResult.rows.slice(0, pageSize),
-    total: Number(countResult.rows[0]?.total || 0),
-    page,
-    pageSize,
-    hasNext: usersResult.rows.length > pageSize,
+    employees: usersResult.rows,
+    ...controls,
     departments: departmentsResult.rows,
     teams: teamsResult.rows,
     positions: positionsResult.rows.map((row) => row.position),

@@ -1,6 +1,8 @@
 import EmployeeRequestsLink from "@/components/requests/employee-requests-link";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
+  countScopedOutOfficeRequests,
+  countVisibleOutOfficeRequests,
   getVisibleOutOfficeRequests,
   getScopedOutOfficeRequests,
   ScopedOutOfficeFilter,
@@ -20,6 +22,8 @@ import { redirect } from "next/navigation";
 import { buttonClassName } from "@/components/ui/button";
 import MobileCollapse from "@/components/shared/mobile-collapse";
 import EmptyState from "@/components/shared/empty-state";
+import PaginationControls from "@/components/shared/pagination-controls";
+import { pageOf, parsePageRequest, type PageParams } from "@/lib/pagination";
 import StatusBadge from "@/components/shared/status-badge";
 import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import ClickableRequestRow from "@/components/requests/clickable-request-row";
@@ -53,7 +57,7 @@ export const metadata = {
 
 export default async function OutOfficeListPage(
   props: {
-    searchParams: Promise<{
+    searchParams: Promise<PageParams & {
       status?: string;
       tab?: string;
       employeeId?: string;
@@ -66,7 +70,6 @@ export default async function OutOfficeListPage(
       weekDate?: string;
       month?: string;
       year?: string;
-      page?: string;
     }>;
   }
 ) {
@@ -89,12 +92,7 @@ export default async function OutOfficeListPage(
       searchParams?.view ||
       (searchParams?.from || searchParams?.to ? "range" : undefined),
   });
-  const pageSize = 25;
-  const pageNumber = Math.max(
-    1,
-    Math.min(100000, Number(searchParams?.page) || 1),
-  );
-  const pagination = { limit: pageSize, offset: (pageNumber - 1) * pageSize };
+  const pageRequest = parsePageRequest(searchParams);
   const scopeLabel = getUserDataScopeLabel(user);
   const hasScope = canTrackScope;
   const activeTab = hasScope
@@ -105,7 +103,8 @@ export default async function OutOfficeListPage(
 
   const filters = outOfficeReportStatusOptions;
 
-  let requests;
+  let requests: OutOfficeDetail[];
+  let pagination: ReturnType<typeof pageOf>;
   let scopedUsers: Awaited<ReturnType<typeof getUsersInScope>> = [];
   let filterOptions: Awaited<ReturnType<typeof getFilterOptionsInScope>> = {
     departments: [],
@@ -121,21 +120,18 @@ export default async function OutOfficeListPage(
       fromDate: dateFilter.fromDate || undefined,
       toDate: dateFilter.toDate || undefined,
     };
-    [requests, scopedUsers, filterOptions] = await Promise.all([
-      getScopedOutOfficeRequests(user, filter, pagination),
+    let total: number;
+    [total, scopedUsers, filterOptions] = await Promise.all([
+      countScopedOutOfficeRequests(user, filter),
       getUsersInScope(user, searchParams?.departmentId, searchParams?.teamId),
       getFilterOptionsInScope(user, searchParams?.departmentId),
     ]);
+    pagination = pageOf(pageRequest, total);
+    requests = await getScopedOutOfficeRequests(user, filter, pagination.rowLimit);
   } else {
-    requests = await getVisibleOutOfficeRequests(
-      user,
-      currentFilter,
-      pagination,
-    );
+    pagination = pageOf(pageRequest, await countVisibleOutOfficeRequests(user, currentFilter));
+    requests = await getVisibleOutOfficeRequests(user, currentFilter, pagination.rowLimit);
   }
-
-  const hasNextPage = requests.length > pageSize;
-  requests = requests.slice(0, pageSize);
 
   // Hiện nút "Duyệt" khi người xem được duyệt đơn này theo đúng quy tắc của
   // trang chi tiết; server vẫn kiểm tra lại khi bấm duyệt.
@@ -163,30 +159,27 @@ export default async function OutOfficeListPage(
     return qs ? `/out-office?${qs}` : "/out-office";
   };
 
+  /** Bộ lọc đang chọn dưới dạng tham số URL, dùng cho nút trạng thái và phân trang. */
+  const filterParams = (status: string): Record<string, string | undefined> => ({
+    tab: hasScope ? activeTab : undefined,
+    status: status === "ALL" ? undefined : status,
+    employeeId: searchParams.employeeId,
+    departmentId: searchParams.departmentId,
+    teamId: searchParams.teamId,
+    view: dateFilter.view,
+    dayDate: dateFilter.view === "day" ? dateFilter.dayDate : undefined,
+    weekDate: dateFilter.view === "week" ? dateFilter.weekDate : undefined,
+    month: dateFilter.view === "month" ? dateFilter.month : undefined,
+    year: dateFilter.view === "year" ? dateFilter.year : undefined,
+    from: dateFilter.view === "range" ? dateFilter.fromDate : undefined,
+    to: dateFilter.view === "range" ? dateFilter.toDate : undefined,
+  });
   const buildFilterUrl = (status: string) => {
     const params = new URLSearchParams();
-    if (hasScope) params.set("tab", activeTab);
-    if (status !== "ALL") params.set("status", status);
-    if (searchParams?.employeeId)
-      params.set("employeeId", searchParams.employeeId);
-    if (searchParams?.departmentId)
-      params.set("departmentId", searchParams.departmentId);
-    if (searchParams?.teamId) params.set("teamId", searchParams.teamId);
-    params.set("view", dateFilter.view);
-    if (dateFilter.view === "day") params.set("dayDate", dateFilter.dayDate);
-    if (dateFilter.view === "week")
-      params.set("weekDate", dateFilter.weekDate);
-    if (dateFilter.view === "month") params.set("month", dateFilter.month);
-    if (dateFilter.view === "year") params.set("year", dateFilter.year);
-    if (dateFilter.view === "range") {
-      if (dateFilter.fromDate) params.set("from", dateFilter.fromDate);
-      if (dateFilter.toDate) params.set("to", dateFilter.toDate);
-    }
-    const qs = params.toString();
-    return qs ? `/out-office?${qs}` : "/out-office";
+    for (const [key, value] of Object.entries({ ...filterParams(status), pageSize: searchParams.pageSize }))
+      if (value) params.set(key, value);
+    return `/out-office?${params.toString()}`;
   };
-  const pageHref = (page: number) =>
-    `${buildFilterUrl(currentFilter)}${buildFilterUrl(currentFilter).includes("?") ? "&" : "?"}page=${page}`;
   const exportParams = new URLSearchParams({ type: "out-office" });
   if (currentFilter !== "ALL") exportParams.set("status", currentFilter);
   if (activeTab === "scope")
@@ -219,7 +212,7 @@ export default async function OutOfficeListPage(
               Quản lý Đơn xin ra ngoài
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              {requests.length} đơn
+              {pagination.controls.total.toLocaleString("vi-VN")} đơn
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -287,6 +280,7 @@ export default async function OutOfficeListPage(
           departmentId={searchParams?.departmentId}
           teamId={searchParams?.teamId}
           employeeId={searchParams?.employeeId}
+          pageSize={searchParams.pageSize}
           dateFilter={dateFilter}
           departments={filterOptions.departments}
           teams={filterOptions.teams}
@@ -519,29 +513,15 @@ export default async function OutOfficeListPage(
         </div>
       )}
       </div>
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
-        <span className="text-slate-600">
-          Trang {pageNumber} · tối đa {pageSize} đơn mỗi trang
-        </span>
-        <div className="flex gap-2">
-          {pageNumber > 1 && (
-            <Link
-              href={pageHref(pageNumber - 1)}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 mouse:h-8 sm:px-3 sm:text-xs"
-            >
-              Trước
-            </Link>
-          )}
-          {hasNextPage && (
-            <Link
-              href={pageHref(pageNumber + 1)}
-              className="inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold text-slate-700 mouse:h-8 sm:px-3 sm:text-xs"
-            >
-              Tiếp
-            </Link>
-          )}
-        </div>
-      </div>
+      {requests.length > 0 && (
+        <PaginationControls
+          standalone
+          basePath="/out-office"
+          params={filterParams(currentFilter)}
+          hash="all-requests"
+          {...pagination.controls}
+        />
+      )}
     </div>
   );
 }

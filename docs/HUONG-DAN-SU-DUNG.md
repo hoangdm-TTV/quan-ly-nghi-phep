@@ -312,6 +312,22 @@ Dùng Phần A và Phần B, cộng thêm:
 
 **Số liệu sử dụng** (mục **Số liệu sử dụng**): xem mọi người mở form, gửi được, bị từ chối hay gặp lỗi mạng bao nhiêu lần, bằng loại máy nào, điền mất bao lâu. Số liệu ẩn danh: không lưu tên, IP, nội dung đơn hay giờ gửi; tự xoá sau 180 ngày.
 
+**Đánh giá hành vi** (mục **Đánh giá hành vi**, chỉ Admin xem được): lọc theo **ngày, tuần, tháng, năm** hoặc **từ ngày – đến ngày**, theo **phòng ban** và theo **từng người**, rồi xem theo năm phần:
+
+- **Nhân viên:** mỗi người có mức **Bình thường**, **Theo dõi** (mặc định từ 3 dấu hiệu trong kỳ) hoặc **Cần chú ý** (từ 5), kèm lý do. Kỳ dài hơn 31 ngày thì lấy tháng có nhiều dấu hiệu nhất. Dấu hiệu gồm đi muộn, về sớm, ra ngoài việc riêng về trễ, xin nghỉ gấp cần ngoại lệ, tự hủy đơn đã duyệt, một đơn sửa từ 2 lần, bị từ chối, ảnh xác nhận về thiếu giờ chụp hoặc lệch quá 30 phút. Bấm vào một người để xem biểu đồ theo tháng và mở từng đơn trong kỳ. **Tải Excel** lấy đúng danh sách theo bộ lọc đang chọn.
+- **Đi muộn, về sớm không làm đơn** (nằm trong phần Nhân viên): app so giờ chấm công với giờ làm (mặc định 07:30 – 18:00, cho phép lệch 5 phút) và báo khi không có đơn nào giải thích. Không xét Chủ nhật, ngày lễ, ca đêm, ngày thiếu giờ vào hoặc giờ ra, ngày có đơn nghỉ, các bộ phận theo ca (Bảo vệ, Lái xe, Lễ tân, Tạp vụ). Người có giờ làm riêng: mở trang của người đó, bấm **Không đối chiếu người này**.
+- **Chủ nhật và ngày lễ** không tính đi muộn, về sớm, dù có làm đơn hay không.
+- **Phòng ban:** trung bình dấu hiệu mỗi người của từng phòng, so với kỳ trước.
+- **Làm tốt:** những người nhiều tháng liên tiếp không có dấu hiệu nào (mặc định từ 2 tháng trọn vẹn).
+- **Người duyệt:** đơn đang chờ quá 24 giờ và tốc độ duyệt của từng người.
+- **Dùng app:** ngày gần nhất và các mục mỗi người đã mở. App chỉ lưu người dùng mở mục nào trong ngày nào, không lưu giờ, loại máy hay nội dung; giữ 180 ngày và không tính vào mức đánh giá.
+
+Ngoài ra:
+
+- **Ghi chú nhắc nhở** (trên trang của từng người): ghi ngày đã trao đổi, lý do và ngày hẹn xem lại. Tới ngày hẹn, tên người đó hiện ở đầu trang Đánh giá hành vi. App so số dấu hiệu trước và sau lần trao đổi. Nhân viên không thấy ghi chú.
+- **Cài đặt** (nút ở góc trên): đổi ngưỡng, tắt bớt loại dấu hiệu, đổi giờ làm, số phút cho phép lệch, bộ phận được đối chiếu. Thay đổi tính lại cho cả các tháng cũ.
+- **Tóm tắt hằng tháng:** từ 8 giờ sáng ngày 1, Admin nhận thông báo ai mới lên mức Cần chú ý và ai đã cải thiện trong tháng trước.
+
 **Quản lý ngày lễ** (mục **Quản lý ngày lễ**):
 
 - Thêm ngày lễ: nhập **Tên ngày lễ**, **Từ ngày**, **Đến ngày** rồi lưu.

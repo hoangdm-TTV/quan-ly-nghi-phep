@@ -13,7 +13,7 @@ import {
   EARLY_DEPARTURE_LOCKED_ERROR,
   lockChangeableEarlyDeparture,
 } from "../early-departure-store";
-import { exceedsHourLimit } from "../request-rules";
+import { exceedsHourLimit, NO_WORKING_HOURS_ERROR } from "../request-rules";
 import { outOfficeRequestIdSchema } from "../request-schemas";
 import { lockEmployeeOutOffice, recordOutOfficeChange } from "../request-store";
 import { revalidateChangedOutOffice } from "../revalidate";
@@ -44,6 +44,7 @@ function getOutingHours(
   } catch {
     return { error: "Khoảng giờ không hợp lệ." };
   }
+  if (hours === 0) return { error: NO_WORKING_HOURS_ERROR };
   if (exceedsHourLimit("OUTING", reasonType, hours)) {
     return { error: "Đơn ra ngoài việc riêng không được vượt quá 4 giờ làm việc." };
   }

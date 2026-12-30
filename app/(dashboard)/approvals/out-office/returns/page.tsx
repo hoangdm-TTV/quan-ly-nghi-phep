@@ -14,7 +14,8 @@ import QueueTabs from "@/components/requests/queue-tabs";
 import ReturnConfirmationActions from "@/components/out-office/return-confirmation-actions";
 import { redirect } from "next/navigation";
 import { Clock } from "lucide-react";
-import SimplePagination from "@/components/shared/simple-pagination";
+import PaginationControls from "@/components/shared/pagination-controls";
+import { paginate, parsePageRequest, type PageParams } from "@/lib/pagination";
 import { ConfirmationQueueHeader } from "@/components/requests/queue-page-header";
 
 export const metadata = {
@@ -23,33 +24,26 @@ export const metadata = {
 
 export default async function OutOfficeReturnConfirmationsPage(
   props: {
-    searchParams?: Promise<{ page?: string; employeeId?: string }>;
+    searchParams?: Promise<PageParams & { employeeId?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
   const user = await requireAuth();
   if (!canConfirmOutOfficeReturns(user)) redirect("/");
 
-  const pageSize = 25;
-  const pageNumber = Math.max(
-    1,
-    Math.min(100000, Number(searchParams?.page) || 1),
-  );
   const employeeId = isUuid(searchParams?.employeeId)
     ? searchParams.employeeId
     : undefined;
   const canOpenEmployee = canViewRequestScope(user);
-  const [requests, total, queueAll] = await Promise.all([
-    getPendingOutOfficeReturnConfirmations(
-      user,
-      { limit: pageSize, offset: (pageNumber - 1) * pageSize },
-      employeeId,
-    ),
+  const [total, queueAll] = await Promise.all([
     getPendingOutOfficeReturnConfirmationCount(user),
     getPendingOutOfficeReturnConfirmations(user),
   ]);
-  const hasNextPage = requests.length > pageSize;
-  const pendingRequests = requests.slice(0, pageSize);
+  // Bộ lọc nhân viên cần cả hàng đợi nên lọc và cắt trang ngay từ đó, khỏi truy vấn lần nữa.
+  const { items: pendingRequests, controls } = paginate(
+    employeeId ? queueAll.filter((request) => request.employee_id === employeeId) : queueAll,
+    parsePageRequest(searchParams ?? {}),
+  );
 
   return (
     <div className="space-y-3 sm:space-y-6">
@@ -64,6 +58,7 @@ export default async function OutOfficeReturnConfirmationsPage(
         <QueueEmployeeFilter
           action="/approvals/out-office/returns"
           employeeId={employeeId}
+          pageSize={searchParams?.pageSize}
           users={uniqueEmployees(queueAll)}
         />
       )}
@@ -80,12 +75,9 @@ export default async function OutOfficeReturnConfirmationsPage(
         </section>
       )}
 
-      <SimplePagination
-        page={pageNumber}
-        hasNext={hasNextPage}
-        hrefFor={(p) => `/approvals/out-office/returns?${new URLSearchParams({ page: String(p), ...(employeeId ? { employeeId } : {}) }).toString()}`}
-        summary={<>Trang {pageNumber} · {total} đơn chờ xác nhận</>}
-      />
+      {controls.total > 0 && (
+        <PaginationControls standalone basePath="/approvals/out-office/returns" params={{ employeeId }} {...controls} />
+      )}
     </div>
   );
 }

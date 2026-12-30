@@ -11,26 +11,27 @@ import QueueTabs from "@/components/requests/queue-tabs";
 import DepartureConfirmationActions from "@/components/out-office/departure-confirmation-actions";
 import { redirect } from "next/navigation";
 import { Clock } from "lucide-react";
-import SimplePagination from "@/components/shared/simple-pagination";
+import PaginationControls from "@/components/shared/pagination-controls";
+import { paginate, parsePageRequest, type PageParams } from "@/lib/pagination";
 import { ConfirmationQueueHeader } from "@/components/requests/queue-page-header";
 
 export const metadata = { title: "Xác nhận nhân viên bắt đầu ra | Tri Thức Việt" };
 
-export default async function OutOfficeDepartureConfirmationsPage(props: { searchParams?: Promise<{ page?: string; employeeId?: string }> }) {
+export default async function OutOfficeDepartureConfirmationsPage(props: { searchParams?: Promise<PageParams & { employeeId?: string }> }) {
   const searchParams = await props.searchParams;
   const user = await requireAuth();
   if (!canConfirmOutOfficeDepartures(user)) redirect("/");
-  const pageSize = 25;
-  const page = Math.max(1, Math.min(100000, Number(searchParams?.page) || 1));
   const employeeId = isUuid(searchParams?.employeeId) ? searchParams.employeeId : undefined;
   const canOpenEmployee = canViewRequestScope(user);
-  const [rows, total, queueAll] = await Promise.all([
-    getPendingOutOfficeDepartureConfirmations(user, { limit: pageSize, offset: (page - 1) * pageSize }, employeeId),
+  const [total, queueAll] = await Promise.all([
     getPendingOutOfficeDepartureConfirmationCount(user),
     getPendingOutOfficeDepartureConfirmations(user),
   ]);
-  const hasNext = rows.length > pageSize;
-  const requests = rows.slice(0, pageSize);
+  // Bộ lọc nhân viên cần cả hàng đợi nên lọc và cắt trang ngay từ đó, khỏi truy vấn lần nữa.
+  const { items: requests, controls } = paginate(
+    employeeId ? queueAll.filter((request) => request.employee_id === employeeId) : queueAll,
+    parsePageRequest(searchParams ?? {}),
+  );
   return <div className="space-y-3 sm:space-y-6">
     <QueueTabs user={user} current="departures" />
     <ConfirmationQueueHeader
@@ -39,7 +40,7 @@ export default async function OutOfficeDepartureConfirmationsPage(props: { searc
       badge={<>{total} đơn chờ xác nhận</>}
     />
     {queueAll.length > 0 && (
-      <QueueEmployeeFilter action="/approvals/out-office/departures" employeeId={employeeId} users={uniqueEmployees(queueAll)} />
+      <QueueEmployeeFilter action="/approvals/out-office/departures" employeeId={employeeId} pageSize={searchParams?.pageSize} users={uniqueEmployees(queueAll)} />
     )}
     {!requests.length ? <EmptyState icon={Clock} tone="brand" title="Không có đơn chờ xác nhận" /> :
       <section className="space-y-3 sm:space-y-4">
@@ -49,6 +50,8 @@ export default async function OutOfficeDepartureConfirmationsPage(props: { searc
           </ConfirmationCard>
         ))}
       </section>}
-    <SimplePagination page={page} hasNext={hasNext} hrefFor={(p) => `/approvals/out-office/departures?${new URLSearchParams({ page: String(p), ...(employeeId ? { employeeId } : {}) }).toString()}`} summary={<>Trang {page} · {total} đơn chờ xác nhận</>} />
+    {controls.total > 0 && (
+      <PaginationControls standalone basePath="/approvals/out-office/departures" params={{ employeeId }} {...controls} />
+    )}
   </div>;
 }

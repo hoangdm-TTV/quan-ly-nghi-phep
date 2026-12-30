@@ -19,11 +19,12 @@ import { ErrorList, ModelTable, QuotaPanel, SummaryCards, TopQuestionList } from
 import LogList from "@/components/admin/ai-monitor/log-list";
 import AiSettingsForm from "@/components/admin/ai-monitor/ai-settings-form";
 import { getAiSettings, getEnvSettings } from "@/lib/assistant/ai-settings";
+import { parsePageRequest, type PageParams } from "@/lib/pagination";
 import { SOURCES } from "@/lib/assistant/catalog";
 
 export const metadata = { title: "Giám sát trợ lý AI" };
 
-type SearchParams = { settings?: string; period?: string; filter?: string; model?: string; q?: string; page?: string };
+type SearchParams = { settings?: string; period?: string; filter?: string; model?: string; q?: string } & PageParams;
 
 function pick<T extends string>(value: string | undefined, allowed: Record<T, string>, fallback: T): T {
   return value && Object.prototype.hasOwnProperty.call(allowed, value) ? (value as T) : fallback;
@@ -38,7 +39,7 @@ export default async function AiMonitorPage(props: { searchParams?: Promise<Sear
   const filter = pick<LogFilter>(searchParams?.filter, FILTER_LABELS, "all");
   const model = (searchParams?.model || "").trim().slice(0, 100);
   const search = (searchParams?.q || "").trim().slice(0, 100);
-  const page = Math.max(1, Math.min(1000, Number.parseInt(searchParams?.page || "1", 10) || 1));
+  const page = parsePageRequest(searchParams ?? {});
 
   const settings = await getAiSettings({ fresh: true });
   let data;
@@ -97,8 +98,7 @@ export default async function AiMonitorPage(props: { searchParams?: Promise<Sear
           </div>
           <LogList
             rows={data.logs.rows}
-            total={data.logs.total}
-            page={page}
+            controls={data.logs.controls}
             period={period}
             filter={filter}
             model={model}

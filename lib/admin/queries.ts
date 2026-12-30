@@ -1,5 +1,6 @@
 import { query } from "@/lib/db/pool";
 import type { UserRole } from "@/lib/types/user";
+import { pageOf, type PageRequest } from "@/lib/pagination";
 import {
   buildEmployeeFilterConditions,
   DISTINCT_POSITIONS_SQL,
@@ -76,22 +77,18 @@ export async function getRequestChangeHistory(
 }
 
 export async function getHrAdminData(
-  filters: EmployeeFilterInput & { page?: number; pageSize?: number } = {},
+  filters: EmployeeFilterInput & { page: PageRequest },
 ) {
-  const pageSize = [10, 20, 50].includes(Math.trunc(filters.pageSize ?? 20))
-    ? Math.trunc(filters.pageSize ?? 20)
-    : 20;
-  const rawPage = Math.trunc(Number(filters.page ?? 1));
-  const page = Number.isFinite(rawPage) ? Math.max(1, Math.min(100_000, rawPage)) : 1;
   const values: unknown[] = [];
   const conditions = buildEmployeeFilterConditions(filters, values);
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-  const pageValues = [...values, pageSize + 1, (page - 1) * pageSize];
-  const [count, users, departments, teams, managers, positions] = await Promise.all([
-    query<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM users u ${where}`,
-      values,
-    ),
+  const count = await query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total FROM users u ${where}`,
+    values,
+  );
+  const { controls, rowLimit } = pageOf(filters.page, count.rows[0].total);
+  const pageValues = [...values, rowLimit.limit, rowLimit.offset];
+  const [users, departments, teams, managers, positions] = await Promise.all([
     query<HrUserRow>(
       `SELECT u.id, u.employee_code, u.login_username, u.full_name, u.email, u.role, u.roles, u.position, u.overtime_cap_minutes,
               u.department_id, d.name AS department_name, u.team_id, t.name AS team_name,
@@ -102,7 +99,7 @@ export async function getHrAdminData(
          LEFT JOIN teams t ON t.id = u.team_id
          LEFT JOIN users m ON m.id = u.manager_id
         ${where}
-        ORDER BY CASE u.employment_status WHEN 'ACTIVE' THEN 0 WHEN 'SUSPENDED' THEN 1 ELSE 2 END, u.full_name ASC
+        ORDER BY CASE u.employment_status WHEN 'ACTIVE' THEN 0 WHEN 'SUSPENDED' THEN 1 ELSE 2 END, u.full_name ASC, u.id
         LIMIT $${pageValues.length - 1} OFFSET $${pageValues.length}`,
       pageValues,
     ),
@@ -114,15 +111,12 @@ export async function getHrAdminData(
     query<{ position: string }>(DISTINCT_POSITIONS_SQL("")),
   ]);
   return {
-    users: users.rows.slice(0, pageSize),
+    users: users.rows,
     departments: departments.rows,
     teams: teams.rows,
     managers: managers.rows,
     positions: positions.rows.map((row) => row.position),
-    total: Number(count.rows[0]?.total || 0),
-    hasNext: users.rows.length > pageSize,
-    page,
-    pageSize,
+    ...controls,
   };
 }
 

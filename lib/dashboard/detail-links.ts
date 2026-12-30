@@ -40,18 +40,15 @@ export function buildLeaveRankingHref({
   leaveStatus,
   fromDate,
   toDate,
-  page,
 }: {
   leaveStatus: DashboardStatusFilters["leaveStatus"];
   fromDate?: string;
   toDate?: string;
-  page?: number;
 }): string {
   const params = new URLSearchParams();
   if (fromDate) params.set("from", fromDate);
   if (toDate) params.set("to", toDate);
   if (leaveStatus !== "ALL") params.set("leaveStatus", leaveStatus);
-  if (page && page > 1) params.set("page", String(page));
   const query = params.toString();
   return `/dashboard/leave-ranking${query ? `?${query}` : ""}`;
 }

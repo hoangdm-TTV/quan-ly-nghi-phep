@@ -210,6 +210,8 @@ Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là
 | `019_schema_fixes_and_indexes.sql` | Bổ sung khoá ngoại `out_office_requests.departure_confirmed_by` (`ON DELETE SET NULL`) và 8 index cho danh sách, lịch sử, thông báo. |
 | `020_request_data_version.sql` | Bảng `data_versions` và trigger tăng số phiên bản mỗi khi đơn được thêm, sửa, xoá; dùng làm khoá cache báo cáo trang tổng quan. |
 | `026_usage_events.sql` | Bảng `usage_events`: số liệu ẩn danh về việc tạo đơn (không có người dùng, IP, nội dung, giờ), giữ 180 ngày. |
+| `027_user_activity_days.sql` | Bảng `user_activity_days`: người dùng đã mở mục nào trong ngày nào (không có giờ, IP, loại máy), giữ 180 ngày; index `request_change_history(created_at)`. Dùng cho trang Đánh giá hành vi. |
+| `028_behavior_settings_notes.sql` | Trang Đánh giá hành vi: `behavior_settings` (cài đặt trên web), `behavior_attendance_exemptions` (người không đối chiếu giờ chấm công), `behavior_notes` (ghi chú nhắc nhở), `behavior_monthly_summaries` (tháng đã gửi tóm tắt); index `out_office_requests(employee_id, request_date)`. |
 
 ### Chạy ở chế độ phát triển và production
 

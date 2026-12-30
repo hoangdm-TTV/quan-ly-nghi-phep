@@ -10,10 +10,19 @@ const VN_TZ = "'Asia/Ho_Chi_Minh'";
 const minutesBetween = (later: string, earlier: string) =>
   `ROUND(EXTRACT(EPOCH FROM ((${later}) - (${earlier}))) / 60)::int`;
 
-/** > 0: ra trễ, < 0: ra sớm. NULL nếu Bảo vệ chưa xác nhận ra. */
-export const DEPARTURE_DELTA_SQL = minutesBetween(
-  `oo.actual_departure_at AT TIME ZONE ${VN_TZ}`,
-  "oo.request_date + oo.start_time",
+/** Đầu giờ hành chính. */
+const OFFICE_START_TIME = "07:30";
+
+/**
+ * Đơn cũ có giờ đăng ký nằm trọn trước giờ làm là do nhập nhầm (12:09 trưa thành 00:09, 13:53 thành 01:53):
+ * không so lệch giờ với giờ đó, nếu không sẽ ra "về trễ 12 giờ". Đơn mới đã bị chặn lúc gửi.
+ */
+const HAS_VALID_SCHEDULE_SQL = `(oo.end_time > TIME '${OFFICE_START_TIME}')`;
+const ifValidSchedule = (sql: string) => `(CASE WHEN ${HAS_VALID_SCHEDULE_SQL} THEN ${sql} END)`;
+
+/** > 0: ra trễ, < 0: ra sớm. NULL nếu Bảo vệ chưa xác nhận ra hoặc giờ đăng ký bị nhập nhầm. */
+export const DEPARTURE_DELTA_SQL = ifValidSchedule(
+  minutesBetween(`oo.actual_departure_at AT TIME ZONE ${VN_TZ}`, "oo.request_date + oo.start_time"),
 );
 
 /** Hết giờ hành chính: sau mốc này là tăng ca, không tính về muộn (OT-01). */
@@ -37,19 +46,18 @@ export const RETURN_AT_SQL = `(CASE WHEN ${PHOTO_TAKEN_VALID_SQL}
 const RETURN_LOCAL_SQL = `(${RETURN_AT_SQL} AT TIME ZONE ${VN_TZ})`;
 const OFFICE_END_SQL = `(oo.request_date + TIME '${OFFICE_END_TIME}')`;
 
-/** > 0: về trễ, < 0: về sớm (so với giờ đăng ký). NULL nếu chưa xác nhận về. */
-export const RETURN_DELTA_SQL = minutesBetween(
-  RETURN_LOCAL_SQL,
-  "oo.request_date + oo.end_time",
+/** > 0: về trễ, < 0: về sớm (so với giờ đăng ký). NULL nếu chưa xác nhận về hoặc giờ đăng ký bị nhập nhầm. */
+export const RETURN_DELTA_SQL = ifValidSchedule(
+  minutesBetween(RETURN_LOCAL_SQL, "oo.request_date + oo.end_time"),
 );
 
 /** Về trễ có tính vào thống kê: sau giờ đăng ký và không muộn hơn 18:00. */
-export const IS_LATE_RETURN_SQL = `(${RETURN_AT_SQL} IS NOT NULL
+export const IS_LATE_RETURN_SQL = `(${RETURN_AT_SQL} IS NOT NULL AND ${HAS_VALID_SCHEDULE_SQL}
         AND ${RETURN_LOCAL_SQL} > (oo.request_date + oo.end_time)
         AND ${RETURN_LOCAL_SQL} <= ${OFFICE_END_SQL})`;
 
 /** Về đúng giờ hoặc sau 18:00 (không tính về muộn). */
-export const IS_NOT_LATE_RETURN_SQL = `(${RETURN_AT_SQL} IS NOT NULL AND NOT ${IS_LATE_RETURN_SQL})`;
+export const IS_NOT_LATE_RETURN_SQL = `(${RETURN_AT_SQL} IS NOT NULL AND ${HAS_VALID_SCHEDULE_SQL} AND NOT ${IS_LATE_RETURN_SQL})`;
 
 /**
  * Phút tăng ca của đơn ra ngoài: từ max(18:00, giờ ra) đến giờ về,

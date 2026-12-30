@@ -44,11 +44,20 @@ test("các trang có bộ lọc hiển thị vừa màn hình điện thoại, k
     "/leave?tab=scope&view=range&from=2026-01-01&to=2026-12-31",
     "/out-office?tab=scope&view=week",
     "/dashboard/details?type=out-office&sort=delay",
+    "/dashboard/details?type=approval",
+    "/dashboard/leave-ranking",
+    "/approvals/out-office?pageSize=10",
     "/reports",
     "/employees?pageSize=10&page=2",
     "/admin/hr?pageSize=10&page=2",
     "/admin/ai-monitor",
     "/admin/usage",
+    "/admin/behavior",
+    "/admin/behavior?tab=approvers&view=range&from=2026-01-01&to=2026-12-31",
+    "/admin/behavior?tab=app&view=week",
+    "/admin/behavior?tab=departments",
+    "/admin/behavior?tab=praise",
+    "/admin/behavior/settings",
   ]) {
     await expectNoHorizontalOverflow(page, path);
   }

@@ -3,13 +3,14 @@ import { canViewRequestScope } from "@/lib/auth/roles";
 import Link from "next/link";
 import { requireAuth } from "@/lib/auth/permissions";
 import { getUserDataScopeLabel } from "@/lib/auth/data-scope";
-import { getApprovalMetricDetails } from "@/lib/dashboard/queries";
-import { getScopedLeaveRequests } from "@/lib/leave/queries";
-import { getScopedOutOfficeRequests } from "@/lib/out-office/queries";
+import { countApprovalMetricDetails, getApprovalMetricDetails } from "@/lib/dashboard/queries";
+import { countScopedLeaveRequests, getScopedLeaveRequests } from "@/lib/leave/queries";
+import { countScopedOutOfficeRequests, getScopedOutOfficeRequests } from "@/lib/out-office/queries";
 import EmptyState from "@/components/shared/empty-state";
 import StatusBadge from "@/components/shared/status-badge";
 import { leaveStatusDisplay, outOfficeStatusDisplay } from "@/lib/requests/status-display";
-import SimplePagination from "@/components/shared/simple-pagination";
+import PaginationControls from "@/components/shared/pagination-controls";
+import { pageOf, parsePageRequest, type PageParams } from "@/lib/pagination";
 import { formatIsoDateVN, formatIsoDateRangeVN } from "@/lib/date-time";
 import { validDate } from "@/lib/validation/date";
 import { isUuid } from "@/lib/validation/uuid";
@@ -55,7 +56,7 @@ export const metadata = { title: "Chi tiết thống kê | Tri Thức Việt" };
 
 export default async function DashboardDetailsPage(
   props: {
-    searchParams?: Promise<{
+    searchParams?: Promise<PageParams & {
       type?: string;
       status?: string;
       scope?: string;
@@ -70,7 +71,6 @@ export default async function DashboardDetailsPage(
       departmentId?: string;
       requestId?: string;
       sort?: string;
-      page?: string;
     }>;
   }
 ) {
@@ -84,23 +84,14 @@ export default async function DashboardDetailsPage(
   const scope = searchParams?.scope === "mine" ? "mine" : "report";
   const fromDate = validDate(searchParams?.from);
   const toDate = validDate(searchParams?.to);
-  const pageNumber = Math.max(1, Math.min(100_000, Number(searchParams?.page) || 1));
-  const pagination = { limit: 25, offset: (pageNumber - 1) * 25 };
+  const pageRequest = parsePageRequest(searchParams ?? {});
   const dateDescription = fromDate || toDate
     ? ` · ${fromDate || "đầu kỳ"} → ${toDate || "hiện tại"}`
     : "";
 
   if (type === "approval") {
-    const rows = await getApprovalMetricDetails(user, fromDate, toDate, pagination);
-    const hasNext = rows.length > 25;
-    const params = new URLSearchParams({ type, scope });
-    if (fromDate) params.set("from", fromDate);
-    if (toDate) params.set("to", toDate);
-    const pageHref = (nextPage: number) => {
-      const next = new URLSearchParams(params);
-      if (nextPage > 1) next.set("page", String(nextPage));
-      return `/dashboard/details?${next.toString()}`;
-    };
+    const { controls, rowLimit } = pageOf(pageRequest, await countApprovalMetricDetails(user, fromDate, toDate));
+    const rows = await getApprovalMetricDetails(user, fromDate, toDate, rowLimit);
     const actionLabels: Record<string, string> = {
       APPROVED_LEAD: "Duyệt cấp 1",
       APPROVED_DIRECTOR: "Duyệt cấp 2",
@@ -116,7 +107,7 @@ export default async function DashboardDetailsPage(
         </header>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
           <ul className="divide-y divide-slate-100 md:hidden">
-            {rows.slice(0, 25).map((row) => (
+            {rows.map((row) => (
               <li key={row.id}>
                 <Link href={row.request_type === "LEAVE" ? `/leave/${row.request_id}` : `/out-office/${row.request_id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-slate-50">
                   <div className="min-w-0">
@@ -143,7 +134,7 @@ export default async function DashboardDetailsPage(
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.slice(0, 25).map((row) => (
+                {rows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold text-slate-900">
                       {row.employee_name}
@@ -167,7 +158,7 @@ export default async function DashboardDetailsPage(
               </tbody>
             </table>
           </div>
-          <SimplePagination variant="footer" page={pageNumber} hasNext={hasNext} hrefFor={pageHref} />
+          <PaginationControls basePath="/dashboard/details" params={{ type, scope, from: fromDate, to: toDate }} {...controls} />
         </section>
       </main>
     );
@@ -209,16 +200,14 @@ export default async function DashboardDetailsPage(
   if (actualTracking) baseParams.actual = "1";
   if (overtimeOnly) baseParams.overtime = "1";
   if (longLeaveOnly) baseParams.long = "1";
-  const listHref = (nextPage: number) => {
-    const params = new URLSearchParams(baseParams);
-    if (fromDate) params.set("from", fromDate);
-    if (toDate) params.set("to", toDate);
-    if (scope !== "mine" && employeeId) params.set("employeeId", employeeId);
-    if (departmentId) params.set("departmentId", departmentId);
-    if (requestId) params.set("requestId", requestId);
-    if (sort === "delay") params.set("sort", "delay");
-    if (nextPage > 1) params.set("page", String(nextPage));
-    return `/dashboard/details?${params.toString()}`;
+  const listParams: Record<string, string | undefined> = {
+    ...baseParams,
+    from: fromDate,
+    to: toDate,
+    employeeId: scope === "mine" ? undefined : employeeId,
+    departmentId,
+    requestId,
+    sort: sort === "delay" ? sort : undefined,
   };
   const showEmployeeFilters = scope !== "mine";
   const [filterUsers, filterOptions] =
@@ -234,7 +223,7 @@ export default async function DashboardDetailsPage(
   const filterForm = requestId ? null : (
     <MobileCollapse label="Bộ lọc">
     <DetailsFilterForm
-      hiddenParams={baseParams}
+      hiddenParams={searchParams?.pageSize ? { ...baseParams, pageSize: searchParams.pageSize } : baseParams}
       fromDate={fromDate}
       toDate={toDate}
       departmentId={departmentId}
@@ -249,21 +238,17 @@ export default async function DashboardDetailsPage(
   );
 
   if (type === "leave") {
-    const rows = await getScopedLeaveRequests(
-      user,
-      {
-        status,
-        requestId,
-        employeeId,
-        departmentId,
-        fromDate,
-        toDate,
-        durationOverTwoDays: longLeaveOnly,
-      },
-      pagination,
-    );
-    const hasNext = rows.length > 25;
-    const requests = rows.slice(0, 25);
+    const filter = {
+      status,
+      requestId,
+      employeeId,
+      departmentId,
+      fromDate,
+      toDate,
+      durationOverTwoDays: longLeaveOnly,
+    };
+    const { controls, rowLimit } = pageOf(pageRequest, await countScopedLeaveRequests(user, filter));
+    const requests = await getScopedLeaveRequests(user, filter, rowLimit);
     return (
       <main className="mx-auto max-w-6xl space-y-5">
         <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
@@ -322,31 +307,27 @@ export default async function DashboardDetailsPage(
               </tbody>
             </table>
           </div>
-          <SimplePagination variant="footer" page={pageNumber} hasNext={hasNext} hrefFor={listHref} />
+          <PaginationControls basePath="/dashboard/details" params={listParams} {...controls} />
         </section>
       </main>
     );
   }
 
-  const rows = await getScopedOutOfficeRequests(
-    user,
-    {
-      status,
-      lateReturn,
-      lateEarlyOnly,
-      actualTracking,
-      overtimeOnly,
-      requestId,
-      employeeId,
-      departmentId,
-      fromDate,
-      toDate,
-      sort,
-    },
-    pagination,
-  );
-  const hasNext = rows.length > 25;
-  const requests = rows.slice(0, 25);
+  const filter = {
+    status,
+    lateReturn,
+    lateEarlyOnly,
+    actualTracking,
+    overtimeOnly,
+    requestId,
+    employeeId,
+    departmentId,
+    fromDate,
+    toDate,
+    sort,
+  };
+  const { controls, rowLimit } = pageOf(pageRequest, await countScopedOutOfficeRequests(user, filter));
+  const requests = await getScopedOutOfficeRequests(user, filter, rowLimit);
   const delayText = (minutes: number | null | undefined) =>
     minutes != null && minutes > 0 ? formatMinutesVN(minutes) : "—";
   return (
@@ -449,7 +430,7 @@ export default async function DashboardDetailsPage(
             </tbody>
           </table>
         </div>
-        <SimplePagination variant="footer" page={pageNumber} hasNext={hasNext} hrefFor={listHref} />
+        <PaginationControls basePath="/dashboard/details" params={listParams} {...controls} />
       </section>
     </main>
   );
