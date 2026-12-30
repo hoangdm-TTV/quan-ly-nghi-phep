@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import VersionCheck from "@/components/shared/version-check";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -69,6 +70,7 @@ export default function RootLayout({
     <html lang="vi" className={beVietnamPro.variable}>
       <body className="antialiased min-h-screen text-slate-900 bg-[#f6f7f5]">
         {children}
+        <VersionCheck />
       </body>
     </html>
   );

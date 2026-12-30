@@ -46,9 +46,14 @@ const securityHeaders = [
       ]),
 ];
 
+// Mã riêng cho mỗi lần build, để app đang mở biết đã có bản mới (components/shared/version-check.tsx).
+// Ghi vào process.env để các tiến trình con của `next build` dùng chung một mã.
+if (!isDev) process.env.NEXT_PUBLIC_APP_VERSION ||= Date.now().toString(36);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION ?? "" },
   // Không lộ "X-Powered-By: Next.js".
   poweredByHeader: false,
 
