@@ -1,4 +1,4 @@
-import type { SlotCheck } from "@/components/hourly-checks/hour-slots";
+import type { SlotCheck } from "@/components/hourly-checks/check-dialog";
 import type { HourlyCheck } from "./queries";
 
 /** Dạng gọn của một lần chấm, đủ để hiện ô giờ và khung xem ảnh. */

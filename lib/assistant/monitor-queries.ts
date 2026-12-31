@@ -1,3 +1,4 @@
+import { runInBatches } from "@/lib/db/batches";
 import { query } from "@/lib/db/pool";
 import { enabledModels, getAiSettings } from "@/lib/assistant/ai-settings";
 import { pageOf, type PageRequest } from "@/lib/pagination";
@@ -18,8 +19,7 @@ export const FILTER_LABELS: Record<LogFilter, string> = {
   fallback: "Dùng model dự phòng",
 };
 
-/** Số ngày giữ nhật ký; cũ hơn sẽ bị xoá khi Admin mở trang. */
-export const LOG_RETENTION_DAYS = 90;
+const LOG_RETENTION_DAYS = 90;
 
 /** Mốc đầu kỳ theo giờ Việt Nam (SQL, không nhận tham số người dùng). */
 const PERIOD_START_SQL: Record<MonitorPeriod, string> = {
@@ -99,8 +99,13 @@ export type LogRow = {
 
 const toNumber = (value: unknown) => (value === null || value === undefined ? null : Math.round(Number(value)));
 
-export async function purgeOldLogs() {
-  await query(`DELETE FROM ai_chat_logs WHERE created_at < NOW() - ($1::int * INTERVAL '1 day')`, [LOG_RETENTION_DAYS]);
+/** Dọn hằng ngày (lib/maintenance/daily-cleanup.ts), trả về số dòng đã xóa. */
+export async function purgeOldLogs(): Promise<number> {
+  return runInBatches(
+    `DELETE FROM ai_chat_logs
+      WHERE id IN (SELECT id FROM ai_chat_logs WHERE created_at < NOW() - make_interval(days => $1) LIMIT $2)`,
+    [LOG_RETENTION_DAYS],
+  );
 }
 
 export async function getMonitorSummary(period: MonitorPeriod): Promise<MonitorSummary> {

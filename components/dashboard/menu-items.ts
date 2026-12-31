@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Bot, CalendarCheck, CalendarDays, Camera, CheckCheck, CheckCircle2, CheckSquare, Clock, FileSpreadsheet,
+  Activity, BarChart3, BellRing, Bot, CalendarCheck, CalendarDays, Camera, CheckCheck, CheckCircle2, CheckSquare, Clock, FileSpreadsheet,
   FileText, FolderOpen, LayoutDashboard, LogOut, Settings, ShieldCheck, Table2, Upload, UsersRound, type LucideIcon,
 } from "lucide-react";
 import { canManageHr } from "@/lib/auth/admin-account";
@@ -106,6 +106,7 @@ export function buildMenu(user: MenuUser, counts: ApprovalCounts, hasHourlyCheck
           children: [
             { name: "Quản trị nhân sự", href: "/admin/hr", icon: UsersRound },
             ...when(canManageHolidays(user), { name: "Quản lý ngày lễ", href: "/holidays", icon: CalendarCheck }),
+            { name: "Nhắc đơn chờ", href: "/admin/reminders", icon: BellRing },
             { name: "Đánh giá hành vi", href: "/admin/behavior", icon: Activity },
             { name: "Số liệu sử dụng", href: "/admin/usage", icon: BarChart3 },
             { name: "Giám sát trợ lý AI", href: "/admin/ai-monitor", icon: Bot },

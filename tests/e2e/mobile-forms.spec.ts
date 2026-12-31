@@ -1,5 +1,7 @@
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { closeDb, db, fixtures, latestRequest } from "./support/db";
+import { phonePhoto } from "../support/phone-photo";
+import { closeDb, db, fixtures, latestRequest, requestStatus } from "./support/db";
 import { loginAs, submitWithReview, toVNDate } from "./support/ui";
 
 /** Luồng tạo đơn / duyệt trên điện thoại nhỏ (cỡ iPhone SE). */
@@ -24,8 +26,8 @@ const draftKeys = (page: Page) =>
   page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("request-draft:")));
 
 /** Chữ ký do client tải nên hiện ra là trang đã sẵn sàng; gõ sớm hơn thì React xoá chữ vừa gõ. */
-async function openForm(page: Page, path: string) {
-  await page.goto(path);
+async function openForm(page: Page, url: string) {
+  await page.goto(url);
   await expect(signature(page)).toBeVisible();
 }
 
@@ -138,7 +140,7 @@ test("hết phiên khi đang gửi: đăng nhập lại về đúng form và cò
   await expect(page.locator("#reason")).toHaveValue("E2E hết phiên giữa chừng");
 });
 
-test("ra ngoài: nút giờ nhanh, gửi được, trang chủ nhắc bước tiếp theo", async ({ page }) => {
+test("ra ngoài: nút giờ nhanh, gửi được, trang chủ nhắc bước tiếp theo, tải ảnh lúc về để hoàn tất", async ({ page }) => {
   const { users } = fixtures();
   await loginAs(page, users.staff);
   await openForm(page, "/out-office/new");
@@ -156,10 +158,31 @@ test("ra ngoài: nút giờ nhanh, gửi được, trang chủ nhắc bước ti
   await page.goto("/");
   await expect(page.getByText("Đơn đã duyệt: đưa Bảo vệ xem trước khi ra")).toBeVisible();
   await db().query("UPDATE out_office_requests SET actual_departure_at = NOW() WHERE id = $1", [request!.id]);
+  await db().query("DELETE FROM photo_consents WHERE user_id = $1", [users.staff.id]);
   await page.goto("/");
   await page.getByText("Bạn đã quay lại? Tải ảnh Timemark để hoàn tất").click();
   await expect(page).toHaveURL(new RegExp(`/out-office/${request!.id}#return-photo$`));
   await expect(page.locator("#return-photo")).toBeInViewport();
+  // Lần đầu gửi ảnh phải đồng ý trước; đồng ý xong thì hiện ngay chỗ chọn ảnh.
+  await expect(page.locator('input[name="photo"]')).toHaveCount(0);
+  if (process.env.E2E_SHOTS) {
+    await page.screenshot({ path: path.join(process.env.E2E_SHOTS, `return-consent-${test.info().project.name}.png`), fullPage: true });
+  }
+  await page.getByRole("button", { name: "Tôi đồng ý" }).click();
+
+  const photo = await phonePhoto(new Date()).toBuffer();
+  await page.locator('input[name="photo"]').setInputFiles({ name: "timemark.jpg", mimeType: "image/jpeg", buffer: photo });
+  await page.getByRole("button", { name: "Gửi ảnh xác nhận đã về" }).click();
+  await expect.poll(() => requestStatus("out_office_requests", request!.id)).toBe("COMPLETED");
+  // Trình duyệt mở được ảnh đã lưu, và đó là bản thu nhỏ (ảnh gửi lên rộng 1600).
+  const saved = page.getByAltText("Ảnh Timemark xác nhận đã về");
+  await saved.scrollIntoViewIfNeeded();
+  await expect.poll(() => saved.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1280);
+
+  await db().query("UPDATE out_office_requests SET return_photo_data = NULL WHERE id = $1", [request!.id]);
+  await page.reload();
+  await expect(page.getByText("Ảnh đã tự xóa vì hết hạn giữ.")).toBeVisible();
+  await expect(saved).toHaveCount(0);
 });
 
 test("ra ngoài bị từ chối: giữ loại đơn và mục đích đã chọn, sửa giờ rồi gửi lại được", async ({ page }) => {

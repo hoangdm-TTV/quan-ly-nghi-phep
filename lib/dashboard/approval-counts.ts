@@ -20,8 +20,8 @@ export interface ApprovalCounts {
 }
 
 /**
- * Số đơn chờ xử lý cho badge menu. Dùng ở layout và ở `/api/approval-counts`
- * (client hỏi định kỳ để biết có cần `router.refresh()` hay không).
+ * Số đơn chờ xử lý cho badge menu lúc tải trang. Từng số được `cache()` để layout và trang dùng chung
+ * một truy vấn; sau khi trang đã mở, tab hỏi tiếp qua `/api/updates` (lib/dashboard/updates.ts).
  */
 export async function getApprovalCounts(
   user: SafeUser,

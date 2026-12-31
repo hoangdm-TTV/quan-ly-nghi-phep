@@ -8,7 +8,7 @@
  *   npm run shrink-avatars -- --dry-run
  *
  * Lưu ý: dùng hàm nội bộ của Next (next/dist/server/image-optimizer) để xử lý
- * ảnh vì dự án không cài sharp. Khi nâng cấp Next cần chạy thử --dry-run lại.
+ * ảnh. Khi nâng cấp Next cần chạy thử --dry-run lại.
  */
 const fs = require("fs");
 const path = require("path");

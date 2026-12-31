@@ -11,7 +11,6 @@ import {
   getModelStats,
   getMonitorSummary,
   getTopQuestions,
-  purgeOldLogs,
   type LogFilter,
   type MonitorPeriod,
 } from "@/lib/assistant/monitor-queries";
@@ -44,7 +43,6 @@ export default async function AiMonitorPage(props: { searchParams?: Promise<Sear
   const settings = await getAiSettings({ fresh: true });
   let data;
   try {
-    await purgeOldLogs();
     const [summary, modelStats, quotas, errors, topQuestions, logs] = await Promise.all([
       getMonitorSummary(period),
       getModelStats(period),

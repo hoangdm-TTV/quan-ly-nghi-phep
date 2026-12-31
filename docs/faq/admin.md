@@ -8,7 +8,7 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** Xem toàn công ty; duyệt/từ chối mọi đơn đang chờ (trừ đơn của mình); xác nhận giờ ra và đã về; quản trị nhân sự, phòng ban, team, hạn mức nghỉ phép; quản lý ngày lễ; tạo đơn cá nhân.
 
 **H:** Menu của Admin có gì?
-**Đ:** Tổng quan; phần **Cần xử lý** (Duyệt đơn nghỉ phép, Duyệt đơn ra ngoài, Xác nhận bắt đầu ra, Xác nhận đã về); phần **Đơn từ**: Nghỉ phép, Ra ngoài; phần **Công ty**: Báo cáo, Danh bạ nhân sự, nhóm **Bảng công**, nhóm **Quản trị** (Quản trị nhân sự, Quản lý ngày lễ, Đánh giá hành vi, Số liệu sử dụng, Giám sát trợ lý AI). Bấm tên nhóm để mở các mục bên trong. **Hồ sơ tài khoản** ở chân menu, cạnh tên bạn.
+**Đ:** Tổng quan; phần **Cần xử lý** (Duyệt đơn nghỉ phép, Duyệt đơn ra ngoài, Xác nhận bắt đầu ra, Xác nhận đã về); phần **Đơn từ**: Nghỉ phép, Ra ngoài; phần **Công ty**: Báo cáo, Danh bạ nhân sự, nhóm **Bảng công**, nhóm **Quản trị** (Quản trị nhân sự, Quản lý ngày lễ, Nhắc đơn chờ, Đánh giá hành vi, Số liệu sử dụng, Giám sát trợ lý AI). Bấm tên nhóm để mở các mục bên trong. **Hồ sơ tài khoản** ở chân menu, cạnh tên bạn.
 
 **H:** Admin có mở ngoại lệ báo trước không?
 **Đ:** Không. Chỉ Giám đốc mở ngoại lệ báo trước.
@@ -41,6 +41,9 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 
 **H:** Admin có tự xác nhận ra/về cho đơn của mình không?
 **Đ:** Không.
+
+**H:** Bật, tắt hoặc đổi giờ ứng dụng tự nhắc đơn chờ ở đâu?
+**Đ:** **Quản trị → Nhắc đơn chờ**: đánh dấu hoặc bỏ dấu **Tự nhắc đơn chờ quá 24 giờ mỗi ngày**, chọn **Giờ nhắc** (00:00 tới 17:00) rồi bấm **Lưu cài đặt**. Có hiệu lực ngay. Mỗi đơn chỉ nhắc một lần mỗi ngày; hôm nay đã nhắc rồi thì giờ mới áp dụng từ ngày mai. Chỉ Admin sửa được.
 
 ## Admin – Quản trị nhân viên
 
@@ -102,7 +105,7 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **Đ:** Team phải thuộc phòng ban đã chọn. Chọn lại phòng ban hoặc team cho khớp.
 
 **H:** Xoá nhân viên được không?
-**Đ:** Chỉ xoá được nhân viên chưa phát sinh dữ liệu (chưa có đơn, lịch sử duyệt, hạn mức, chưa là quản lý của ai). Người đã có dữ liệu thì chuyển trạng thái **Nghỉ việc**.
+**Đ:** Chỉ xoá được nhân viên chưa phát sinh dữ liệu (chưa có đơn, lịch sử duyệt, hạn mức, dữ liệu chấm công theo giờ, chưa là quản lý của ai). Người đã có dữ liệu thì chuyển trạng thái **Nghỉ việc**.
 
 **H:** Admin tự khoá, tự xoá hoặc tự đổi vai trò mình được không?
 **Đ:** Không. Ứng dụng chặn tự khoá, tự xoá và tự đổi vai trò tài khoản đang đăng nhập.
@@ -234,10 +237,19 @@ Chủ nhật không thuộc lịch làm việc: giờ làm hôm đó là tăng c
 **Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày. Bấm vào ô giờ để xem ảnh, nguồn giờ và vị trí. Bấm **Sửa số giờ trừ**, nhập số giờ và lý do rồi bấm **Lưu**; số này thay cho số ứng dụng tính.
 
 **H:** Ảnh chấm công theo giờ được giữ bao lâu?
-**Đ:** 6 tháng kể từ ngày chấm, sau đó ứng dụng tự xóa ảnh và không khôi phục được. Giờ chấm, vị trí và số giờ trừ vẫn giữ nguyên. Cần giữ ảnh nào lâu hơn thì tải về trước hạn.
+**Đ:** Ngày chấm đủ và đúng giờ: 6 tháng. Ngày thiếu, chấm muộn, được Admin sửa số giờ trừ hoặc có lần chấm bị xóa: 18 tháng. Hết hạn ứng dụng tự xóa ảnh và không khôi phục được; giờ chấm, vị trí và số giờ trừ vẫn giữ nguyên. Cần giữ lâu hơn vì có khiếu nại thì dùng **Giữ ảnh**.
+
+**H:** Nhân viên khiếu nại công, lương thì giữ ảnh lại thế nào?
+**Đ:** **Bảng công → Chấm theo giờ → Giữ ảnh**: chọn nhân viên, nhập lý do rồi bấm **Giữ ảnh**. Ảnh chấm công và ảnh Timemark xác nhận đã về của người đó không tự xóa, kể cả khi hết hạn. Giải quyết xong thì bấm **Thôi giữ**; ảnh đã quá hạn sẽ tự xóa trong lần dọn kế tiếp. Ảnh đã tự xóa trước khi bấm Giữ ảnh thì không lấy lại được. Chỉ Admin làm được.
+
+**H:** Vì sao nhân viên phải bấm "Tôi đồng ý" trước khi chụp ảnh?
+**Đ:** Ứng dụng cho nhân viên biết lưu ảnh và vị trí nào, để làm gì, ai xem, giữ bao lâu. Mỗi người bấm một lần, dùng chung cho chấm công theo giờ và ảnh xác nhận đã về. Ai không đồng ý thì không gửi ảnh được: thống nhất với họ cách chấm công khác, còn đơn ra ngoài thì Kế toán hoặc Admin xác nhận đã về.
+
+**H:** Ứng dụng tự xóa những dữ liệu cũ nào?
+**Đ:** Mỗi ngày ứng dụng tự xóa: thông báo trong chuông quá 3 tháng, nhật ký trợ lý AI quá 90 ngày, số liệu sử dụng quá 180 ngày, phiên đăng nhập đã hết hạn, ảnh chấm công theo giờ quá 6 tháng (ngày thiếu, muộn, sửa giờ hoặc có lần chấm bị xóa thì 18 tháng), ảnh Timemark xác nhận đã về quá 18 tháng. Ảnh của người đang được **Giữ ảnh** thì không xóa. Đơn, giờ ra, giờ về, lịch sử duyệt và chữ ký không tự xóa.
 
 **H:** Xóa một lần chấm công theo giờ (ảnh thử, chấm nhầm) thế nào?
-**Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày, bấm vào ô giờ rồi bấm **Xóa lần chấm** dưới ảnh và xác nhận. Ảnh bị xóa hẳn, không khôi phục được và không dùng để chấm lại được; khung giờ đó trở lại chưa chấm nên số giờ trừ có thể thay đổi. Chỉ Admin xóa được.
+**Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày, bấm vào ô giờ rồi bấm **Xóa lần chấm** dưới ảnh và xác nhận. Khung giờ đó trở lại chưa chấm nên số giờ trừ có thể thay đổi, và ảnh đó không dùng để chấm lại được. Ảnh vẫn được giữ 18 tháng để đối chiếu: xem ở dòng **Đã xóa, không tính công** của ngày đó. Không khôi phục lần chấm được. Chỉ Admin xóa và xem được ảnh đã xóa.
 
 **H:** Xem sheet chấm công theo tiếng, Bảo vệ, Lễ tân, Dự án, PQL ở đâu?
 **Đ:** **Bảng công → Dữ liệu Google Sheet**: chọn sheet, tìm theo tên hoặc ngày. Đây là bản sao mọi sheet trong file, kể cả sheet ẩn và ghi chú trong ô.

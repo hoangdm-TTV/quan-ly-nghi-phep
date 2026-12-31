@@ -8,7 +8,6 @@ vi.mock("@/lib/notifications/web-push-service", () => ({ sendPushToUsers: vi.fn(
 vi.mock("@/lib/notifications/in-app", () => ({
   createInAppNotificationsBatch: async () => undefined,
 }));
-vi.mock("@/lib/auth/session", () => ({ cleanupExpiredSessions: async () => undefined }));
 
 import { GET } from "@/app/api/notifications/reminders/route";
 

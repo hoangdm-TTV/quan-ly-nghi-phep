@@ -9,6 +9,8 @@ import { formatIsoDateVN } from "@/lib/date-time";
 import { query } from "@/lib/db/pool";
 import { withTransaction } from "@/lib/db/transaction";
 import type { PoolClient } from "pg";
+import { getPhotoConsent } from "@/lib/photos/queries";
+import { CONSENT_REQUIRED } from "@/lib/photos/rules";
 import { getAttendanceMonths, getCompanyAttendance } from "@/lib/timesheet/attendance";
 import { getSheetHourlyGroups } from "@/lib/timesheet/tabs";
 import { isRealDate } from "@/lib/validation/date";
@@ -43,6 +45,7 @@ export async function submitHourlyCheckAction(formData: FormData): Promise<Hourl
     if (!(await isHourlyMemberOn(user.id, localParts(now).date))) {
       return { error: "Hôm nay bạn không thuộc danh sách chấm công theo giờ." };
     }
+    if (!(await getPhotoConsent(user.id))) return { error: CONSENT_REQUIRED };
     const check = await readCheck(formData, now);
     if ("error" in check) return check;
     const { date, hour, minute } = localParts(check.takenAt);
@@ -251,8 +254,8 @@ export async function importHourlyMembersAction(_prev: HourlyActionState | null,
 }
 
 /**
- * Admin xóa một lần chấm (ảnh thử, chấm nhầm). Nhật ký giữ lại ai, ngày giờ nào và mã ảnh để ảnh đó không dùng lại được
- * (xem `isPhotoUsed`); không giữ ảnh và vị trí.
+ * Admin xóa một lần chấm (ảnh thử, chấm nhầm): không tính công nữa, nhưng chuyển sang `hourly_deleted_checks` cả ảnh để còn
+ * đối chiếu khi khiếu nại. Nhật ký giữ mã ảnh để ảnh đó không dùng lại được (xem `isPhotoUsed`).
  */
 export async function deleteHourlyCheckAction(_prev: HourlyActionState | null, formData: FormData): Promise<HourlyActionState> {
   const user = await requireAuth();
@@ -261,15 +264,20 @@ export async function deleteHourlyCheckAction(_prev: HourlyActionState | null, f
   const takenAt = z.iso.datetime().safeParse(formData.get("takenAt"));
   if (!isUuid(id) || !takenAt.success) return { error: "Lần chấm không hợp lệ." };
   try {
-    // Một câu lệnh: xóa và ghi nhật ký cùng thành công hoặc cùng không.
+    // Một câu lệnh: chuyển bảng và ghi nhật ký cùng thành công hoặc cùng không.
     // So cả giờ chụp: ảnh chụp sớm hơn gửi lên sau sẽ thay ảnh cũ trong cùng một dòng, không được xóa nhầm ảnh Admin chưa xem.
     const result = await query(
       `WITH deleted AS (
-         DELETE FROM hourly_checks WHERE id = $2 AND taken_at = $3::timestamptz
+         DELETE FROM hourly_checks WHERE id = $2 AND taken_at = $3::timestamptz RETURNING *
+       ), kept AS (
+         INSERT INTO hourly_deleted_checks (id, user_id, work_date, hour, taken_at, time_source, latitude, longitude, accuracy_m,
+                                            photo_data, photo_type, photo_hash, created_at, deleted_by)
+         SELECT id, user_id, work_date, hour, taken_at, time_source, latitude, longitude, accuracy_m,
+                photo_data, photo_type, photo_hash, created_at, $1 FROM deleted
          RETURNING id, user_id, work_date, hour, taken_at, time_source, photo_hash
        )
        INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data)
-       SELECT $1, 'DELETE_HOURLY_CHECK', 'HOURLY_CHECK', id, to_jsonb(deleted) FROM deleted`,
+       SELECT $1, 'DELETE_HOURLY_CHECK', 'HOURLY_CHECK', id, to_jsonb(kept) FROM kept`,
       [user.id, id, takenAt.data],
     );
     const isReplaced = !result.rowCount && (await query("SELECT 1 FROM hourly_checks WHERE id = $1", [id])).rows.length > 0;
@@ -277,7 +285,9 @@ export async function deleteHourlyCheckAction(_prev: HourlyActionState | null, f
     revalidatePath("/hourly-check");
     revalidatePath("/");
     if (isReplaced) return { error: "Lần chấm này vừa được thay bằng ảnh chụp sớm hơn nên chưa xóa. Hãy đóng khung này rồi mở lại để xem ảnh mới." };
-    return result.rowCount ? { success: "Đã xóa lần chấm." } : { error: "Lần chấm này đã được xóa trước đó." };
+    return result.rowCount
+      ? { success: "Đã xóa lần chấm. Ảnh vẫn được giữ để đối chiếu." }
+      : { error: "Lần chấm này đã được xóa trước đó." };
   } catch (cause) {
     logError("Delete Check", cause);
     return { error: TRY_LATER };

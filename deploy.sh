@@ -38,6 +38,8 @@ if ! has POSTGRES_PASSWORD; then
   put POSTGRES_PASSWORD "$(random)"
 fi
 has CRON_SECRET || put CRON_SECRET "$(random)"
+# App tự nhắc các đơn chờ quá 24 giờ, mỗi ngày từ 8 giờ sáng. Muốn tắt hoặc đổi giờ: trang Quản trị → Nhắc đơn chờ.
+has REMINDER_HOUR || put REMINDER_HOUR 8
 # Máy chủ luôn đứng sau đúng một proxy HTTPS và không mở thẳng cổng app ra Internet.
 has TRUSTED_PROXY_HOPS || put TRUSTED_PROXY_HOPS 1
 has APP_BIND || put APP_BIND 127.0.0.1

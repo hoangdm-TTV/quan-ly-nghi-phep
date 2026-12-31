@@ -1,3 +1,4 @@
+import { runInBatches } from "@/lib/db/batches";
 import { query } from "@/lib/db/pool";
 import type { UsageDevice, UsageEvent, UsageForm } from "@/lib/usage/events";
 
@@ -43,11 +44,15 @@ export async function getUsageStats(days: number): Promise<UsageStat[]> {
   return result.rows;
 }
 
-/** Gọi khi Admin mở trang số liệu, cùng cách với nhật ký AI. */
-export async function purgeOldUsageEvents(): Promise<void> {
-  await query(
+/** Dọn hằng ngày (lib/maintenance/daily-cleanup.ts), trả về số dòng đã xóa. */
+export async function purgeOldUsageEvents(): Promise<number> {
+  return runInBatches(
     `DELETE FROM usage_events
-      WHERE event_date < (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - $1::int`,
+      WHERE id IN (
+        SELECT id FROM usage_events
+         WHERE event_date < (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - $1::int
+         LIMIT $2
+      )`,
     [RETENTION_DAYS],
   );
 }

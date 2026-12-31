@@ -17,6 +17,7 @@ import {
   loginRateKey,
 } from "../../../lib/auth/login-rate-limit";
 import { getMinimumLeaveStartDate } from "../../../lib/leave/notice-period";
+import { PHOTO_NOTICE_VERSION } from "../../../lib/photos/rules";
 import { resolveTestDatabaseUrl } from "../../integration/support/test-database";
 
 export const E2E_EMAIL_DOMAIN = "e2e.test";
@@ -162,6 +163,10 @@ export async function createFixtures(): Promise<E2eFixtures> {
     const lead = await insertUser("lead", "E2E Trưởng Nhóm", "TEAM_LEAD", teamId, manager.id);
     const staff = await insertUser("staff", "E2E Nhân Viên", "STAFF", teamId, manager.id);
     await client.query("INSERT INTO team_leads (user_id, team_id) VALUES ($1, $2)", [lead.id, teamId]);
+    await client.query(
+      "INSERT INTO photo_consents (user_id, notice_version) SELECT id, $1 FROM users WHERE email LIKE $2",
+      [PHOTO_NOTICE_VERSION, `%@${E2E_EMAIL_DOMAIN}`],
+    );
     await client.query("COMMIT");
 
     const fixtures: E2eFixtures = {
@@ -233,7 +238,12 @@ export async function cleanupFixtures(): Promise<void> {
     );
     await client.query("DELETE FROM leave_requests WHERE employee_id = ANY($1::uuid[])", [userIds]);
     await client.query("DELETE FROM out_office_requests WHERE employee_id = ANY($1::uuid[])", [userIds]);
-    // sessions, push_subscriptions, team_leads, leave_entitlements: ON DELETE CASCADE.
+    for (const table of [
+      "hourly_checks", "hourly_deleted_checks", "hourly_check_adjustments", "hourly_check_members", "photo_holds",
+    ]) {
+      await client.query(`DELETE FROM ${table} WHERE user_id = ANY($1::uuid[])`, [userIds]);
+    }
+    // sessions, push_subscriptions, team_leads, leave_entitlements, photo_consents: ON DELETE CASCADE.
     await client.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [userIds]);
 
     await client.query("DELETE FROM holidays WHERE name LIKE $1", [`${E2E_NAME_PREFIX}%`]);

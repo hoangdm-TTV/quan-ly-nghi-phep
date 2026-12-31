@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { pool } from "@/lib/db/pool";
 import { createSession } from "@/lib/auth/session";
+import { PHOTO_NOTICE_VERSION } from "@/lib/photos/rules";
 import type { UserRole } from "@/lib/types/user";
 import { TEST_DATABASE_MARKER } from "./test-database";
 
@@ -90,6 +91,7 @@ export async function createWorld() {
     }
     tokens[key] = (await createSession(ids[key])).sessionId;
   }
+  await pool.query("INSERT INTO photo_consents (user_id, notice_version) SELECT id, $1 FROM users", [PHOTO_NOTICE_VERSION]);
 }
 
 /** Đăng nhập bằng phiên thật trong bảng sessions; null = chưa đăng nhập. */

@@ -2,7 +2,7 @@ import Link from "next/link";
 import EmptyState from "@/components/shared/empty-state";
 import PaginationControls from "@/components/shared/pagination-controls";
 import { ACTIVITY_SECTION_LABELS } from "@/lib/activity/sections";
-import { ACTIVITY_RETENTION_DAYS, getActivityUsage, purgeOldActivityDays } from "@/lib/activity/store";
+import { ACTIVITY_RETENTION_DAYS, getActivityUsage } from "@/lib/activity/store";
 import type { BehaviorEmployee } from "@/lib/behavior/queries";
 import type { BehaviorRange } from "@/lib/behavior/period";
 import { formatIsoDateVN } from "@/lib/date-time";
@@ -26,7 +26,6 @@ export default async function AppTab({
 }) {
   let usage;
   try {
-    await purgeOldActivityDays();
     usage = await getActivityUsage(range.fromDate, range.toDate);
   } catch (error) {
     console.error("[Behavior App Usage Error]", error);

@@ -21,14 +21,15 @@ async function expectNoOverflow(page: Page, name: string) {
 }
 
 test.afterAll(async () => {
-  await db().query("DELETE FROM hourly_checks");
-  await db().query("DELETE FROM hourly_check_adjustments");
-  await db().query("DELETE FROM hourly_check_members");
+  for (const table of ["hourly_checks", "hourly_deleted_checks", "hourly_check_adjustments", "hourly_check_members", "photo_holds"]) {
+    await db().query(`DELETE FROM ${table}`);
+  }
   await closeDb();
 });
 
 test("Admin thêm người, nhân viên chụp ảnh có giờ và GPS, Admin xem ảnh và sửa số giờ trừ", async ({ page }) => {
   const { admin, staff } = fixtures().users;
+  await db().query("DELETE FROM photo_consents WHERE user_id = $1", [staff.id]);
   await loginAs(page, admin);
   await page.goto("/timesheet/hourly?view=members");
   await page.getByText("Thêm từng người").click();
@@ -63,12 +64,22 @@ test("Admin thêm người, nhân viên chụp ảnh có giờ và GPS, Admin xe
   await page.getByRole("button", { name: "Đổi ngày cho 1 người" }).click();
   await expect(page.getByText(`Từ ${today}`)).toBeVisible();
   await expect(page.getByRole("heading", { name: staff.fullName })).toBeVisible();
+  await expect(page.getByText("Chưa bấm đồng ý cho dùng ảnh nên chưa chấm được.")).toBeVisible();
   await expectNoOverflow(page, "hourly-members");
   await logout(page);
 
   await loginAs(page, staff);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole("link", { name: /Chấm công theo giờ Hôm nay/ }).click();
+  // Lần đầu: đọc thông báo và đồng ý thì mới hiện nút chụp.
+  await expect(page.getByRole("heading", { name: "Đọc trước khi chấm công bằng ảnh" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chụp ảnh chấm công" })).toHaveCount(0);
+  await expectNoOverflow(page, "hourly-consent");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: "Tôi đồng ý" }).click();
+  await expect(page.getByRole("button", { name: "Chụp ảnh chấm công" })).toBeVisible();
+  await page.getByText("Ảnh và vị trí của bạn được dùng thế nào").click();
+  await expect(page.getByText(/^Bạn đã đồng ý ngày/)).toBeVisible();
   await page.route("**/api/hourly-checks/address?*", (route) =>
     route.fulfill({ json: { address: "Phố Đinh Tiên Hoàng, Phường Hoàn Kiếm, Thành phố Hà Nội" } }));
   // Định vị quá rộng: chờ rồi vẫn cho chụp, tự đo tiếp; có lần đo chính xác thì tự hiện tên đường.
@@ -134,6 +145,31 @@ test("Admin thêm người, nhân viên chụp ảnh có giờ và GPS, Admin xe
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Xem ảnh khung giờ/ })).toHaveCount(0);
   expect((await db().query("SELECT 1 FROM hourly_checks")).rows).toHaveLength(0);
+
+  // Lần đã xóa không tính công nhưng Admin vẫn mở được ảnh để đối chiếu.
+  await expectNoOverflow(page, "hourly-deleted");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: /^Xem ảnh đã xóa lúc/ }).click();
+  await expect(photo.getByText(new RegExp(`^${admin.fullName} đã xóa lúc`))).toBeVisible();
+  await expect.poll(() => photo.getByAltText("Ảnh chấm công").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(300);
+  await expect(photo.getByRole("button", { name: "Xóa lần chấm" })).toHaveCount(0);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "hourly-deleted-photo.png") });
+  await photo.getByRole("button", { name: "Đóng" }).click();
+
+  // Giữ ảnh khi có khiếu nại.
+  await page.getByRole("link", { name: "Giữ ảnh" }).click();
+  await expect(page.getByText("Chưa giữ ảnh của ai")).toBeVisible();
+  await page.locator("#hold-employee").fill(staff.fullName);
+  await page.getByRole("option", { name: staff.fullName }).click();
+  await page.getByLabel("Lý do").fill("Khiếu nại công tháng này");
+  await page.getByRole("button", { name: "Giữ ảnh" }).click();
+  await expect(page.getByRole("heading", { name: staff.fullName })).toBeVisible();
+  await expect(page.locator("#hold-employee")).toHaveValue("");
+  await expect(page.getByLabel("Lý do")).toHaveValue("");
+  await expectNoOverflow(page, "hourly-holds");
+  await page.getByRole("button", { name: "Thôi giữ" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Thôi giữ" }).click();
+  await expect(page.getByText("Chưa giữ ảnh của ai")).toBeVisible();
 });
 
 test("không cho máy ảnh, vị trí: báo rõ; người ngoài danh sách không thấy lối vào", async ({ browser }) => {

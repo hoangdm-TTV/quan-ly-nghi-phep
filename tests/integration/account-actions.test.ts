@@ -212,6 +212,19 @@ describe("xoá nhân viên", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["lần chấm", "INSERT INTO hourly_checks (user_id, work_date, hour, taken_at, time_source, photo_type, photo_hash) VALUES ($1, '2026-12-01', 8, NOW(), 'CAMERA', 'image/png', 'a')"],
+    ["lần chấm Admin đã xóa", "INSERT INTO hourly_deleted_checks (id, user_id, work_date, hour, taken_at, time_source, photo_type, photo_hash, created_at) VALUES (gen_random_uuid(), $1, '2026-12-01', 8, NOW(), 'CAMERA', 'image/png', 'a', NOW())"],
+    ["cài đặt giờ chấm", "INSERT INTO hourly_check_members (user_id, starts_on, required_hours, auto_deduct) VALUES ($1, '2026-12-01', '{8}', TRUE)"],
+    ["số giờ trừ đã sửa", "INSERT INTO hourly_check_adjustments (user_id, work_date, deducted_hours) VALUES ($1, '2026-12-01', 1)"],
+    ["ảnh đang giữ vì khiếu nại", "INSERT INTO photo_holds (user_id, reason) VALUES ($1, 'Khiếu nại')"],
+  ])("không xoá được người còn dữ liệu chấm công theo giờ: %s", async (_name, sql) => {
+    await pool.query(sql, [ids.staffA]);
+    expect((await remove(ids.staffA)).error).toContain("Hãy khóa tài khoản để giữ lịch sử thay vì xóa.");
+    expect(await userRow(ids.staffA)).toBeDefined();
+    expect(await sessionCount("staffA")).toBe(1);
+  });
+
   it("DB chặn xoá (khoá ngoại hoặc lỗi khác) → báo lỗi, giữ nguyên", async () => {
     await pool.query(
       `INSERT INTO leave_notice_exceptions (employee_id, leave_start_date, granted_by, reason, created_at, expires_at)

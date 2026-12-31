@@ -1,80 +1,41 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Loader2 } from "lucide-react";
 import { formatDateTimeVN } from "@/lib/date-time";
+import type { NotificationItem } from "@/lib/dashboard/updates";
+import type { NotificationFeed } from "@/components/dashboard/use-updates";
 import EmptyState from "@/components/shared/empty-state";
 import { useDismiss } from "@/components/shared/use-dismiss";
 
-type NotificationItem = {
-  id: string;
-  type: string;
-  title: string;
-  body: string;
-  url: string | null;
-  read_at: string | null;
-  created_at: string;
-};
+interface NotificationBellProps {
+  /** Lượt hỏi nền của DashboardShell cập nhật; ở đây chỉ hiện và đánh dấu đã đọc. */
+  feed: NotificationFeed;
+  onFeedChange: Dispatch<SetStateAction<NotificationFeed>>;
+  onRetry: () => void;
+}
 
-export default function NotificationBell() {
+export default function NotificationBell({ feed, onFeedChange, onRetry }: NotificationBellProps) {
+  const { items, unread, status } = feed;
   const router = useRouter();
-  const [items, setItems] = useState<NotificationItem[]>([]);
-  const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   useDismiss(containerRef, () => setOpen(false), open);
   const [loading, setLoading] = useState(false);
-  // idle: chưa tải lần nào; ready: đã có dữ liệu; error: lần tải gần nhất thất bại.
-  const [status, setStatus] = useState<"idle" | "ready" | "error">("idle");
   const [actionError, setActionError] = useState("");
-
-  const loadNotifications = useCallback(async () => {
-    try {
-      const response = await fetch("/api/notifications", { cache: "no-store" });
-      if (!response.ok) throw new Error(String(response.status));
-      const data = await response.json();
-      setItems(data.notifications || []);
-      setUnread(Number(data.unread || 0));
-      setStatus("ready");
-    } catch {
-      // Thông báo là tính năng bổ trợ: chỉ báo lỗi trong khung thông báo, giữ dữ liệu cũ nếu có.
-      setStatus((current) => (current === "ready" ? current : "error"));
-    }
-  }, []);
-
-  useEffect(() => {
-    let lastLoadedAt = 0;
-    const load = () => {
-      lastLoadedAt = Date.now();
-      loadNotifications();
-    };
-    // Tab ẩn thì không gọi API; quay lại tab mà đã cũ ≥30s thì tải ngay.
-    const loadIfVisible = () => {
-      if (document.visibilityState !== "visible") return;
-      if (Date.now() - lastLoadedAt < 30_000) return;
-      load();
-    };
-
-    load();
-    const timer = window.setInterval(loadIfVisible, 60_000);
-    document.addEventListener("visibilitychange", loadIfVisible);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", loadIfVisible);
-    };
-  }, [loadNotifications]);
 
   async function markRead(item: NotificationItem) {
     if (!item.read_at) {
-      setUnread((value) => Math.max(0, value - 1));
-      setItems((current) =>
-        current.map((entry) =>
+      onFeedChange((current) => ({
+        ...current,
+        unread: Math.max(0, current.unread - 1),
+        items: current.items.map((entry) =>
           entry.id === item.id
             ? { ...entry, read_at: new Date().toISOString() }
             : entry,
         ),
-      );
+      }));
       await fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -95,13 +56,14 @@ export default function NotificationBell() {
         body: JSON.stringify({ all: true }),
       });
       if (!response.ok) throw new Error(String(response.status));
-      setItems((current) =>
-        current.map((item) => ({
+      onFeedChange((current) => ({
+        ...current,
+        unread: 0,
+        items: current.items.map((item) => ({
           ...item,
           read_at: item.read_at || new Date().toISOString(),
         })),
-      );
-      setUnread(0);
+      }));
     } catch {
       setActionError("Không đánh dấu được. Vui lòng thử lại.");
     } finally {
@@ -169,8 +131,8 @@ export default function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => {
-                    setStatus("idle");
-                    void loadNotifications();
+                    onFeedChange((current) => ({ ...current, status: "idle" }));
+                    onRetry();
                   }}
                   className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 font-semibold text-slate-700 hover:bg-slate-50 mouse:min-h-9"
                 >

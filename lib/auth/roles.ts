@@ -54,6 +54,16 @@ export function canConfirmOutOfficeReturns(role: RoleSubject): boolean {
   return hasRole(role, "ACCOUNTANT") || hasRole(role, "ADMIN");
 }
 
+/** Có hàng đợi cần xử lý (duyệt, xác nhận ra, xác nhận về). */
+export function hasApprovalQueue(role: RoleSubject): boolean {
+  return (
+    canApproveOutOfficeRequests(role) ||
+    canApproveWorkflowRequests(role) ||
+    canConfirmOutOfficeDepartures(role) ||
+    canConfirmOutOfficeReturns(role)
+  );
+}
+
 /** Accountant can cancel completed requests of other employees (keeps an audit trail). */
 export function canCancelCompletedRequests(role: RoleSubject): boolean {
   return hasRole(role, "ACCOUNTANT");

@@ -22,7 +22,9 @@ import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
 import ReturnConfirmationActions from "@/components/out-office/return-confirmation-actions";
 import DepartureConfirmationActions from "@/components/out-office/departure-confirmation-actions";
 import ReturnPhotoUpload from "@/components/out-office/return-photo-upload";
+import PhotoConsentForm from "@/components/photos/consent-form";
 import { getReturnPhotoWarning } from "@/lib/out-office/return-photo";
+import { getPhotoConsent } from "@/lib/photos/queries";
 import PendingOutOfficeEditor from "@/components/out-office/pending-request-editor";
 import RequestHistoryTimeline from "@/components/requests/request-history-timeline";
 import { getRequestChangeHistory } from "@/lib/admin/queries";
@@ -96,6 +98,7 @@ export default async function OutOfficeDetailPage(
     request.request_kind === "OUTING" &&
     request.status === "APPROVED" &&
     Boolean(request.actual_departure_at);
+  const hasAgreedToPhoto = canUploadReturnPhoto && Boolean(await getPhotoConsent(currentUser.id));
   const returnPhotoWarning = isPhotoReturn
     ? getReturnPhotoWarning({
         hasTakenAt: Boolean(request.return_photo_taken_at),
@@ -148,9 +151,9 @@ export default async function OutOfficeDetailPage(
           {canUploadReturnPhoto && (
             <div id="return-photo" className="w-full scroll-mt-20 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:max-w-sm">
               <p className="mb-2 text-xs font-semibold text-slate-700">
-                Tự xác nhận đã về bằng ảnh Timemark:
+                {hasAgreedToPhoto ? "Tự xác nhận đã về bằng ảnh Timemark:" : "Đọc trước khi gửi ảnh Timemark xác nhận đã về:"}
               </p>
-              <ReturnPhotoUpload requestId={request.id} />
+              {hasAgreedToPhoto ? <ReturnPhotoUpload requestId={request.id} /> : <PhotoConsentForm />}
             </div>
           )}
 
@@ -295,6 +298,9 @@ export default async function OutOfficeDetailPage(
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{returnPhotoWarning}</span>
                   </div>
+                )}
+                {!request.has_return_photo && (
+                  <p className="text-xs text-slate-600">Ảnh đã tự xóa vì hết hạn giữ. Giờ chụp và giờ về vẫn được giữ.</p>
                 )}
                 {request.has_return_photo && (
                   <a

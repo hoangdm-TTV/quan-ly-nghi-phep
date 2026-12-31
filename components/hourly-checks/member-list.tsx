@@ -60,6 +60,9 @@ export default async function HourlyMemberList({ today, page }: { today: string;
                 <p className="mt-1 text-sm text-slate-700">
                   Chấm lúc {member.required_hours.map(hourLabel).join(", ")}. {member.auto_deduct ? "Thiếu thì tự trừ công." : "Thiếu thì chờ Admin xem."}
                 </p>
+                {!member.has_agreed && member.starts_on <= today && (
+                  <p className="mt-1 text-sm text-amber-800">Chưa bấm đồng ý cho dùng ảnh nên chưa chấm được.</p>
+                )}
                 {!member.ends_on && (
                   <details>
                     <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand mouse:min-h-8">Sửa</summary>

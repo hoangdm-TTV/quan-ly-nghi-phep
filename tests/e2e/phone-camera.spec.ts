@@ -70,6 +70,6 @@ test("nhân viên chụp, gửi và xem lại ảnh; ảnh quá hạn thì báo 
   await db().query("UPDATE hourly_checks SET photo_data = NULL");
   await page.reload();
   await slot.click();
-  await expect(page.getByText("Ảnh đã tự xóa sau 6 tháng.")).toBeVisible();
+  await expect(page.getByText("Ảnh đã tự xóa vì hết hạn giữ.")).toBeVisible();
   await expect(photo).toHaveCount(0);
 });

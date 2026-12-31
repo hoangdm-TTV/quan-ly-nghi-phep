@@ -51,6 +51,7 @@ test("các trang có bộ lọc hiển thị vừa màn hình điện thoại, k
     "/employees?pageSize=10&page=2",
     "/admin/hr?pageSize=10&page=2",
     "/admin/ai-monitor",
+    "/admin/reminders",
     "/admin/usage",
     "/admin/behavior",
     "/admin/behavior?tab=approvers&view=range&from=2026-01-01&to=2026-12-31",

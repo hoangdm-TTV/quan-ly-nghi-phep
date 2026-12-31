@@ -271,6 +271,29 @@ function getOutOfficeApprovalScope(approver: SafeUser): {
 }
 
 /**
+ * FROM + WHERE của ba hàng đợi ra ngoài ($1 = người xem), null khi không có quyền. Số đếm ở từng trang
+ * và lượt hỏi nền (lib/dashboard/updates.ts) cùng lấy từ đây nên không lệch nhau.
+ */
+export function pendingOutOfficeQueuesSql(user: SafeUser) {
+  const { scope, params } = getOutOfficeApprovalScope(user);
+  return {
+    params,
+    approvals: canApproveOutOfficeRequests(user)
+      ? `FROM out_office_requests oo JOIN users u ON u.id=oo.employee_id
+      WHERE oo.employee_id <> $1 AND oo.status='PENDING' AND ${scope}`
+      : null,
+    departures: canConfirmOutOfficeDepartures(user)
+      ? `FROM out_office_requests
+      WHERE status = 'APPROVED' AND request_kind IN ('OUTING', 'EARLY_DEPARTURE') AND actual_departure_at IS NULL AND employee_id <> $1`
+      : null,
+    returns: canConfirmOutOfficeReturns(user)
+      ? `FROM out_office_requests
+      WHERE status = 'APPROVED' AND request_kind = 'OUTING' AND actual_departure_at IS NOT NULL AND employee_id <> $1`
+      : null,
+  };
+}
+
+/**
  * Lấy hàng đợi đơn ra ngoài theo cấp duyệt trực tiếp.
  */
 export async function getPendingOutOfficeRequestsForApprover(
@@ -336,12 +359,10 @@ export async function getPendingOutOfficeRequestsForApprover(
 export const getPendingOutOfficeApprovalSummary = cache(async function getPendingOutOfficeApprovalSummary(
   approver: SafeUser,
 ): Promise<{ total: number }> {
-  if (!canApproveOutOfficeRequests(approver)) return { total: 0 };
-  const { scope, params } = getOutOfficeApprovalScope(approver);
+  const { approvals, params } = pendingOutOfficeQueuesSql(approver);
+  if (!approvals) return { total: 0 };
   const result = await query<{ total: number }>(
-    `SELECT COUNT(*)::int AS total
-       FROM out_office_requests oo JOIN users u ON u.id=oo.employee_id
-      WHERE oo.employee_id <> $1 AND oo.status='PENDING' AND ${scope}`,
+    `SELECT COUNT(*)::int AS total ${approvals}`,
     params,
   );
   const row = result.rows[0];
@@ -388,11 +409,9 @@ export async function getPendingOutOfficeDepartureConfirmations(
 }
 
 export const getPendingOutOfficeDepartureConfirmationCount = cache(async function getPendingOutOfficeDepartureConfirmationCount(user: SafeUser): Promise<number> {
-  if (!canConfirmOutOfficeDepartures(user)) return 0;
-  const result = await query<{ count: number }>(
-    "SELECT COUNT(*)::int AS count FROM out_office_requests WHERE status = 'APPROVED' AND request_kind IN ('OUTING', 'EARLY_DEPARTURE') AND actual_departure_at IS NULL AND employee_id <> $1",
-    [user.id],
-  );
+  const { departures } = pendingOutOfficeQueuesSql(user);
+  if (!departures) return 0;
+  const result = await query<{ count: number }>(`SELECT COUNT(*)::int AS count ${departures}`, [user.id]);
   return Number(result.rows[0]?.count || 0);
 });
 
@@ -449,13 +468,9 @@ export async function getPendingOutOfficeReturnConfirmations(
 export const getPendingOutOfficeReturnConfirmationCount = cache(async function getPendingOutOfficeReturnConfirmationCount(
   user: SafeUser,
 ): Promise<number> {
-  if (!canConfirmOutOfficeReturns(user)) return 0;
-  const result = await query<{ count: number }>(
-    `SELECT COUNT(*)::int AS count
-       FROM out_office_requests
-      WHERE status = 'APPROVED' AND request_kind = 'OUTING' AND actual_departure_at IS NOT NULL AND employee_id <> $1`,
-    [user.id],
-  );
+  const { returns } = pendingOutOfficeQueuesSql(user);
+  if (!returns) return 0;
+  const result = await query<{ count: number }>(`SELECT COUNT(*)::int AS count ${returns}`, [user.id]);
   return Number(result.rows[0]?.count || 0);
 });
 

@@ -6,7 +6,7 @@
 const PATHS = [
   "/login",
   "/",
-  "/api/approval-counts",
+  "/api/updates",
   "/api/notifications",
   "/api/notifications/subscription",
   "/api/profile/avatar",
@@ -31,6 +31,7 @@ const PATHS = [
   "/profile",
   "/admin/hr",
   "/admin/ai-monitor",
+  "/admin/reminders",
   "/admin/usage",
   "/admin/behavior",
   "/admin/behavior/warm-up",

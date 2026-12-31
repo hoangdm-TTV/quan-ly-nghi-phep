@@ -256,6 +256,13 @@ function getLeaveApprovalQueueWhere(approver: SafeUser): string | null {
   return scopes.length ? `(${scopes.join(" OR ")})` : null;
 }
 
+/** FROM + WHERE của hàng đợi nghỉ phép ($1 = người duyệt), dùng chung cho mọi số đếm; null khi không có quyền. */
+export function pendingLeaveQueueSql(approver: SafeUser): string | null {
+  const whereClause = getLeaveApprovalQueueWhere(approver);
+  return whereClause && `FROM leave_requests lr JOIN users u ON u.id=lr.employee_id
+      WHERE lr.employee_id <> $1 AND ${whereClause}`;
+}
+
 /**
  * Lấy danh sách các đơn nghỉ phép đang chờ người dùng hiện tại phê duyệt
  */
@@ -328,10 +335,9 @@ export async function getPendingLeaveRequestsForApprover(
 export const getPendingLeaveApprovalSummary = cache(async function getPendingLeaveApprovalSummary(
   approver: SafeUser,
 ): Promise<{ total: number; firstLevel: number; finalLevel: number }> {
-  const whereClause = getLeaveApprovalQueueWhere(approver);
-  if (!whereClause) return { total: 0, firstLevel: 0, finalLevel: 0 };
+  const queueSql = pendingLeaveQueueSql(approver);
+  if (!queueSql) return { total: 0, firstLevel: 0, finalLevel: 0 };
 
-  const params: unknown[] = [approver.id];
   const result = await query<{
     total: number;
     first_level: number;
@@ -339,9 +345,8 @@ export const getPendingLeaveApprovalSummary = cache(async function getPendingLea
   }>(
     `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE lr.status='PENDING')::int AS first_level,
             COUNT(*) FILTER (WHERE lr.status='APPROVED_BY_LEAD')::int AS final_level
-       FROM leave_requests lr JOIN users u ON u.id=lr.employee_id
-      WHERE lr.employee_id <> $1 AND ${whereClause}`,
-    params,
+       ${queueSql}`,
+    [approver.id],
   );
   const row = result.rows[0];
   return {

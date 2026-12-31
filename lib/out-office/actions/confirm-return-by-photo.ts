@@ -5,12 +5,15 @@ import { requireAuth } from "@/lib/auth/permissions";
 import { query } from "@/lib/db/pool";
 import { withTransaction } from "@/lib/db/transaction";
 import { notify, settleNotifications } from "@/lib/notifications/notify";
+import { getPhotoConsent } from "@/lib/photos/queries";
+import { CONSENT_REQUIRED } from "@/lib/photos/rules";
 import { isUuid } from "@/lib/validation/uuid";
 import type { OutOfficeActionState } from "../action-state";
 import { recordOutOfficeApprovalHistory } from "../request-store";
 import { readPhotoFile, resolveTakenAt, type TimedPhoto } from "../photo-time";
 import { getReturnPhotoWarning, minutesBetweenDates } from "../return-photo";
 import { revalidateReturnedOutOffice } from "../revalidate";
+import { photoToStore } from "../shrink-photo";
 import type { OutOfficeStatus } from "../workflow";
 
 const NOT_WAITING_ERROR = "Đơn này không còn chờ xác nhận đã quay lại.";
@@ -123,12 +126,14 @@ export async function confirmReturnByPhotoAction(
   const currentUser = await requireAuth();
   const requestId = formData.get("requestId");
   if (!isUuid(requestId)) return { error: "Mã đơn không hợp lệ." };
+  if (!(await getPhotoConsent(currentUser.id))) return { error: CONSENT_REQUIRED };
   const file = await readPhotoFile(formData.get("photo"));
   if ("error" in file) return file;
   if (!(await isWaitingForReturn(requestId, currentUser.id))) {
     return { error: NOT_WAITING_ERROR };
   }
-  const photo = { ...file, ...(await resolveTakenAt(file.bytes, file.type)) };
+  const received = { ...file, ...(await resolveTakenAt(file.bytes, file.type)) };
+  const photo = { ...received, ...(await photoToStore(received)) };
 
   let warning: string | null;
   try {

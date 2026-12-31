@@ -52,7 +52,7 @@ Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạ
 
 | Mục | Dùng để |
 | --- | --- |
-| **Tổng quan** | Xem số liệu trong phạm vi bạn được xem. Người có quyền xem báo cáo có thể chọn kiểu xem ngày, tuần, tháng, năm hoặc khoảng tùy chọn, đồng thời lọc riêng trạng thái nghỉ phép và ra ngoài; các báo cáo tự cập nhật khi thay đổi lựa chọn. Bấm vào số liệu để mở danh sách chi tiết tương ứng. |
+| **Tổng quan** | Xem số liệu trong phạm vi bạn được xem; số đơn cá nhân tính từ đầu năm. Người có quyền xem báo cáo có thể chọn kiểu xem ngày, tuần, tháng, năm hoặc khoảng tùy chọn, đồng thời lọc riêng trạng thái nghỉ phép và ra ngoài; các báo cáo tự cập nhật khi thay đổi lựa chọn. Đơn nghỉ kéo dài qua hai kỳ được tính ở cả hai kỳ. Bấm vào số liệu để mở danh sách chi tiết tương ứng. |
 | **Cần xử lý** | Các đơn đang chờ bạn, kèm số lượng: duyệt đơn nghỉ phép, duyệt đơn ra ngoài; Bảo vệ xác nhận bắt đầu ra, Kế toán xác nhận đã về. Chỉ hiện khi vai trò của bạn có việc duyệt hoặc xác nhận. |
 | **Nghỉ phép** | Đơn nghỉ phép của bạn, và đơn của người khác nếu vai trò của bạn được xem. Giám đốc có thêm mục **Ngoại lệ báo trước** để mở quyền nộp đơn đột xuất. |
 | **Ra ngoài** | Đơn ra ngoài, khai báo đi muộn và đơn về sớm của bạn, và của người khác nếu vai trò của bạn được xem. |
@@ -63,7 +63,7 @@ Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạ
 
 Ứng dụng báo cho bạn theo hai cách:
 
-- **Chuông ở góc trên bên phải:** luôn có. Bấm vào chuông để xem danh sách, bấm vào một thông báo để mở đúng đơn liên quan.
+- **Chuông ở góc trên bên phải:** luôn có. Bấm vào chuông để xem danh sách, bấm vào một thông báo để mở đúng đơn liên quan. Thông báo giữ 3 tháng rồi tự xóa; đơn vẫn còn trong danh sách đơn.
 - **Thông báo đẩy** (hiện trên điện thoại/máy tính kể cả khi không mở ứng dụng): phải bật một lần trên từng thiết bị.
 
 Cách bật thông báo đẩy:
@@ -175,7 +175,7 @@ Với cả ba loại, nhập nội dung lý do và ký vào ô **Chữ ký ngư�
 
 1. Quản lý trực tiếp duyệt đơn; Giám đốc có thể duyệt đè. Chỉ ra ngoài sau khi đơn đã được duyệt.
 2. Khi thực tế chuẩn bị rời công ty, xuất trình đơn đã duyệt cho Bảo vệ. Bảo vệ (hoặc Admin) vào **Cần xử lý → Xác nhận bắt đầu ra**; hệ thống lưu thời điểm thực tế và tài khoản xác nhận.
-3. Khi quay lại làm việc, nhân viên mở đơn và tải **ảnh Timemark** vừa chụp (bấm **Chọn ảnh Timemark**); đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) vào **Cần xử lý → Xác nhận đã về** để hoàn tất; không cần nộp giấy. Nếu người xin là Kế toán duy nhất đang hoạt động, Quản lý/Giám đốc đã duyệt đơn có thể xác nhận thay.
+3. Khi quay lại làm việc, nhân viên mở đơn và tải **ảnh Timemark** vừa chụp (bấm **Chọn ảnh Timemark**; lần đầu phải đọc thông báo và bấm **Tôi đồng ý**); đơn tự hoàn tất. Ảnh giữ 18 tháng rồi tự xóa, đơn và giờ về vẫn còn. Hoặc Kế toán (hoặc Admin) vào **Cần xử lý → Xác nhận đã về** để hoàn tất; không cần nộp giấy. Nếu người xin là Kế toán duy nhất đang hoạt động, Quản lý/Giám đốc đã duyệt đơn có thể xác nhận thay.
 
 Khi đơn đã duyệt mà chưa xong, trang **Tổng quan** nhắc bước tiếp theo (đưa Bảo vệ xem đơn, tải ảnh Timemark khi quay lại); bấm vào để mở đúng đơn.
 
@@ -259,7 +259,7 @@ Dùng Phần A (trừ Hồ sơ tài khoản) và Phần B, cộng thêm:
 
 - **Xem toàn bộ đơn công ty:** vào **Nghỉ phép → Toàn bộ đơn công ty** hoặc **Ra ngoài → Toàn bộ đơn công ty** để đối soát ngày nghỉ, giờ ra ngoài.
 - Vào **Cần xử lý → Xác nhận đã về** để xem và xác nhận các đơn ra ngoài đã duyệt của toàn công ty (không gồm đơn về sớm). Bấm **Xác nhận đã quay lại** là lấy giờ hiện tại; cần giờ khác hoặc ghi chú thì bấm **Về vào giờ khác hoặc thêm ghi chú**.
-- Sau khi Bảo vệ/Admin xác nhận giờ ra, Kế toán (hoặc Admin) nhận thông báo chờ xác nhận lúc nhân viên quay lại; đơn chờ quá 24 giờ được nhắc lại theo lịch hệ thống.
+- Sau khi Bảo vệ/Admin xác nhận giờ ra, Kế toán (hoặc Admin) nhận thông báo chờ xác nhận lúc nhân viên quay lại; đơn chờ quá 24 giờ được ứng dụng tự nhắc lại mỗi ngày.
 - Với đơn đã hoàn tất, có thể đối chiếu giờ kết thúc đăng ký với thời điểm xác nhận (hoặc giờ nộp giấy của hồ sơ cũ).
 - Khi xác nhận muộn, bấm **Về vào giờ khác hoặc thêm ghi chú** rồi nhập **Giờ về thực tế**; nếu lệch giờ bấm quá 5 phút phải ghi lý do. Ô **tăng ca** trên Tổng quan cho tổng phút tăng ca sau 18:00 và số đơn ảnh cần xem lại giờ.
 - Không thể tự xác nhận đơn ra ngoài của chính mình. Nếu công ty chỉ có một Kế toán đang hoạt động, người đã duyệt đơn đó xác nhận thay.
@@ -310,6 +310,8 @@ Dùng Phần A và Phần B, cộng thêm:
 - **Xác nhận giờ ra và đã về:** vào **Cần xử lý → Xác nhận bắt đầu ra** hoặc **Cần xử lý → Xác nhận đã về** để xử lý đơn của người khác; khi xác nhận đã về có thể nhập giờ về thực tế và ghi chú (lệch giờ bấm quá 5 phút phải ghi lý do). Không thể tự duyệt hoặc tự xác nhận đơn của chính mình.
 - **Quản trị nhân sự và ngày lễ:** dùng các mục quản trị để cập nhật nhân sự, phòng ban, team, hạn mức nghỉ và ngày lễ. Việc cấp vai trò Admin vẫn giới hạn theo chính sách tài khoản hệ thống.
 - Đơn cá nhân của Admin vẫn cần được gán **quản lý trực tiếp**; đơn đó do người khác duyệt theo quy trình, Admin không tự duyệt.
+
+**Nhắc đơn chờ** (mục **Nhắc đơn chờ**): bật, tắt hoặc đổi giờ ứng dụng tự nhắc người xử lý các đơn chờ quá 24 giờ, từ 00:00 tới 17:00. Bấm **Lưu cài đặt** là có hiệu lực ngay. Mỗi đơn chỉ nhắc một lần mỗi ngày; hôm nay đã nhắc rồi thì giờ mới áp dụng từ ngày mai.
 
 **Số liệu sử dụng** (mục **Số liệu sử dụng**): xem mọi người mở form, gửi được, bị từ chối hay gặp lỗi mạng bao nhiêu lần, bằng loại máy nào, điền mất bao lâu. Số liệu ẩn danh: không lưu tên, IP, nội dung đơn hay giờ gửi; tự xoá sau 180 ngày.
 

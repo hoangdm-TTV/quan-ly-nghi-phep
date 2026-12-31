@@ -18,7 +18,7 @@ export default function DeleteEmployeeForm({ employee }: { employee: HrUserRow }
         variant="secondary"
         className="w-full border-rose-300 text-rose-700 hover:bg-rose-50 sm:w-auto"
         title={`Xóa vĩnh viễn hồ sơ ${employee.full_name}?`}
-        message="Nếu đã có đơn liên quan, hệ thống sẽ giữ hồ sơ và yêu cầu khóa tài khoản."
+        message="Nếu đã có đơn hoặc dữ liệu chấm công, hệ thống sẽ giữ hồ sơ và yêu cầu khóa tài khoản."
         confirmLabel="Xóa vĩnh viễn"
       >
         Xóa vĩnh viễn nếu chưa phát sinh dữ liệu

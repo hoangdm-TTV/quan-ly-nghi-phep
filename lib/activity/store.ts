@@ -1,3 +1,4 @@
+import { runInBatches } from "@/lib/db/batches";
 import { query } from "@/lib/db/pool";
 import type { ActivitySection } from "./sections";
 
@@ -11,11 +12,15 @@ export async function recordActivityDay(userId: string, section: ActivitySection
   );
 }
 
-/** Gọi khi Admin mở phần "Dùng app", cùng cách với usage_events. */
-export async function purgeOldActivityDays(): Promise<void> {
-  await query(
+/** Dọn hằng ngày (lib/maintenance/daily-cleanup.ts), trả về số dòng đã xóa. */
+export async function purgeOldActivityDays(): Promise<number> {
+  return runInBatches(
     `DELETE FROM user_activity_days
-      WHERE day < (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - $1::int`,
+      WHERE (user_id, day, section) IN (
+        SELECT user_id, day, section FROM user_activity_days
+         WHERE day < (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - $1::int
+         LIMIT $2
+      )`,
     [ACTIVITY_RETENTION_DAYS],
   );
 }

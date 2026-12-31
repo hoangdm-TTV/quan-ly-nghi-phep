@@ -9,15 +9,15 @@ import { canSubmitPersonalRequests } from "@/lib/auth/roles";
 import BrandLogo from "@/components/brand/brand-logo";
 import PushNotificationSetup from "@/components/notifications/push-notification-setup";
 import UserAvatar from "@/components/profile/user-avatar";
-import NotificationBell from "@/components/notifications/notification-bell";
 import { useDismiss } from "@/components/shared/use-dismiss";
 
 interface AppHeaderProps {
   user: SafeUser;
   onOpenSidebar: () => void;
+  bell: React.ReactNode;
 }
 
-export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
+export default function AppHeader({ user, onOpenSidebar, bell }: AppHeaderProps) {
   const canSubmit = canSubmitPersonalRequests(user);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export default function AppHeader({ user, onOpenSidebar }: AppHeaderProps) {
           <PushNotificationSetup />
         </div>
         {/* Chỉ giữ một chuông thông báo nội bộ trên mọi kích thước */}
-        <NotificationBell />
+        {bell}
 
         {canSubmit && (
           <div className="hidden items-center gap-2 sm:flex">

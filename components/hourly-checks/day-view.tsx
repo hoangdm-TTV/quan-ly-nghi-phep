@@ -1,11 +1,12 @@
 import EmptyState from "@/components/shared/empty-state";
 import PaginationControls from "@/components/shared/pagination-controls";
-import { formatNumber } from "@/lib/date-time";
+import { formatDateTimeVN, formatNumber } from "@/lib/date-time";
 import { getHourlyDay, type HourlyDayRow } from "@/lib/hourly-checks/queries";
 import { clockLabel, hourLabel } from "@/lib/hourly-checks/rules";
 import { toSlotCheck } from "@/lib/hourly-checks/slot-view";
 import { paginate, type PageRequest } from "@/lib/pagination";
 import AdjustmentForm from "./adjustment-form";
+import DeletedChecks from "./deleted-checks";
 import HourSlots from "./hour-slots";
 
 const clockOf = (minutes: number) => clockLabel(Math.floor(minutes / 60), minutes % 60);
@@ -40,6 +41,14 @@ export default async function HourlyDayView({ date, page }: { date: string; page
               </p>
             </div>
             <HourSlots requiredHours={row.required_hours} checks={row.checks.map(toSlotCheck)} missed={row.missed} canDelete />
+            {row.deletedChecks.length > 0 && (
+              <DeletedChecks
+                checks={row.deletedChecks.map((check) => ({
+                  ...toSlotCheck(check),
+                  deletion: `${check.deleted_by_name ?? "Admin"} đã xóa lúc ${formatDateTimeVN(check.deleted_at)}`,
+                }))}
+              />
+            )}
             <p className={`text-sm ${row.missed.length && !row.adjustment ? "text-rose-800" : "text-slate-700"}`}>{deductionText(row)}</p>
             <details>
               <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand mouse:min-h-8">Sửa số giờ trừ</summary>

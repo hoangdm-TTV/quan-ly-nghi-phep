@@ -70,6 +70,8 @@ test.describe("Đăng nhập / đăng xuất / phân quyền", () => {
     const thisDevice = `${base}-may-nay`;
     const otherDevice = `${base}-dien-thoai`;
     const leadDevice = `${base}-cua-nguoi-khac`;
+    // Test chạy lần lượt trên iPhone rồi Android, cùng một DB.
+    await db().query("DELETE FROM push_subscriptions WHERE endpoint LIKE $1", [`${base}%`]);
     for (const [userId, endpoint] of [
       [staff.id, thisDevice],
       [staff.id, otherDevice],

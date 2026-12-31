@@ -52,7 +52,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Mỗi người chỉ thấy các mục mà vai trò mình được dùng. Ví dụ mục duyệt đơn chỉ hiện với Quản lý, Giám đốc, Admin.
 
 **H:** Trang Tổng quan của nhân viên hiển thị gì?
-**Đ:** Số liệu cá nhân trong phạm vi của bạn: thống kê đơn, hoạt động gần đây và lịch vắng mặt các đơn đã duyệt trong phạm vi bạn được xem.
+**Đ:** Số đơn nghỉ phép và ra ngoài của bạn từ đầu năm, 5 đơn bạn gửi gần đây nhất và lịch vắng mặt các đơn đã duyệt trong phạm vi bạn được xem. Đơn các năm trước xem ở mục **Nghỉ phép** và **Ra ngoài**.
 
 **H:** Nhân viên có xem báo cáo toàn công ty không?
 **Đ:** Không. Nhân viên chỉ xem số liệu của chính mình. Báo cáo theo ngày/tuần/tháng/năm dành cho Trưởng nhóm, Quản lý, Kế toán, Giám đốc và Admin trong phạm vi được giao.
@@ -94,6 +94,9 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 
 **H:** Tôi đổi điện thoại mới có phải bật lại thông báo không?
 **Đ:** Có. Thông báo đẩy phải bật riêng trên từng thiết bị.
+
+**H:** Thông báo trong chuông được giữ bao lâu?
+**Đ:** 3 tháng, sau đó tự xóa, kể cả thông báo chưa đọc. Đơn thì vẫn còn: xem trong **Nghỉ phép** hoặc **Ra ngoài**.
 
 **H:** Bấm vào thông báo thì đi đến đâu?
 **Đ:** Bấm vào một thông báo trong chuông sẽ mở đúng đơn liên quan.
@@ -293,7 +296,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Ứng dụng không tính Chủ Nhật và ngày lễ nhưng có tính thứ Bảy, và tính theo buổi. Kiểm tra lại các buổi bắt đầu/kết thúc.
 
 **H:** Tôi còn bao nhiêu ngày phép năm nay?
-**Đ:** Xem trên trang **Tổng quan** phần thống kê cá nhân. Trợ lý cũng tra được số ngày còn lại ước tính của bạn (hạn mức trừ các đơn đang chờ và đã duyệt trong năm).
+**Đ:** Bấm nút tạo đơn nghỉ phép: đầu trang có khung **Hạn mức nghỉ phép năm** ghi hạn mức, số ngày đã dùng, đang chờ duyệt và còn lại; xem xong không cần gửi đơn. Trợ lý cũng tra được số ngày còn lại ước tính của bạn (hạn mức trừ các đơn đang chờ và đã duyệt trong năm).
 
 **H:** Đơn đang chờ duyệt có bị trừ vào ngày phép không?
 **Đ:** Có, đơn đang chờ được tính là đã giữ chỗ. Nếu đơn bị từ chối hoặc bị huỷ, số ngày được trả lại.
@@ -302,7 +305,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Không. Đơn bị từ chối hoặc huỷ không tính vào ngày phép.
 
 **H:** Hạn mức phép năm của tôi là bao nhiêu?
-**Đ:** Hạn mức do Admin đặt theo từng nhân viên, từng năm. Xem trên Tổng quan hoặc hỏi Admin.
+**Đ:** Hạn mức do Admin đặt theo từng nhân viên, từng năm. Xem ở đầu trang tạo đơn nghỉ phép hoặc hỏi Admin.
 
 **H:** Hạn mức phép của tôi sai thì báo ai?
 **Đ:** Báo Admin; Admin chỉnh trong **Quản trị nhân sự → Hạn mức nghỉ phép**.
@@ -534,7 +537,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** 1) Quản lý/Giám đốc duyệt. 2) Khi rời công ty, xuất trình đơn cho Bảo vệ để xác nhận giờ ra thực tế. 3) Khi quay lại, mở đơn trong **Ra ngoài**, bấm **Chọn ảnh Timemark** và tải ảnh vừa chụp; đơn tự hoàn tất. Hoặc Kế toán (hoặc Admin) xác nhận đã về.
 
 **H:** Tải ảnh Timemark xác nhận đã về thế nào?
-**Đ:** Khi về đến công ty, chụp ảnh bằng app Timemark, mở đơn ra ngoài đã được Bảo vệ xác nhận ra, bấm **Chọn ảnh Timemark** (JPEG/PNG, tối đa 5MB) rồi gửi. Đơn tự hoàn tất và Kế toán nhận thông báo. Giờ về lấy theo giờ chụp ảnh, nên hãy tải ngay sau khi chụp.
+**Đ:** Khi về đến công ty, chụp ảnh bằng app Timemark, mở đơn ra ngoài đã được Bảo vệ xác nhận ra, bấm **Chọn ảnh Timemark** (JPEG/PNG, tối đa 5MB) rồi gửi. Lần đầu phải đọc thông báo về việc dùng ảnh và bấm **Tôi đồng ý** thì mới có nút chọn ảnh. Đơn tự hoàn tất và Kế toán nhận thông báo. Giờ về lấy theo giờ chụp ảnh, nên hãy tải ngay sau khi chụp.
 
 **H:** Việc công và việc riêng khác nhau thế nào?
 **Đ:** Việc riêng bị giới hạn tối đa 4 giờ làm việc; việc công không giới hạn thời lượng.
@@ -639,7 +642,13 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Ứng dụng chưa mở phần này cho nhân viên. Cần biết số công thì hỏi Kế toán.
 
 **H:** Chấm công theo giờ (theo tiếng) trên ứng dụng thế nào?
-**Đ:** Chỉ người được Admin đưa vào danh sách (Bảo vệ, Lễ tân, phòng quản lý) mới có mục **Chấm công theo giờ** trong menu và ở trang chủ. Mỗi giờ chấm một lần, trong 15 phút đầu của giờ. Có hai cách: bấm **Chụp ảnh chấm công** để chụp ngay trong ứng dụng, giờ, tên đường, thôn hoặc khu phố, phường, tỉnh và vị trí tự in lên ảnh (không có số nhà); hoặc bấm **Gửi ảnh Timemark** để gửi ảnh có sẵn, ứng dụng tự đọc giờ trên ảnh.
+**Đ:** Chỉ người được Admin đưa vào danh sách (Bảo vệ, Lễ tân, phòng quản lý) mới có mục **Chấm công theo giờ** trong menu và ở trang chủ. Lần đầu phải đọc thông báo về việc dùng ảnh, vị trí và bấm **Tôi đồng ý**. Mỗi giờ chấm một lần, trong 15 phút đầu của giờ. Có hai cách: bấm **Chụp ảnh chấm công** để chụp ngay trong ứng dụng, giờ, tên đường, thôn hoặc khu phố, phường, tỉnh và vị trí tự in lên ảnh (không có số nhà); hoặc bấm **Gửi ảnh Timemark** để gửi ảnh có sẵn, ứng dụng tự đọc giờ trên ảnh.
+
+**H:** Ảnh chấm công và ảnh Timemark của tôi được giữ bao lâu, ai xem được?
+**Đ:** Ảnh chấm công giữ 6 tháng; ngày thiếu, chấm muộn, được sửa giờ hoặc có lần chấm bị xóa thì 18 tháng. Ảnh xác nhận đã về giữ 18 tháng. Khi bạn khiếu nại về công, lương, báo Admin bật giữ ảnh để ảnh không tự xóa tới khi giải quyết xong. Ảnh chấm công chỉ bạn và Admin xem được; ảnh xác nhận đã về thì thêm Trưởng nhóm, quản lý của bạn, Giám đốc và Kế toán.
+
+**H:** Tôi không muốn bấm "Tôi đồng ý" cho dùng ảnh và vị trí thì sao?
+**Đ:** Bạn không gửi ảnh được trên ứng dụng. Báo Admin để thống nhất cách chấm công khác; đi ra ngoài về thì nhờ Kế toán (hoặc Admin) xác nhận đã về. Đã đồng ý mà đổi ý thì cũng báo Admin; ảnh đã gửi vẫn được giữ tới hết hạn để đối chiếu.
 
 **H:** Không mở được camera hoặc không lấy được vị trí khi chấm công theo giờ thì sao?
 **Đ:** Cho phép trình duyệt dùng **Máy ảnh** và **Vị trí**, rồi mở ứng dụng bằng Safari hoặc Chrome, không mở trong Zalo hay Facebook. Không có vị trí vẫn chấm được nhưng ảnh bị ghi là không có GPS. Sai số trên 50 m thì ảnh ghi vị trí chưa chính xác và không có tên đường: hãy dùng điện thoại, bật **Vị trí chính xác** và ra chỗ thoáng, ứng dụng tự đo lại; máy tính thường không đo được chính xác. Vẫn không được thì chụp bằng Timemark rồi bấm **Gửi ảnh Timemark**.

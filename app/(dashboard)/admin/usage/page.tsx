@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/permissions";
 import { canManageHr } from "@/lib/auth/admin-account";
-import { getUsageStats, purgeOldUsageEvents, type UsageStat } from "@/lib/usage/store";
+import { getUsageStats, type UsageStat } from "@/lib/usage/store";
 import type { UsageDevice, UsageForm } from "@/lib/usage/events";
 import EmptyState from "@/components/shared/empty-state";
 
@@ -60,7 +60,6 @@ export default async function UsagePage(props: { searchParams?: Promise<{ days?:
 
   let stats: UsageStat[] | null;
   try {
-    await purgeOldUsageEvents();
     stats = await getUsageStats(days);
   } catch (error) {
     console.error("[Usage Page Error]", error);

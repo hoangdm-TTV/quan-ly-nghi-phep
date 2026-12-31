@@ -81,7 +81,7 @@ Gồm mọi bộ phận ngoài Lái xe, Bảo vệ và Tạp vụ, kể cả L�
 
 - Ngoài giờ vào và giờ ra, mỗi giờ trong ca phải chấm một lần, **trong 15 phút đầu của giờ** (ví dụ khung 9h: từ 9h00 đến hết 9h15). Chấm muộn hơn cũng tính là thiếu.
 - Chấm trên ứng dụng bằng một trong hai cách: **chụp ảnh trong ứng dụng** (giờ, tên đường và vị trí GPS in lên ảnh; sai số trên 50 m thì ảnh ghi vị trí chưa chính xác) hoặc **gửi ảnh Timemark** (ứng dụng tự đọc giờ trên ảnh, không nhận ảnh chụp quá 12 giờ trước hay ảnh đã dùng).
-- Ảnh chấm công tự xóa sau **6 tháng**; giờ chấm, vị trí và số giờ trừ vẫn giữ nguyên.
+- Ảnh chấm công tự xóa sau **6 tháng**. Riêng ngày thiếu, chấm muộn, được Admin sửa số giờ trừ hoặc có lần chấm bị xóa thì giữ **18 tháng**. Người đang khiếu nại được Admin bật **Giữ ảnh** thì không tự xóa. Giờ chấm, vị trí và số giờ trừ luôn giữ nguyên.
 - Các giờ phải chấm theo mẫu dưới đây, Admin sửa được cho từng người:
 
 | Nhóm | Các giờ phải chấm | Thiếu thì |

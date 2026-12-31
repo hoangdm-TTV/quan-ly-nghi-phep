@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import { runInBatches } from "@/lib/db/batches";
 import { query } from "@/lib/db/pool";
 import { hashSessionToken, sessionIdCandidates } from "./session-token";
 
@@ -43,10 +44,13 @@ export async function deleteSession(sessionId: string): Promise<void> {
 }
 
 /**
- * Xóa các session đã hết hạn để giải phóng bộ nhớ (dọn dẹp định kỳ)
+ * Xóa các session đã hết hạn, trả về số dòng đã xóa (dọn hằng ngày: lib/maintenance/daily-cleanup.ts)
  */
-export async function cleanupExpiredSessions(): Promise<void> {
-  await query("DELETE FROM sessions WHERE expires_at <= NOW()");
+export async function cleanupExpiredSessions(): Promise<number> {
+  return runInBatches(
+    `DELETE FROM sessions
+      WHERE id IN (SELECT id FROM sessions WHERE expires_at <= NOW() LIMIT $1)`,
+  );
 }
 
 /**

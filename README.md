@@ -15,7 +15,7 @@
 - Danh bạ nhân sự theo phạm vi tài khoản; hỗ trợ tìm kiếm, lọc phòng ban/team, trạng thái nhân sự, người chưa được phân bổ và nhân viên chưa có hạn mức phép.
 - Dashboard theo vai trò, các chỉ số có thể mở danh sách chi tiết; báo cáo được giới hạn theo scope người đăng nhập.
 - Theo dõi đơn ra ngoài đã hoàn tất: so sánh giờ kết thúc đăng ký với thời điểm Kế toán xác nhận (hoặc giờ nộp giấy của hồ sơ cũ), phân loại đúng/trước giờ hoặc muộn. Đây là thời điểm ghi nhận, không phải dữ liệu check-in/GPS.
-- Thông báo nội bộ; Web Push là tùy chọn. Endpoint có thể nhắc hàng đợi duyệt và hàng đợi Kế toán quá 24 giờ theo lịch bằng `CRON_SECRET`.
+- Thông báo nội bộ; Web Push là tùy chọn. App tự nhắc hàng đợi duyệt và hàng đợi Kế toán quá 24 giờ mỗi ngày theo `REMINDER_HOUR`.
 - Quản lý nhân sự tại `/admin/hr` và ngày lễ tại `/holidays` theo quyền được kiểm tra phía server.
 
 > **Giới hạn dữ liệu theo dõi:** với luồng hiện tại, thời điểm đối soát là lúc Kế toán bấm xác nhận; hồ sơ cũ dùng thời điểm nộp giấy. Hệ thống không ghi nhận check-in/GPS hoặc giờ rời công ty tự động.
@@ -184,7 +184,7 @@ Những lần cập nhật sau chỉ cần `npm run migrate`.
 #### Quy ước
 
 - Thứ tự chạy là thứ tự tên file. Có hai file số `006`, chạy lần lượt: `006_admin_workflow_permissions.sql` (cần `004`), rồi `006_leave_contact_phone.sql` (độc lập). Không có file `008`.
-- **Không đổi tên, không sửa file đã chạy**; tên file là khoá trong `schema_migrations`. Thay đổi mới thì thêm file `021_...sql` trở đi.
+- **Không đổi tên, không sửa file đã chạy**; tên file là khoá trong `schema_migrations`. Thay đổi mới thì thêm file có số lớn hơn file cuối trong `migrations/`.
 - Mỗi file có tối đa một cặp `BEGIN;` / `COMMIT;`, mỗi lệnh nằm riêng một dòng. Runner bỏ cặp này và tự mở transaction.
 - Không chạy lại bằng tay các file cũ: `010` và `014` sẽ báo lỗi đối tượng đã tồn tại, còn `003` **xoá vĩnh viễn** mọi đơn `CANCELLED`.
 - `019` tạo index bằng `CREATE INDEX` thường, chặn ghi vào bảng trong lúc tạo. Nên chạy ngoài giờ làm việc; cách tạo trước bằng `CONCURRENTLY` ghi ở đầu file.
@@ -212,6 +212,8 @@ Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là
 | `026_usage_events.sql` | Bảng `usage_events`: số liệu ẩn danh về việc tạo đơn (không có người dùng, IP, nội dung, giờ), giữ 180 ngày. |
 | `027_user_activity_days.sql` | Bảng `user_activity_days`: người dùng đã mở mục nào trong ngày nào (không có giờ, IP, loại máy), giữ 180 ngày; index `request_change_history(created_at)`. Dùng cho trang Đánh giá hành vi. |
 | `028_behavior_settings_notes.sql` | Trang Đánh giá hành vi: `behavior_settings` (cài đặt trên web), `behavior_attendance_exemptions` (người không đối chiếu giờ chấm công), `behavior_notes` (ghi chú nhắc nhở), `behavior_monthly_summaries` (tháng đã gửi tóm tắt); index `out_office_requests(employee_id, request_date)`. |
+| `031_photo_evidence.sql` | Lần chấm bị xóa chuyển sang `hourly_deleted_checks` để giữ ảnh; `photo_holds` (giữ ảnh khi khiếu nại), `photo_consents` (đã đồng ý cho dùng ảnh); chặn xóa nhân viên còn dữ liệu chấm công theo giờ. |
+| `032_reminder_settings.sql` | Bảng `reminder_settings`: Admin bật/tắt và chọn giờ tự nhắc đơn. |
 
 ### Chạy ở chế độ phát triển và production
 
@@ -228,7 +230,7 @@ npm run build
 npm run start
 ```
 
-Các lệnh được khai báo trong `package.json`: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm run migrate`, `npm run seed`. Checkout hiện chưa có ESLint binary/config nên `npm run lint` cần được cấu hình trước khi dùng; kiểm tra TypeScript bằng `npx tsc --noEmit`. Repo chưa khai báo bộ test tự động riêng.
+Các lệnh được khai báo trong `package.json`: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm run migrate`, `npm run seed`; các lệnh kiểm tra (`typecheck`, `lint`, `test`, `test:integration`, `test:e2e`) ở mục [Kiểm tra chất lượng](#kiểm-tra-chất-lượng-type-check-lint-test).
 
 ### Chạy bằng Docker
 
@@ -276,7 +278,7 @@ bash deploy.sh backups/<tên-file>.dump   # lần đầu, nạp dữ liệu có 
 bash deploy.sh                           # lần đầu với database mới, và MỌI lần cập nhật sau này
 ```
 
-- Script tự thêm vào `.env` các giá trị còn thiếu: mật khẩu database, `CRON_SECRET`, `TRUSTED_PROXY_HOPS=1`, `APP_BIND=127.0.0.1` và cổng còn trống (`APP_PORT` từ 3000, `DB_PORT` từ 5435). **Giữ kỹ file `.env` này**: mất mật khẩu thì app không vào được database.
+- Script tự thêm vào `.env` các giá trị còn thiếu: mật khẩu database, `CRON_SECRET`, `REMINDER_HOUR=8`, `TRUSTED_PROXY_HOPS=1`, `APP_BIND=127.0.0.1` và cổng còn trống (`APP_PORT` từ 3000, `DB_PORT` từ 5435). **Giữ kỹ file `.env` này**: mất mật khẩu thì app không vào được database.
 - Đăng nhập bắt buộc qua tên miền **HTTPS**; mở `http://<IP>:3000` sẽ không đăng nhập được. Chọn một cách:
   - `cloudflared`/Nginx đã cài sẵn trên VPS: trỏ tên miền về `http://localhost:<APP_PORT>`.
   - Chưa có: thêm `COMPOSE_PROFILES=tunnel` và `TUNNEL_TOKEN=<token>` vào `.env`, chạy lại `bash deploy.sh`, rồi trên Cloudflare Zero Trust (Networks → Tunnels) trỏ tên miền về `http://app:3000`.
@@ -313,7 +315,7 @@ VAPID_SUBJECT=mailto:admin@your-company.example
 
 Không đưa `VAPID_PRIVATE_KEY` vào client hoặc Git. Web Push đã được tạo sẵn trong `000_initial_database.sql` và người nhận bật thông báo trên thiết bị. Nếu không cấu hình VAPID, các luồng chính vẫn hoạt động nhưng không gửi push.
 
-Để nhắc các đơn chờ quá 24 giờ, cấu hình cron bên ngoài gọi `GET /api/notifications/reminders` mỗi ngày với header `Authorization: Bearer <CRON_SECRET>`. Endpoint sử dụng các bảng đã có trong `000_initial_database.sql`; không công khai `CRON_SECRET` phía client.
+App tự nhắc các đơn chờ quá 24 giờ mỗi ngày một lần, trước 18 giờ; log ghi `[Reminder] Đã nhắc … đơn`. Admin bật, tắt và chọn giờ ở `/admin/reminders`, có hiệu lực ngay (bảng `reminder_settings`). Chưa lưu trên web thì theo `REMINDER_HOUR` (0–17, giờ Việt Nam, hoặc `off`; `deploy.sh` đặt sẵn `8`). Để trống `REMINDER_HOUR` thì máy đó không bao giờ tự nhắc, dù trên web đang bật. Chỉ đặt trên máy chủ thật: bản chạy thử có `VAPID_PRIVATE_KEY` thật sẽ nhắn tới điện thoại của nhân viên. Không cần cron; ai muốn gọi từ ngoài thì dùng `GET /api/notifications/reminders` với header `Authorization: Bearer <CRON_SECRET>`, đơn đã nhắc trong ngày không bị nhắc lại; cách gọi này không theo cài đặt tắt trên web.
 
 ### Đồng bộ bảng công từ Google Sheet
 
@@ -322,11 +324,41 @@ Không đưa `VAPID_PRIVATE_KEY` vào client hoặc Git. Web Push đã được 
 
 Mỗi lần đồng bộ, app lưu bản sao **mọi sheet, kể cả sheet ẩn** (`sheet_tabs`, xem ở `/timesheet/sheets`, chỉ Admin) và đọc mọi sheet tên theo tháng tới tháng hiện tại thành bảng công Tạm tính. Giờ chấm công vào/ra được gộp riêng vào `attendance_rows` để không mất khi file ghi số công đè lên (`lib/timesheet/merge-attendance.ts`). Công, tăng ca tạm tính từ giờ chấm theo từng nhóm (nhân viên, lái xe, bảo vệ/tạp vụ) nằm ở `lib/timesheet/work-rules.ts`, chỉ để đối chiếu, không ghi vào bảng công. Toàn bộ phần Bảng công chỉ Admin vào được (`canAccessTimesheets`).
 
-Chấm công theo giờ (`/hourly-check`, Admin quản lý ở `/timesheet/hourly`) cần migration `029_hourly_checks.sql`. Ảnh tự xóa sau 6 tháng (`lib/hourly-checks/photo-cleanup.ts`, migration `030`), giờ chấm giữ nguyên. Camera và GPS chỉ chạy trên HTTPS; đọc giờ trên ảnh Timemark dùng Gemini. Tên đường in trên ảnh tra ở Nominatim (OpenStreetMap): máy chủ gửi tọa độ đã làm tròn ra ngoài, không kèm tên người; đổi máy chủ bằng `NOMINATIM_URL`. Luật ở `docs/LUAT-CHAM-CONG.md` mục 5.
+Chấm công theo giờ (`/hourly-check`, Admin quản lý ở `/timesheet/hourly`) cần migration `029_hourly_checks.sql`. Ảnh tự xóa sau 6 hoặc 18 tháng (xem [Tự dọn dữ liệu cũ](#tự-dọn-dữ-liệu-cũ)), giờ chấm giữ nguyên. Nhân viên phải bấm **Tôi đồng ý** một lần trước khi gửi ảnh; đổi nội dung thông báo thì tăng `PHOTO_NOTICE_VERSION` (`lib/photos/rules.ts`) để hỏi lại. Camera và GPS chỉ chạy trên HTTPS; đọc giờ trên ảnh Timemark dùng Gemini. Tên đường in trên ảnh tra ở Nominatim (OpenStreetMap): máy chủ gửi tọa độ đã làm tròn ra ngoài, không kèm tên người; đổi máy chủ bằng `NOMINATIM_URL`. Luật ở `docs/LUAT-CHAM-CONG.md` mục 5.
 
 Ai có link cũng xem và tải được **mọi sheet** trong file, kể cả sheet ẩn, nên file chỉ nên có bảng công, không để CCCD, số tài khoản hay lương. Chủ file tắt chia sẻ thì đồng bộ báo lỗi, app giữ bản gần nhất.
 
 App tự hẹn giờ trong tiến trình Next.js (`instrumentation.ts`), không cần cron. Tới giờ mà app đang tắt thì chạy bù khi bật lại trong ngày. Lỗi mạng thử lại tối đa 3 lần, cách nhau ít nhất 10 phút.
+
+### Tự dọn dữ liệu cũ
+
+App tự dọn mỗi ngày một lần và ngay khi khởi động (`lib/maintenance/daily-cleanup.ts`), không cần cron:
+
+| Dữ liệu | Giữ | Xóa thì mất gì |
+|---|---|---|
+| Thông báo trong chuông, kể cả chưa đọc | 3 tháng | Chỉ mất tin nhắc; đơn và lịch sử duyệt vẫn còn |
+| Nhật ký trợ lý AI | 90 ngày | Câu hỏi và thống kê cũ ở trang Giám sát trợ lý AI |
+| Số liệu sử dụng, số liệu dùng app | 180 ngày | Thống kê tham khảo của kỳ cũ |
+| Phiên đăng nhập | Tới khi hết hạn (7 ngày) | Không mất gì |
+| Ảnh chấm công theo giờ, ngày chấm đủ | 6 tháng | Ảnh; giờ chấm, vị trí và số giờ trừ vẫn còn |
+| Ảnh chấm công của ngày thiếu, muộn, Admin sửa giờ hoặc có lần chấm bị xóa | 18 tháng | Như trên |
+| Ảnh Timemark lúc về | 18 tháng | Ảnh; đơn, giờ về và giờ chụp vẫn còn |
+
+Có khiếu nại thì Admin bật **Giữ ảnh** cho người đó (`/timesheet/hourly?view=holds`), ảnh không tự xóa tới khi bấm **Thôi giữ**. Đơn, lịch sử duyệt, chữ ký và nhật ký thao tác không tự xóa. Bản sao lưu còn giữ ảnh đã xóa thêm khoảng 30 ngày.
+
+Ảnh lúc về được thu nhỏ khi lưu (cạnh dài 1280px, `lib/out-office/shrink-photo.ts`), sau khi đã đọc giờ chụp từ ảnh gốc; ảnh không đọc được giờ thì giữ bản gốc.
+
+Xem bằng `docker compose logs app`: `[Daily Cleanup Error]` là một loại chưa dọn được, giờ sau app tự thử lại; `[Shrink Photo Error]` là không thu nhỏ được nên app lưu ảnh gốc.
+
+Ảnh lúc về lưu từ trước khi có bước thu nhỏ vẫn là bản gốc. Thu nhỏ chúng một lần, trên VPS, trong thư mục app:
+
+```bash
+docker compose run --rm backup                                          # sao lưu trước, vì lệnh cuối ghi đè ảnh gốc
+docker compose exec app node scripts/shrink-return-photos.js --dry-run  # chỉ in kết quả, không ghi
+docker compose exec app node scripts/shrink-return-photos.js
+```
+
+Ảnh chưa đọc được giờ chụp, ảnh đã nhẹ và ảnh lỗi được giữ nguyên; chạy lại không sao. Sau đó ảnh gốc chỉ còn trong các bản sao lưu cũ. Muốn giữ lâu hơn thì chép bản vừa tạo sang tên khác, vì chỉ file `auto-…` mới tự xóa, ví dụ `cp backups/auto-20270102-090000.dump backups/anh-goc-luc-ve.dump`. Bản sao lưu nhẹ đi ngay; file database trên đĩa không nhỏ lại, chỗ trống được dùng cho dữ liệu mới.
 
 ## Kiểm tra chất lượng (type-check, lint, test)
 

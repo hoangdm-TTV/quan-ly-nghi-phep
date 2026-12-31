@@ -87,6 +87,8 @@ export default async function DashboardPage(
       ),
     ).getUTCDate(),
   ).padStart(2, "0")}`;
+  // Thẻ cá nhân chỉ có mốc đầu, không có mốc cuối: đơn đã xin cho năm sau vẫn phải hiện.
+  const yearStart = `${currentDateVN.slice(0, 4)}-01-01`;
 
   // Báo cáo phạm vi: cache theo phạm vi dữ liệu + bộ lọc + phiên bản dữ liệu.
   // Bắt đầu tải ngay nhưng không chờ ở đây: các khối trong <Suspense> tự chờ.
@@ -107,7 +109,7 @@ export default async function DashboardPage(
   const [counts, stats, recentActivities, ongoingOutings] = await Promise.all([
     getApprovalCounts(user),
     // Thẻ tổng hợp cá nhân chỉ có ở giao diện không có báo cáo.
-    hasPersonalDashboard && !needsReport ? getDashboardStats(user) : null,
+    hasPersonalDashboard && !needsReport ? getDashboardStats(user, yearStart) : null,
     hasPersonalDashboard ? getRecentActivities(user) : null,
     hasPersonalDashboard ? getOngoingOutings(user.id) : [],
   ]);
@@ -258,7 +260,7 @@ export default async function DashboardPage(
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-            {stats && <PersonalSummary stats={stats} />}
+            {stats && <PersonalSummary stats={stats} yearStart={yearStart} />}
             {personalActivity}
           </div>
           <div className="lg:col-span-5 xl:col-span-4">

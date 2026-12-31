@@ -208,14 +208,15 @@ test("mở trang lâu: chỉ tải lại khi số đếm đổi, badge cập nh�
   let changed = false;
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/api/approval-counts", async (route) => {
+  await page.route("**/api/updates?*", async (route) => {
     polls++;
     const response = await route.fetch();
-    const counts = await response.json();
-    await route.fulfill({ response, json: changed ? { ...counts, leave: 77 } : counts });
+    const updates = await response.json();
+    if (changed) updates.approvalCounts.leave = 77;
+    await route.fulfill({ response, json: updates });
   });
   await page.goto("/profile");
-  await page.waitForTimeout(1_000); // chờ hydrate xong, interval đã đăng ký
+  await page.waitForTimeout(1_000); // chờ hydrate xong, lượt hỏi nền đã chạy
   await page.route("**/profile?_rsc=*", async (route) => {
     if (!route.request().headers()["next-router-prefetch"]) {
       refreshes++;
@@ -225,7 +226,7 @@ test("mở trang lâu: chỉ tải lại khi số đếm đổi, badge cập nh�
   });
 
   for (let i = 1; i <= 16; i++) {
-    const answered = page.waitForResponse("**/api/approval-counts");
+    const answered = page.waitForResponse("**/api/updates?*");
     await page.clock.runFor(15_000);
     await (await answered).finished();
     await page.waitForTimeout(50); // client đọc xong JSON rồi mới tới nhịp sau

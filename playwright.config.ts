@@ -59,7 +59,7 @@ export default defineConfig({
     // WebKit là nhân của Safari; cần `npx playwright install webkit`.
     {
       name: "iphone",
-      testMatch: /(responsive|mobile-forms|version-check|auth|leave-flow|out-office-flow|phone-camera)\.spec\.ts/,
+      testMatch: /(responsive|mobile-forms|version-check|background-updates|auth|leave-flow|out-office-flow|phone-camera)\.spec\.ts/,
       use: { ...devices["iPhone 15 Pro Max"], viewport: { width: 440, height: 956 } },
     },
     {

@@ -20,6 +20,7 @@ import {
   canConfirmOutOfficeDepartures,
   canConfirmOutOfficeReturns,
   canSubmitPersonalRequests,
+  hasApprovalQueue,
 } from "@/lib/auth/roles";
 
 interface MobileBottomNavProps {
@@ -52,8 +53,7 @@ export default function MobileBottomNav({
   const canApproveOut = canApproveOutOfficeRequests(user);
   const canConfirmDep = canConfirmOutOfficeDepartures(user);
   const canConfirmRet = canConfirmOutOfficeReturns(user);
-  const hasAnyApproval =
-    canApproveLeave || canApproveOut || canConfirmDep || canConfirmRet;
+  const hasAnyApproval = hasApprovalQueue(user);
 
   // Bảo vệ, Kế toán chỉ xác nhận ra/về, không duyệt.
   const approvalLabel = canApproveLeave || canApproveOut ? "Duyệt đơn" : "Xác nhận";

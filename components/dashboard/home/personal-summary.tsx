@@ -6,7 +6,16 @@ import {
   SectionHeading,
 } from "@/components/dashboard/home/shared";
 
-export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
+export default function PersonalSummary({
+  stats,
+  yearStart,
+}: {
+  stats: DashboardStats;
+  /** Ngày 01/01 (YYYY-MM-DD) mà `stats` bắt đầu đếm; danh sách mở ra lọc từ cùng ngày này. */
+  yearStart: string;
+}) {
+  const period = `từ đầu năm ${yearStart.slice(0, 4)}`;
+
   return (
     <section className="space-y-4">
       <SectionHeading
@@ -27,10 +36,10 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* KPI Card 1: Nghỉ phép */}
         <Link
-          href="/dashboard/details?type=leave&scope=mine&status=ALL"
+          href={`/dashboard/details?type=leave&scope=mine&status=ALL&from=${yearStart}`}
           className="group bg-white rounded-2xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] border border-slate-200/70 border-t-4 border-t-brand hover:shadow-md transition-all flex flex-col justify-between"
         >
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-brand flex items-center justify-center shrink-0">
                 <CalendarDays className="w-5 h-5" />
@@ -40,7 +49,7 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
                   Đơn nghỉ phép
                 </h3>
                 <p className="text-sm text-slate-500">
-                  Số đơn đã tạo trong năm
+                  Số đơn {period}
                 </p>
               </div>
             </div>
@@ -75,10 +84,10 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
 
         {/* KPI Card 2: Ra ngoài */}
         <Link
-          href="/dashboard/details?type=out-office&scope=mine&status=ALL"
+          href={`/dashboard/details?type=out-office&scope=mine&status=ALL&from=${yearStart}`}
           className="group bg-white rounded-2xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] border border-slate-200/70 border-t-4 border-t-blue-600 hover:shadow-md transition-all flex flex-col justify-between"
         >
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-700 flex items-center justify-center shrink-0">
                 <Clock className="w-5 h-5" />
@@ -88,7 +97,7 @@ export default function PersonalSummary({ stats }: { stats: DashboardStats }) {
                   Khai báo / đơn trong giờ làm
                 </h3>
                 <p className="text-sm text-slate-500">
-                  Ra ngoài, đi muộn và về sớm
+                  Ra ngoài, đi muộn, về sớm {period}
                 </p>
               </div>
             </div>

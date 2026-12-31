@@ -6,9 +6,6 @@ import type { DayOutings, Session } from "@/lib/timesheet/work-rules";
 /** Phải chấm trong 15 phút đầu của giờ, như Kế toán vẫn kiểm tra trên Google Sheet. */
 export const ON_TIME_MINUTES = 15;
 
-/** Giữ ảnh chừng này tháng: lương trả chậm khoảng 2 tháng nên phải còn ảnh để đối chiếu. */
-export const PHOTO_RETENTION_MONTHS = 6;
-
 export type HourlyGroup = "SECURITY" | "RECEPTION" | "SERVICE" | "MANAGEMENT";
 
 /** Giờ chấm mẫu của từng nhóm; Admin sửa được cho từng người. */

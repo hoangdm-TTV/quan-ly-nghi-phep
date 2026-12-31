@@ -11,6 +11,7 @@ import {
 import { getHourlyDeductions } from "@/lib/hourly-checks/deductions";
 import { deleteExpiredPhotos } from "@/lib/hourly-checks/photo-cleanup";
 import { getHourlyChecks, getHourlyDay, getOwnHourlyMember } from "@/lib/hourly-checks/queries";
+import { getVietnamDateOnly } from "@/lib/leave/notice-period";
 import { readWatermarkTakenAt } from "@/lib/out-office/watermark-time";
 import { getCompanyAttendance } from "@/lib/timesheet/attendance";
 import { PNG_BYTES, actAs, createWorld, form, ids, type UserKey } from "./support/world";
@@ -28,6 +29,21 @@ const submit = (key: UserKey, fields: Record<string, string | Blob>) => {
 };
 const checks = async (key: UserKey) =>
   (await pool.query("SELECT * FROM hourly_checks WHERE user_id = $1 ORDER BY taken_at", [ids[key]])).rows;
+/** Ghi thẳng một lần chấm lúc `clock` (HH:MM) của ngày `date`. */
+const addCheck = async (key: UserKey, date: string, clock: string): Promise<string> =>
+  (await pool.query(
+    `INSERT INTO hourly_checks (user_id, work_date, hour, taken_at, time_source, photo_data, photo_type, photo_hash)
+     VALUES ($1, $2, $3, $4, 'CAMERA', $5, 'image/png', $6) RETURNING id`,
+    [ids[key], date, Number(clock.slice(0, 2)), `${date}T${clock}:00+07:00`, PNG_BYTES, `${key} ${date} ${clock}`],
+  )).rows[0].id;
+const deleteCheck = (key: UserKey, id: string, takenAt: string) => {
+  actAs(key);
+  return deleteHourlyCheckAction(null, form({ id, takenAt }));
+};
+const photoStatus = async (id: string, key: UserKey | null = "admin") => {
+  actAs(key);
+  return (await getPhoto(new Request("http://test"), { params: Promise.resolve({ id }) })).status;
+};
 const addMember = (key: UserKey, startsOn: string, hours: number[], autoDeduct = true) =>
   pool.query(
     "INSERT INTO hourly_check_members (user_id, starts_on, required_hours, auto_deduct) VALUES ($1, $2, $3, $4)",
@@ -42,36 +58,106 @@ const members = async (key: UserKey) =>
 beforeAll(createWorld);
 afterAll(() => pool.end());
 beforeEach(async () => {
-  await pool.query("TRUNCATE hourly_checks, hourly_check_members, hourly_check_adjustments, attendance_rows, sheet_tabs");
+  await pool.query(
+    `TRUNCATE hourly_checks, hourly_deleted_checks, hourly_check_members, hourly_check_adjustments, photo_holds,
+              attendance_rows, sheet_tabs`,
+  );
   vi.mocked(readWatermarkTakenAt).mockReset().mockResolvedValue(null);
 });
 
-describe("tự xóa ảnh quá 6 tháng", () => {
-  it("chỉ xóa ảnh quá hạn; giờ chấm, số giờ thiếu và mã ảnh vẫn còn", async () => {
+describe("tự xóa ảnh quá hạn giữ", () => {
+  const DATE = "2026-06-30";
+  // Đúng hạn thì còn giữ, thêm một ngày mới xóa.
+  const [KEPT_6, GONE_6] = ["2026-12-30", "2027-01-01"];
+  const [KEPT_18, GONE_18] = ["2027-12-30", "2028-01-01"];
+
+  it("ngày chấm đủ giữ 6 tháng; xóa ảnh nhưng giờ chấm và mã ảnh vẫn còn", async () => {
     await addMember("staffA", "2026-01-01", [8]);
     const used = png();
     await submit("staffA", { source: "CAMERA", photo: used });
     const [{ id }] = await checks("staffA");
-    // Đúng 6 tháng thì còn giữ, thêm một ngày mới xóa.
-    await pool.query("UPDATE hourly_checks SET work_date = '2026-06-30', hour = 8, taken_at = '2026-06-30T08:05:00+07:00'");
-    expect(await deleteExpiredPhotos("2026-12-30")).toBe(0);
-    const photoStatus = async () => (await getPhoto(new Request("http://localhost/"), { params: Promise.resolve({ id }) })).status;
-    expect(await photoStatus()).toBe(200);
+    await pool.query("UPDATE hourly_checks SET work_date = $1, hour = 8, taken_at = $2", [DATE, `${DATE}T08:15:59+07:00`]);
+    expect(await deleteExpiredPhotos(KEPT_6)).toBe(0);
+    expect(await photoStatus(id)).toBe(200);
 
-    expect(await deleteExpiredPhotos("2027-01-01")).toBe(1);
-    expect(await deleteExpiredPhotos("2027-01-01")).toBe(0);
-    expect(await photoStatus()).toBe(404);
-    expect(await getHourlyChecks("2026-06-30", "2026-06-30", null)).toMatchObject([{ id, hour: 8, minute: 5, has_photo: false }]);
+    expect(await deleteExpiredPhotos(GONE_6)).toBe(1);
+    expect(await deleteExpiredPhotos(GONE_6)).toBe(0);
+    expect(await photoStatus(id)).toBe(404);
+    expect(await getHourlyChecks(DATE, DATE, null)).toMatchObject([{ id, hour: 8, minute: 15, has_photo: false }]);
     expect((await submit("staffA", { source: "CAMERA", photo: used })).error).toBe("Ảnh này đã dùng để chấm công rồi.");
   });
 
-  it("xóa hết dù nhiều hơn một đợt", async () => {
+  it.each<[string, (first: string, second: string) => Promise<unknown>]>([
+    ["thiếu một giờ", (_first, second) => pool.query("DELETE FROM hourly_checks WHERE id = $1", [second])],
+    ["chấm muộn một giờ", (_first, second) =>
+      pool.query("UPDATE hourly_checks SET taken_at = $2 WHERE id = $1", [second, `${DATE}T09:16:00+07:00`])],
+    ["Admin sửa số giờ trừ", async () => {
+      actAs("admin");
+      await saveHourlyAdjustmentAction(null, form({ userId: ids.staffA, date: DATE, hours: "0", note: "Máy hỏng" }));
+    }],
+    ["Admin xóa một lần chấm ngoài giờ phải chấm", async () => {
+      const extra = await addCheck("staffA", DATE, "12:01");
+      expect((await deleteCheck("admin", extra, new Date(`${DATE}T12:01:00+07:00`).toISOString())).success).toBeTruthy();
+    }],
+    ["không còn cài đặt giờ chấm", () => pool.query("DELETE FROM hourly_check_members")],
+  ])("%s thì giữ 18 tháng cả ngày; người khác, ngày khác vẫn 6 tháng", async (_name, change) => {
+    await addMember("staffA", "2026-01-01", [8, 9]);
+    const first = await addCheck("staffA", DATE, "08:00");
+    const second = await addCheck("staffA", DATE, "09:15");
+    await change(first, second);
+    await addMember("staffB", "2026-01-01", [8]);
+    const others = [await addCheck("staffB", DATE, "08:00"), await addCheck("staffB", "2026-06-29", "08:00")];
+
+    expect(await deleteExpiredPhotos(GONE_6)).toBe(2);
+    expect(await Promise.all(others.map((id) => photoStatus(id)))).toEqual([404, 404]);
+    expect(await photoStatus(first)).toBe(200);
+    const left = async () => (await pool.query(
+      `SELECT id FROM hourly_checks WHERE photo_data IS NOT NULL
+       UNION ALL SELECT id FROM hourly_deleted_checks WHERE photo_data IS NOT NULL`,
+    )).rows.length;
+    const count = await left();
+    expect(await deleteExpiredPhotos(KEPT_18)).toBe(0);
+    expect(await deleteExpiredPhotos(GONE_18)).toBe(count);
+    expect(await left()).toBe(0);
+  });
+
+  it("giờ chấm đổi giữa chừng: mỗi ngày xét theo giờ phải chấm của ngày đó", async () => {
+    await pool.query(
+      `INSERT INTO hourly_check_members (user_id, starts_on, ends_on, required_hours, auto_deduct)
+       VALUES ($1, '2026-01-01', '2026-06-29', '{8}', TRUE), ($1, '2026-06-30', NULL, '{8,9}', TRUE)`,
+      [ids.staffA],
+    );
+    const before = await addCheck("staffA", "2026-06-29", "08:00");
+    const after = await addCheck("staffA", "2026-06-30", "08:00");
+    expect(await deleteExpiredPhotos(GONE_6)).toBe(1);
+    expect([await photoStatus(before), await photoStatus(after)]).toEqual([404, 200]);
+  });
+
+  it("đang giữ vì khiếu nại thì quá hạn cũng không xóa, kể cả ảnh Admin đã xóa; thôi giữ thì xóa", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    const kept = await addCheck("staffA", DATE, "08:00");
+    const removed = await addCheck("staffA", "2026-06-29", "08:00");
+    await deleteCheck("admin", removed, new Date("2026-06-29T08:00:00+07:00").toISOString());
+    await addMember("staffB", "2026-01-01", [8]);
+    await addCheck("staffB", DATE, "08:00");
+    await pool.query("INSERT INTO photo_holds (user_id, reason) VALUES ($1, 'Khiếu nại')", [ids.staffA]);
+
+    expect(await deleteExpiredPhotos("2030-01-01")).toBe(1);
+    expect([await photoStatus(kept), await photoStatus(removed)]).toEqual([200, 200]);
+    await pool.query("DELETE FROM photo_holds");
+    expect(await deleteExpiredPhotos("2030-01-01")).toBe(2);
+    expect([await photoStatus(kept), await photoStatus(removed)]).toEqual([404, 404]);
+  });
+
+  it("xóa hết dù nhiều hơn một đợt, một ngày nằm ở hai đợt cũng không sót", async () => {
+    await addMember("staffA", "2026-01-01", Array.from({ length: 24 }, (_, hour) => hour));
     await pool.query(
       `INSERT INTO hourly_checks (user_id, work_date, hour, taken_at, time_source, photo_data, photo_type, photo_hash)
-       SELECT $1, '2026-01-01'::date + n / 24, n % 24, NOW(), 'CAMERA', $2, 'image/png', 'dot-' || n FROM generate_series(0, 449) n`,
+       SELECT $1, '2026-01-01'::date + n / 24, n % 24, '2026-01-01T00:00:00+07:00'::timestamptz + make_interval(hours => n), 'CAMERA', $2,
+              'image/png', 'dot-' || n FROM generate_series(0, 455) n`,
       [ids.staffA, PNG_BYTES],
     );
-    expect(await deleteExpiredPhotos("2026-12-30")).toBe(450);
+    expect(await deleteExpiredPhotos("2026-12-30")).toBe(456);
   });
 });
 
@@ -158,27 +244,22 @@ describe("gửi ảnh", () => {
     await addMember("staffA", "2026-01-01", [8]);
     await submit("staffA", { source: "CAMERA" });
     const [{ id }] = await checks("staffA");
-    const status = async (key: UserKey | null) => {
-      actAs(key);
-      return (await getPhoto(new Request("http://test"), { params: Promise.resolve({ id }) })).status;
-    };
+    const status = (key: UserKey | null) => photoStatus(id, key);
     expect([await status("staffA"), await status("admin")]).toEqual([200, 200]);
     expect([await status("peerA"), await status("managerA"), await status("accountant"), await status("director")]).toEqual([404, 404, 404, 404]);
     expect(await status(null)).toBe(401);
   });
 
-  it("chỉ Admin xóa được lần chấm; có nhật ký không kèm ảnh, vị trí; xóa rồi thì chấm lại được", async () => {
+  it("chỉ Admin xóa được lần chấm; ảnh giữ lại để đối chiếu, không tính công; xóa rồi thì chấm lại được", async () => {
     await addMember("staffA", "2026-01-01", [8]);
     await addMember("staffB", "2026-01-01", [8]);
     const camera = { source: "CAMERA", latitude: "21.0285", longitude: "105.8542" };
     const photo = png();
     await submit("staffA", { ...camera, photo });
     await submit("staffB", camera);
-    const [{ id, hour, taken_at }] = await checks("staffA");
-    const remove = (key: UserKey, target: string, takenAt = taken_at.toISOString()) => {
-      actAs(key);
-      return deleteHourlyCheckAction(null, form({ id: target, takenAt }));
-    };
+    const [saved] = await checks("staffA");
+    const { id, hour, taken_at } = saved;
+    const remove = (key: UserKey, target: string, takenAt = taken_at.toISOString()) => deleteCheck(key, target, takenAt);
     for (const key of ["staffA", "managerA", "accountant", "director"] as const) {
       expect((await remove(key, id)).error).toContain("không có quyền");
     }
@@ -186,10 +267,16 @@ describe("gửi ảnh", () => {
     expect((await remove("admin", id, "abc")).error).toBe("Lần chấm không hợp lệ.");
     expect(await checks("staffA")).toHaveLength(1);
 
-    expect((await remove("admin", id)).success).toBe("Đã xóa lần chấm.");
+    expect((await remove("admin", id)).success).toContain("Đã xóa lần chấm.");
     expect(await checks("staffA")).toHaveLength(0);
     expect(await checks("staffB")).toHaveLength(1);
     expect((await remove("admin", id)).error).toContain("đã được xóa trước đó");
+    // Chuyển sang bảng riêng không thiếu cột nào; Admin thấy ai xóa và mở được ảnh, người khác thì không.
+    expect((await pool.query("SELECT * FROM hourly_deleted_checks")).rows)
+      .toEqual([{ ...saved, deleted_by: ids.admin, deleted_at: expect.any(Date) }]);
+    const row = (await getHourlyDay(getVietnamDateOnly(taken_at))).find((person) => person.user_id === ids.staffA);
+    expect(row).toMatchObject({ checks: [], deletedChecks: [{ id, hour, has_photo: true, deleted_by_name: "admin" }] });
+    expect([await photoStatus(id, "admin"), await photoStatus(id, "staffA"), await photoStatus(id, "managerA")]).toEqual([200, 200, 404]);
 
     const logs = (await pool.query("SELECT * FROM audit_logs WHERE action = 'DELETE_HOURLY_CHECK' AND entity_id::text = $1", [id])).rows;
     expect(logs).toHaveLength(1);
@@ -210,10 +297,7 @@ describe("gửi ảnh", () => {
       vi.mocked(readWatermarkTakenAt).mockResolvedValue(new Date(start + minute * 60_000));
       return submit("staffA", { source: "UPLOAD" });
     };
-    const remove = (check: { id: string; taken_at: Date }) => {
-      actAs("admin");
-      return deleteHourlyCheckAction(null, form({ id: check.id, takenAt: check.taken_at.toISOString() }));
-    };
+    const remove = (check: { id: string; taken_at: Date }) => deleteCheck("admin", check.id, check.taken_at.toISOString());
     await upload(40);
     const [seen] = await checks("staffA");
     await upload(5);
@@ -221,7 +305,8 @@ describe("gửi ảnh", () => {
     expect(current.id).toBe(seen.id);
     expect((await remove(seen)).error).toContain("ảnh chụp sớm hơn");
     expect(await checks("staffA")).toEqual([current]);
-    expect((await remove(current)).success).toBe("Đã xóa lần chấm.");
+    expect((await pool.query("SELECT 1 FROM hourly_deleted_checks")).rows).toEqual([]);
+    expect((await remove(current)).success).toContain("Đã xóa lần chấm.");
   });
 });
 
@@ -361,13 +446,8 @@ describe("số giờ trừ", () => {
     await addMember("staffA", "2026-11-03", [8, 9, 10]);
     await addMember("staffB", "2026-11-03", [8, 9, 10], false);
     // Ngày 3: chấm 8h đúng giờ, 9h muộn, thiếu 10h. Ngày 4: không chấm lần nào.
-    for (const [time, hash] of [["08:05", "a"], ["09:16", "b"]]) {
-      await pool.query(
-        `INSERT INTO hourly_checks (user_id, work_date, hour, taken_at, time_source, photo_data, photo_type, photo_hash)
-         VALUES ($1, '2026-11-03', $2, $3, 'CAMERA', $4, 'image/png', $5)`,
-        [ids.staffA, Number(time.slice(0, 2)), `2026-11-03T${time}:00+07:00`, PNG_BYTES, hash],
-      );
-    }
+    await addCheck("staffA", "2026-11-03", "08:05");
+    await addCheck("staffA", "2026-11-03", "09:16");
     actAs("admin");
     const adjust = (key: UserKey, date: string, hours: string) =>
       saveHourlyAdjustmentAction(null, form({ userId: ids[key], date, hours, note: "Máy hỏng" }));

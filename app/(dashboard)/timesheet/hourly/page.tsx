@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import DayDateForm from "@/components/hourly-checks/day-date-form";
 import HourlyDayView from "@/components/hourly-checks/day-view";
 import HourlyMemberList from "@/components/hourly-checks/member-list";
+import PhotoHoldList from "@/components/photos/hold-list";
 import TimesheetPageHeader from "@/components/timesheet/page-header";
 import ViewLinks from "@/components/timesheet/view-links";
 import { requireAuth } from "@/lib/auth/permissions";
@@ -21,7 +22,7 @@ export default async function HourlyAdminPage(props: {
   const today = getVietnamCurrentDate();
   const requested = typeof searchParams.date === "string" ? validDate(searchParams.date) : undefined;
   const date = requested && requested <= today ? requested : today;
-  const isMembers = searchParams.view === "members";
+  const view = searchParams.view === "members" || searchParams.view === "holds" ? searchParams.view : "day";
   const page = parsePageRequest(searchParams);
   return (
     <main className="mx-auto max-w-5xl space-y-4">
@@ -31,13 +32,14 @@ export default async function HourlyAdminPage(props: {
       />
       <ViewLinks
         links={[
-          { label: "Theo ngày", href: "/timesheet/hourly", isCurrent: !isMembers },
-          { label: "Danh sách áp dụng", href: "/timesheet/hourly?view=members", isCurrent: isMembers },
+          { label: "Theo ngày", href: "/timesheet/hourly", isCurrent: view === "day" },
+          { label: "Danh sách áp dụng", href: "/timesheet/hourly?view=members", isCurrent: view === "members" },
+          { label: "Giữ ảnh", href: "/timesheet/hourly?view=holds", isCurrent: view === "holds" },
         ]}
       />
-      {isMembers ? (
-        <HourlyMemberList today={today} page={page} />
-      ) : (
+      {view === "members" && <HourlyMemberList today={today} page={page} />}
+      {view === "holds" && <PhotoHoldList page={page} />}
+      {view === "day" && (
         <>
           <DayDateForm date={date} max={today} />
           <HourlyDayView key={date} date={date} page={page} />

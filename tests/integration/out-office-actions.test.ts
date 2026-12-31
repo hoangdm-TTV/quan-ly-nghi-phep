@@ -9,7 +9,9 @@ import { pool } from "@/lib/db/pool";
 import { getVietnamDateOnly } from "@/lib/leave/notice-period";
 import * as outOffice from "@/lib/out-office/actions";
 import { NO_WORKING_HOURS_ERROR } from "@/lib/out-office/request-rules";
+import { readPhotoTakenAt } from "@/lib/out-office/return-photo";
 import { readWatermarkTakenAt } from "@/lib/out-office/watermark-time";
+import { phonePhoto } from "../support/phone-photo";
 import {
   LEAVE_DATE, PNG_BYTES, actAs, createWorld, form, ids, newOutOffice, snapshot, statusOf, type UserKey,
 } from "./support/world";
@@ -446,6 +448,21 @@ describe("nhân viên xác nhận về bằng ảnh", () => {
     expect(await upload(id)).toEqual({ success: true });
     expect(await photoRow(id)).toMatchObject({ return_photo_taken_at: takenAt, return_photo_time_source: "WATERMARK" });
     expect((await approvals(id))[0].comment).toBe(warning);
+  });
+
+  it("ảnh lớn được thu nhỏ khi lưu, giờ chụp lấy từ ảnh gốc và vẫn còn trong ảnh đã lưu", async () => {
+    const takenAt = new Date(Math.floor(Date.now() / 1000) * 1000 - 2 * 60_000);
+    const original = await phonePhoto(takenAt).toBuffer();
+    const id = await newDeparted("staffA");
+    expect(await upload(id, new File([new Uint8Array(original)], "anh.jpg"))).toEqual({ success: true });
+
+    const { return_photo_data: stored, ...saved } = await photoRow(id);
+    expect(saved).toMatchObject({
+      status: "COMPLETED", return_photo_type: "image/jpeg", return_photo_taken_at: takenAt, return_photo_time_source: "EXIF",
+    });
+    expect(stored.length).toBeLessThan(original.length / 2);
+    expect(await readPhotoTakenAt(stored)).toEqual(takenAt);
+    expect(readWatermarkTakenAt).not.toHaveBeenCalled();
   });
 
   it("đọc giờ trên ảnh bị lỗi thì coi như không đọc được", async () => {

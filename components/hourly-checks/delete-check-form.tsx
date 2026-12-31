@@ -6,7 +6,7 @@ import Feedback from "@/components/admin/hr/feedback";
 import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
 import { deleteHourlyCheckAction, type HourlyActionState } from "@/lib/hourly-checks/actions";
 
-/** Admin xóa hẳn một lần chấm; xóa xong thì gọi `onDeleted` để đóng khung ảnh. */
+/** Admin xóa một lần chấm; xóa xong thì gọi `onDeleted` để đóng khung ảnh. */
 export default function DeleteCheckForm({ id, takenAt, clock, onDeleted }: {
   id: string;
   takenAt: string;
@@ -26,7 +26,7 @@ export default function DeleteCheckForm({ id, takenAt, clock, onDeleted }: {
         variant="secondary"
         className="text-rose-700"
         title={`Xóa lần chấm lúc ${clock}?`}
-        message="Ảnh, giờ chấm và vị trí bị xóa hẳn, không khôi phục được và ảnh này không dùng để chấm lại được. Khung giờ này trở lại chưa chấm nên số giờ trừ có thể thay đổi."
+        message="Khung giờ này trở lại chưa chấm nên số giờ trừ có thể thay đổi, và ảnh này không dùng để chấm lại được. Ảnh vẫn được giữ để đối chiếu, chỉ Admin thấy ở mục Đã xóa."
         confirmLabel="Xóa lần chấm"
         pendingLabel="Đang xóa..."
       >

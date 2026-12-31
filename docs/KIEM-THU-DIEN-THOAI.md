@@ -17,8 +17,8 @@ Chuẩn bị: một tài khoản nhân viên thử đã có trong **Bảng công
 | 4 | Gửi đơn nghỉ nửa ngày | Bàn phím không che ô đang gõ, đơn hiện Chờ duyệt | | |
 | 5 | Quản lý duyệt đơn đó trên điện thoại | Nhân viên thấy Đã hoàn tất | | |
 | 6 | Bật thông báo, khóa màn hình, nhờ người khác gửi đơn | Nhận được thông báo, bấm vào mở đúng đơn | | |
-| 7 | Gửi đơn ra ngoài, duyệt, Bảo vệ xác nhận ra, tải ảnh Timemark khi về | Đọc đúng giờ về trên ảnh | | |
-| 8 | Chấm công theo giờ → Chụp ảnh chấm công, cho phép Máy ảnh và Vị trí | Thấy hình, ảnh in đúng giờ và tên đường, gửi được | | |
+| 7 | Gửi đơn ra ngoài, duyệt, Bảo vệ xác nhận ra, bấm Tôi đồng ý (chỉ hỏi lần đầu), tải ảnh Timemark khi về | Đọc hết được thông báo, đọc đúng giờ về trên ảnh | | |
+| 8 | Chấm công theo giờ → Tôi đồng ý (nếu chưa hỏi ở mục 7) → Chụp ảnh chấm công, cho phép Máy ảnh và Vị trí | Thấy hình, ảnh in đúng giờ và tên đường, gửi được | | |
 | 9 | Bấm Đổi máy ảnh rồi chụp lại | Đổi được camera trước/sau, ảnh không đen | | |
 | 10 | Chấm bằng ảnh Timemark chọn từ thư viện | Đọc đúng giờ trên ảnh | | |
 | 11 | Từ chối quyền Máy ảnh rồi mở lại màn chụp | Có câu hướng dẫn, app không treo | | |

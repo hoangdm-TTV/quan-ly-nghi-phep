@@ -44,7 +44,7 @@ describe("danh mục theo vai trò", () => {
       "Đơn từ: Nghỉ phép[Đơn của tôi, Toàn bộ đơn công ty, Ngoại lệ báo trước], Ra ngoài[Đơn của tôi, Toàn bộ đơn công ty]",
       "Công ty: Báo cáo, Danh bạ nhân sự, " +
         "Bảng công[Công của tôi, Bảng công công ty, Dữ liệu chấm công, Chấm theo giờ, Dữ liệu Google Sheet, Quản lý bảng công], " +
-        "Quản trị[Quản trị nhân sự, Quản lý ngày lễ, Đánh giá hành vi, Số liệu sử dụng, Giám sát trợ lý AI]",
+        "Quản trị[Quản trị nhân sự, Quản lý ngày lễ, Nhắc đơn chờ, Đánh giá hành vi, Số liệu sử dụng, Giám sát trợ lý AI]",
     ]);
     expect(menu("ADMIN")[1].items.map((item) => "badge" in item && item.badge)).toEqual([1, 2, 3, 4]);
   });
