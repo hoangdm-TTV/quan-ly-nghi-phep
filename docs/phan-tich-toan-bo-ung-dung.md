@@ -1,5 +1,7 @@
 # Báo cáo phân tích ứng dụng Leave & Gate Pass
 
+> **Tài liệu lưu trữ, không còn đúng với code hiện tại.** Số dòng, tên file và nhiều lỗi nêu dưới đây đã thay đổi. Hiện trạng xem `CLAUDE.md`, `PROGRESS.md`, `HISTORY.md`.
+
 **Phạm vi:** kiểm tra tĩnh mã nguồn trong `app/`, `components/`, `lib/`, `migrations/`, `scripts/`, `package.json`, `README.md` và cấu hình chính. Không đọc giá trị trong `.env`, không kết nối/chỉnh sửa database, không sửa mã nguồn. Đây là đánh giá dựa trên repository tại thời điểm rà soát, không phải kiểm thử xâm nhập hay xác minh môi trường production.
 
 ## 1. Tóm tắt điều hành

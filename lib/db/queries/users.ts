@@ -82,6 +82,15 @@ export async function getFilterOptionsInScope(
   return { departments: departments.rows, teams: teams.rows };
 }
 
+/** Các lựa chọn của bộ lọc danh sách đơn theo phạm vi: nhân viên, phòng ban, team. */
+export async function getRequestListScopeOptions(user: SafeUser, departmentId?: string, teamId?: string) {
+  const [users, { departments, teams }] = await Promise.all([
+    getUsersInScope(user, departmentId, teamId),
+    getFilterOptionsInScope(user, departmentId),
+  ]);
+  return { users, departments, teams };
+}
+
 /**
  * Tìm người dùng bằng tên đăng nhập tùy chọn hoặc email đầy đủ.
  * Email trong DB luôn được giữ nguyên để liên hệ/thông báo.

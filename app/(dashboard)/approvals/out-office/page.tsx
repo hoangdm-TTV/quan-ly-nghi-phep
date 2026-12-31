@@ -1,8 +1,7 @@
 import { isUuid } from "@/lib/validation/uuid";
 import QueueEmployeeFilter from "@/components/requests/queue-employee-filter";
-import EmployeeRequestsLink, {
-  uniqueEmployees,
-} from "@/components/requests/employee-requests-link";
+import { uniqueEmployees } from "@/components/requests/employee-requests-link";
+import QueueRequestHeader from "@/components/requests/queue-request-header";
 import { canViewRequestScope } from "@/lib/auth/roles";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
@@ -17,8 +16,7 @@ import {
 import StatusBadge from "@/components/shared/status-badge";
 import { outOfficeStatusDisplay } from "@/lib/requests/status-display";
 import OutOfficeApprovalActions from "@/components/out-office/approval-actions";
-import Link from "next/link";
-import { Clock, ArrowRight, Briefcase, UserCheck } from "lucide-react";
+import { Clock, Briefcase, UserCheck } from "lucide-react";
 import PaginationControls from "@/components/shared/pagination-controls";
 import { paginate, parsePageRequest, type PageParams } from "@/lib/pagination";
 import { ApprovalQueueHeader } from "@/components/requests/queue-page-header";
@@ -96,48 +94,17 @@ export default async function ApprovalsOutOfficePage(
               key={req.id}
               className="bg-white rounded-2xl border border-amber-300 ring-1 ring-amber-100 shadow-xs p-4 sm:p-6 hover:shadow-md transition-all space-y-3 sm:space-y-4"
             >
-              <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-slate-100 pb-3 sm:pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center font-bold text-sm shrink-0">
-                    {req.employee_name.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900">
-                      <EmployeeRequestsLink
-                        kind="out-office"
-                        employeeId={req.employee_id}
-                        name={req.employee_name}
-                        enabled={canOpenEmployee}
-                      />
-                    </h3>
-                    <p className="text-xs text-slate-500 font-medium">
-                      {req.employee_role} •{" "}
-                      {req.department_name || "Chưa phân bổ"}{" "}
-                      {req.team_name ? `• ${req.team_name}` : ""}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-black uppercase tracking-wide bg-amber-100 text-amber-900"
-                  >
-                    Chưa duyệt
-                  </span>
-                  <span className="text-xs font-bold text-slate-600">{req.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}</span>
-                  <span className="hidden sm:inline-flex">
-                    <StatusBadge {...outOfficeStatusDisplay(req.status, req.request_kind)} />
-                  </span>
-                  <Link
-                    href={`/out-office/${req.id}`}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap px-3 py-1.5 rounded-lg text-xs mouse:min-h-0 font-bold text-brand bg-emerald-50 hover:bg-brand hover:text-white transition-all"
-                    title="Xem chi tiết"
-                  >
-                    Xem đơn
-                    <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                  </Link>
-                </div>
-              </div>
+              <QueueRequestHeader kind="out-office" request={req} linkEmployee={canOpenEmployee}>
+                <span
+                  className="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-black uppercase tracking-wide bg-amber-100 text-amber-900"
+                >
+                  Chưa duyệt
+                </span>
+                <span className="text-xs font-bold text-slate-600">{req.request_kind === "EARLY_DEPARTURE" ? "Về sớm" : "Ra ngoài"}</span>
+                <span className="hidden sm:inline-flex">
+                  <StatusBadge {...outOfficeStatusDisplay(req.status, req.request_kind)} />
+                </span>
+              </QueueRequestHeader>
 
               {/* Thông tin thời gian và lý do */}
               <div className={`grid grid-cols-2 ${req.request_kind === "OUTING" ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 text-xs sm:text-sm bg-slate-50/80 p-3 sm:p-4 rounded-xl border border-slate-200/70`}>

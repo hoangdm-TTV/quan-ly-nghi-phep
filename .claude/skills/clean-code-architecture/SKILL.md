@@ -12,15 +12,15 @@ description: Quy chuẩn cấu trúc thư mục, tách component, tái sử dụ
 | `app/(print)/` | Trang in mẫu đơn, layout riêng. |
 | `components/<miền>/` | UI theo miền: `leave`, `out-office`, `dashboard`, `timesheet`, `hourly-checks`, `requests` (dùng chung 2 loại đơn)… |
 | `components/ui/`, `components/shared/` | Thành phần dùng chung: `button`; `modal`, `pagination-controls`, `empty-state`, `status-badge`… |
-| `lib/<miền>/queries.ts` | Đọc DB (SQL tham số hoá `$1`). Miền lớn tách thành `queries/`, `queries.ts` chỉ re-export (vd `lib/dashboard`). |
-| `lib/<miền>/actions.ts` | Server Actions ghi DB, luôn kiểm tra quyền (`lib/auth/permissions.ts`, `roles.ts`, `data-scope.ts`). `leave`, `out-office` tách mỗi action một file trong `actions/`; quy tắc thuần ở `request-rules.ts`, SQL dùng chung ở `request-store.ts`. |
+| `lib/<miền>/queries.ts` | Đọc DB (SQL tham số hoá `$1`). Miền lớn tách thành `queries/`, `queries.ts` chỉ re-export (vd `lib/dashboard`, `lib/out-office`). Cột và JOIN dùng chung để ở một hằng (`lib/out-office/queries/select.ts`, `LEAVE_DETAIL_SELECT_SQL`), không chép lại câu SELECT. |
+| `lib/<miền>/actions.ts` | Server Actions ghi DB, luôn kiểm tra quyền (`lib/auth/permissions.ts`, `roles.ts`, `data-scope.ts`). `leave`, `out-office`, `admin` tách vào `actions/`; quy tắc thuần ở `*-rules.ts`, SQL dùng chung ở `*-store.ts`. `actions.ts` chỉ re-export, không khai báo `"use server"`. |
 | `lib/db/` | `pool`, `withTransaction` (nơi duy nhất viết BEGIN/COMMIT; bên trong luôn dùng `client`), `runInBatches`. |
 | `lib/validation/`, `lib/date-time.ts`, `lib/pagination.ts` | Helper dùng chung: uuid, ngày, chữ ký tệp, định dạng ngày giờ, phân trang. |
 | `lib/types/` | Kiểu dữ liệu dùng chung. |
 | `migrations/` | Thay đổi schema – chỉ thêm file mới, không sửa file cũ. |
 
 ## Nguyên tắc
-1. **Tái sử dụng trước khi viết mới.** Tìm trong `components/shared`, `components/requests` (vd `pagination-controls`, `modal`, `employee-combobox`, `scope-filter-form`, `request-review-modal`, `request-history-timeline`, `clickable-request-row`) và `status-badge` + `lib/requests/status-display.ts`.
+1. **Tái sử dụng trước khi viết mới.** Tìm trong `components/shared`, `components/requests` (vd `pagination-controls`, `modal`, `employee-combobox`, `scope-filter-form`, `request-review-modal`, `request-history-timeline`, `clickable-request-row`, `queue-request-header`, `pending-editor-parts`, `request-list-page` + `lib/requests/list-view.ts` cho trang danh sách đơn), `status-badge` + `lib/requests/status-display.ts`, `lib/http/file-response.ts` cho route trả tệp.
 2. **Server vs Client**: mặc định server component. Chỉ thêm `"use client"` khi cần state/sự kiện/trình duyệt; giữ phần client nhỏ nhất có thể (tách ra component con).
 3. **Một file một trách nhiệm.** Page > ~300 dòng hoặc khối JSX lặp ≥ 2 lần → tách component trong `components/<miền>/`.
 4. **Class Tailwind dài lặp lại** → gom thành hằng số trong file (vd `const scopeFilterControlClassName = "..."`) hoặc component nhỏ.

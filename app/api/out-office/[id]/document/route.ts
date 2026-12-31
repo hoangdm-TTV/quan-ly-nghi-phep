@@ -1,35 +1,17 @@
 import { pool } from "@/lib/db/pool";
 import { getCurrentUser, canAccessUserData } from "@/lib/auth/permissions";
 import { getSafeUserById } from "@/lib/db/queries/users";
+import { attachmentResponse, fileNotFound, fileUnauthorized } from "@/lib/http/file-response";
+import { DOCUMENT_DOWNLOAD_STATUSES, DOCUMENT_MIME_TYPES } from "@/lib/requests/documents";
 import { isUuid } from "@/lib/validation/uuid";
 
 export const runtime = "nodejs";
 
-const allowedMimeTypes = new Set([
-  "application/pdf",
-  "image/png",
-  "image/jpeg",
-]);
-/** Đơn đã huỷ vẫn giữ lại để đối chiếu nên vẫn tải được giấy đã nộp (như ảnh xác nhận về). */
-const DOWNLOADABLE_STATUSES = ["COMPLETED", "CANCELLED"];
-
-function notFound() {
-  return new Response("Not found", {
-    status: 404,
-    headers: { "Cache-Control": "no-store" },
-  });
-}
-
 export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    return new Response("Unauthorized", {
-      status: 401,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
-  if (!isUuid(params.id)) return notFound();
+  if (!currentUser) return fileUnauthorized();
+  if (!isUuid(params.id)) return fileNotFound();
 
   const metadataResult = await pool.query<{
     employee_id: string;
@@ -46,15 +28,15 @@ export async function GET(_request: Request, props: { params: Promise<{ id: stri
   const metadata = metadataResult.rows[0];
   if (
     !metadata ||
-    !DOWNLOADABLE_STATUSES.includes(metadata.status) ||
+    !DOCUMENT_DOWNLOAD_STATUSES.includes(metadata.status) ||
     !metadata.return_document_mime_type
   ) {
-    return notFound();
+    return fileNotFound();
   }
 
   const applicant = await getSafeUserById(metadata.employee_id);
   if (!applicant || !canAccessUserData(currentUser, applicant)) {
-    return notFound();
+    return fileNotFound();
   }
 
   const fileResult = await pool.query<{ return_document_data: Buffer }>(
@@ -62,30 +44,16 @@ export async function GET(_request: Request, props: { params: Promise<{ id: stri
        FROM out_office_requests
       WHERE id = $1 AND status = ANY($2::text[])
       LIMIT 1`,
-    [params.id, DOWNLOADABLE_STATUSES],
+    [params.id, DOCUMENT_DOWNLOAD_STATUSES],
   );
   const fileBuffer = fileResult.rows[0]?.return_document_data;
-  if (!fileBuffer || !allowedMimeTypes.has(metadata.return_document_mime_type)) {
-    return notFound();
+  if (!fileBuffer || !DOCUMENT_MIME_TYPES.has(metadata.return_document_mime_type)) {
+    return fileNotFound();
   }
 
-  const safeName = (metadata.return_document_file_name || "return-document")
-    .replace(/[\r\n"\\]/g, "_")
-    .slice(0, 180);
-  const asciiName = safeName.replace(/[^\x20-\x7E]/g, "_");
-  const encodedName = encodeURIComponent(safeName).replace(
-    /[!'()*]/g,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  return attachmentResponse(
+    fileBuffer,
+    metadata.return_document_mime_type,
+    metadata.return_document_file_name || "return-document",
   );
-
-  return new Response(new Uint8Array(fileBuffer), {
-    status: 200,
-    headers: {
-      "Content-Type": metadata.return_document_mime_type,
-      "Content-Length": String(fileBuffer.byteLength),
-      "Content-Disposition": `attachment; filename="${asciiName}"; filename*=UTF-8''${encodedName}`,
-      "Cache-Control": "private, no-store, max-age=0",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
 }

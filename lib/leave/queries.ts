@@ -2,8 +2,7 @@ import { cache } from "react";
 import { query } from "@/lib/db/pool";
 import { pushRowLimit, type RowLimit } from "@/lib/db/row-limit";
 import { SafeUser, UserRole } from "@/lib/types/user";
-import { canSubmitPersonalRequests } from "@/lib/auth/roles";
-import { hasRole } from "@/lib/auth/roles";
+import { canSubmitPersonalRequests, hasRole } from "@/lib/auth/roles";
 import { buildReportDataScope } from "@/lib/auth/data-scope";
 import { LeaveStatus, ApprovalAction } from "./workflow";
 
@@ -52,6 +51,42 @@ export interface ApprovalHistoryRecord {
   created_at: Date;
 }
 
+/** SELECT + FROM trả về đúng `LeaveRequestDetail`, dùng chung cho mọi truy vấn đọc đơn (đơn: `lr`, người nộp: `u`). */
+const LEAVE_DETAIL_SELECT_SQL = `SELECT
+    lr.id,
+    lr.employee_id,
+    u.full_name AS employee_name,
+    u.email AS employee_email,
+    COALESCE(NULLIF(BTRIM(u.position), ''), u.role) AS employee_role,
+    u.department_id,
+    d.name AS department_name,
+    u.team_id,
+    t.name AS team_name,
+    TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
+    TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
+    lr.duration_days::float AS duration_days,
+    lr.requires_director_approval,
+    lr.start_day_part,
+    lr.end_day_part,
+    lr.contact_phone,
+    lr.reason,
+    lr.status,
+    lr.document_url,
+    lr.approver_id,
+    app.full_name AS approver_name,
+    lr.rejection_reason,
+    (lr.approved_snapshot IS NOT NULL) AS is_revision,
+    u.role AS applicant_role,
+    u.roles AS applicant_roles,
+    u.manager_id AS applicant_manager_id,
+    lr.created_at,
+    lr.updated_at
+  FROM leave_requests lr
+  JOIN users u ON lr.employee_id = u.id
+  LEFT JOIN departments d ON u.department_id = d.id
+  LEFT JOIN teams t ON u.team_id = t.id
+  LEFT JOIN users app ON lr.approver_id = app.id`;
+
 /** Điều kiện của danh sách đơn cá nhân, dùng chung cho đọc và đếm. */
 function visibleLeaveWhere(
   user: SafeUser,
@@ -96,40 +131,7 @@ export async function getVisibleLeaveRequests(
   if (!canSubmitPersonalRequests(user)) return [];
   const { whereSql, params } = visibleLeaveWhere(user, statusFilter, dateRange);
   const sql = `
-    SELECT 
-      lr.id,
-      lr.employee_id,
-      u.full_name AS employee_name,
-      u.email AS employee_email,
-      COALESCE(NULLIF(BTRIM(u.position), ''), u.role) AS employee_role,
-      u.department_id,
-      d.name AS department_name,
-      u.team_id,
-      t.name AS team_name,
-      TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
-      TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
-      lr.duration_days::float AS duration_days,
-      lr.requires_director_approval,
-      lr.start_day_part,
-      lr.end_day_part,
-      lr.contact_phone,
-      lr.reason,
-      lr.status,
-      lr.document_url,
-      lr.approver_id,
-      app.full_name AS approver_name,
-      lr.rejection_reason,
-      (lr.approved_snapshot IS NOT NULL) AS is_revision,
-      u.role AS applicant_role,
-      u.roles AS applicant_roles,
-      u.manager_id AS applicant_manager_id,
-      lr.created_at,
-      lr.updated_at
-    FROM leave_requests lr
-    JOIN users u ON lr.employee_id = u.id
-    LEFT JOIN departments d ON u.department_id = d.id
-    LEFT JOIN teams t ON u.team_id = t.id
-    LEFT JOIN users app ON lr.approver_id = app.id
+    ${LEAVE_DETAIL_SELECT_SQL}
     WHERE ${whereSql}
     ORDER BY lr.created_at DESC, lr.id
     ${pushRowLimit(params, rowLimit)}
@@ -146,40 +148,7 @@ export async function getLeaveRequestById(
   id: string,
 ): Promise<LeaveRequestDetail | null> {
   const sql = `
-    SELECT 
-      lr.id,
-      lr.employee_id,
-      u.full_name AS employee_name,
-      u.email AS employee_email,
-      COALESCE(NULLIF(BTRIM(u.position), ''), u.role) AS employee_role,
-      u.department_id,
-      d.name AS department_name,
-      u.team_id,
-      t.name AS team_name,
-      TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
-      TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
-      lr.duration_days::float AS duration_days,
-      lr.requires_director_approval,
-      lr.start_day_part,
-      lr.end_day_part,
-      lr.contact_phone,
-      lr.reason,
-      lr.status,
-      lr.document_url,
-      lr.approver_id,
-      app.full_name AS approver_name,
-      lr.rejection_reason,
-      (lr.approved_snapshot IS NOT NULL) AS is_revision,
-      u.role AS applicant_role,
-      u.roles AS applicant_roles,
-      u.manager_id AS applicant_manager_id,
-      lr.created_at,
-      lr.updated_at
-    FROM leave_requests lr
-    JOIN users u ON lr.employee_id = u.id
-    LEFT JOIN departments d ON u.department_id = d.id
-    LEFT JOIN teams t ON u.team_id = t.id
-    LEFT JOIN users app ON lr.approver_id = app.id
+    ${LEAVE_DETAIL_SELECT_SQL}
     WHERE lr.id = $1
     LIMIT 1
   `;
@@ -277,40 +246,7 @@ export async function getPendingLeaveRequestsForApprover(
   const params: unknown[] = [approver.id];
 
   const sql = `
-    SELECT 
-      lr.id,
-      lr.employee_id,
-      u.full_name AS employee_name,
-      u.email AS employee_email,
-      COALESCE(NULLIF(BTRIM(u.position), ''), u.role) AS employee_role,
-      u.department_id,
-      d.name AS department_name,
-      u.team_id,
-      t.name AS team_name,
-      TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
-      TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
-      lr.duration_days::float AS duration_days,
-      lr.requires_director_approval,
-      lr.start_day_part,
-      lr.end_day_part,
-      lr.contact_phone,
-      lr.reason,
-      lr.status,
-      lr.document_url,
-      lr.approver_id,
-      app.full_name AS approver_name,
-      lr.rejection_reason,
-      (lr.approved_snapshot IS NOT NULL) AS is_revision,
-      u.role AS applicant_role,
-      u.roles AS applicant_roles,
-      u.manager_id AS applicant_manager_id,
-      lr.created_at,
-      lr.updated_at
-    FROM leave_requests lr
-    JOIN users u ON lr.employee_id = u.id
-    LEFT JOIN departments d ON u.department_id = d.id
-    LEFT JOIN teams t ON u.team_id = t.id
-    LEFT JOIN users app ON lr.approver_id = app.id
+    ${LEAVE_DETAIL_SELECT_SQL}
     WHERE lr.employee_id != $1
       AND ${whereClause}
       ${employeeId ? `AND lr.employee_id = $${params.push(employeeId)}::uuid` : ""}
@@ -451,40 +387,7 @@ export async function getScopedLeaveRequests(
 ): Promise<LeaveRequestDetail[]> {
   const { whereSql, params } = scopedLeaveWhere(user, filter);
   const sql = `
-    SELECT 
-      lr.id,
-      lr.employee_id,
-      u.full_name AS employee_name,
-      u.email AS employee_email,
-      COALESCE(NULLIF(BTRIM(u.position), ''), u.role) AS employee_role,
-      u.department_id,
-      d.name AS department_name,
-      u.team_id,
-      t.name AS team_name,
-      TO_CHAR(lr.start_date, 'YYYY-MM-DD') AS start_date,
-      TO_CHAR(lr.end_date, 'YYYY-MM-DD') AS end_date,
-      lr.duration_days::float AS duration_days,
-      lr.requires_director_approval,
-      lr.start_day_part,
-      lr.end_day_part,
-      lr.contact_phone,
-      lr.reason,
-      lr.status,
-      lr.document_url,
-      lr.approver_id,
-      app.full_name AS approver_name,
-      lr.rejection_reason,
-      (lr.approved_snapshot IS NOT NULL) AS is_revision,
-      u.role AS applicant_role,
-      u.roles AS applicant_roles,
-      u.manager_id AS applicant_manager_id,
-      lr.created_at,
-      lr.updated_at
-    FROM leave_requests lr
-    JOIN users u ON lr.employee_id = u.id
-    LEFT JOIN departments d ON u.department_id = d.id
-    LEFT JOIN teams t ON u.team_id = t.id
-    LEFT JOIN users app ON lr.approver_id = app.id
+    ${LEAVE_DETAIL_SELECT_SQL}
     WHERE ${whereSql}
     ORDER BY lr.start_date DESC, lr.created_at DESC, lr.id
     ${pushRowLimit(params, rowLimit)}

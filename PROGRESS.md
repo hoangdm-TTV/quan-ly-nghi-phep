@@ -3,14 +3,12 @@
 Cập nhật 31/12/2026. Việc đã xong nằm ở HISTORY.md; quy ước code và điều cấm ở CLAUDE.md.
 
 ## Đang làm
-Code xong, chưa commit, chưa lên VPS. Cần migration **031, 032** (`deploy.sh` tự chạy). `origin/main` = `f8f36b9`.
+Các việc dưới đây (trừ CC-12) đã commit trong `e95e18a` = `origin/main`, chưa rõ đã lên VPS chưa. Cần migration **031, 032** (`deploy.sh` tự chạy).
+- CC-12: dọn code trùng lặp, không đổi giao diện và dữ liệu, không có migration. Sửa xong, **chưa commit**.
 - PERF-10: gộp lượt hỏi nền vào `/api/updates`. Còn: thử iPhone iOS 15 thật. Máy có `.next-dev` cũ thì xóa thư mục đó trước khi build (file kiểu của `/api/approval-counts` đã xóa).
 - OPS-03: thu nhỏ ảnh Timemark lúc về khi lưu, tự dọn dữ liệu quá hạn mỗi ngày. Sau khi lên VPS: gửi thử một ảnh lúc về, xem `docker compose logs app` không có `[Shrink Photo Error]`, `[Daily Cleanup Error]`.
 - OPS-04: giữ ảnh 6/18 tháng, Giữ ảnh khi khiếu nại, xin đồng ý trước khi chụp, xóa lần chấm vẫn giữ ảnh, chặn xóa nhân viên còn dữ liệu chấm công, app tự nhắc đơn. Lên VPS rồi: nhân viên phải bấm **Tôi đồng ý** ở lần gửi ảnh đầu (báo trước cho họ); log 8–9 giờ sáng có `[Reminder] Đã nhắc … đơn`.
 - NT-02: Admin bật/tắt, chọn giờ nhắc đơn ở `/admin/reminders` (migration 032). Lên VPS rồi: mở trang này xem có khung vàng báo `REMINDER_HOUR` trống không (đúng là không có).
-- CC-09: tách `lib/dashboard/queries.ts` và `advanced-report-section.tsx`, không đổi SQL và giao diện.
-- CC-09 và CC-10 đã commit riêng ở nhánh máy này `sua-so-lieu-tong-quan` (trên nền `f8f36b9`), chưa push, chưa vào `main`.
-- CC-11: ba lỗi nhỏ đi kèm CC-10 (FAQ chỉ sai chỗ xem ngày phép còn lại, "1.0 ngày", chữ sát số ở 768px). Sửa xong, **chưa commit**, chưa có trong nhánh trên.
 - CC-10: sửa ba chỗ đếm sai ở Tổng quan. Chưa lên VPS thì **từ 01/01/2027** thẻ cá nhân của nhân viên cộng cả đơn năm 2026.
 
 ## Chờ người dùng

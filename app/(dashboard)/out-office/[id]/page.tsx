@@ -1,5 +1,6 @@
-import EmployeeRequestsLink from "@/components/requests/employee-requests-link";
-import { canViewRequestScope } from "@/lib/auth/roles";
+import RequestEmployeeInfo from "@/components/requests/request-employee-info";
+import RejectedRequestNotice from "@/components/requests/rejected-request-notice";
+import CompletedOutOfficeNotice from "@/components/out-office/completed-notice";
 import { notFound, redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/validation/uuid";
@@ -23,7 +24,6 @@ import ReturnConfirmationActions from "@/components/out-office/return-confirmati
 import DepartureConfirmationActions from "@/components/out-office/departure-confirmation-actions";
 import ReturnPhotoUpload from "@/components/out-office/return-photo-upload";
 import PhotoConsentForm from "@/components/photos/consent-form";
-import { getReturnPhotoWarning } from "@/lib/out-office/return-photo";
 import { getPhotoConsent } from "@/lib/photos/queries";
 import PendingOutOfficeEditor from "@/components/out-office/pending-request-editor";
 import RequestHistoryTimeline from "@/components/requests/request-history-timeline";
@@ -35,13 +35,11 @@ import {
   getRequestCancellation,
 } from "@/lib/requests/cancel-completed";
 import { formatDateTimeVN, formatIsoDateVN } from "@/lib/date-time";
-import TimeDeviationBadge, { OvertimeBadges } from "@/components/out-office/time-deviation-badge";
-import { formatMinutesVN } from "@/lib/out-office/time-deviation";
+import TimeDeviationBadge from "@/components/out-office/time-deviation-badge";
 import Link from "next/link";
 import {
   ArrowLeft,
   CheckCircle,
-  ShieldAlert,
   Briefcase,
   UserCheck,
   FileText,
@@ -92,20 +90,12 @@ export default async function OutOfficeDetailPage(
   const canApproveNow = approvalEval.allowed;
   const hasReturnConfirmation =
     history.some((entry) => entry.action === "RETURN_CONFIRMED");
-  const isPhotoReturn = request.return_method === "PHOTO";
   const canUploadReturnPhoto =
     isOwner &&
     request.request_kind === "OUTING" &&
     request.status === "APPROVED" &&
     Boolean(request.actual_departure_at);
   const hasAgreedToPhoto = canUploadReturnPhoto && Boolean(await getPhotoConsent(currentUser.id));
-  const returnPhotoWarning = isPhotoReturn
-    ? getReturnPhotoWarning({
-        hasTakenAt: Boolean(request.return_photo_taken_at),
-        takenBeforeDeparture: Boolean(request.return_photo_before_departure),
-        gapMinutes: request.return_photo_gap_minutes ?? null,
-      })
-    : null;
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -191,20 +181,12 @@ export default async function OutOfficeDetailPage(
         )}
 
         {request.status === "REJECTED" && (
-          <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg space-y-1">
-            <div className="flex items-center gap-2 text-rose-800 font-semibold text-sm">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
-              Đơn ra ngoài đã bị từ chối
-            </div>
-            <p className="text-xs text-rose-700">
-              <span className="font-medium">Người xử lý:</span>{" "}
-              {request.approver_name || "Người có thẩm quyền"}
-            </p>
-            <p className="text-xs text-rose-700">
-              <span className="font-medium">Lý do từ chối:</span>{" "}
-              {request.rejection_reason || "Không có lý do chi tiết"}
-            </p>
-          </div>
+          <RejectedRequestNotice
+            title="Đơn ra ngoài đã bị từ chối"
+            rejectedByLabel="Người xử lý"
+            rejectedBy={request.approver_name || "Người có thẩm quyền"}
+            reason={request.rejection_reason}
+          />
         )}
 
         {request.status === "APPROVED" && (
@@ -222,113 +204,7 @@ export default async function OutOfficeDetailPage(
         )}
 
         {request.status === "COMPLETED" && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg space-y-1">
-            <div className="flex items-center gap-2 text-emerald-900 font-semibold text-sm">
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
-              {request.request_kind === "EARLY_DEPARTURE" ? "Đơn về sớm đã hoàn tất" : "Đã hoàn tất quy trình ra ngoài"}
-            </div>
-            <p className="text-xs text-emerald-700">
-              {isPhotoReturn
-                ? "Nhân viên đã tự xác nhận quay lại bằng ảnh Timemark."
-                : hasReturnConfirmation
-                ? "Kế toán đã xác nhận nhân viên quay lại làm việc."
-                : request.return_document_file_name
-                  ? "Đơn đã hoàn tất theo quy trình cũ; giấy xác nhận đã được nộp."
-                  : "Đơn đã hoàn tất."}
-            </p>
-            {request.actual_return_at && (
-              <p className="text-xs font-semibold text-emerald-800">
-                {isPhotoReturn
-                  ? "Thời điểm tải ảnh xác nhận về:"
-                  : hasReturnConfirmation
-                  ? "Thời điểm Kế toán xác nhận:"
-                  : "Thời điểm nộp giấy / giờ về được ghi nhận:"}{" "}
-                {formatIsoDateVN(request.actual_return_at)}
-                {(hasReturnConfirmation || isPhotoReturn) && (
-                  <>
-                    {" "}
-                    <TimeDeviationBadge prefix="Về" minutes={request.return_delta_minutes} />
-                  </>
-                )}
-              </p>
-            )}
-            {(hasReturnConfirmation || isPhotoReturn) && request.effective_return_at && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
-                <span>
-                  Giờ về dùng để tính:{" "}
-                  <span className="font-semibold">{formatIsoDateVN(request.effective_return_at)}</span>
-                </span>
-                <OvertimeBadges
-                  returnDeltaMinutes={request.return_delta_minutes}
-                  countedLate={request.return_counted_late}
-                  overtimeMinutes={request.overtime_minutes}
-                  overtimeCap={request.overtime_cap_minutes}
-                />
-              </div>
-            )}
-            {(hasReturnConfirmation || isPhotoReturn) && (
-              <p className="text-xs font-semibold text-slate-700">
-                Kế toán chốt thời gian thực tế:{" "}
-                {request.actual_duration_minutes !== null &&
-                request.actual_duration_minutes !== undefined
-                  ? formatMinutesVN(request.actual_duration_minutes)
-                  : "— (thiếu giờ Bảo vệ xác nhận ra)"}
-              </p>
-            )}
-            {isPhotoReturn && (
-              <div className="space-y-2 pt-1">
-                <p className="text-xs text-slate-700">
-                  Giờ chụp ảnh:{" "}
-                  <span className="font-semibold">
-                    {request.return_photo_taken_at
-                      ? formatIsoDateVN(request.return_photo_taken_at)
-                      : "Không đọc được"}
-                  </span>
-                  {request.return_photo_taken_at && (
-                    <span className="text-slate-500">
-                      {" "}
-                      ({request.return_photo_time_source === "WATERMARK"
-                        ? "đọc từ giờ in trên ảnh"
-                        : "theo dữ liệu EXIF của ảnh"})
-                    </span>
-                  )}
-                </p>
-                {returnPhotoWarning && (
-                  <div className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{returnPhotoWarning}</span>
-                  </div>
-                )}
-                {!request.has_return_photo && (
-                  <p className="text-xs text-slate-600">Ảnh đã tự xóa vì hết hạn giữ. Giờ chụp và giờ về vẫn được giữ.</p>
-                )}
-                {request.has_return_photo && (
-                  <a
-                    href={`/api/out-office/${request.id}/return-photo`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/out-office/${request.id}/return-photo`}
-                      alt="Ảnh Timemark xác nhận đã về"
-                      loading="lazy"
-                      className="max-h-80 w-full rounded-lg border border-emerald-200 bg-white object-contain sm:w-auto"
-                    />
-                  </a>
-                )}
-              </div>
-            )}
-            {request.return_document_file_name && (
-              <a
-                href={`/api/out-office/${request.id}/document`}
-                className="inline-flex text-xs font-semibold text-emerald-800 underline"
-              >
-                Tải giấy xác nhận: {request.return_document_file_name}
-              </a>
-            )}
-          </div>
+          <CompletedOutOfficeNotice request={request} hasReturnConfirmation={hasReturnConfirmation} />
         )}
 
         {/* Đơn đã huỷ vẫn giữ tệp xác nhận về để đối chiếu */}
@@ -355,41 +231,7 @@ export default async function OutOfficeDetailPage(
 
         {/* Chi tiết */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
-          <div className="space-y-3">
-            <h3 className="font-semibold text-slate-800 uppercase tracking-wider text-[11px]">
-              Thông tin nhân sự
-            </h3>
-            <div className="bg-slate-50 p-4 rounded-lg space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Họ và tên:</span>
-                <EmployeeRequestsLink
-                  kind="out-office"
-                  employeeId={request.employee_id}
-                  name={request.employee_name}
-                  enabled={canViewRequestScope(currentUser) && request.employee_id !== currentUser.id}
-                  className="font-semibold text-slate-900"
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Chức vụ:</span>
-                <span className="font-medium text-slate-700">
-                  {request.employee_role}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Phòng ban:</span>
-                <span className="text-slate-700">
-                  {request.department_name || "Chưa phân bổ"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Nhóm (Team):</span>
-                <span className="text-slate-700">
-                  {request.team_name || "Chưa phân bổ"}
-                </span>
-              </div>
-            </div>
-          </div>
+          <RequestEmployeeInfo kind="out-office" request={request} viewer={currentUser} />
 
           <div className="space-y-3">
             <h3 className="font-semibold text-slate-800 uppercase tracking-wider text-[11px]">

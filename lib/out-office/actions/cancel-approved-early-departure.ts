@@ -3,7 +3,7 @@
 import { requireAuth } from "@/lib/auth/permissions";
 import { withTransaction } from "@/lib/db/transaction";
 import { notify, settleNotifications } from "@/lib/notifications/notify";
-import { cancelCompletedInputSchema } from "@/lib/requests/cancel-completed";
+import { parseCancelForm } from "@/lib/requests/cancel-completed";
 import type { OutOfficeActionState } from "../action-state";
 import {
   EARLY_DEPARTURE_LOCKED_ERROR,
@@ -18,14 +18,9 @@ export async function cancelApprovedEarlyDepartureAction(
   formData: FormData,
 ): Promise<OutOfficeActionState> {
   const user = await requireAuth();
-  const parsed = cancelCompletedInputSchema.safeParse({
-    requestId: formData.get("requestId"),
-    cancelReason: formData.get("cancelReason"),
-  });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message || "Thông tin hủy đơn không hợp lệ." };
-  }
-  const { requestId, cancelReason } = parsed.data;
+  const parsed = parseCancelForm(formData);
+  if ("error" in parsed) return parsed;
+  const { requestId, cancelReason } = parsed;
 
   try {
     const failure = await withTransaction(

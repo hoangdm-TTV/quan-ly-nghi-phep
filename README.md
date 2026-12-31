@@ -402,25 +402,7 @@ Remove-Item Env:ALLOW_DEMO_SEED
 
 ## Cấu trúc chính
 
-```text
-app/                         App Router: trang, Server Actions và API routes
-  (dashboard)/employees/     Danh bạ nhân sự theo scope
-  (dashboard)/dashboard/     Chi tiết drill-down dashboard
-  (dashboard)/admin/hr/      Quản trị nhân sự
-  (dashboard)/leave/         Đơn nghỉ phép
-  (dashboard)/out-office/    Đơn ra ngoài
-components/                  Form và giao diện
-lib/auth/                    Đăng nhập, session, scope và quyền
-lib/admin/                   Truy vấn/quản trị nhân sự
-lib/dashboard/               Truy vấn chỉ số dashboard
-lib/employees/               Truy vấn danh bạ nhân sự
-lib/leave/                   Workflow, query và action nghỉ phép
-lib/out-office/              Workflow, query và action đơn ra ngoài
-lib/holidays/                Ngày lễ
-lib/notifications/           Thông báo và Web Push
-migrations/                  Schema gốc (000) và các migration, chạy bằng npm run migrate
-scripts/                     Chạy migration, seed dữ liệu kiểm thử, công cụ một lần
-```
+Xem mục "Cấu trúc" trong `CLAUDE.md`; quy chuẩn đặt file ở `.claude/skills/clean-code-architecture/SKILL.md`.
 
 ## Bảo mật và vận hành
 

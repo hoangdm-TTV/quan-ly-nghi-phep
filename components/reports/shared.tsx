@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import EmptyState from "@/components/shared/empty-state";
 
 export function formatMinutes(minutes: number) {
@@ -87,3 +88,22 @@ export const thNumClass =
   "whitespace-nowrap px-3 py-2.5 text-right text-xs font-bold uppercase tracking-wide text-slate-500";
 export const tdClass = "px-3 py-2.5 text-sm text-slate-800";
 export const tdNumClass = "px-3 py-2.5 text-right text-sm font-semibold tabular-nums text-slate-800";
+
+/** Tên phòng ban trong bảng báo cáo: bấm để lọc theo phòng; nhóm chưa phân bổ chỉ là chữ. */
+export function DepartmentLink({
+  department,
+  hrefFor,
+}: {
+  department: { departmentId: string | null; departmentName: string };
+  hrefFor: (departmentId: string) => string;
+}) {
+  if (!department.departmentId) return <span className="font-semibold">{department.departmentName}</span>;
+  return (
+    <Link
+      href={hrefFor(department.departmentId)}
+      className="relative font-semibold text-emerald-800 after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline mouse:after:hidden"
+    >
+      {department.departmentName}
+    </Link>
+  );
+}

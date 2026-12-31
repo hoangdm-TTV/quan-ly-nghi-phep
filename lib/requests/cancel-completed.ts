@@ -17,7 +17,7 @@ const TABLES: Record<CancellableRequestType, string> = {
   OUT_OFFICE: "out_office_requests",
 };
 
-export const cancelCompletedInputSchema = z.object({
+const cancelInputSchema = z.object({
   requestId: z.string().uuid("Mã đơn không hợp lệ."),
   cancelReason: z
     .string()
@@ -25,6 +25,18 @@ export const cancelCompletedInputSchema = z.object({
     .min(5, "Lý do huỷ cần ít nhất 5 ký tự.")
     .max(1000, "Lý do huỷ không được vượt quá 1000 ký tự."),
 });
+
+/** Đọc form hủy đơn (mã đơn, lý do), dùng chung cho mọi action hủy. */
+export function parseCancelForm(
+  formData: FormData,
+): { error: string } | z.infer<typeof cancelInputSchema> {
+  const parsed = cancelInputSchema.safeParse({
+    requestId: formData.get("requestId"),
+    cancelReason: formData.get("cancelReason"),
+  });
+  if (parsed.success) return parsed.data;
+  return { error: parsed.error.issues[0]?.message || "Thông tin hủy đơn không hợp lệ." };
+}
 
 /** Kế toán có được huỷ đơn này không (dùng cho cả giao diện và server). */
 export function canCancelCompletedRequest(

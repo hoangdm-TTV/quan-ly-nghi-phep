@@ -10,6 +10,7 @@ import { reportOutOfficeHref } from "@/lib/reports/links";
 import { formatNumber } from "@/lib/date-time";
 import PeriodBarChart from "./period-bar-chart";
 import {
+  DepartmentLink,
   EmptyRow,
   ReportCard,
   SummaryTiles,
@@ -183,16 +184,7 @@ export default function AttendanceReportView({
                 departments.map((department) => (
                   <tr key={department.departmentId ?? "none"}>
                     <td className={tdClass}>
-                      {department.departmentId ? (
-                        <Link
-                          href={departmentHref(department.departmentId)}
-                          className="relative font-semibold text-emerald-800 after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline mouse:after:hidden"
-                        >
-                          {department.departmentName}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold">{department.departmentName}</span>
-                      )}
+                      <DepartmentLink department={department} hrefFor={departmentHref} />
                     </td>
                     <td className={tdNumClass}>{department.employees}</td>
                     <td className={`${tdNumClass} text-blue-700`}>{department.outing}</td>

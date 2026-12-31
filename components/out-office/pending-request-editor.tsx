@@ -8,7 +8,7 @@ import {
 } from "@/lib/out-office/actions";
 import type { OutOfficeReasonType } from "@/lib/out-office/workflow";
 import DateInput from "@/components/shared/date-input";
-import ConfirmSubmitButton from "@/components/shared/confirm-submit-button";
+import { CancelPendingForm, EditFeedback, ReasonField } from "@/components/requests/pending-editor-parts";
 import { keepFormValues } from "@/components/shared/form-error-alert";
 import PendingSubmitButton from "@/components/shared/pending-submit-button";
 
@@ -99,46 +99,21 @@ export default function PendingOutOfficeEditor({
           />
           {request.request_kind === "EARLY_DEPARTURE" && <input type="hidden" name="endTime" value="18:00" />}
         </label>
-        <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
-          Lý do
-          <textarea
-            required
-            minLength={5}
-            maxLength={1000}
-            name="reason"
-            defaultValue={request.reason || ""}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white min-h-11 p-2 mouse:min-h-0"
-          />
-        </label>
-        {editState.error && (
-          <p className="text-xs text-rose-700 sm:col-span-2">
-            {editState.error}
-          </p>
-        )}
-        {editState.success && (
-          <p className="text-xs text-emerald-700 sm:col-span-2">
-            Đã cập nhật đơn.
-          </p>
-        )}
+        <ReasonField defaultValue={request.reason} />
+        <EditFeedback state={editState} savedMessage="Đã cập nhật đơn." />
         <div className="sm:col-span-2">
           <PendingSubmitButton size="sm">Lưu thay đổi</PendingSubmitButton>
         </div>
       </form>
-      <form action={cancelAction}>
-        <input type="hidden" name="requestId" value={request.id} />
-        {cancelState.error && (
-          <p className="mb-2 text-xs text-rose-700">{cancelState.error}</p>
-        )}
-        <ConfirmSubmitButton
-          variant="secondary"
-          className="border-rose-300 text-rose-700 hover:bg-rose-50"
-          title="Hủy đơn ra ngoài?"
-          message="Đơn sẽ bị xóa vĩnh viễn và không thể khôi phục."
-          confirmLabel="Hủy đơn"
-        >
-          Hủy đơn ra ngoài
-        </ConfirmSubmitButton>
-      </form>
+      <CancelPendingForm
+        requestId={request.id}
+        state={cancelState}
+        action={cancelAction}
+        title="Hủy đơn ra ngoài?"
+        message="Đơn sẽ bị xóa vĩnh viễn và không thể khôi phục."
+        confirmLabel="Hủy đơn"
+        buttonLabel="Hủy đơn ra ngoài"
+      />
     </section>
   );
 }

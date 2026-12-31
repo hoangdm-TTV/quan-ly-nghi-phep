@@ -1,6 +1,7 @@
 import { pool } from "@/lib/db/pool";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import { getSafeUserById } from "@/lib/db/queries/users";
+import { fileNotFound, fileUnauthorized } from "@/lib/http/file-response";
 import { isUuid } from "@/lib/validation/uuid";
 import {
   getOutOfficeRequestById,
@@ -10,31 +11,19 @@ import { RETURN_PHOTO_TYPES } from "@/lib/out-office/return-photo";
 
 export const runtime = "nodejs";
 
-function notFound() {
-  return new Response("Not found", {
-    status: 404,
-    headers: { "Cache-Control": "no-store" },
-  });
-}
-
 /** Trả ảnh Timemark xác nhận về cho người có quyền xem đơn. */
 export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    return new Response("Unauthorized", {
-      status: 401,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
-  if (!isUuid(params.id)) return notFound();
+  if (!currentUser) return fileUnauthorized();
+  if (!isUuid(params.id)) return fileNotFound();
 
   const request = await getOutOfficeRequestById(params.id);
-  if (!request?.has_return_photo) return notFound();
+  if (!request?.has_return_photo) return fileNotFound();
   const applicant = await getSafeUserById(request.employee_id);
-  if (!applicant) return notFound();
+  if (!applicant) return fileNotFound();
   const { canView } = await getOutOfficeViewAccess(currentUser, request, applicant);
-  if (!canView) return notFound();
+  if (!canView) return fileNotFound();
 
   const fileResult = await pool.query<{
     return_photo_data: Buffer | null;
@@ -53,7 +42,7 @@ export async function GET(_request: Request, props: { params: Promise<{ id: stri
     !type ||
     !(RETURN_PHOTO_TYPES as readonly string[]).includes(type)
   ) {
-    return notFound();
+    return fileNotFound();
   }
 
   return new Response(new Uint8Array(row.return_photo_data), {

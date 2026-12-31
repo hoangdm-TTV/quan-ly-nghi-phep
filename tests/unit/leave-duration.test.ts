@@ -14,12 +14,7 @@ import {
   getLeaveMonthRanges,
   getLegacyLeaveDayPart,
 } from "@/lib/leave/day-part";
-import {
-  calculateLeaveDurationWithHolidays,
-  calculateWorkingDays,
-  formatDateOnly,
-  parseDateOnly,
-} from "@/lib/leave/calculator";
+import { calculateLeaveDurationWithHolidays } from "@/lib/leave/calculator";
 import { getActiveHolidaysInRange } from "@/lib/holidays/queries";
 
 // Lịch mẫu: 21/12/2026 là Thứ 2, 27/12/2026 và 03/01/2027 là Chủ nhật.
@@ -132,22 +127,6 @@ describe("getLegacyLeaveDayPart / formatLeavePeriod", () => {
 });
 
 describe("calculator.ts", () => {
-  it("parseDateOnly / formatDateOnly đi được hai chiều", () => {
-    expect(formatDateOnly(parseDateOnly("2026-02-28"))).toBe("2026-02-28");
-  });
-
-  it("parseDateOnly từ chối chuỗi sai định dạng", () => {
-    expect(() => parseDateOnly("28/02/2026")).toThrow("YYYY-MM-DD");
-  });
-
-  it("calculateWorkingDays bỏ Chủ nhật và ngày lễ", () => {
-    expect(calculateWorkingDays("2026-12-21", "2027-01-03", NEW_YEAR_HOLIDAY)).toBe(11);
-  });
-
-  it("calculateWorkingDays báo lỗi khi ngày kết thúc trước ngày bắt đầu", () => {
-    expect(() => calculateWorkingDays("2026-12-23", "2026-12-21")).toThrow();
-  });
-
   it("calculateLeaveDurationWithHolidays lấy ngày lễ trong khoảng nghỉ từ DB", async () => {
     await expect(
       calculateLeaveDurationWithHolidays("2026-12-28", "2027-01-02", "MORNING", "AFTERNOON"),

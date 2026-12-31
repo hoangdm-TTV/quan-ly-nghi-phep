@@ -38,8 +38,9 @@ app/(print)/         Trang in mẫu đơn, layout riêng
 app/api/             Route handler: tải tệp, xuất Excel, cron nhắc đơn, trợ lý, /api/updates
 components/ui/       Button, ô mật khẩu
 components/shared/   Modal, phân trang, EmptyState, StatusBadge, ô chọn nhân viên
-components/<miền>/   Giao diện theo miền; requests/ dùng chung cho hai loại đơn
-lib/<miền>/          queries.ts (đọc), actions.ts hoặc actions/ (ghi), quy tắc nghiệp vụ
+components/<miền>/   Giao diện theo miền; requests/ dùng chung cho hai loại đơn (khung trang danh sách: request-list-page)
+lib/<miền>/          queries.ts (đọc), actions.ts (ghi), quy tắc nghiệp vụ; miền lớn tách vào queries/, actions/, file gốc chỉ re-export
+lib/requests/        Phần chung của hai loại đơn: bộ lọc trang danh sách, trạng thái, hủy đơn
 lib/auth/            Phiên, roles.ts (quyền), data-scope.ts (phạm vi dữ liệu)
 lib/db/              pool, withTransaction, runInBatches
 lib/notifications/   notify(), người nhận, nội dung, Web Push

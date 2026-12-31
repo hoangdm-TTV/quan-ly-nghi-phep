@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/permissions";
 import { notify, settleNotifications } from "@/lib/notifications/notify";
 import {
-  cancelCompletedInputSchema,
+  parseCancelForm,
   cancelCompletedRequest,
 } from "@/lib/requests/cancel-completed";
 import type { OutOfficeActionState } from "../action-state";
@@ -15,16 +15,9 @@ export async function cancelCompletedOutOfficeRequestAction(
   formData: FormData,
 ): Promise<OutOfficeActionState> {
   const user = await requireAuth();
-  const parsed = cancelCompletedInputSchema.safeParse({
-    requestId: formData.get("requestId"),
-    cancelReason: formData.get("cancelReason"),
-  });
-  if (!parsed.success) {
-    return {
-      error: parsed.error.issues[0]?.message || "Thông tin huỷ đơn không hợp lệ.",
-    };
-  }
-  const { requestId, cancelReason } = parsed.data;
+  const parsed = parseCancelForm(formData);
+  if ("error" in parsed) return parsed;
+  const { requestId, cancelReason } = parsed;
   const result = await cancelCompletedRequest(user, "OUT_OFFICE", requestId, cancelReason);
   if (result.error) return { error: result.error };
 

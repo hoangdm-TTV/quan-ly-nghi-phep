@@ -1,5 +1,5 @@
-import EmployeeRequestsLink from "@/components/requests/employee-requests-link";
-import { canViewRequestScope } from "@/lib/auth/roles";
+import RequestEmployeeInfo from "@/components/requests/request-employee-info";
+import RejectedRequestNotice from "@/components/requests/rejected-request-notice";
 import { notFound, redirect } from "next/navigation";
 import { requireAuth, canAccessUserData } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/validation/uuid";
@@ -39,7 +39,6 @@ import {
   FileText,
   ArrowLeft,
   CheckCircle,
-  ShieldAlert,
 } from "lucide-react";
 
 export const metadata = {
@@ -187,20 +186,12 @@ export default async function LeaveDetailPage(
         )}
 
         {request.status === "REJECTED" && (
-          <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg space-y-1">
-            <div className="flex items-center gap-2 text-rose-800 font-semibold text-sm">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
-              Đơn nghỉ phép này đã bị từ chối
-            </div>
-            <p className="text-xs text-rose-700">
-              <span className="font-medium">Người từ chối:</span>{" "}
-              {request.approver_name || "Người quản lý"}
-            </p>
-            <p className="text-xs text-rose-700">
-              <span className="font-medium">Lý do từ chối:</span>{" "}
-              {request.rejection_reason || "Không có lý do chi tiết"}
-            </p>
-          </div>
+          <RejectedRequestNotice
+            title="Đơn nghỉ phép này đã bị từ chối"
+            rejectedByLabel="Người từ chối"
+            rejectedBy={request.approver_name || "Người quản lý"}
+            reason={request.rejection_reason}
+          />
         )}
 
         {request.status === "WAITING_FOR_DOC" && (
@@ -256,41 +247,7 @@ export default async function LeaveDetailPage(
 
         {/* Lưới thông tin chi tiết */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
-          <div className="space-y-3">
-            <h3 className="font-semibold text-slate-800 uppercase tracking-wider text-[11px]">
-              Thông tin nhân sự
-            </h3>
-            <div className="bg-slate-50 p-4 rounded-lg space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Họ và tên:</span>
-                <EmployeeRequestsLink
-                  kind="leave"
-                  employeeId={request.employee_id}
-                  name={request.employee_name}
-                  enabled={canViewRequestScope(currentUser) && request.employee_id !== currentUser.id}
-                  className="font-semibold text-slate-900"
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Chức vụ:</span>
-                <span className="font-medium text-slate-700">
-                  {request.employee_role}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Phòng ban:</span>
-                <span className="text-slate-700">
-                  {request.department_name || "Chưa phân bổ"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Nhóm (Team):</span>
-                <span className="text-slate-700">
-                  {request.team_name || "Chưa phân bổ"}
-                </span>
-              </div>
-            </div>
-          </div>
+          <RequestEmployeeInfo kind="leave" request={request} viewer={currentUser} />
 
           <div className="space-y-3">
             <h3 className="font-semibold text-slate-800 uppercase tracking-wider text-[11px]">

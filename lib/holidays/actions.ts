@@ -22,6 +22,28 @@ const holidaySchema = z.object({
   isActive: z.string().optional(),
 });
 
+/** Đọc form ngày lễ, dùng chung cho thêm và sửa. */
+function parseHolidayForm(formData: FormData) {
+  const validated = holidaySchema.safeParse({
+    name: formData.get("name"),
+    startDate: formData.get("startDate"),
+    endDate: formData.get("endDate"),
+    isActive: formData.get("isActive"),
+  });
+
+  if (!validated.success) {
+    return {
+      error: validated.error.issues[0]?.message || "Dữ liệu không hợp lệ.",
+    };
+  }
+
+  const { name, startDate, endDate, isActive } = validated.data;
+  if (endDate < startDate) {
+    return { error: "Ngày kết thúc không được nhỏ hơn ngày bắt đầu." };
+  }
+  return { name, startDate, endDate, isActive: isActive === "true" };
+}
+
 const DUPLICATE_ERROR = "Ngày lễ này đã tồn tại (trùng tên và ngày).";
 
 function isUniqueViolation(err: unknown): boolean {
@@ -42,29 +64,15 @@ export async function createHolidayAction(
     return { error: "Bạn không có quyền quản lý ngày lễ." };
   }
 
-  const validated = holidaySchema.safeParse({
-    name: formData.get("name"),
-    startDate: formData.get("startDate"),
-    endDate: formData.get("endDate"),
-    isActive: formData.get("isActive"),
-  });
-
-  if (!validated.success) {
-    return {
-      error: validated.error.issues[0]?.message || "Dữ liệu không hợp lệ.",
-    };
-  }
-
-  const { name, startDate, endDate, isActive } = validated.data;
-  if (endDate < startDate) {
-    return { error: "Ngày kết thúc không được nhỏ hơn ngày bắt đầu." };
-  }
+  const holiday = parseHolidayForm(formData);
+  if ("error" in holiday) return holiday;
+  const { name, startDate, endDate, isActive } = holiday;
 
   try {
     await pool.query(
       `INSERT INTO holidays (name, start_date, end_date, is_active)
        VALUES ($1, $2, $3, $4)`,
-      [name, startDate, endDate, isActive === "true"],
+      [name, startDate, endDate, isActive],
     );
   } catch (err) {
     if (isUniqueViolation(err)) return { error: DUPLICATE_ERROR };
@@ -89,30 +97,16 @@ export async function updateHolidayAction(
   if (!parsedId.success) return { error: "Thiếu mã ngày lễ." };
   const id = parsedId.data;
 
-  const validated = holidaySchema.safeParse({
-    name: formData.get("name"),
-    startDate: formData.get("startDate"),
-    endDate: formData.get("endDate"),
-    isActive: formData.get("isActive"),
-  });
-
-  if (!validated.success) {
-    return {
-      error: validated.error.issues[0]?.message || "Dữ liệu không hợp lệ.",
-    };
-  }
-
-  const { name, startDate, endDate, isActive } = validated.data;
-  if (endDate < startDate) {
-    return { error: "Ngày kết thúc không được nhỏ hơn ngày bắt đầu." };
-  }
+  const holiday = parseHolidayForm(formData);
+  if ("error" in holiday) return holiday;
+  const { name, startDate, endDate, isActive } = holiday;
 
   try {
     const result = await pool.query(
       `UPDATE holidays
        SET name = $1, start_date = $2, end_date = $3, is_active = $4, updated_at = NOW()
        WHERE id = $5`,
-      [name, startDate, endDate, isActive === "true", id],
+      [name, startDate, endDate, isActive, id],
     );
     if (result.rowCount === 0) {
       return { error: "Không tìm thấy ngày lễ cần cập nhật." };
