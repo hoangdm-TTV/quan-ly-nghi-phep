@@ -5,6 +5,8 @@ export async function register() {
     startTimesheetScheduler();
     const { startBehaviorScheduler } = await import("@/lib/behavior/monthly-summary");
     startBehaviorScheduler();
+    const { startPhotoCleanupScheduler } = await import("@/lib/hourly-checks/photo-cleanup");
+    startPhotoCleanupScheduler();
     // Tắt mặc định: biên dịch sẵn 30 trang làm máy chủ dev chậm ~40 giây đầu và sau mỗi lần sửa file.
     if (process.env.NODE_ENV === "development" && process.env.DEV_WARM_UP === "1") {
       const { warmUpDevPages } = await import("@/lib/dev/warm-up");

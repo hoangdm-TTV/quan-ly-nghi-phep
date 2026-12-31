@@ -25,6 +25,25 @@ x-app: &app
     driver: json-file
     options: { max-size: "10m", max-file: "5" }
 
+x-backup: &backup
+  image: quan-ly-nghi-phep-backup:latest
+  environment:
+    TZ: Asia/Ho_Chi_Minh
+    PGHOST: db
+    PGDATABASE: quan-ly-nghi-phep
+    PGUSER: postgres
+    PGPASSWORD: ${POSTGRES_PASSWORD:?Chua dat POSTGRES_PASSWORD trong .env}
+    OFFSITE_REMOTE: ${OFFSITE_REMOTE:-}
+    OFFSITE_KEEP_DAYS: ${OFFSITE_KEEP_DAYS:-30}
+    BACKUP_KEEP: ${BACKUP_KEEP:-30}
+    RCLONE_CONFIG: /rclone/rclone.conf
+  volumes:
+    - ./backups:/backups
+    - ./.rclone:/rclone
+  depends_on:
+    db: { condition: service_healthy }
+  logging: *logging
+
 services:
   db:
     image: postgres:18-bookworm
@@ -77,22 +96,34 @@ services:
     init: true
     restart: unless-stopped
 
-  # Chỉ chạy khi được gọi: docker compose run --rm backup
+  # Sao lưu mỗi ngày và đẩy ra ngoài máy chủ (scripts/docker-backup.sh, README mục "Sao lưu").
+  backup-daily:
+    <<: *backup
+    build:
+      context: ./scripts
+      dockerfile_inline: |
+        FROM rclone/rclone:1 AS rclone
+        FROM postgres:18-bookworm
+        COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
+        COPY --from=rclone /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+        COPY docker-backup.sh /docker-backup.sh
+        ENTRYPOINT ["bash", "/docker-backup.sh"]
+    command: ["daily"]
+    healthcheck:
+      test: ["CMD", "bash", "/docker-backup.sh", "healthy"]
+      interval: 5m
+      start_period: 10m
+    init: true
+    restart: unless-stopped
+
+  # Chỉ chạy khi được gọi: docker compose run --rm backup               (sao lưu ngay)
+  #                        docker compose run --rm backup restore-test  (khôi phục thử, không đụng database thật)
   backup:
-    image: postgres:18-bookworm
+    <<: *backup
+    # Dùng chung image do dịch vụ backup-daily build.
+    pull_policy: never
     profiles: ["tools"]
-    entrypoint: ["bash", "/docker-backup.sh"]
-    environment:
-      TZ: Asia/Ho_Chi_Minh
-      PGHOST: db
-      PGDATABASE: quan-ly-nghi-phep
-      PGUSER: postgres
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Chua dat POSTGRES_PASSWORD trong .env}
-    volumes:
-      - ./backups:/backups
-      - ./scripts/docker-backup.sh:/docker-backup.sh:ro
-    depends_on:
-      db: { condition: service_healthy }
+    command: ["now"]
     restart: "no"
 
   # Đưa app ra tên miền HTTPS, không cần mở cổng. Bật bằng .env: COMPOSE_PROFILES=tunnel và

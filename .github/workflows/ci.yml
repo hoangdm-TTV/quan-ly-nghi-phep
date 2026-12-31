@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Đẩy tiếp khi lượt trước chưa xong thì bỏ lượt cũ.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          # Cùng phiên bản với Dockerfile.
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # Một bước lỗi vẫn chạy các bước sau, để thấy hết lỗi trong một lượt.
+      - name: Typecheck
+        run: npm run typecheck
+      - name: ESLint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Unit test
+        if: ${{ !cancelled() }}
+        run: npm test

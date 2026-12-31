@@ -105,7 +105,7 @@ Luồng thông thường được duyệt trước khi đi một cấp. Team Lea
 
 ### Yêu cầu
 
-- Node.js tương thích Next.js 14 (khuyến nghị Node.js 20 LTS).
+- Node.js 24 (cùng phiên bản với `Dockerfile` và CI).
 - PostgreSQL.
 - `psql`/`pg_dump` để sao lưu và kiểm tra database (khởi tạo dùng `npm run migrate`, không cần `psql`).
 
@@ -281,7 +281,19 @@ bash deploy.sh                           # lần đầu với database mới, v�
   - `cloudflared`/Nginx đã cài sẵn trên VPS: trỏ tên miền về `http://localhost:<APP_PORT>`.
   - Chưa có: thêm `COMPOSE_PROFILES=tunnel` và `TUNNEL_TOKEN=<token>` vào `.env`, chạy lại `bash deploy.sh`, rồi trên Cloudflare Zero Trust (Networks → Tunnels) trỏ tên miền về `http://app:3000`.
 - Nạp dữ liệu chỉ chạy khi database còn trống, không bao giờ ghi đè.
-- Sao lưu hằng ngày lúc 2 giờ (giờ của VPS), thêm bằng `crontab -e`: `0 2 * * * cd /ttv/nghi-phep && docker compose run --rm -T backup`. Vẫn cần chép `backups/` sang máy khác.
+- Sao lưu hằng ngày chạy sẵn trong dịch vụ `backup-daily`, xem mục dưới. Dòng `docker compose run --rm -T backup` đã thêm vào `crontab` trước đây thì xóa đi.
+
+### Sao lưu ra ngoài máy chủ
+
+Dịch vụ `backup-daily` sao lưu mỗi ngày từ 3 giờ sáng (giờ Việt Nam) vào `backups/`, rồi đẩy bản mới nhất ra ngoài bằng [rclone](https://rclone.org). Chưa cài nơi lưu ngoài thì chỉ có bản trên VPS và log có dòng CẢNH BÁO. Cài một lần, ví dụ với Google Drive:
+
+1. Trên VPS, trong thư mục app: `docker compose build backup-daily`, rồi `docker compose run --rm --entrypoint rclone backup config`.
+2. Tạo remote `gdrive`: chọn loại `drive`, scope `drive.file`. Khi hỏi *Use web browser to automatically authenticate*, chọn `n` rồi làm theo hướng dẫn trên màn hình ở một máy có trình duyệt và rclone.
+3. Tạo tiếp remote `offsite`: chọn loại `crypt`, remote là `gdrive:sao-luu-nghi-phep`, tự đặt mật khẩu. Bản sao lưu có dữ liệu nhân sự nên phải mã hóa. **Cất mật khẩu này và file `.rclone/rclone.conf` ở nơi khác VPS**: mất cả hai thì không mở được bản sao lưu.
+4. Thêm `OFFSITE_REMOTE=offsite:` vào `.env`, chạy `bash deploy.sh`.
+5. Thử: `docker compose run --rm backup`, rồi `docker compose run --rm backup restore-test`. Phải thấy **THỬ KHÔI PHỤC ĐẠT** và số tài khoản, số đơn đúng với thực tế.
+
+`restore-test` khôi phục vào một PostgreSQL tạm trong container riêng, không đụng database thật; nên chạy lại mỗi quý. `docker compose ps` báo `backup-daily` là `unhealthy` nghĩa là quá 26 giờ chưa có bản sao lưu trọn vẹn, xem `docker compose logs backup-daily`. Đổi số bản giữ lại bằng `BACKUP_KEEP` (trên VPS) và `OFFSITE_KEEP_DAYS` (ở ngoài).
 
 ## Web Push và nhắc việc (tùy chọn)
 
@@ -310,7 +322,7 @@ Không đưa `VAPID_PRIVATE_KEY` vào client hoặc Git. Web Push đã được 
 
 Mỗi lần đồng bộ, app lưu bản sao **mọi sheet, kể cả sheet ẩn** (`sheet_tabs`, xem ở `/timesheet/sheets`, chỉ Admin) và đọc mọi sheet tên theo tháng tới tháng hiện tại thành bảng công Tạm tính. Giờ chấm công vào/ra được gộp riêng vào `attendance_rows` để không mất khi file ghi số công đè lên (`lib/timesheet/merge-attendance.ts`). Công, tăng ca tạm tính từ giờ chấm theo từng nhóm (nhân viên, lái xe, bảo vệ/tạp vụ) nằm ở `lib/timesheet/work-rules.ts`, chỉ để đối chiếu, không ghi vào bảng công. Toàn bộ phần Bảng công chỉ Admin vào được (`canAccessTimesheets`).
 
-Chấm công theo giờ (`/hourly-check`, Admin quản lý ở `/timesheet/hourly`) cần migration `029_hourly_checks.sql`. Camera và GPS chỉ chạy trên HTTPS; đọc giờ trên ảnh Timemark dùng Gemini. Tên đường in trên ảnh tra ở Nominatim (OpenStreetMap): máy chủ gửi tọa độ đã làm tròn ra ngoài, không kèm tên người; đổi máy chủ bằng `NOMINATIM_URL`. Luật ở `docs/LUAT-CHAM-CONG.md` mục 5.
+Chấm công theo giờ (`/hourly-check`, Admin quản lý ở `/timesheet/hourly`) cần migration `029_hourly_checks.sql`. Ảnh tự xóa sau 6 tháng (`lib/hourly-checks/photo-cleanup.ts`, migration `030`), giờ chấm giữ nguyên. Camera và GPS chỉ chạy trên HTTPS; đọc giờ trên ảnh Timemark dùng Gemini. Tên đường in trên ảnh tra ở Nominatim (OpenStreetMap): máy chủ gửi tọa độ đã làm tròn ra ngoài, không kèm tên người; đổi máy chủ bằng `NOMINATIM_URL`. Luật ở `docs/LUAT-CHAM-CONG.md` mục 5.
 
 Ai có link cũng xem và tải được **mọi sheet** trong file, kể cả sheet ẩn, nên file chỉ nên có bảng công, không để CCCD, số tài khoản hay lương. Chủ file tắt chia sẻ thì đồng bộ báo lỗi, app giữ bản gần nhất.
 
@@ -329,6 +341,8 @@ Chạy trong PowerShell/cmd từ đường dẫn ổ đĩa viết HOA (`D:\quan-
 | `npm run build && npm run test:e2e` | E2E Playwright (`tests/e2e/`) trên bản build production, cổng 3100; cần `TEST_DATABASE_URL` |
 
 E2E bao phủ: đăng nhập/đăng xuất/phân quyền; nộp đơn nghỉ → Trưởng phòng duyệt / từ chối, chặn đơn trùng ngày; đơn ra ngoài → Trưởng nhóm duyệt; thêm/sửa/xoá phòng ban và ngày lễ; các trang chính không tràn ngang ở 375px.
+
+GitHub Actions (`.github/workflows/ci.yml`) tự chạy typecheck, ESLint và unit test mỗi lần đẩy lên `main` hoặc mở pull request. Test tích hợp và E2E vẫn chạy tay. Trước khi phát hành thay đổi trên điện thoại, thử máy thật theo `docs/KIEM-THU-DIEN-THOAI.md`.
 
 DB của test tích hợp:
 

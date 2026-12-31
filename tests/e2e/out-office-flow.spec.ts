@@ -10,12 +10,12 @@ test("đơn ra ngoài: nhân viên nộp → Trưởng nhóm duyệt → đơn �
 
   await loginAs(page, users.staff);
   await page.goto("/out-office/new");
+  await expect(page.getByAltText("Chữ ký mẫu của bạn")).toBeVisible();
   await page.locator("#requestDate").fill(toVNDate(workDates[2]));
   await page.locator("#startTime").fill("09:00");
   await page.locator("#endTime").fill("10:30");
   await page.locator('input[name="reasonType"][value="WORK"]').check();
   await page.locator("#reason").fill("E2E gặp khách hàng ký hợp đồng");
-  await expect(page.getByAltText("Chữ ký mẫu của bạn")).toBeVisible();
   await submitWithReview(page, "Ký và gửi đơn xin ra ngoài");
   await expect(page).toHaveURL(/\/out-office$/);
 

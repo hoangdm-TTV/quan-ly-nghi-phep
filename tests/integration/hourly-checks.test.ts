@@ -9,7 +9,8 @@ import {
   saveHourlyMemberAction, submitHourlyCheckAction,
 } from "@/lib/hourly-checks/actions";
 import { getHourlyDeductions } from "@/lib/hourly-checks/deductions";
-import { getHourlyDay, getOwnHourlyMember } from "@/lib/hourly-checks/queries";
+import { deleteExpiredPhotos } from "@/lib/hourly-checks/photo-cleanup";
+import { getHourlyChecks, getHourlyDay, getOwnHourlyMember } from "@/lib/hourly-checks/queries";
 import { readWatermarkTakenAt } from "@/lib/out-office/watermark-time";
 import { getCompanyAttendance } from "@/lib/timesheet/attendance";
 import { PNG_BYTES, actAs, createWorld, form, ids, type UserKey } from "./support/world";
@@ -43,6 +44,35 @@ afterAll(() => pool.end());
 beforeEach(async () => {
   await pool.query("TRUNCATE hourly_checks, hourly_check_members, hourly_check_adjustments, attendance_rows, sheet_tabs");
   vi.mocked(readWatermarkTakenAt).mockReset().mockResolvedValue(null);
+});
+
+describe("tự xóa ảnh quá 6 tháng", () => {
+  it("chỉ xóa ảnh quá hạn; giờ chấm, số giờ thiếu và mã ảnh vẫn còn", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    const used = png();
+    await submit("staffA", { source: "CAMERA", photo: used });
+    const [{ id }] = await checks("staffA");
+    // Đúng 6 tháng thì còn giữ, thêm một ngày mới xóa.
+    await pool.query("UPDATE hourly_checks SET work_date = '2026-06-30', hour = 8, taken_at = '2026-06-30T08:05:00+07:00'");
+    expect(await deleteExpiredPhotos("2026-12-30")).toBe(0);
+    const photoStatus = async () => (await getPhoto(new Request("http://localhost/"), { params: Promise.resolve({ id }) })).status;
+    expect(await photoStatus()).toBe(200);
+
+    expect(await deleteExpiredPhotos("2027-01-01")).toBe(1);
+    expect(await deleteExpiredPhotos("2027-01-01")).toBe(0);
+    expect(await photoStatus()).toBe(404);
+    expect(await getHourlyChecks("2026-06-30", "2026-06-30", null)).toMatchObject([{ id, hour: 8, minute: 5, has_photo: false }]);
+    expect((await submit("staffA", { source: "CAMERA", photo: used })).error).toBe("Ảnh này đã dùng để chấm công rồi.");
+  });
+
+  it("xóa hết dù nhiều hơn một đợt", async () => {
+    await pool.query(
+      `INSERT INTO hourly_checks (user_id, work_date, hour, taken_at, time_source, photo_data, photo_type, photo_hash)
+       SELECT $1, '2026-01-01'::date + n / 24, n % 24, NOW(), 'CAMERA', $2, 'image/png', 'dot-' || n FROM generate_series(0, 449) n`,
+      [ids.staffA, PNG_BYTES],
+    );
+    expect(await deleteExpiredPhotos("2026-12-30")).toBe(450);
+  });
 });
 
 describe("gửi ảnh", () => {
@@ -81,7 +111,8 @@ describe("gửi ảnh", () => {
       vi.mocked(readWatermarkTakenAt).mockResolvedValue(new Date(start + minute * 60_000));
       return submit("staffA", { source: "UPLOAD", photo });
     };
-    expect((await upload(20)).success).toContain("chấm muộn");
+    const replaced = png();
+    expect((await upload(20, replaced)).success).toContain("chấm muộn");
     const early = png();
     expect((await upload(5, early)).success).not.toContain("muộn");
     expect((await upload(9)).error).toContain("đã được chấm");
@@ -89,6 +120,14 @@ describe("gửi ảnh", () => {
     const rows = await checks("staffA");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ time_source: "WATERMARK", taken_at: new Date(start + 5 * 60_000) });
+
+    // Ảnh bị thay cũng tính là đã dùng, kể cả người khác gửi; chỉ lần thay ảnh mới ghi nhật ký.
+    await addMember("staffB", "2026-01-01", [8]);
+    expect((await submit("staffB", { source: "CAMERA", photo: replaced })).error).toBe("Ảnh này đã dùng để chấm công rồi.");
+    const logs = (await pool.query("SELECT * FROM audit_logs WHERE action = 'REPLACE_HOURLY_CHECK' AND entity_id = $1", [rows[0].id])).rows;
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ actor_id: ids.staffA, before_data: { user_id: ids.staffA } });
+    expect(new Date(logs[0].before_data.taken_at)).toEqual(new Date(start + 20 * 60_000));
   });
 
   it("chỉ lưu bản thu nhỏ của ảnh Timemark", async () => {
@@ -132,17 +171,19 @@ describe("gửi ảnh", () => {
     await addMember("staffA", "2026-01-01", [8]);
     await addMember("staffB", "2026-01-01", [8]);
     const camera = { source: "CAMERA", latitude: "21.0285", longitude: "105.8542" };
-    await submit("staffA", camera);
+    const photo = png();
+    await submit("staffA", { ...camera, photo });
     await submit("staffB", camera);
-    const [{ id, hour }] = await checks("staffA");
-    const remove = (key: UserKey, target: string) => {
+    const [{ id, hour, taken_at }] = await checks("staffA");
+    const remove = (key: UserKey, target: string, takenAt = taken_at.toISOString()) => {
       actAs(key);
-      return deleteHourlyCheckAction(null, form({ id: target }));
+      return deleteHourlyCheckAction(null, form({ id: target, takenAt }));
     };
     for (const key of ["staffA", "managerA", "accountant", "director"] as const) {
       expect((await remove(key, id)).error).toContain("không có quyền");
     }
     expect((await remove("admin", "abc")).error).toBe("Lần chấm không hợp lệ.");
+    expect((await remove("admin", id, "abc")).error).toBe("Lần chấm không hợp lệ.");
     expect(await checks("staffA")).toHaveLength(1);
 
     expect((await remove("admin", id)).success).toBe("Đã xóa lần chấm.");
@@ -155,7 +196,32 @@ describe("gửi ảnh", () => {
     expect(logs[0]).toMatchObject({ actor_id: ids.admin, before_data: { user_id: ids.staffA, hour } });
     expect(Object.keys(logs[0].before_data)).not.toEqual(expect.arrayContaining(["photo_data"]));
     expect(logs[0].before_data).not.toHaveProperty("latitude");
+    // Ảnh của lần chấm đã xóa không dùng lại được, kể cả người khác gửi.
+    for (const key of ["staffA", "staffB"] as const) {
+      expect((await submit(key, { ...camera, photo })).error).toBe("Ảnh này đã dùng để chấm công rồi.");
+    }
     expect((await submit("staffA", camera)).success).toBeTruthy();
+  });
+
+  it("ảnh vừa được thay bằng ảnh chụp sớm hơn thì không xóa nhầm ảnh mới", async () => {
+    await addMember("staffA", "2026-01-01", [8]);
+    const start = Math.floor(Date.now() / HOUR) * HOUR - HOUR;
+    const upload = (minute: number) => {
+      vi.mocked(readWatermarkTakenAt).mockResolvedValue(new Date(start + minute * 60_000));
+      return submit("staffA", { source: "UPLOAD" });
+    };
+    const remove = (check: { id: string; taken_at: Date }) => {
+      actAs("admin");
+      return deleteHourlyCheckAction(null, form({ id: check.id, takenAt: check.taken_at.toISOString() }));
+    };
+    await upload(40);
+    const [seen] = await checks("staffA");
+    await upload(5);
+    const [current] = await checks("staffA");
+    expect(current.id).toBe(seen.id);
+    expect((await remove(seen)).error).toContain("ảnh chụp sớm hơn");
+    expect(await checks("staffA")).toEqual([current]);
+    expect((await remove(current)).success).toBe("Đã xóa lần chấm.");
   });
 });
 

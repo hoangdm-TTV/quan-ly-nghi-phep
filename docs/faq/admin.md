@@ -233,8 +233,11 @@ Chủ nhật không thuộc lịch làm việc: giờ làm hôm đó là tăng c
 **H:** Xem ảnh chấm theo giờ và sửa số giờ bị trừ ở đâu?
 **Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày. Bấm vào ô giờ để xem ảnh, nguồn giờ và vị trí. Bấm **Sửa số giờ trừ**, nhập số giờ và lý do rồi bấm **Lưu**; số này thay cho số ứng dụng tính.
 
+**H:** Ảnh chấm công theo giờ được giữ bao lâu?
+**Đ:** 6 tháng kể từ ngày chấm, sau đó ứng dụng tự xóa ảnh và không khôi phục được. Giờ chấm, vị trí và số giờ trừ vẫn giữ nguyên. Cần giữ ảnh nào lâu hơn thì tải về trước hạn.
+
 **H:** Xóa một lần chấm công theo giờ (ảnh thử, chấm nhầm) thế nào?
-**Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày, bấm vào ô giờ rồi bấm **Xóa lần chấm** dưới ảnh và xác nhận. Ảnh bị xóa hẳn, không khôi phục được; khung giờ đó trở lại chưa chấm nên số giờ trừ có thể thay đổi. Chỉ Admin xóa được.
+**Đ:** **Bảng công → Chấm theo giờ → Theo ngày**, chọn ngày, bấm vào ô giờ rồi bấm **Xóa lần chấm** dưới ảnh và xác nhận. Ảnh bị xóa hẳn, không khôi phục được và không dùng để chấm lại được; khung giờ đó trở lại chưa chấm nên số giờ trừ có thể thay đổi. Chỉ Admin xóa được.
 
 **H:** Xem sheet chấm công theo tiếng, Bảo vệ, Lễ tân, Dự án, PQL ở đâu?
 **Đ:** **Bảng công → Dữ liệu Google Sheet**: chọn sheet, tìm theo tên hoặc ngày. Đây là bản sao mọi sheet trong file, kể cả sheet ẩn và ghi chú trong ô.

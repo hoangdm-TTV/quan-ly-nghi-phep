@@ -46,7 +46,9 @@ export async function loginAs(page: Page, user: E2eUser) {
 }
 
 export async function logout(page: Page) {
-  // Header có 2 nút (máy tính / menu điện thoại): bấm nút đang hiển thị.
+  // Header có 2 nút (máy tính / menu tài khoản trên điện thoại): mở menu nếu có, rồi bấm nút đang hiển thị.
+  const accountMenu = page.locator('[aria-label="Mở menu tài khoản"]').filter({ visible: true });
+  if (await accountMenu.count()) await accountMenu.click();
   await page.getByRole("button", { name: "Đăng xuất" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/login/);
 }

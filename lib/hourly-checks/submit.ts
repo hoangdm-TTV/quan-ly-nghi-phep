@@ -64,8 +64,16 @@ export interface ReadyCheck {
   place: Place | null;
 }
 
+/** Ảnh đã dùng để chấm, kể cả lần chấm đã bị Admin xóa hoặc đã được thay bằng ảnh chụp sớm hơn. */
 const isPhotoUsed = async (hash: string) =>
-  (await query("SELECT 1 FROM hourly_checks WHERE photo_hash = $1", [hash])).rows.length > 0;
+  (await query(
+    `SELECT 1 FROM hourly_checks WHERE photo_hash = $1
+     UNION ALL
+     SELECT 1 FROM audit_logs
+      WHERE entity_type = 'HOURLY_CHECK' AND action IN ('DELETE_HOURLY_CHECK', 'REPLACE_HOURLY_CHECK')
+        AND before_data->>'photo_hash' = $1`,
+    [hash],
+  )).rows.length > 0;
 
 /** Đọc và kiểm tra ảnh gửi lên, chưa ghi gì. */
 export async function readCheck(formData: FormData, now: Date): Promise<{ error: string } | ReadyCheck> {
@@ -95,11 +103,15 @@ export async function readCheck(formData: FormData, now: Date): Promise<{ error:
   };
 }
 
-/** Lưu lần chấm. Giờ đó đã có lần chấm sớm hơn thì giữ lần cũ và trả về false. */
+/**
+ * Lưu lần chấm. Giờ đó đã có lần chấm sớm hơn thì giữ lần cũ và trả về false.
+ * Thay ảnh cũ thì ghi mã ảnh đó vào nhật ký trong cùng câu lệnh, để không ai dùng lại được (`old` cần PostgreSQL 18).
+ */
 export async function saveCheck(userId: string, check: ReadyCheck): Promise<boolean> {
   const { photo, hash, takenAt, timeSource, place } = check;
   const result = await query(
-    `INSERT INTO hourly_checks (user_id, work_date, hour, taken_at, time_source, latitude, longitude, accuracy_m,
+    `WITH saved AS (
+     INSERT INTO hourly_checks (user_id, work_date, hour, taken_at, time_source, latitude, longitude, accuracy_m,
                                 photo_data, photo_type, photo_hash)
      SELECT $1, local.at::date, EXTRACT(HOUR FROM local.at), $2, $3, $4, $5, $6, $7, $8, $9
        FROM (SELECT $2::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh' AS at) local
@@ -108,7 +120,12 @@ export async function saveCheck(userId: string, check: ReadyCheck): Promise<bool
             longitude = EXCLUDED.longitude, accuracy_m = EXCLUDED.accuracy_m, photo_data = EXCLUDED.photo_data,
             photo_type = EXCLUDED.photo_type, photo_hash = EXCLUDED.photo_hash, created_at = NOW()
       WHERE EXCLUDED.taken_at < hourly_checks.taken_at
-     RETURNING id`,
+     RETURNING hourly_checks.id, old.user_id, old.work_date, old.hour, old.taken_at, old.time_source, old.photo_hash
+     ), replaced AS (
+       INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data)
+       SELECT user_id, 'REPLACE_HOURLY_CHECK', 'HOURLY_CHECK', id, to_jsonb(saved) FROM saved WHERE photo_hash IS NOT NULL
+     )
+     SELECT id FROM saved`,
     [userId, takenAt, timeSource, place?.latitude ?? null, place?.longitude ?? null, place?.accuracy ?? null,
       photo.bytes, photo.type, hash],
   );

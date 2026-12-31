@@ -16,6 +16,8 @@ async function submitLeave(
   reason: string,
 ) {
   await page.goto("/leave/new");
+  // Form dùng chữ ký mẫu của tài khoản E2E; chữ ký hiện ra là trang đã sẵn sàng nhận chữ.
+  await expect(page.getByAltText("Chữ ký mẫu của bạn")).toBeVisible();
   await page.locator("#startDate").fill(toVNDate(date));
   await page.locator("#endDate").fill(toVNDate(date));
   // Nghỉ một ngày: chọn Cả ngày / Buổi sáng / Buổi chiều.
@@ -24,14 +26,13 @@ async function submitLeave(
   await page.getByText(choice, { exact: true }).click();
   await page.locator("#contactPhone").fill("0912345678");
   await page.locator("#reason").fill(reason);
-  // Tài khoản E2E đã có chữ ký mẫu → form dùng chữ ký đó, không cần vẽ.
-  await expect(page.getByAltText("Chữ ký mẫu của bạn")).toBeVisible();
   await submitWithReview(page, "Ký và gửi đơn nghỉ phép");
   await expect(page).toHaveURL(/\/leave$/);
 }
 
 test("nhân viên nộp đơn nghỉ nửa ngày → Trưởng phòng duyệt → đơn hoàn tất", async ({
   page,
+  isMobile,
 }) => {
   const { users, workDates } = fixtures();
 
@@ -45,20 +46,25 @@ test("nhân viên nộp đơn nghỉ nửa ngày → Trưởng phòng duyệt �
 
   await loginAs(page, users.manager);
   await page.goto("/approvals/leave");
-  // Bộ lọc hàng đợi: chọn nhân viên → Back → Forward → Xóa lọc, không tải lại trang.
-  await page.evaluate(() => Object.assign(window, { __sameDocument: true }));
   const employee = page.locator('[id="/approvals/leave-employee"]');
-  await employee.fill(users.staff.fullName);
-  await page.getByRole("option", { name: users.staff.fullName }).click();
-  await expect(page).toHaveURL(new RegExp(`employeeId=${users.staff.id}`));
-  await page.goBack();
-  await expect(employee).toHaveValue("");
-  await page.goForward();
-  await expect(employee).toHaveValue(users.staff.fullName);
-  await page.getByRole("link", { name: "Xóa lọc" }).click();
-  await expect(page).toHaveURL(/\/approvals\/leave$/);
-  await expect(employee).toHaveValue("");
-  expect(await page.evaluate(() => "__sameDocument" in window)).toBe(true);
+  if (isMobile) {
+    // Hàng đợi chỉ có đơn của một người: điện thoại ẩn bộ lọc để đơn lên cao hơn.
+    await expect(employee).toBeHidden();
+  } else {
+    // Bộ lọc hàng đợi: chọn nhân viên → Back → Forward → Xóa lọc, không tải lại trang.
+    await page.evaluate(() => Object.assign(window, { __sameDocument: true }));
+    await employee.fill(users.staff.fullName);
+    await page.getByRole("option", { name: users.staff.fullName }).click();
+    await expect(page).toHaveURL(new RegExp(`employeeId=${users.staff.id}`));
+    await page.goBack();
+    await expect(employee).toHaveValue("");
+    await page.goForward();
+    await expect(employee).toHaveValue(users.staff.fullName);
+    await page.getByRole("link", { name: "Xóa lọc" }).click();
+    await expect(page).toHaveURL(/\/approvals\/leave$/);
+    await expect(employee).toHaveValue("");
+    expect(await page.evaluate(() => "__sameDocument" in window)).toBe(true);
+  }
   const card = queueCard(page, `/leave/${request!.id}`);
   await expect(card).toContainText(users.staff.fullName);
   await expect(card).toContainText("0.5");
@@ -120,11 +126,12 @@ test("không cho nộp đơn trùng ngày với đơn đang hiệu lực", async
   const { users, workDates } = fixtures();
   await loginAs(page, users.staff);
   await page.goto("/leave/new");
+  // Form dùng chữ ký mẫu của tài khoản E2E; chữ ký hiện ra là trang đã sẵn sàng nhận chữ.
+  await expect(page.getByAltText("Chữ ký mẫu của bạn")).toBeVisible();
   await page.locator("#startDate").fill(toVNDate(workDates[0]));
   await page.locator("#endDate").fill(toVNDate(workDates[0]));
   await page.locator("#contactPhone").fill("0912345678");
   await page.locator("#reason").fill("E2E đơn trùng ngày");
-  await expect(page.getByAltText("Chữ ký mẫu của bạn")).toBeVisible();
   await submitWithReview(page, "Ký và gửi đơn nghỉ phép");
 
   await expect(page).toHaveURL(/\/leave\/new/);

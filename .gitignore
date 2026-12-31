@@ -50,3 +50,6 @@ Thumbs.db
 /playwright-report/
 /test-results/
 /tests/e2e/.state/
+
+# Khoá truy cập nơi lưu bản sao lưu ngoài máy chủ (rclone)
+/.rclone/

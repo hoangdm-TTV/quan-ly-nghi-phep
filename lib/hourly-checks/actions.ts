@@ -250,25 +250,33 @@ export async function importHourlyMembersAction(_prev: HourlyActionState | null,
   }
 }
 
-/** Admin xóa một lần chấm (ảnh thử, chấm nhầm). Nhật ký giữ lại ai, ngày giờ nào, không giữ ảnh và vị trí. */
+/**
+ * Admin xóa một lần chấm (ảnh thử, chấm nhầm). Nhật ký giữ lại ai, ngày giờ nào và mã ảnh để ảnh đó không dùng lại được
+ * (xem `isPhotoUsed`); không giữ ảnh và vị trí.
+ */
 export async function deleteHourlyCheckAction(_prev: HourlyActionState | null, formData: FormData): Promise<HourlyActionState> {
   const user = await requireAuth();
   if (!canAccessTimesheets(user)) return { error: NO_PERMISSION };
   const id = formData.get("id");
-  if (!isUuid(id)) return { error: "Lần chấm không hợp lệ." };
+  const takenAt = z.iso.datetime().safeParse(formData.get("takenAt"));
+  if (!isUuid(id) || !takenAt.success) return { error: "Lần chấm không hợp lệ." };
   try {
     // Một câu lệnh: xóa và ghi nhật ký cùng thành công hoặc cùng không.
+    // So cả giờ chụp: ảnh chụp sớm hơn gửi lên sau sẽ thay ảnh cũ trong cùng một dòng, không được xóa nhầm ảnh Admin chưa xem.
     const result = await query(
       `WITH deleted AS (
-         DELETE FROM hourly_checks WHERE id = $2 RETURNING id, user_id, work_date, hour, taken_at, time_source
+         DELETE FROM hourly_checks WHERE id = $2 AND taken_at = $3::timestamptz
+         RETURNING id, user_id, work_date, hour, taken_at, time_source, photo_hash
        )
        INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, before_data)
        SELECT $1, 'DELETE_HOURLY_CHECK', 'HOURLY_CHECK', id, to_jsonb(deleted) FROM deleted`,
-      [user.id, id],
+      [user.id, id, takenAt.data],
     );
+    const isReplaced = !result.rowCount && (await query("SELECT 1 FROM hourly_checks WHERE id = $1", [id])).rows.length > 0;
     revalidateAdmin();
     revalidatePath("/hourly-check");
     revalidatePath("/");
+    if (isReplaced) return { error: "Lần chấm này vừa được thay bằng ảnh chụp sớm hơn nên chưa xóa. Hãy đóng khung này rồi mở lại để xem ảnh mới." };
     return result.rowCount ? { success: "Đã xóa lần chấm." } : { error: "Lần chấm này đã được xóa trước đó." };
   } catch (cause) {
     logError("Delete Check", cause);

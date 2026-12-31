@@ -138,9 +138,14 @@ export default function AppSidebar({
   /** Nhóm người dùng đã tự bấm mở/đóng; nhóm khác theo mặc định. */
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
-  // Theo dõi cả pathname/searchParams: mỗi lần chuyển trang đều mở lại nhóm đang đứng.
+  // Theo dõi cả pathname/searchParams: mỗi lần chuyển trang, nhóm đang đứng quay về mặc định (mở), rời đi thì tự đóng.
   useEffect(() => {
-    if (activeGroup) setOpenGroups((prev) => ({ ...prev, [activeGroup]: true }));
+    setOpenGroups((prev) => {
+      if (!(activeGroup in prev)) return prev;
+      const next = { ...prev };
+      delete next[activeGroup];
+      return next;
+    });
   }, [activeGroup, pathname, searchParams]);
 
   const navRef = useRef<HTMLElement>(null);

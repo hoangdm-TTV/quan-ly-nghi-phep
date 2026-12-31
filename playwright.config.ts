@@ -40,7 +40,7 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: /responsive\.spec\.ts/,
+      testIgnore: /(responsive|phone-camera)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], ...(channel === "bundled" ? {} : { channel }) },
     },
     {
@@ -59,12 +59,12 @@ export default defineConfig({
     // WebKit là nhân của Safari; cần `npx playwright install webkit`.
     {
       name: "iphone",
-      testMatch: /(responsive|mobile-forms|version-check)\.spec\.ts/,
+      testMatch: /(responsive|mobile-forms|version-check|auth|leave-flow|out-office-flow|phone-camera)\.spec\.ts/,
       use: { ...devices["iPhone 15 Pro Max"], viewport: { width: 440, height: 956 } },
     },
     {
       name: "android-360",
-      testMatch: /(responsive|mobile-forms)\.spec\.ts/,
+      testMatch: /(responsive|mobile-forms|auth|leave-flow|out-office-flow|phone-camera)\.spec\.ts/,
       use: {
         ...devices["Galaxy S9+"],
         ...(channel === "bundled" ? {} : { channel }),

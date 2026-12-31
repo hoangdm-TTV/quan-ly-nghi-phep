@@ -25,6 +25,14 @@ test("Admin trên laptop: menu thu gọn vừa một màn hình, nhóm đang dù
   await expect(nav.locator('a[aria-current="page"]')).toHaveText("Quản lý ngày lễ");
   await group.click();
   await expect(group).toHaveAttribute("aria-expanded", "false");
+  // Chuyển sang nhóm khác thì nhóm vừa rời tự đóng, không để menu dài dần ra.
+  await group.click();
+  await nav.getByRole("link", { name: "Quản trị nhân sự" }).click();
+  await expect(page).toHaveURL(/\/admin\/hr/);
+  await expect(group).toHaveAttribute("aria-expanded", "true");
+  await nav.getByRole("link", { name: "Duyệt đơn nghỉ phép" }).click();
+  await expect(nav.locator('a[aria-current="page"]')).toHaveText(/Duyệt đơn nghỉ phép/);
+  await expect(group).toHaveAttribute("aria-expanded", "false");
   // Mở thẳng một trang trong nhóm thì nhóm đó mở sẵn.
   await page.goto("/timesheet/import");
   await expect(nav.getByRole("link", { name: "Quản lý bảng công" })).toBeInViewport({ ratio: 1 });

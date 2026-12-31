@@ -52,6 +52,8 @@ export interface HourlyCheck {
   latitude: number | null;
   longitude: number | null;
   accuracy_m: number | null;
+  /** false: ảnh đã tự xóa vì quá hạn giữ. */
+  has_photo: boolean;
   taken_at: Date;
   created_at: Date;
 }
@@ -60,7 +62,8 @@ export interface HourlyCheck {
 export async function getHourlyChecks(from: string, to: string, userId: string | null): Promise<HourlyCheck[]> {
   const result = await query<HourlyCheck>(
     `SELECT c.id, c.user_id, TO_CHAR(c.work_date, 'YYYY-MM-DD') AS work_date, c.hour, ${TAKEN_MINUTE} AS minute,
-            c.time_source, c.latitude, c.longitude, c.accuracy_m, c.taken_at, c.created_at
+            c.time_source, c.latitude, c.longitude, c.accuracy_m,
+            c.photo_data IS NOT NULL AS has_photo, c.taken_at, c.created_at
        FROM hourly_checks c
       WHERE c.work_date BETWEEN $1::date AND $2::date AND ($3::uuid IS NULL OR c.user_id = $3::uuid)
       ORDER BY c.work_date DESC, c.hour`,
@@ -69,9 +72,9 @@ export async function getHourlyChecks(from: string, to: string, userId: string |
   return result.rows;
 }
 
-/** Ảnh một lần chấm. Nơi gọi phải kiểm tra quyền theo `user_id`. */
+/** Ảnh một lần chấm; `photo_data` null khi ảnh đã quá hạn giữ. Nơi gọi phải kiểm tra quyền theo `user_id`. */
 export async function getHourlyPhoto(id: string) {
-  const result = await query<{ user_id: string; photo_data: Buffer; photo_type: string }>(
+  const result = await query<{ user_id: string; photo_data: Buffer | null; photo_type: string }>(
     "SELECT user_id, photo_data, photo_type FROM hourly_checks WHERE id = $1",
     [id],
   );

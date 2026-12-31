@@ -4,18 +4,22 @@ import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import Modal from "@/components/shared/modal";
 import { accuracyLabel, isPrecise } from "@/lib/hourly-checks/place";
-import { clockLabel, hourLabel, slotStatus, type SlotStatus } from "@/lib/hourly-checks/rules";
+import { PHOTO_RETENTION_MONTHS, clockLabel, hourLabel, slotStatus, type SlotStatus } from "@/lib/hourly-checks/rules";
 import DeleteCheckForm from "./delete-check-form";
 import { coordinateLabel } from "./photo-canvas";
 
 export interface SlotCheck {
   id: string;
+  /** Giờ chụp (ISO): đổi khi ảnh được thay bằng ảnh chụp sớm hơn, dù `id` giữ nguyên. */
+  takenAt: string;
   hour: number;
   minute: number;
   source: "CAMERA" | "EXIF" | "WATERMARK";
   latitude: number | null;
   longitude: number | null;
   accuracy: number | null;
+  /** false: ảnh đã tự xóa vì quá hạn giữ. */
+  hasPhoto: boolean;
   /** Gửi lên sau lúc chụp bao nhiêu phút. */
   delayMinutes: number;
 }
@@ -74,8 +78,14 @@ export default function HourSlots({ requiredHours, checks, missed = [], canDelet
       </ul>
       {selected && (
         <Modal open onClose={() => setSelected(null)} title={`Chấm lúc ${clockLabel(selected.hour, selected.minute)}`} bodyClassName="space-y-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/hourly-checks/${selected.id}/photo`} alt="Ảnh chấm công" className="max-h-[55vh] w-full rounded-xl bg-slate-100 object-contain" />
+          {selected.hasPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/api/hourly-checks/${selected.id}/photo?v=${Date.parse(selected.takenAt)}`} alt="Ảnh chấm công" className="max-h-[55vh] w-full rounded-xl bg-slate-100 object-contain" />
+          ) : (
+            <p className="rounded-xl bg-slate-100 px-4 py-8 text-center text-sm text-slate-600">
+              Ảnh đã tự xóa sau {PHOTO_RETENTION_MONTHS} tháng. Giờ chấm và vị trí vẫn được giữ.
+            </p>
+          )}
           <dl className="space-y-1 text-sm text-slate-700">
             <div><dt className="inline font-semibold">Nguồn: </dt><dd className="inline">{SOURCES[selected.source]}</dd></div>
             <div>
@@ -105,7 +115,12 @@ export default function HourSlots({ requiredHours, checks, missed = [], canDelet
             )}
           </dl>
           {canDelete && (
-            <DeleteCheckForm id={selected.id} clock={clockLabel(selected.hour, selected.minute)} onDeleted={() => setSelected(null)} />
+            <DeleteCheckForm
+              id={selected.id}
+              takenAt={selected.takenAt}
+              clock={clockLabel(selected.hour, selected.minute)}
+              onDeleted={() => setSelected(null)}
+            />
           )}
         </Modal>
       )}

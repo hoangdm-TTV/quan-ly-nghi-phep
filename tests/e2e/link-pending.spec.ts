@@ -37,10 +37,11 @@ test("máy tính: rê chuột tải sẵn trang, bấm thì mở mà không ph�
   await loginAs(page, fixtures().users.admin);
   await page.waitForLoadState("networkidle");
   const times: string[] = [];
-  // Menu Admin dài nên các nhóm này đang thu gọn.
-  for (const group of ["Bảng công", "Quản trị"]) await page.locator("aside nav").getByRole("button", { name: group }).click();
+  // Menu Admin dài nên các nhóm này thu gọn, rời đi cũng tự đóng: mở ngay trước khi bấm.
+  const groupOf: Record<string, string> = { "/holidays": "Quản trị", "/timesheet/company": "Bảng công", "/admin/hr": "Quản trị" };
   for (const path of ["/employees", "/holidays", "/reports", "/timesheet/company", "/admin/hr"]) {
     const link = page.locator(`aside nav a[href="${path}"]`);
+    if (groupOf[path]) await page.locator("aside nav").getByRole("button", { name: groupOf[path] }).click();
     const isPage = (url: string) => new URL(url).pathname === path && url.includes("_rsc=");
     const loaded = page.waitForResponse((response) => isPage(response.url()));
     const hoverAt = Date.now();
