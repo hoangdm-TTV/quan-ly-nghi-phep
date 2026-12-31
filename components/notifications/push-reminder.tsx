@@ -5,6 +5,7 @@ import { BellRing, X } from "lucide-react";
 import Button from "@/components/ui/button";
 import {
   enablePushOnDevice,
+  iosCanReceivePush,
   isInstalledApp,
   isIosDevice,
   isPushSupported,
@@ -21,17 +22,9 @@ function isSnoozed() {
   }
 }
 
-/** iPhone chỉ nhận thông báo đẩy từ iOS 16.4 và khi đã thêm ứng dụng vào màn hình chính. */
-function canInstallForPush() {
-  const version = /OS (\d+)_(\d+)/.exec(window.navigator.userAgent);
-  if (!version) return false;
-  const [major, minor] = [Number(version[1]), Number(version[2])];
-  return major > 16 || (major === 16 && minor >= 4);
-}
-
 async function findReminder(): Promise<"enable" | "install" | null> {
   if (isSnoozed()) return null;
-  if (isIosDevice() && !isInstalledApp()) return canInstallForPush() ? "install" : null;
+  if (isIosDevice() && !isInstalledApp()) return iosCanReceivePush(window.navigator.userAgent) ? "install" : null;
   if (!isPushSupported() || Notification.permission === "denied") return null;
   if (Notification.permission === "default") return "enable";
   const registration = await navigator.serviceWorker.getRegistration();

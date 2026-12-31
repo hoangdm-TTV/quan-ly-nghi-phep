@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/permissions";
-import { usageEventSchema } from "@/lib/usage/events";
+import { usageEventSchema } from "@/lib/usage/schema";
 import { recordUsageEvent } from "@/lib/usage/store";
 
 /** Ghi số liệu ẩn danh. Đăng nhập chỉ để chặn người ngoài gửi rác, không lưu là ai. */

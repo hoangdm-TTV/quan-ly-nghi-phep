@@ -59,6 +59,8 @@ Menu bên trái (trên điện thoại là nút menu) gồm các mục sau. Bạ
 | **Danh bạ nhân sự** | Tra cứu đồng nghiệp trong phạm vi bạn được xem; có ô tìm kiếm và bộ lọc phòng ban, team. |
 | **Hồ sơ tài khoản** (chân menu, cạnh tên bạn) | Đổi mật khẩu, đổi ảnh đại diện. |
 
+**Điện thoại đời cũ:** dùng được trên iPhone từ iOS 12.5 (iPhone 5s trở lên) và Android có Chrome 66 trở lên. Máy Android cũ nên vào **CH Play** cập nhật **Chrome** lên bản mới nhất.
+
 ### A3. Thông báo
 
 Ứng dụng báo cho bạn theo hai cách:

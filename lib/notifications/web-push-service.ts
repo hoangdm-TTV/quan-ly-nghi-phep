@@ -3,6 +3,9 @@ import { createECDH } from "crypto";
 import webpush from "web-push";
 import { query } from "@/lib/db/pool";
 
+/** Máy tắt hoặc mất mạng thì Google/Apple giữ tin chừng này, có mạng lại là nhận được. */
+const PUSH_TTL_SECONDS = 24 * 60 * 60;
+
 export type PushPayload = { title: string; body: string; url: string };
 export type PushDispatchResult = {
   sent: number;
@@ -131,7 +134,7 @@ export async function sendPushToUsers(
       }
       try {
         await webpush.sendNotification(subscription, serialized, {
-          TTL: 60 * 60,
+          TTL: PUSH_TTL_SECONDS,
         });
         delivered += 1;
       } catch (error) {

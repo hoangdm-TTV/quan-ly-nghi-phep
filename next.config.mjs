@@ -67,6 +67,10 @@ const nextConfig = {
   // biên dịch lại. Không giữ lâu hơn: mỗi lần sửa file, Next biên dịch lại mọi trang đang giữ.
   onDemandEntries: { maxInactiveAge: 10 * 60 * 1000 },
 
+  // Next không tự hạ cú pháp của thư viện: để nguyên thì `?.` trong đó làm hỏng mọi trang trên Chrome < 80 và
+  // iOS < 13.4. Trình duyệt dùng thêm thư viện nào còn cú pháp mới thì tests/unit/old-browsers.test.ts sẽ báo.
+  transpilePackages: ["tailwind-merge"],
+
   // Tắt Image Optimization API (/_next/image): dự án chỉ dùng next/image cho logo,
   // và API này có lỗ hổng RCE/DoS đã công bố ở nhiều phiên bản Next.
   images: { unoptimized: true },

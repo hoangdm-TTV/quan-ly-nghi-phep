@@ -7,6 +7,14 @@ export function isIosDevice() {
   return /iPad|iPhone|iPod/.test(window.navigator.userAgent);
 }
 
+/** iPhone chỉ nhận thông báo đẩy từ iOS 16.4, và khi đã thêm ứng dụng vào màn hình chính. */
+export function iosCanReceivePush(userAgent: string) {
+  const version = /OS (\d+)_(\d+)/.exec(userAgent);
+  if (!version) return false;
+  const [major, minor] = [Number(version[1]), Number(version[2])];
+  return major > 16 || (major === 16 && minor >= 4);
+}
+
 /** Đang mở như ứng dụng đã thêm vào màn hình chính. */
 export function isInstalledApp() {
   return (

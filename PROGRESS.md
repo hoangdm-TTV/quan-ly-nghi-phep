@@ -3,8 +3,9 @@
 Cập nhật 31/12/2026. Việc đã xong nằm ở HISTORY.md; quy ước code và điều cấm ở CLAUDE.md.
 
 ## Đang làm
-Các việc dưới đây (trừ CC-12) đã commit trong `e95e18a` = `origin/main`, chưa rõ đã lên VPS chưa. Cần migration **031, 032** (`deploy.sh` tự chạy).
-- CC-12: dọn code trùng lặp, không đổi giao diện và dữ liệu, không có migration. Sửa xong, **chưa commit**.
+Các việc dưới đây (trừ IOS-03, NT-03) đã commit trong `e95e18a`; CC-12 trong `4e05ed4` = `origin/main`, chưa rõ đã lên VPS chưa. Cần migration **031, 032** (`deploy.sh` tự chạy).
+- IOS-03: chạy được trên iOS 12.5 và Chrome 66 (trước đó iOS 15 không gửi được đơn, không lọc được; Chrome < 80 chết mọi nút). Sửa xong, **chưa commit**, không có migration. Nên lên VPS sớm. Còn: thử iPhone cũ thật (chụp ảnh chấm công, GPS).
+- NT-03: thông báo đẩy giữ 24 giờ thay vì 1 giờ. Sửa xong, **chưa commit**.
 - PERF-10: gộp lượt hỏi nền vào `/api/updates`. Còn: thử iPhone iOS 15 thật. Máy có `.next-dev` cũ thì xóa thư mục đó trước khi build (file kiểu của `/api/approval-counts` đã xóa).
 - OPS-03: thu nhỏ ảnh Timemark lúc về khi lưu, tự dọn dữ liệu quá hạn mỗi ngày. Sau khi lên VPS: gửi thử một ảnh lúc về, xem `docker compose logs app` không có `[Shrink Photo Error]`, `[Daily Cleanup Error]`.
 - OPS-04: giữ ảnh 6/18 tháng, Giữ ảnh khi khiếu nại, xin đồng ý trước khi chụp, xóa lần chấm vẫn giữ ảnh, chặn xóa nhân viên còn dữ liệu chấm công, app tự nhắc đơn. Lên VPS rồi: nhân viên phải bấm **Tôi đồng ý** ở lần gửi ảnh đầu (báo trước cho họ); log 8–9 giờ sáng có `[Reminder] Đã nhắc … đơn`.
@@ -29,7 +30,7 @@ Chỉ biết chắc: 27/12 đã cài Docker trên VPS (`/ttv/nghi-phep`, sau Ngi
 
 ### Làm
 - Sau khi OPS-03 lên VPS: sao lưu, rồi chạy `scripts/shrink-return-photos.js` (README mục Tự dọn dữ liệu cũ; thử được 15,03 → 1,93 MB).
-- Thử máy thật theo `docs/KIEM-THU-DIEN-THOAI.md`; thêm: modal, menu trái, trợ lý, `/reports` trên iOS 15.
+- Thử máy thật theo `docs/KIEM-THU-DIEN-THOAI.md`; thêm: modal, menu trái, trợ lý, `/reports` trên iPhone cũ (iOS 12.5 tới 15).
 - Hạn chế chia sẻ file Google Sheet: ai có link cũng xem được sheet ẩn có lương, CCCD, số tài khoản.
 - Báo nhân viên về việc ghi "Dùng app" (HV-01).
 - Thử tay, chưa có ghi nhận: VS-01/02 (hủy, đổi đơn về sớm); NT-01 (chuông Trưởng nhóm); HOL-01 (ngày lễ); hủy bản sửa đơn nghỉ đã duyệt rồi in xem đủ chữ ký; tài khoản bị khóa đăng nhập; `/approvals/leave/exceptions` bằng Giám đốc ở 375px; `tunnel` trong Docker.
@@ -37,10 +38,10 @@ Chỉ biết chắc: 27/12 đã cài Docker trên VPS (`/ttv/nghi-phep`, sau Ngi
 
 ## Việc sau
 - Phiếu lương (giai đoạn 2 của Bảng công): hỏi lại quyền xem trước khi làm.
-- Theo dõi: lỗi hydration #418 ở `/admin/hr` gặp một lần 29/12, chưa rõ nguyên nhân; tỷ lệ 👎 ở `/admin/ai-monitor`.
+- Theo dõi: lỗi hydration #418 (`/admin/hr` 29/12; 31/12 gặp ở `/`, `/approvals/leave` trên Chrome 66, khoảng 1% lượt mở), React tự vẽ lại, chưa rõ nguyên nhân; tỷ lệ 👎 ở `/admin/ai-monitor`.
 
 ## Quyết định đã chốt
-- Nền tảng: giữ Next 15.5, chạy iOS 15, không `loading.tsx` (bấm Back nhanh giữ nội dung cũ). `<Suspense>` cần `scripts/patch-react-suspense-loader.cjs`. Font giữ `next/font/google`, máy build phải vào được fonts.googleapis.com.
+- Nền tảng: giữ Next 15.5, chạy từ iOS 12.5 và Chrome 66 (người dùng chốt 31/12: máy đời cũ cũng phải dùng được), không `loading.tsx` (bấm Back nhanh giữ nội dung cũ). `<Suspense>` cần `scripts/patch-react-suspense-loader.cjs`. Font giữ `next/font/google`, máy build phải vào được fonts.googleapis.com.
 - Quyền: xét theo `roles`, `role` chỉ để hiển thị. Đơn ra ngoài của Giám đốc chỉ quản lý trực tiếp hoặc Admin xử lý. Toàn bộ phần Bảng công chỉ Admin (`canAccessTimesheets`).
 - Bảng công: luật ở `docs/LUAT-CHAM-CONG.md`, sửa luật thì sửa cả file này. Số tạm tính chỉ để đối chiếu. Chức vụ khác Bộ phận thì chỉ báo, không tự sửa. Đọc Google Sheet qua link công khai, không dùng khóa Google.
 - Số liệu Tổng quan phải bằng danh sách mở ra: đơn nghỉ giao với kỳ thì tính, đủ số ngày của đơn; đơn ra ngoài tính theo ngày đơn. Thẻ cá nhân đếm từ 01/01, không chặn cuối năm.

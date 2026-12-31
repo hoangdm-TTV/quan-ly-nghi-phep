@@ -5,7 +5,7 @@ description: Quy chuẩn giao diện và responsive cho web Quản lý nghỉ ph
 
 # UI/UX Responsive – Quản lý nghỉ phép
 
-Mục tiêu: đẹp, chuyên nghiệp, dùng tốt trên điện thoại (360–440px) lẫn máy tính (1440px), chạy được trên iOS 15.
+Mục tiêu: đẹp, chuyên nghiệp, dùng tốt trên điện thoại (360–440px) lẫn máy tính (1440px), chạy được trên iOS 12.5 và Chrome 66.
 
 ## Nhận diện
 - Màu chủ đạo `brand` (`#005a3c`, hover `brand-dark` `#044e3f`, khai báo ở `tailwind.config.ts`; không viết mã màu trực tiếp trong class); nền trang `#f1f5f9`; viền `slate-200`; chữ phụ `slate-500`.
@@ -29,7 +29,7 @@ Mục tiêu: đẹp, chuyên nghiệp, dùng tốt trên điện thoại (360–
 5. Modal/menu thả: `w-[min(18rem,calc(100vw-1.5rem))]`, `max-h-[85vh] overflow-y-auto`; hộp thoại dùng `components/shared/modal.tsx`.
    - **Phân trang** (mọi danh sách, kể cả trang mới): dùng `components/shared/pagination-controls.tsx` (số trang + chọn 10/20/50 dòng), đặt ở cuối thẻ danh sách. Đọc URL và cắt trang bằng `lib/pagination.ts` (`parsePageRequest`; danh sách đã đọc sẵn dùng `paginate`, đọc từ DB thì đếm trước rồi `pageOf`). Danh sách là thẻ rời thì thêm `standalone`. Không tự viết nút Trước/Tiếp, không chỉ hiện "N dòng mới nhất".
 6. Không đặt độ rộng cố định lớn (`w-[36rem]`, `min-w-[640px]`) ngoài vùng `overflow-x-auto`.
-7. **iOS 15**: không dùng `:has()`/`has-[]`; chiều cao màn hình dùng `var(--app-vh)` thay `dvh`; đáy màn hình chừa `var(--safe-bottom)`.
+7. **Máy đời cũ (iOS 12.5, Chrome 66)**: không dùng `:has()`/`has-[]`; chiều cao màn hình dùng `var(--app-vh)` thay `dvh`; chừa mép bằng `var(--safe-bottom|left|right)`, không viết `env()` trong class. `gap` của flex tự đổi sang margin (`tailwind.config.ts`).
 8. Không thêm `loading.tsx` (bấm Back nhanh giữ nội dung cũ). Link menu dùng `components/shared/menu-link.tsx`, chờ dữ liệu dùng `<Suspense>` + `skeleton.tsx`.
 9. Trang in `app/(print)/` có layout riêng — không áp quy tắc responsive ở đây.
 

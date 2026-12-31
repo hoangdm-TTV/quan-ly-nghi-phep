@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { loginUrlFor, safeNextPath } from "@/lib/auth/next-path";
 import { addMinutesToTime } from "@/lib/out-office/quick-time";
-import { detectUsageDevice, usageEventSchema } from "@/lib/usage/events";
+import { iosCanReceivePush } from "@/components/notifications/push-client";
+import { detectUsageDevice } from "@/lib/usage/events";
+import { usageEventSchema } from "@/lib/usage/schema";
 
 describe("safeNextPath", () => {
   it.each([
@@ -60,5 +62,13 @@ describe("số liệu sử dụng", () => {
     expect(usageEventSchema.safeParse(event).success).toBe(true);
     expect(usageEventSchema.safeParse({ ...event, userId: "x" }).success).toBe(false);
     expect(usageEventSchema.safeParse({ ...event, durationSeconds: -1 }).success).toBe(false);
+  });
+});
+
+describe("thông báo đẩy trên iPhone", () => {
+  it("chỉ hướng dẫn bật từ iOS 16.4", () => {
+    const canReceive = (version: string) => iosCanReceivePush(`Mozilla/5.0 (iPhone; CPU iPhone OS ${version} like Mac OS X)`);
+    expect(["12_5_7", "15_8", "16_3"].map(canReceive)).toEqual([false, false, false]);
+    expect(["16_4", "17_0", "26_1"].map(canReceive)).toEqual([true, true, true]);
   });
 });

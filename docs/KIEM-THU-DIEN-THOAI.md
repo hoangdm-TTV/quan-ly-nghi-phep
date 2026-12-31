@@ -1,6 +1,6 @@
 # Danh sách thử trên điện thoại thật
 
-Dùng một iPhone cũ (iOS 15 nếu có) và một máy Android. Mở bằng tên miền HTTPS của app, không mở trong Zalo hay Facebook. Test tự động chỉ mô phỏng được màn hình và trình duyệt; camera, GPS, thông báo đẩy và app ở màn hình chính phải thử bằng tay.
+Dùng một iPhone cũ (iOS 12.5 tới 15 nếu có) và một máy Android cũ. Mốc hỗ trợ: iOS 12.5, Chrome 66. Mở bằng tên miền HTTPS của app, không mở trong Zalo hay Facebook. Test tự động chỉ mô phỏng được màn hình và trình duyệt; camera, GPS, thông báo đẩy và app ở màn hình chính phải thử bằng tay.
 
 Chuẩn bị: một tài khoản nhân viên thử đã có trong **Bảng công → Chấm theo giờ → Danh sách áp dụng**, và tài khoản quản lý trực tiếp của người đó. Thử xong thì hủy đơn và xóa lần chấm đã tạo.
 

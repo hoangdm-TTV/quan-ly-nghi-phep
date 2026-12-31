@@ -188,7 +188,7 @@ export default function AppSidebar({
       <aside
         ref={asideRef}
         inert={!isOpen && !isDesktop}
-        className={`fixed top-0 bottom-0 left-0 z-50 w-[calc(18rem+env(safe-area-inset-left,0px))] pl-[env(safe-area-inset-left,0px)] border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col duration-200 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-[calc(18rem+var(--safe-left))] pl-[var(--safe-left)] border-r border-slate-200/80 bg-[#fafbfa] text-slate-700 flex flex-col duration-200 ease-in-out lg:translate-x-0 ${
           isOpen
             ? "translate-x-0 transition-transform"
             : "-translate-x-full transition-[transform,visibility] max-lg:invisible"

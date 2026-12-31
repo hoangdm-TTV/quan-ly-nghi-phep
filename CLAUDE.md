@@ -5,8 +5,8 @@ App nội bộ: nghỉ phép, ra ngoài, bảng công, trợ lý AI. Next.js 15.
 Đọc thêm: `PROGRESS.md` (việc đang làm, quyết định đã chốt), `README.md` (cài đặt, migration, Docker, VPS), `.claude/skills/` (quy chuẩn code, giao diện, kiểm tra).
 
 ## Điều cấm
-- Không nâng Next 16: chỉ hỗ trợ Safari ≥ 16.4, app phải chạy trên iOS 15.
-- Không dùng CSS/JS mà iOS 15 chưa có khi không có dự phòng: `:has()`, `dvh` (dùng `var(--app-vh)`), regex lookbehind.
+- Không nâng Next 16: chỉ hỗ trợ Safari ≥ 16.4, app phải chạy trên iOS 12.5 và Chrome 66.
+- Không dùng CSS/JS mà iOS 12.5 hoặc Chrome 66 chưa có khi không có dự phòng: `:has()`, `dvh` (dùng `var(--app-vh)`), `env()` trong class (dùng `var(--safe-*)`), regex lookbehind. Hàm trình duyệt còn thiếu thì bù ở `lib/browser/old-browsers.ts`. Không nạp `zod` vào component client.
 - Không thêm `loading.tsx`: với Next 15.5, bấm Back nhanh sẽ giữ nội dung cũ.
 - Không gỡ `scripts/patch-react-suspense-loader.cjs`: thiếu nó, lọc và gửi form bị treo khi trang có `<Suspense>`.
 - Danh sách mới phải dùng `components/shared/pagination-controls.tsx` + `lib/pagination.ts`; không tự viết nút Trước/Tiếp, không cắt "N dòng mới nhất".
@@ -43,6 +43,7 @@ lib/<miền>/          queries.ts (đọc), actions.ts (ghi), quy tắc nghiệp
 lib/requests/        Phần chung của hai loại đơn: bộ lọc trang danh sách, trạng thái, hủy đơn
 lib/auth/            Phiên, roles.ts (quyền), data-scope.ts (phạm vi dữ liệu)
 lib/db/              pool, withTransaction, runInBatches
+lib/browser/         Bù hàm cho điện thoại đời cũ, nạp trước app qua instrumentation-client.ts
 lib/notifications/   notify(), người nhận, nội dung, Web Push
 lib/maintenance/     Dọn dữ liệu quá hạn mỗi ngày
 migrations/          SQL chạy theo thứ tự tên file

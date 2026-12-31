@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BellOff, BellPlus, BellRing, Loader2 } from "lucide-react";
 import {
   enablePushOnDevice,
+  iosCanReceivePush,
   isInstalledApp,
   isIosDevice,
   isPushDenied,
@@ -20,6 +21,7 @@ export default function PushNotificationSetup({
   const router = useRouter();
   const [supported, setSupported] = useState(false);
   const [isIosSafariBrowser, setIsIosSafariBrowser] = useState(false);
+  const [isOldIos, setIsOldIos] = useState(false);
   const [denied, setDenied] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [soundReady, setSoundReady] = useState(false);
@@ -34,7 +36,9 @@ export default function PushNotificationSetup({
   }, [message]);
 
   useEffect(() => {
-    if (isIosDevice() && !isInstalledApp()) {
+    if (isIosDevice() && !iosCanReceivePush(window.navigator.userAgent)) {
+      setIsOldIos(true);
+    } else if (isIosDevice() && !isInstalledApp()) {
       setIsIosSafariBrowser(true);
     }
 
@@ -177,7 +181,9 @@ export default function PushNotificationSetup({
   if (!supported) {
     return (
       <p className="text-xs text-amber-700" role="status">
-        {isIosSafariBrowser
+        {isOldIos
+          ? "iPhone này chưa hỗ trợ thông báo đẩy (cần iOS 16.4 trở lên). Hãy mở ứng dụng và xem chuông ở góc trên."
+          : isIosSafariBrowser
           ? 'Trên iPhone/iPad: Bấm nút Chia sẻ (↑) ở thanh dưới → chọn "Thêm vào MH chính", sau đó mở ứng dụng từ màn hình chính để bật thông báo.'
           : "Cần truy cập qua HTTPS (hoặc localhost) để bật thông báo đẩy."}
       </p>

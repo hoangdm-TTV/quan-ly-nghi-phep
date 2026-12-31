@@ -40,6 +40,9 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **H:** Dùng ứng dụng trên điện thoại được không?
 **Đ:** Được. Mở bằng trình duyệt trên điện thoại; menu bên trái được thu vào nút menu. Trên iPhone nên thêm ứng dụng ra màn hình chính để nhận thông báo đẩy.
 
+**H:** Điện thoại cũ có dùng được ứng dụng không?
+**Đ:** iPhone cần iOS 12.5 trở lên (từ iPhone 5s). Android cần Chrome 66 trở lên: vào **CH Play** cập nhật **Chrome** lên bản mới nhất là được. Trên iPhone dưới iOS 16.4 không có thông báo đẩy, hãy xem **chuông** ở góc trên bên phải. Nếu bấm nút mà không thấy gì, hãy cập nhật iOS hoặc Chrome rồi mở lại bằng Safari hoặc Chrome, không mở trong Zalo hay Facebook.
+
 ## Nhân viên – Giao diện và menu
 
 **H:** Vai trò của tôi xem ở đâu?
@@ -81,7 +84,7 @@ Bộ câu hỏi thường gặp của Nhân viên. Các câu ở đây cũng đ�
 **Đ:** Bấm nút **Bật thông báo** trên thanh đầu trang, chọn **Cho phép** khi trình duyệt hỏi. Nút đổi thành **Đã bật thông báo** là xong, ứng dụng sẽ gửi thử một thông báo.
 
 **H:** Bật thông báo trên iPhone thế nào?
-**Đ:** Mở ứng dụng bằng Safari, bấm nút **Chia sẻ (↑)** → **Thêm vào MH chính**, mở ứng dụng từ biểu tượng trên màn hình chính rồi bấm **Bật thông báo** ở đó.
+**Đ:** Cần iOS 16.4 trở lên; iPhone cũ hơn chỉ xem được **chuông** trong ứng dụng. Mở ứng dụng bằng Safari, bấm nút **Chia sẻ (↑)** → **Thêm vào MH chính**, mở ứng dụng từ biểu tượng trên màn hình chính rồi bấm **Bật thông báo** ở đó.
 
 **H:** Nút báo "Thông báo bị chặn" thì làm sao?
 **Đ:** Bấm biểu tượng ổ khoá bên trái thanh địa chỉ → **Quyền** → chuyển **Thông báo** sang **Cho phép**, rồi tải lại trang. Trên iPhone: **Cài đặt** → tìm ứng dụng → **Thông báo** → bật **Cho phép thông báo**.

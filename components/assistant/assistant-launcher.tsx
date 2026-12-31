@@ -136,8 +136,8 @@ export default function AssistantLauncher({ buttonRef, position, onMove, onOpen,
 
   const sideClass =
     position.side === "left"
-      ? "left-[calc(1rem+env(safe-area-inset-left,0px))] sm:left-6 lg:left-[19.5rem]"
-      : "right-[calc(1rem+env(safe-area-inset-right,0px))] sm:right-6";
+      ? "left-[calc(1rem+var(--safe-left))] sm:left-6 lg:left-[19.5rem]"
+      : "right-[calc(1rem+var(--safe-right))] sm:right-6";
 
   return (
     <button

@@ -37,9 +37,11 @@ function HoursFields({ hours, autoDeduct }: { hours: number[]; autoDeduct: boole
         <legend className={labelClass}>Các giờ phải chấm</legend>
         <div className="grid grid-cols-4 gap-1.5 min-[420px]:grid-cols-6 sm:grid-cols-8 lg:grid-cols-12">
           {DAY_HOURS.map((hour) => (
-            <label key={hour} className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-900 mouse:min-h-9">
-              <input type="checkbox" name="hours" value={hour} defaultChecked={hours.includes(hour)} className="mr-1 h-4 w-4 accent-emerald-700" />
-              {hourLabel(hour)}
+            <label key={hour} className="relative flex min-h-11 cursor-pointer items-center justify-center text-sm font-semibold text-slate-600 mouse:min-h-9">
+              <input type="checkbox" name="hours" value={hour} defaultChecked={hours.includes(hour)} className="peer z-10 mr-1 h-4 w-4 accent-emerald-700" />
+              {/* Khung đổi màu theo ô chọn; không dùng has-[] vì iOS < 15.4 chưa hỗ trợ. */}
+              <span aria-hidden className="absolute inset-0 rounded-lg border border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50" />
+              <span className="relative peer-checked:text-emerald-900">{hourLabel(hour)}</span>
             </label>
           ))}
         </div>

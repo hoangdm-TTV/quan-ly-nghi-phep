@@ -10,6 +10,7 @@
 !public
 !scripts
 !instrumentation.ts
+!instrumentation-client.ts
 !middleware.ts
 !next.config.mjs
 !postcss.config.js
