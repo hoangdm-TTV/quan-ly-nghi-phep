@@ -14,6 +14,7 @@ const PATHS = [
   "/timesheet/mine",
   "/timesheet/company",
   "/timesheet/attendance",
+  "/timesheet/payroll",
   "/timesheet/import",
   "/timesheet/sheets",
   "/leave",

@@ -214,6 +214,10 @@ Nếu PostgreSQL báo `25P02 current transaction is aborted`, đó thường là
 | `028_behavior_settings_notes.sql` | Trang Đánh giá hành vi: `behavior_settings` (cài đặt trên web), `behavior_attendance_exemptions` (người không đối chiếu giờ chấm công), `behavior_notes` (ghi chú nhắc nhở), `behavior_monthly_summaries` (tháng đã gửi tóm tắt); index `out_office_requests(employee_id, request_date)`. |
 | `031_photo_evidence.sql` | Lần chấm bị xóa chuyển sang `hourly_deleted_checks` để giữ ảnh; `photo_holds` (giữ ảnh khi khiếu nại), `photo_consents` (đã đồng ý cho dùng ảnh); chặn xóa nhân viên còn dữ liệu chấm công theo giờ. |
 | `032_reminder_settings.sql` | Bảng `reminder_settings`: Admin bật/tắt và chọn giờ tự nhắc đơn. |
+| `033_payroll_settings.sql` | Bảng `payroll_settings`: mức lương chung của phòng ban, dùng tính Bảng lương. |
+| `034_payroll_personal_rates.sql` | Bảng `payroll_user_settings`, `payroll_rates`: mức lương riêng từng người, hệ số tính lương từng phòng. |
+| `035_payroll_effective_from.sql` | Thêm `effective_from` vào ba bảng lương: mức lương, hệ số áp dụng từ tháng nào. |
+| `036_payroll_position_settings.sql` | Bảng `payroll_position_settings`: mức lương theo chức vụ trong từng phòng. |
 
 ### Chạy ở chế độ phát triển và production
 

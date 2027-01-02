@@ -4,6 +4,7 @@ Cập nhật 31/12/2026. Việc đã xong nằm ở HISTORY.md; quy ước code 
 
 ## Đang làm
 Các việc dưới đây (trừ IOS-03, NT-03) đã commit trong `e95e18a`; CC-12 trong `4e05ed4` = `origin/main`, chưa rõ đã lên VPS chưa. Cần migration **031, 032** (`deploy.sh` tự chạy).
+- LG-01: Bảng lương từng phòng ban ở `/timesheet/payroll`, chỉ Admin (migration **033–036**). Làm xong, **chưa commit**. Lên VPS rồi: Admin nhập mức lương từng phòng, chức vụ, người và hệ số trên trang (không nằm trong migration). Còn: hỏi Kế toán các điểm ở mục Chốt.
 - IOS-03: chạy được trên iOS 12.5 và Chrome 66 (trước đó iOS 15 không gửi được đơn, không lọc được; Chrome < 80 chết mọi nút). Sửa xong, **chưa commit**, không có migration. Nên lên VPS sớm. Còn: thử iPhone cũ thật (chụp ảnh chấm công, GPS).
 - NT-03: thông báo đẩy giữ 24 giờ thay vì 1 giờ. Sửa xong, **chưa commit**.
 - PERF-10: gộp lượt hỏi nền vào `/api/updates`. Còn: thử iPhone iOS 15 thật. Máy có `.next-dev` cũ thì xóa thư mục đó trước khi build (file kiểu của `/api/approval-counts` đã xóa).
@@ -26,6 +27,7 @@ Chỉ biết chắc: 27/12 đã cài Docker trên VPS (`/ttv/nghi-phep`, sau Ngi
 
 ### Chốt
 - BCC-09 (27/12): nghỉ có phép và ngày còn ghi giờ chấm có tính là giờ nghỉ khi xét chuyên cần không? Hiện nghỉ có phép đang tính.
+- LG-01: hỏi Kế toán cách tính tiền ăn (đang suy ra 30.000/ngày làm + 20.000/ngày có tăng ca, khớp phiếu 10/2026), lương thử việc, công chuẩn của tháng có lễ, thâm niên.
 - Bỏ hẳn chức năng nộp giấy? Dữ liệu 27/12 không còn đơn `WAITING_FOR_DOC`.
 
 ### Làm
@@ -37,12 +39,12 @@ Chỉ biết chắc: 27/12 đã cài Docker trên VPS (`/ttv/nghi-phep`, sau Ngi
 - Bảo mật vận hành: đổi mật khẩu DB nếu còn yếu; xóa `SESSION_SECRET` không dùng khỏi `.env`.
 
 ## Việc sau
-- Phiếu lương (giai đoạn 2 của Bảng công): hỏi lại quyền xem trước khi làm.
+- Bảng lương: thêm khoản phụ cấp, khấu trừ khác.
 - Theo dõi: lỗi hydration #418 (`/admin/hr` 29/12; 31/12 gặp ở `/`, `/approvals/leave` trên Chrome 66, khoảng 1% lượt mở), React tự vẽ lại, chưa rõ nguyên nhân; tỷ lệ 👎 ở `/admin/ai-monitor`.
 
 ## Quyết định đã chốt
 - Nền tảng: giữ Next 15.5, chạy từ iOS 12.5 và Chrome 66 (người dùng chốt 31/12: máy đời cũ cũng phải dùng được), không `loading.tsx` (bấm Back nhanh giữ nội dung cũ). `<Suspense>` cần `scripts/patch-react-suspense-loader.cjs`. Font giữ `next/font/google`, máy build phải vào được fonts.googleapis.com.
-- Quyền: xét theo `roles`, `role` chỉ để hiển thị. Đơn ra ngoài của Giám đốc chỉ quản lý trực tiếp hoặc Admin xử lý. Toàn bộ phần Bảng công chỉ Admin (`canAccessTimesheets`).
+- Quyền: xét theo `roles`, `role` chỉ để hiển thị. Đơn ra ngoài của Giám đốc chỉ quản lý trực tiếp hoặc Admin xử lý. Toàn bộ phần Bảng công, gồm Bảng lương, chỉ Admin (`canAccessTimesheets`).
 - Bảng công: luật ở `docs/LUAT-CHAM-CONG.md`, sửa luật thì sửa cả file này. Số tạm tính chỉ để đối chiếu. Chức vụ khác Bộ phận thì chỉ báo, không tự sửa. Đọc Google Sheet qua link công khai, không dùng khóa Google.
 - Số liệu Tổng quan phải bằng danh sách mở ra: đơn nghỉ giao với kỳ thì tính, đủ số ngày của đơn; đơn ra ngoài tính theo ngày đơn. Thẻ cá nhân đếm từ 01/01, không chặn cuối năm.
 - Ra ngoài (OT-01): hết giờ 18:00. Về muộn chỉ đếm khi về sau `end_time` và ≤18:00. Tăng ca tính từ 18:00, tối đa `users.overtime_cap_minutes` (60; bảo vệ/lái xe/tạp vụ 180). Công thức ở `lib/out-office/time-deviation.ts`.

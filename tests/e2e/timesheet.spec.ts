@@ -26,8 +26,8 @@ async function checkLayout(page: Page, name: string) {
 
 /** Không thấy menu, mở link thì về trang chủ. */
 async function expectNoAccess(page: Page) {
-  await expect(page.getByRole("link", { name: /Công của tôi|Bảng công công ty|Dữ liệu chấm công/ })).toHaveCount(0);
-  for (const name of ["mine", "company", "attendance", "sheets", "import"]) {
+  await expect(page.getByRole("link", { name: /Công của tôi|Bảng công công ty|Dữ liệu chấm công|Bảng lương/ })).toHaveCount(0);
+  for (const name of ["mine", "company", "attendance", "payroll", "sheets", "import"]) {
     await page.goto(`/timesheet/${name}`);
     await expect(page, name).toHaveURL(/:\d+\/$/);
   }
@@ -321,4 +321,109 @@ test("Bảo vệ thiếu lần chấm theo tiếng: trừ giờ công, giữ tă
   await page.goto("/timesheet/attendance?month=2026-11&view=cong");
   const daily = page.getByRole("region", { name: "Bảng công từng ngày" });
   await expect(daily.getByRole("cell", { name: "14", exact: true }).first()).toBeAttached();
+});
+
+test("Bảng lương: Admin nhập mức lương rồi xem phiếu của từng phòng", async ({ page }) => {
+  const { admin, staff } = fixtures().users;
+  const old = await db().query("SELECT department_id, position FROM users WHERE id = $1", [staff.id]);
+  const department = await db().query("INSERT INTO departments (id, name) VALUES (gen_random_uuid(), 'IT') RETURNING id");
+  const departmentId = department.rows[0].id;
+  // Tháng 6/2026: 26 ngày công chuẩn, Chủ nhật là 7, 14, 21, 28.
+  const days = Array.from({ length: 30 }, (_, index) => ((index + 1) % 7 === 0 ? ["", "", "", ""] : ["8", index === 0 ? "2" : "", "", ""]));
+  const totals = {
+    workDays: 26, dayHours: 208, dayOvertime: 2, nightHours: 0, nightOvertime: 0, sundayDay: 0, sundayNight: 0, holidayDay: 0, holidayNight: 0,
+  };
+  try {
+    await db().query("UPDATE users SET department_id = $2, position = 'Kỹ thuật' WHERE id = $1", [staff.id, departmentId]);
+    await db().query(
+      `WITH sheet AS (
+         INSERT INTO timesheets (month, status, file_name, sheet_name, has_totals)
+         VALUES ('2026-06-01', 'PUBLISHED', 'luong.xlsx', '6.2026', TRUE) RETURNING id)
+       INSERT INTO timesheet_rows (timesheet_id, row_order, user_id, employee_code, employee_name, section, days, totals)
+       SELECT id, 0, $1, 'E2E01', $2, 'IT', $3::jsonb, $4::jsonb FROM sheet`,
+      [staff.id, staff.fullName, JSON.stringify(days), JSON.stringify(totals)],
+    );
+    // Tháng 7/2026 đủ 27 ngày công chuẩn, không tăng ca.
+    await db().query(
+      `WITH sheet AS (
+         INSERT INTO timesheets (month, status, file_name, sheet_name, has_totals)
+         VALUES ('2026-07-01', 'PUBLISHED', 'luong.xlsx', '7.2026', TRUE) RETURNING id)
+       INSERT INTO timesheet_rows (timesheet_id, row_order, user_id, employee_code, employee_name, section, days, totals)
+       SELECT id, 0, $1, 'E2E01', $2, 'IT', $3::jsonb, $4::jsonb FROM sheet`,
+      [
+        staff.id, staff.fullName,
+        JSON.stringify(Array.from({ length: 31 }, (_, index) => ((index + 1) % 7 === 5 ? ["", "", "", ""] : ["8", "", "", ""]))),
+        JSON.stringify({ ...totals, workDays: 27, dayHours: 216, dayOvertime: 0 }),
+      ],
+    );
+    await loginAs(page, admin);
+    await page.goto("/timesheet/payroll?month=2026-06");
+    await page.getByRole("navigation", { name: "Chọn phòng ban" }).getByRole("link", { name: /^IT/ }).click();
+    await expect(page.getByRole("heading", { name: "Bảng lương – IT" })).toBeVisible();
+    await expect(page.locator("article").getByText("Chưa có mức lương")).toBeVisible();
+    for (const [name, value] of Object.entries({
+      baseSalary: "8.320.000", responsibilityAllowance: "2.600.000", travelPerDay: "30.000",
+      mealPerDay: "30.000", overtimeMealPerDay: "20.000", insuranceSalary: "6.000.000",
+    })) await page.locator(`#shared-${departmentId}-${name}`).fill(value);
+    await page.getByRole("button", { name: "Lưu mức lương" }).click();
+    // 8.320.000 + 2 × 40.000 × 1,5 + 500.000 + 26 × 30.000 + 2.600.000 − 630.000 − 120.000
+    await expect(page.locator("article").getByText("11.570.000 đ")).toBeVisible();
+    // Mức của chức vụ thay mức chung: thêm 26 × 8 × 5.000 + 2 × 5.000 × 1,5.
+    const positions = page.getByRole("navigation", { name: "Chọn chức vụ" });
+    await positions.getByRole("link", { name: /^Kỹ thuật/ }).click();
+    await page.locator(`#position-${departmentId}-baseSalary`).fill("9.360.000");
+    await page.getByRole("button", { name: "Lưu mức chức vụ" }).click();
+    await expect(page.locator("article").getByText("12.625.000 đ")).toBeVisible();
+    await expect(page.getByText("Mức chức vụ", { exact: true })).toBeVisible();
+    await checkLayout(page, "payroll-position");
+    await positions.getByRole("link", { name: /^Mọi chức vụ/ }).click();
+    await expect(page.getByRole("heading", { name: "Kỹ thuật" })).toBeVisible();
+    await page.locator("summary").filter({ hasText: "Công từng ngày" }).click();
+    await expect(page.getByRole("rowheader", { name: "30 T3" })).toBeVisible();
+    // Mức riêng chỉ nhập lương cơ bản, các khoản khác theo phòng: so với mức chung thêm 26 × 8 × 10.000 + 2 × 10.000 × 1,5.
+    await page.locator("article summary").filter({ hasText: "Mức lương riêng" }).click();
+    await page.locator(`#personal-${staff.id}-baseSalary`).fill("10.400.000");
+    await page.getByRole("button", { name: "Lưu mức riêng" }).click();
+    await expect(page.locator("article").getByText("13.680.000 đ")).toBeVisible();
+    await expect(page.getByText("Mức riêng", { exact: true })).toBeVisible();
+    // Tăng ca từ × 1,5 lên × 2: thêm 2 × 50.000 × 0,5.
+    await page.locator("summary").filter({ hasText: "Hệ số tính lương" }).click();
+    await page.locator(`#rates-${departmentId}-overtime`).fill("2");
+    await page.getByRole("button", { name: "Lưu hệ số" }).click();
+    await expect(page.locator("article").getByText("13.730.000 đ")).toBeVisible();
+    await page.getByRole("searchbox", { name: /Tìm theo tên/ }).fill("khongcoai");
+    await page.getByRole("button", { name: "Tìm", exact: true }).click();
+    await expect(page.getByText("Không tìm thấy nhân viên phù hợp.")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("searchbox", { name: /Tìm theo tên/ })).toHaveValue("");
+    await expect(page.locator("article").getByText("13.730.000 đ")).toBeVisible();
+    // Tăng lương từ tháng 7: tháng 6 giữ nguyên, xóa bản mới thì tháng 7 về mức cũ.
+    const personalFold = page.locator("article summary").filter({ hasText: "Mức lương riêng" });
+    await personalFold.click();
+    await page.locator(`#personal-${staff.id}-baseSalary`).fill("12.400.000");
+    await page.locator(`#personal-${staff.id}-from`).selectOption("2026-07");
+    await page.getByRole("button", { name: "Lưu mức riêng" }).click();
+    await expect(page.getByText("Đã lưu mức riêng: từ tháng 7/2026 trở đi.")).toBeVisible();
+    await expect(page.locator("article").getByText("13.730.000 đ")).toBeVisible();
+    await checkLayout(page, "payroll");
+    const regularPay = page.getByRole("row", { name: /^Hành chính ngày/ });
+    await page.getByRole("link", { name: "Tháng 7/2026" }).click();
+    await expect(regularPay).toContainText("12.400.000");
+    await personalFold.click();
+    await page.getByRole("listitem").filter({ hasText: "Từ tháng 7/2026 trở đi" }).getByRole("button", { name: "Xóa" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Xóa" }).click();
+    await expect(regularPay).toContainText("10.400.000");
+    await page.getByRole("link", { name: "Tháng 6/2026" }).click();
+    await expect(page.locator("article").getByText("13.730.000 đ")).toBeVisible();
+    // Phòng khác chưa nhập thì ô trống, không lấy mức của phòng IT.
+    await page.getByRole("navigation", { name: "Chọn phòng ban" }).getByRole("link", { name: /chưa có mức/ }).first().click();
+    await expect(page.getByRole("heading", { name: "Bảng lương – IT" })).toHaveCount(0);
+    await expect(page.locator('input[name="baseSalary"]').first()).toHaveValue("");
+    await expect(page).toHaveURL(/month=2026-06/);
+  } finally {
+    await db().query("DELETE FROM payroll_user_settings WHERE user_id = $1", [staff.id]);
+    await db().query("DELETE FROM timesheets WHERE month IN ('2026-06-01', '2026-07-01')");
+    await db().query("UPDATE users SET department_id = $2, position = $3 WHERE id = $1", [staff.id, old.rows[0].department_id, old.rows[0].position]);
+    await db().query("DELETE FROM departments WHERE id = $1", [departmentId]);
+  }
 });

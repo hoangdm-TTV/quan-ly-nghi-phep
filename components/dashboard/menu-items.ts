@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, BellRing, Bot, CalendarCheck, CalendarDays, Camera, CheckCheck, CheckCircle2, CheckSquare, Clock, FileSpreadsheet,
+  Activity, Banknote, BarChart3, BellRing, Bot, CalendarCheck, CalendarDays, Camera, CheckCheck, CheckCircle2, CheckSquare, Clock, FileSpreadsheet,
   FileText, FolderOpen, LayoutDashboard, LogOut, Settings, ShieldCheck, Table2, Upload, UsersRound, type LucideIcon,
 } from "lucide-react";
 import { canManageHr } from "@/lib/auth/admin-account";
@@ -97,6 +97,7 @@ export function buildMenu(user: MenuUser, counts: ApprovalCounts, hasHourlyCheck
             { name: "Bảng công công ty", href: "/timesheet/company", icon: FolderOpen },
             { name: "Dữ liệu chấm công", href: "/timesheet/attendance", icon: Clock },
             { name: "Chấm theo giờ", href: "/timesheet/hourly", icon: Camera },
+            { name: "Bảng lương", href: "/timesheet/payroll", icon: Banknote },
             { name: "Dữ liệu Google Sheet", href: "/timesheet/sheets", icon: FileSpreadsheet },
             { name: "Quản lý bảng công", href: "/timesheet/import", icon: Upload },
           ],

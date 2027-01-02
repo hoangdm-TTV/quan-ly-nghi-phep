@@ -24,7 +24,7 @@ Vai trò của bạn hiển thị ngay cạnh tên ở góc trên bên phải m�
 | Xác nhận nhân viên đã về (chỉ đơn ra ngoài) | – | – | Chỉ khi là người duyệt thay cho Kế toán duy nhất | ✓, trừ đơn của mình | Chỉ khi là người duyệt thay cho Kế toán duy nhất | – | Mọi đơn Bảo vệ đã xác nhận ra |
 | Huỷ đơn ra ngoài/đi muộn/về sớm chưa hoàn tất của thành viên | – | ✓, trong team hoặc được gán trực tiếp | – | – | – | – | – |
 | Huỷ đơn đã hoàn tất (chuyển sang "Đã huỷ") | – | – | – | ✓, trừ đơn của mình | – | – | – |
-| Bảng công, dữ liệu chấm công | – | – | – | – | – | – | ✓ |
+| Bảng công, dữ liệu chấm công, bảng lương | – | – | – | – | – | – | ✓ |
 | Quản lý ngày lễ | – | – | – | – | – | – | ✓ |
 | Quản trị nhân sự | – | – | – | – | – | – | ✓ |
 
@@ -312,6 +312,8 @@ Dùng Phần A và Phần B, cộng thêm:
 - **Xác nhận giờ ra và đã về:** vào **Cần xử lý → Xác nhận bắt đầu ra** hoặc **Cần xử lý → Xác nhận đã về** để xử lý đơn của người khác; khi xác nhận đã về có thể nhập giờ về thực tế và ghi chú (lệch giờ bấm quá 5 phút phải ghi lý do). Không thể tự duyệt hoặc tự xác nhận đơn của chính mình.
 - **Quản trị nhân sự và ngày lễ:** dùng các mục quản trị để cập nhật nhân sự, phòng ban, team, hạn mức nghỉ và ngày lễ. Việc cấp vai trò Admin vẫn giới hạn theo chính sách tài khoản hệ thống.
 - Đơn cá nhân của Admin vẫn cần được gán **quản lý trực tiếp**; đơn đó do người khác duyệt theo quy trình, Admin không tự duyệt.
+
+**Bảng lương** (mục **Bảng công → Bảng lương**, chỉ Admin xem được): lương tạm tính từng tháng của từng phòng ban, tính từ bảng công theo mẫu phiếu lương của Kế toán. Chọn phòng ban, lần đầu nhập mức lương chung của phòng rồi bấm **Lưu mức lương**; khi đổi mức, chọn **Áp dụng từ tháng** để các tháng trước giữ mức cũ. Bấm tên chức vụ để xem riêng và nhập mức cho chức vụ đó. Người có lương khác thì mở **Mức lương riêng** ở cuối phiếu của họ. Hệ số tăng ca, Chủ nhật, ngày lễ, BHXH, công đoàn và tiền chuyên cần sửa ở khung **Hệ số tính lương**, riêng cho từng phòng. Bấm **Công từng ngày** để xem giờ công của từng người. Lương chính thức vẫn theo Kế toán.
 
 **Nhắc đơn chờ** (mục **Nhắc đơn chờ**): bật, tắt hoặc đổi giờ ứng dụng tự nhắc người xử lý các đơn chờ quá 24 giờ, từ 00:00 tới 17:00. Bấm **Lưu cài đặt** là có hiệu lực ngay. Mỗi đơn chỉ nhắc một lần mỗi ngày; hôm nay đã nhắc rồi thì giờ mới áp dụng từ ngày mai.
 

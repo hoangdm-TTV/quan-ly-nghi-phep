@@ -206,6 +206,24 @@ Câu hỏi thường gặp riêng của Admin (Quản trị hệ thống, vai tr
 **H:** Ai xem được phần Bảng công?
 **Đ:** Chỉ Admin. Các vai trò khác không thấy mục này trong menu và mở link cũng không vào được.
 
+**H:** Xem bảng lương ở đâu, tính thế nào?
+**Đ:** **Bảng công → Bảng lương**, chọn tháng rồi chọn phòng ban. Chỉ Admin xem được. Phòng ghi **chưa có mức** thì nhập mức lương trước. Ứng dụng tạm tính theo mẫu phiếu lương của Kế toán, lương chính thức vẫn theo Kế toán. Đơn giá giờ = lương cơ bản ÷ số ngày Thứ 2 đến Thứ 7 trong tháng ÷ 8; mặc định tăng ca ngày nhân 1,5, Chủ nhật nhân 2, ngày lễ nhân 3. Cộng thêm chuyên cần, xăng xe, tiền ăn, phụ cấp trách nhiệm theo ngày công; trừ tiền ăn, BHXH 10,5% và công đoàn 2% trên mức lương đóng BHXH.
+
+**H:** Nhập hoặc sửa mức lương của một phòng ở đâu?
+**Đ:** **Bảng công → Bảng lương**, chọn phòng ban, mở khung **Mức lương chung**, nhập số rồi bấm **Lưu mức lương**. Mức này dùng chung cho cả phòng, tính từ tháng chọn ở ô **Áp dụng từ tháng**. Người chưa có tài khoản hoặc phòng ban thì không nằm trong bảng lương nào. Các khoản phát sinh như thưởng, phạt, truy thu BHYT chưa có trong ứng dụng.
+
+**H:** Đặt mức lương theo chức vụ thế nào?
+**Đ:** **Bảng công → Bảng lương**, chọn phòng ban, bấm tên chức vụ ở hàng nút thứ hai, nhập ở khung **Mức lương của chức vụ** rồi bấm **Lưu mức chức vụ**. Ô bỏ trống thì theo mức chung của phòng. Mỗi khoản lấy theo thứ tự: mức riêng của người, mức của chức vụ, mức chung của phòng. Chức vụ lấy từ hồ sơ ở **Quản trị nhân sự** và là chức vụ hiện tại: đổi chức vụ thì các tháng cũ của người đó cũng tính theo mức của chức vụ mới, muốn giữ thì đặt mức riêng cho họ trước.
+
+**H:** Đặt mức lương riêng cho một người thế nào?
+**Đ:** **Bảng công → Bảng lương**, chọn phòng ban, tìm người đó, mở **Mức lương riêng** ở cuối phiếu, nhập rồi bấm **Lưu mức riêng**. Ô bỏ trống thì theo mức của chức vụ, rồi tới mức chung của phòng. Xóa hết các ô rồi lưu là bỏ mức riêng từ tháng đã chọn.
+
+**H:** Sửa hệ số tăng ca, Chủ nhật, ngày lễ, BHXH ở đâu?
+**Đ:** **Bảng công → Bảng lương**, chọn phòng ban, mở khung **Hệ số tính lương**, sửa rồi bấm **Lưu hệ số**. Mỗi phòng một bộ hệ số, tính từ tháng chọn ở ô **Áp dụng từ tháng**. Tiền chuyên cần sửa ở đây chỉ đổi Bảng lương, trang Bảng công công ty vẫn ghi 500.000 đ.
+
+**H:** Tăng lương từ một tháng mà giữ nguyên các tháng trước thế nào?
+**Đ:** Nhập mức mới, chọn **Áp dụng từ tháng** là tháng bắt đầu tăng rồi lưu. Các tháng trước vẫn theo mức cũ. Chọn trước được tới 3 tháng sau. Chỉ chọn **Từ đầu** khi muốn sửa cả các tháng cũ. Danh sách **Các bản đã lưu** ở dưới form ghi mỗi mức áp dụng cho khoảng tháng nào; nhập nhầm thì bấm **Xóa**, các tháng đó theo lại bản liền trước.
+
 **H:** Bảng công công ty khác Dữ liệu chấm công thế nào?
 **Đ:** **Bảng công công ty** là số công (ngày công, giờ ca, tăng ca): lấy số Kế toán đã tổng hợp, tháng nào chưa có thì ứng dụng tính từ giờ chấm và ghi rõ **Tính từ giờ chấm**. **Dữ liệu chấm công** là giờ vào/ra từng ngày. File Google ghi số công đè lên giờ vào/ra, nên mỗi lần đồng bộ ứng dụng giữ riêng giờ vào/ra; tháng nào có cả hai thì bấm vào tên trong Bảng công công ty để đối chiếu. Trước khi Kế toán đổi sang số công, nên bấm **Đồng bộ ngay** để giữ giờ của những ngày cuối. Tháng cũ đã mất giờ vào/ra thì tải tay file phiên bản cũ còn giờ, ứng dụng tự giữ lại.
 
